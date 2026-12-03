@@ -1,15 +1,18 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
+import { useI18n } from '../i18n';
+import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
+import { LANGUAGES, type LanguagePreference } from '../i18n/translations';
 import { INTERVALS, sortIntervalIds, type IntervalId } from '../logic/intervals';
 import {
   intervalsForLevel,
   LEVEL_NUMBERS,
-  levelLabel,
   MIN_CUSTOM_INTERVALS,
   resolveIntervals,
   type LevelSetting,
 } from '../logic/levels';
 import { MODES, type Mode } from '../logic/modes';
+import type { TFunction } from '../i18n';
 import {
   NOTE_DURATION_MAX,
   NOTE_DURATION_MIN,
@@ -27,22 +30,16 @@ interface SettingsProps {
   onClose: () => void;
 }
 
-const TIMBRES: readonly { id: Timbre; label: string }[] = [
-  { id: 'sine', label: 'Sinusoide' },
-  { id: 'triangle', label: 'Triangolare' },
-  { id: 'piano', label: 'Pseudo-piano' },
-];
+const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
+const THEME_IDS: readonly ThemePreference[] = ['system', 'light', 'dark'];
+const LANGUAGE_IDS: readonly LanguagePreference[] = ['system', ...LANGUAGES];
 
-const THEMES: readonly { id: ThemePreference; label: string }[] = [
-  { id: 'system', label: 'Sistema' },
-  { id: 'light', label: 'Chiaro' },
-  { id: 'dark', label: 'Scuro' },
-];
-
-const LEVEL_OPTIONS: readonly { id: LevelSetting; label: string }[] = [
-  ...LEVEL_NUMBERS.map((n) => ({ id: n, label: String(n) })),
-  { id: 'custom', label: 'Pers.' },
-];
+function levelOptions(t: TFunction): { id: LevelSetting; label: string; ariaLabel: string }[] {
+  return [
+    ...LEVEL_NUMBERS.map((n) => ({ id: n as LevelSetting, label: String(n), ariaLabel: levelLabel(t, n) })),
+    { id: 'custom', label: t('level.customShort'), ariaLabel: levelLabel(t, 'custom') },
+  ];
+}
 
 function Fieldset({ legend, children }: { legend: string; children: ReactNode }) {
   return (
@@ -91,6 +88,7 @@ function Segmented<T extends string | number>({ name, value, options, onChange }
 }
 
 export default function Settings({ open, settings, onChange, onClose }: SettingsProps) {
+  const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const volumeId = useId();
@@ -104,6 +102,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
     else if (!open && dialog.open) dialog.close();
   }, [open]);
 
+  const durationText = settings.noteDuration.toFixed(1).replace('.', language === 'it' ? ',' : '.');
   const selected = resolveIntervals(settings.level, settings.customIntervals);
 
   function toggleInterval(id: IntervalId): void {
@@ -138,51 +137,48 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
         <div>
           <h2 id={titleId} className="font-display text-xl font-bold">
-            Impostazioni
+            {t('settings.title')}
           </h2>
           <p className="text-sm text-muted" aria-live="polite">
-            {levelLabel(settings.level)} · {selected.length} intervalli
+            {t('settings.summary', { level: levelLabel(t, settings.level), n: selected.length })}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           className="grid size-12 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink"
-          aria-label="Chiudi impostazioni"
+          aria-label={t('settings.close')}
         >
           <CrossIcon />
         </button>
       </div>
 
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
-        <Fieldset legend="Modalità">
+        <Fieldset legend={t('settings.mode')}>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
             {MODES.map((m) => (
               <ModeOption
-                key={m.id}
+                key={m}
                 name={`${nameBase}-mode`}
-                mode={m.id}
-                label={m.label}
-                checked={settings.mode === m.id}
+                mode={m}
+                label={modeLabel(t, m)}
+                checked={settings.mode === m}
                 onSelect={(mode) => onChange({ mode })}
               />
             ))}
           </div>
         </Fieldset>
 
-        <Fieldset legend="Livello">
+        <Fieldset legend={t('settings.level')}>
           <Segmented
             name={`${nameBase}-level`}
             value={settings.level}
-            options={LEVEL_OPTIONS.map((o) => ({
-              ...o,
-              ariaLabel: o.id === 'custom' ? 'Personalizzato' : `Livello ${o.id}`,
-            }))}
+            options={levelOptions(t)}
             onChange={(level) => onChange({ level })}
           />
         </Fieldset>
 
-        <Fieldset legend={`Intervalli inclusi (${selected.length})`}>
+        <Fieldset legend={t('settings.included', { n: selected.length })}>
           <div className="grid grid-cols-3 gap-2">
             {INTERVALS.map((interval) => {
               const checked = selected.includes(interval.id);
@@ -190,7 +186,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               return (
                 <label
                   key={interval.id}
-                  title={interval.name}
+                  title={intervalName(t, interval.id)}
                   className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
                     checked
                       ? 'border-accent bg-accent-soft text-accent-text'
@@ -202,27 +198,27 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                     className="sr-only"
                     checked={checked}
                     disabled={locked}
-                    aria-label={interval.name}
+                    aria-label={intervalName(t, interval.id)}
                     onChange={() => toggleInterval(interval.id)}
                   />
                   {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
-                  {interval.short}
+                  {intervalShort(t, interval.id)}
                 </label>
               );
             })}
           </div>
           <p className="text-xs text-muted">
             {settings.level === 'custom'
-              ? `Selezione personalizzata (minimo ${MIN_CUSTOM_INTERVALS} intervalli).`
-              : `Modificare la selezione passa al livello personalizzato (minimo ${MIN_CUSTOM_INTERVALS} intervalli).`}
+              ? t('settings.customHint', { min: MIN_CUSTOM_INTERVALS })
+              : t('settings.switchHint', { min: MIN_CUSTOM_INTERVALS })}
           </p>
         </Fieldset>
 
-        <Fieldset legend="Suono">
+        <Fieldset legend={t('settings.sound')}>
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
               <label htmlFor={volumeId} className="font-medium">
-                Volume
+                {t('settings.volume')}
               </label>
               <output htmlFor={volumeId}>{Math.round(settings.volume * 100)}%</output>
             </div>
@@ -240,9 +236,9 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
               <label htmlFor={durationId} className="font-medium">
-                Durata note
+                {t('settings.duration')}
               </label>
-              <output htmlFor={durationId}>{settings.noteDuration.toFixed(1).replace('.', ',')} s</output>
+              <output htmlFor={durationId}>{t('settings.durationValue', { value: durationText })}</output>
             </div>
             <input
               id={durationId}
@@ -251,16 +247,16 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               max={NOTE_DURATION_MAX}
               step={0.1}
               value={settings.noteDuration}
-              aria-valuetext={`${settings.noteDuration.toFixed(1).replace('.', ',')} secondi`}
+              aria-valuetext={t('settings.durationText', { value: durationText })}
               onChange={(e) => onChange({ noteDuration: Number(e.target.value) })}
               className="h-11 w-full accent-accent"
             />
           </div>
-          <p className="pt-1 text-sm font-medium">Timbro</p>
+          <p className="pt-1 text-sm font-medium">{t('settings.timbre')}</p>
           <Segmented
             name={`${nameBase}-timbre`}
             value={settings.timbre}
-            options={TIMBRES}
+            options={TIMBRE_IDS.map((id) => ({ id, label: t(`timbre.${id}`) }))}
             onChange={(timbre) => onChange({ timbre })}
           />
           <button
@@ -268,15 +264,24 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
             onClick={testSound}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
           >
-            <PlayIcon /> Prova il suono
+            <PlayIcon /> {t('settings.testSound')}
           </button>
         </Fieldset>
 
-        <Fieldset legend="Tema">
+        <Fieldset legend={t('settings.language')}>
+          <Segmented
+            name={`${nameBase}-language`}
+            value={settings.language}
+            options={LANGUAGE_IDS.map((id) => ({ id, label: t(`language.${id}`) }))}
+            onChange={(language) => onChange({ language })}
+          />
+        </Fieldset>
+
+        <Fieldset legend={t('settings.theme')}>
           <Segmented
             name={`${nameBase}-theme`}
             value={settings.theme}
-            options={THEMES}
+            options={THEME_IDS.map((id) => ({ id, label: t(`theme.${id}`) }))}
             onChange={(theme) => onChange({ theme })}
           />
         </Fieldset>
@@ -286,7 +291,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           onClick={onClose}
           className="min-h-14 w-full rounded-2xl bg-brand font-display text-lg font-bold text-accent-ink transition hover:brightness-110"
         >
-          Fatto
+          {t('settings.done')}
         </button>
       </div>
     </dialog>

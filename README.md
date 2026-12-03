@@ -1,6 +1,6 @@
 # Intervalli – Ear training
 
-App web (PWA) per allenare il riconoscimento degli intervalli musicali. Interfaccia in italiano, mobile-first.
+App web (PWA) per allenare il riconoscimento degli intervalli musicali. Interfaccia in italiano e inglese (selezionabile dalle impostazioni; di default segue la lingua del browser), mobile-first.
 Audio generato con la Web Audio API nativa (nessun file audio, nessuna libreria audio). Nessun backend: solo le
 impostazioni sono salvate in `localStorage`.
 
@@ -27,6 +27,7 @@ Nota: il service worker si registra solo nella build (`npm run build && npm run 
 ```
 src/
   audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, armoniche), midi.ts
+  i18n/        translations.ts (dizionari it/en), index.tsx (provider e hook useI18n), labels.ts
   logic/       intervals.ts, levels.ts, modes.ts, question.ts (generazione quesiti)
   components/  Start, Exercise, AnswerButtons, Settings, icons
   storage.ts   impostazioni versionate in localStorage
