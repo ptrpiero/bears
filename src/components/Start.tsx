@@ -2,10 +2,9 @@ import { isAudioSupported } from '../audio/engine';
 import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
-import { isIOS } from '../platform';
 import { modeForPractice } from '../logic/modes';
 import type { Settings } from '../storage';
-import { InfoIcon, MicIcon, PlayIcon } from './icons';
+import { MicIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 
 interface StartProps {
@@ -16,7 +15,6 @@ interface StartProps {
 }
 
 const supported = isAudioSupported();
-const ios = isIOS();
 const micSupported = isMicSupported();
 
 export default function Start({ settings, intervalCount, onStart, onOpenSettings }: StartProps) {
@@ -33,7 +31,6 @@ export default function Start({ settings, intervalCount, onStart, onOpenSettings
         <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
           {t('start.title')}
         </h2>
-        <p className="text-balance text-muted">{t(sing ? 'start.subtitleSing' : 'start.subtitle')}</p>
       </div>
 
       {supported ? (
@@ -93,25 +90,12 @@ export default function Start({ settings, intervalCount, onStart, onOpenSettings
             <span className="text-muted">· {t('start.intervalCount', { n: intervalCount })}</span>
           </button>
         </div>
-        <p className="text-xs text-muted">{t(sing ? 'start.hintSing' : 'start.hint')}</p>
-        {sing && (
-          <p
-            role={micSupported ? undefined : 'alert'}
-            className={`text-xs ${micSupported ? 'text-muted' : 'text-danger'}`}
-          >
-            {t(micSupported ? 'start.micNote' : 'sing.micUnsupported')}
+        {sing && !micSupported && (
+          <p role="alert" className="text-xs text-danger">
+            {t('sing.micUnsupported')}
           </p>
         )}
       </div>
-
-      {ios && (
-        <p className="flex items-start gap-2 text-left text-sm text-muted">
-          <InfoIcon className="mt-0.5 shrink-0" />
-          <span>
-            {t('start.ios')}
-          </span>
-        </p>
-      )}
     </section>
   );
 }

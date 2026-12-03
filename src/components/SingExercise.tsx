@@ -15,7 +15,7 @@ import {
   type Frame,
 } from '../logic/singing';
 import type { Settings } from '../storage';
-import { ArrowRightIcon, CheckIcon, CrossIcon, InfoIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from './icons';
+import { ArrowRightIcon, CheckIcon, CrossIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from './icons';
 import type { Round } from './Exercise';
 import SessionBar, { type SessionStats } from './SessionBar';
 import Waveform from './Waveform';
@@ -274,9 +274,6 @@ export default function SingExercise({
               {t('exercise.audioError', { label: referenceLabel })}
             </p>
           )}
-          <p className="w-full text-xs text-muted [@media(max-height:700px)]:hidden lg:[@media(max-height:700px)]:block">
-            {t('sing.octaveHint')}
-          </p>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 lg:gap-4">
@@ -295,10 +292,6 @@ export default function SingExercise({
                   {t(micMessage)}
                 </p>
               )}
-              <p className="flex items-start gap-2 text-left text-sm text-muted">
-                <InfoIcon className="mt-0.5 shrink-0" />
-                <span>{t('sing.headphones')}</span>
-              </p>
             </div>
           ) : (
             <div className="flex flex-col gap-2 rounded-3xl border border-line bg-surface p-4">

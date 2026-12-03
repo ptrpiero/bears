@@ -158,6 +158,42 @@ export function stopAll(): void {
   }
 }
 
+/** Crea (senza avviarli) gli oscillatori di una nota e li collega a `gain`. */
+function buildOscillators(
+  context: AudioContext,
+  gain: GainNode,
+  frequency: number,
+  timbre: Timbre,
+): OscillatorNode[] {
+  const oscillators: OscillatorNode[] = [];
+  const nyquist = context.sampleRate * NYQUIST_MARGIN;
+
+  if (timbre === 'piano') {
+    const norm = partialsGainSum(PIANO_PARTIALS);
+    for (const partial of PIANO_PARTIALS) {
+      const f = frequency * partial.ratio;
+      if (f >= nyquist) continue;
+      const osc = context.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const pg = context.createGain();
+      pg.gain.value = partial.gain / norm;
+      osc.connect(pg);
+      pg.connect(gain);
+      oscillators.push(osc);
+      // pg viene scollegato insieme all'oscillatore
+      osc.addEventListener('ended', () => pg.disconnect(), { once: true });
+    }
+  } else {
+    const osc = context.createOscillator();
+    osc.type = timbre;
+    osc.frequency.value = frequency;
+    osc.connect(gain);
+    oscillators.push(osc);
+  }
+  return oscillators;
+}
+
 function scheduleNote(
   context: AudioContext,
   destination: AudioNode,
@@ -191,32 +227,7 @@ function scheduleNote(
   g.exponentialRampToValueAtTime(MIN_GAIN, end);
   gain.connect(destination);
 
-  const oscillators: OscillatorNode[] = [];
-  const nyquist = context.sampleRate * NYQUIST_MARGIN;
-
-  if (timbre === 'piano') {
-    const norm = partialsGainSum(PIANO_PARTIALS);
-    for (const partial of PIANO_PARTIALS) {
-      const f = frequency * partial.ratio;
-      if (f >= nyquist) continue;
-      const osc = context.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.value = f;
-      const pg = context.createGain();
-      pg.gain.value = partial.gain / norm;
-      osc.connect(pg);
-      pg.connect(gain);
-      oscillators.push(osc);
-      // pg viene scollegato insieme all'oscillatore
-      osc.addEventListener('ended', () => pg.disconnect(), { once: true });
-    }
-  } else {
-    const osc = context.createOscillator();
-    osc.type = timbre;
-    osc.frequency.value = frequency;
-    osc.connect(gain);
-    oscillators.push(osc);
-  }
+  const oscillators = buildOscillators(context, gain, frequency, timbre);
 
   const voice: Voice = { oscillators, gain, endTime: end };
   voices.add(voice);
@@ -280,4 +291,84 @@ export async function playInterval(
   scheduleNote(context, master, firstMidi, t0, duration, peak, timbre);
   scheduleNote(context, master, secondMidi, second, duration, peak, timbre);
   return duration * 2 + GAP_BETWEEN_NOTES + release;
+}
+
+/** Nota tenuta finché non viene rilasciata (tastiera del pianoforte). */
+export interface HeldNote {
+  /** Idempotente. */
+  release(): void;
+}
+
+/** Margine di dinamica per accordi di più dita. */
+const HELD_HEADROOM = 2;
+/** Secondi in cui il pianoforte tenuto si smorza fino al 15% del sustain. */
+const HELD_PIANO_FADE = 8;
+
+/**
+ * Avvia una nota che suona finché non si chiama `release()`. Da usare da un gestore di evento utente.
+ * Restituisce null se Web Audio non è disponibile.
+ */
+export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' | 'timbre'>): HeldNote | null {
+  if (!isAudioSupported()) return null;
+  const context = getContext();
+  if (context.state !== 'running') void ensureRunning(context);
+  if (!master) return null;
+
+  const { timbre } = options;
+  const env = ENVELOPES[timbre];
+  const peak = peakGain(options.volume, HELD_HEADROOM);
+  const start = context.currentTime + 0.01;
+  const attackEnd = start + env.attack;
+  const decayEnd = attackEnd + env.decay;
+
+  const gain = context.createGain();
+  const g = gain.gain;
+  g.setValueAtTime(MIN_GAIN, start);
+  g.exponentialRampToValueAtTime(peak, attackEnd);
+  g.exponentialRampToValueAtTime(Math.max(peak * env.sustain, MIN_GAIN), decayEnd);
+  if (timbre === 'piano') {
+    g.exponentialRampToValueAtTime(Math.max(peak * env.sustain * 0.15, MIN_GAIN), decayEnd + HELD_PIANO_FADE);
+  }
+  gain.connect(master);
+
+  const oscillators = buildOscillators(context, gain, midiToFrequency(midi), timbre);
+  const voice: Voice = { oscillators, gain, endTime: Infinity };
+  voices.add(voice);
+
+  let remaining = oscillators.length;
+  for (const osc of oscillators) {
+    osc.onended = () => {
+      remaining -= 1;
+      if (remaining <= 0) releaseVoice(voice);
+    };
+    osc.start(start);
+  }
+
+  let released = false;
+  const doRelease = (): void => {
+    const now = context.currentTime;
+    const end = now + env.release;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(Math.max(g.value, MIN_GAIN), now);
+    g.exponentialRampToValueAtTime(MIN_GAIN, end);
+    for (const osc of oscillators) {
+      try {
+        osc.stop(end + 0.02);
+      } catch {
+        // già fermato
+      }
+    }
+    voice.endTime = end;
+  };
+
+  return {
+    release() {
+      if (released) return;
+      released = true;
+      // Un tocco brevissimo lascia comunque completare l'attacco, altrimenti non si sentirebbe nulla.
+      const wait = (attackEnd + 0.03 - context.currentTime) * 1000;
+      if (wait > 0) window.setTimeout(doRelease, wait);
+      else doRelease();
+    },
+  };
 }

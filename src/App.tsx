@@ -5,6 +5,8 @@ import { GearIcon, WaveIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type FrameHandler } from './components/SingExercise';
 import Settings from './components/Settings';
+import HomePager from './components/HomePager';
+import Piano from './components/Piano';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
 import { resolveIntervals, type LevelNumber } from './logic/levels';
@@ -293,11 +295,16 @@ function AppContent({
             onDismissSuggestion={dismissSuggestion}
           />
         ) : (
-          <Start
-            settings={settings}
-            intervalCount={intervals.length}
-            onStart={handleStart}
-            onOpenSettings={() => setSettingsOpen(true)}
+          <HomePager
+            train={
+              <Start
+                settings={settings}
+                intervalCount={intervals.length}
+                onStart={handleStart}
+                onOpenSettings={() => setSettingsOpen(true)}
+              />
+            }
+            renderPiano={(active) => <Piano settings={settings} active={active} />}
           />
         )}
       </main>

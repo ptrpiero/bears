@@ -18,6 +18,12 @@ impostazioni sono salvate in `localStorage`.
 - **Voce** (S/A/T/B): limita entrambe le note del quesito all'estensione della voce (S C4–G5, A G3–D5, T C3–G4,
   B E2–D4). "Libera" mantiene l'estensione generica.
 
+- **Piano**: seconda pagina della home, raggiungibile con uno swipe laterale o dalle schede in alto
+  (*Allenamento* / *Piano*). Tastiera a schermo polifonica (1 ottava su telefono, 2 su schermi larghi,
+  Do centrale come unica etichetta); le note durano finché il tasto è premuto. Usa volume e timbro delle impostazioni.
+  Su desktop si suona anche con la tastiera del computer (A S D F G H J K, neri W E T Y U). Le pagine sono
+  affiancate con `scroll-snap` nativo (`components/HomePager.tsx`) e le schede sono nascoste durante gli esercizi.
+
 ## Requisiti
 
 Node.js 20+ e npm.
@@ -43,9 +49,9 @@ src/
   audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, armoniche), midi.ts,
                pitch.ts (YIN), useMicPitch.ts (microfono)
   i18n/        translations.ts (dizionari it/en), index.tsx (provider e hook useI18n), labels.ts
-  logic/       intervals.ts, levels.ts, modes.ts, question.ts (generazione quesiti), voices.ts (estensioni),
+  logic/       piano.ts (tasti e ottave), intervals.ts, levels.ts, modes.ts, question.ts (generazione quesiti), voices.ts (estensioni),
                singing.ts (cent, tenuta, nomi delle note)
-  components/  Start, Exercise, SingExercise, SessionBar, AnswerButtons, Settings, icons
+  components/  Start, HomePager, Piano, Exercise, SingExercise, SessionBar, AnswerButtons, Settings, icons
   storage.ts   impostazioni versionate in localStorage
   theme.ts     tema chiaro/scuro (sistema + override)
 scripts/generate-icons.mjs   rigenera le icone PNG da public/favicon.svg (richiede Playwright)
