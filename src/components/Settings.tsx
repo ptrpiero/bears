@@ -284,7 +284,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         <button
           type="button"
           onClick={onClose}
-          className="min-h-14 w-full rounded-2xl bg-accent font-display text-lg font-bold text-accent-ink transition hover:bg-accent-hover"
+          className="min-h-14 w-full rounded-2xl bg-brand font-display text-lg font-bold text-accent-ink transition hover:brightness-110"
         >
           Fatto
         </button>

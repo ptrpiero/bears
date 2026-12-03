@@ -166,7 +166,7 @@ export default function Exercise({
             <span
               className={`grid size-20 place-items-center rounded-full border-2 transition group-active:scale-95 lg:size-32 ${
                 playing
-                  ? 'border-accent bg-accent text-accent-ink shadow-lg shadow-accent/30'
+                  ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
                   : 'border-accent/50 bg-accent-soft text-accent-text group-hover:border-accent'
               }`}
             >
@@ -231,7 +231,7 @@ export default function Exercise({
                 ref={nextRef}
                 type="button"
                 onClick={onNext}
-                className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:bg-accent-hover active:scale-[0.98]"
+                className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
               >
                 Avanti <ArrowRightIcon />
               </button>

@@ -27,7 +27,7 @@ function poolKey(s: SettingsT): string {
 function Logo() {
   return (
     <>
-      <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-accent text-xl text-accent-ink">
+      <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-brand text-xl text-accent-ink">
         <WaveIcon />
       </span>
       <span className="font-display text-xl font-bold tracking-tight">Intervalli</span>

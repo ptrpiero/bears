@@ -7,17 +7,18 @@
  * so light and dark share the same classes and only the variables below change.
  */
 :root {
-  --bg: #f6f1e9;
-  --surface: #fffdf9;
-  --surface-2: #efe7da;
-  --line: #e2d7c6;
-  --ink: #1f1b16;
-  --muted: #6b6157;
-  --accent: #c2410c;
-  --accent-hover: #a8380a;
+  --bg: #f6f3ff;
+  --surface: #ffffff;
+  --surface-2: #ece6fb;
+  --line: #ddd3f5;
+  --ink: #1b1433;
+  --muted: #645a80;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-2: #db2777;
   --accent-ink: #ffffff;
-  --accent-soft: #fbe4d5;
-  --accent-text: #9a3412;
+  --accent-soft: #efe7ff;
+  --accent-text: #6d28d9;
   --success: #15803d;
   --success-ink: #ffffff;
   --success-soft: #dcf5e3;
@@ -28,17 +29,18 @@
 }
 
 .dark {
-  --bg: #13110f;
-  --surface: #1d1a17;
-  --surface-2: #29251f;
-  --line: #373029;
-  --ink: #f4ede3;
-  --muted: #a89d90;
-  --accent: #ff8f52;
-  --accent-hover: #ffa673;
-  --accent-ink: #1c0d04;
-  --accent-soft: #3b2417;
-  --accent-text: #ffb48a;
+  --bg: #0d0a1a;
+  --surface: #17122b;
+  --surface-2: #221b3d;
+  --line: #2f2650;
+  --ink: #f3efff;
+  --muted: #a79dc6;
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-2: #f472b6;
+  --accent-ink: #160b2e;
+  --accent-soft: #2a1f4d;
+  --accent-text: #c4b5fd;
   --success: #4ade80;
   --success-ink: #06210f;
   --success-soft: #113222;
@@ -57,6 +59,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-2: var(--accent-2);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
@@ -106,6 +109,12 @@
       opacity: 1;
     }
   }
+}
+
+/* Gradiente del brand per le azioni principali (logo, play, Avanti). */
+@utility bg-brand {
+  background-color: var(--accent);
+  background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 
 @layer base {
