@@ -18,9 +18,9 @@ impostazioni sono salvate in `localStorage`.
 - **Voce** (S/A/T/B): limita entrambe le note del quesito all'estensione della voce (S C4–G5, A G3–D5, T C3–G4,
   B E2–D4). "Libera" mantiene l'estensione generica.
 
-- **Pianoforte**: seconda pagina della home, raggiungibile con uno swipe laterale o dalle schede in alto
-  (*Allenamento* / *Pianoforte*). Tastiera a schermo polifonica (1 ottava su telefono, 2 su schermi larghi,
-  selettore di ottava C2–C7); le note durano finché il tasto è premuto. Usa volume e timbro delle impostazioni.
+- **Piano**: seconda pagina della home, raggiungibile con uno swipe laterale o dalle schede in alto
+  (*Allenamento* / *Piano*). Tastiera a schermo polifonica (1 ottava su telefono, 2 su schermi larghi,
+  Do centrale come unica etichetta); le note durano finché il tasto è premuto. Usa volume e timbro delle impostazioni.
   Su desktop si suona anche con la tastiera del computer (A S D F G H J K, neri W E T Y U). Le pagine sono
   affiancate con `scroll-snap` nativo (`components/HomePager.tsx`) e le schede sono nascoste durante gli esercizi.
 

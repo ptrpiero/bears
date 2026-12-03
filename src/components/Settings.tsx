@@ -14,7 +14,7 @@ import {
 } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { noteName, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
-import { rangeForVoice, VOICE_SETTINGS, type Voice, type VoiceSetting } from '../logic/voices';
+import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
 import type { TFunction } from '../i18n';
 import {
   NOTE_DURATION_MAX,
@@ -175,9 +175,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
             }))}
             onChange={(practice) => onChange({ practice })}
           />
-          <p className="text-xs text-muted">
-            {t(settings.practice === 'sing' ? 'settings.practiceHintSing' : 'settings.practiceHintChoose')}
-          </p>
           {settings.practice === 'sing' && !micSupported && (
             <p role="alert" className="text-xs text-danger">
               {t('sing.micUnsupported')}
@@ -228,15 +225,14 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
             }))}
             onChange={(voice) => onChange({ voice })}
           />
-          <p className="text-xs text-muted">
-            {voiceRange
-              ? t('settings.voiceRange', {
-                  name: t(`voice.${settings.voice as Voice}.name`),
-                  low: noteName(voiceRange.low, language),
-                  high: noteName(voiceRange.high, language),
-                })
-              : t('settings.voiceAny')}
-          </p>
+          {voiceRange && (
+            <p className="text-xs text-muted">
+              {t('settings.voiceRange', {
+                low: noteName(voiceRange.low, language),
+                high: noteName(voiceRange.high, language),
+              })}
+            </p>
+          )}
         </Fieldset>
 
         <Fieldset legend={t('settings.included', { n: selected.length })}>
@@ -268,11 +264,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               );
             })}
           </div>
-          <p className="text-xs text-muted">
-            {settings.level === 'custom'
-              ? t('settings.customHint', { min: MIN_CUSTOM_INTERVALS })
-              : t('settings.switchHint', { min: MIN_CUSTOM_INTERVALS })}
-          </p>
         </Fieldset>
 
         {singing && (
@@ -295,7 +286,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                 onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
                 className="h-11 w-full accent-accent"
               />
-              <p className="text-xs text-muted">{t('settings.toleranceHint')}</p>
             </div>
           </Fieldset>
         )}

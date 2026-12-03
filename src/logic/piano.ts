@@ -1,7 +1,10 @@
-/** Estensione della tastiera: C2–C7 (MIDI, C4 = 60). */
-export const PIANO_LOW = 36;
-export const PIANO_HIGH = 96;
-export const DEFAULT_PIANO_BASE = 60;
+/** Do centrale (MIDI). */
+export const MIDDLE_C = 60;
+
+/** Do iniziale: una ottava parte dal Do centrale, due ottave lo tengono al centro. */
+export function baseForOctaves(octaves: number): number {
+  return MIDDLE_C - (octaves - 1) * 12;
+}
 
 const WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11] as const;
 /** Gradi bianchi (0 = Do) dopo i quali c'è un tasto nero. */
@@ -9,8 +12,8 @@ const BLACK_AFTER = new Set([0, 1, 3, 4, 5]);
 
 export interface WhiteKey {
   midi: number;
-  /** True per i Do: ricevono l'etichetta con l'ottava. */
-  isC: boolean;
+  /** True per il Do centrale: l'unico tasto con etichetta. */
+  isMiddleC: boolean;
 }
 
 export interface BlackKey {
@@ -24,16 +27,6 @@ export interface KeyLayout {
   blacks: BlackKey[];
 }
 
-/** Do iniziale più alto ammesso con `octaves` ottave visibili. */
-export function maxPianoBase(octaves: number): number {
-  return PIANO_HIGH - 12 * octaves;
-}
-
-export function clampPianoBase(base: number, octaves: number): number {
-  const snapped = Math.round(base / 12) * 12;
-  return Math.min(maxPianoBase(octaves), Math.max(PIANO_LOW, snapped));
-}
-
 /** Tasti di `octaves` ottave a partire dal Do `base`, più il Do di chiusura. */
 export function buildLayout(base: number, octaves: number): KeyLayout {
   const count = octaves * 7 + 1;
@@ -42,7 +35,7 @@ export function buildLayout(base: number, octaves: number): KeyLayout {
   for (let i = 0; i < count; i++) {
     const degree = i % 7;
     const midi = base + Math.floor(i / 7) * 12 + (WHITE_OFFSETS[degree] as number);
-    whites.push({ midi, isC: degree === 0 });
+    whites.push({ midi, isMiddleC: midi === MIDDLE_C });
     if (BLACK_AFTER.has(degree) && i < count - 1) blacks.push({ midi: midi + 1, center: (i + 1) / count });
   }
   return { whites, blacks };

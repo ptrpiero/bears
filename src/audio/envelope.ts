@@ -21,7 +21,7 @@ export interface Harmonic {
   gain: number;
 }
 
-/** Pseudo-pianoforte: fondamentale + armoniche decrescenti. */
+/** Piano: fondamentale + armoniche decrescenti. */
 export const PIANO_PARTIALS: readonly Harmonic[] = [
   { ratio: 1, gain: 1 },
   { ratio: 2, gain: 0.45 },

@@ -181,9 +181,7 @@ export default function Exercise({
                   </p>
                 </div>
               ) : (
-                <p className="flex min-h-15 items-center justify-center text-center text-sm text-muted">
-                  {t('exercise.prompt')}
-                </p>
+                <div aria-hidden="true" className="min-h-15" />
               )}
             </div>
 
