@@ -229,7 +229,7 @@ function AppContent({
 
   return (
     <div
-      className={`mx-auto flex ${round ? "min-h-dvh" : "min-h-[calc(100dvh+1.5rem)]"} max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 ${
+      className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 ${
         // In esercizio la barra in basso è sticky e gestisce da sé la safe area.
         round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}
