@@ -85,3 +85,47 @@ export const LightbulbIcon = (p: IconProps) => (
     <path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2Z" />
   </Base>
 );
+
+export const PlayIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" fill="currentColor" />
+  </Base>
+);
+
+export const ArrowUpIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </Base>
+);
+
+export const ArrowDownIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 5v14M19 12l-7 7-7-7" />
+  </Base>
+);
+
+/** Due note sovrapposte: intervallo armonico. */
+export const StackIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 9h14M5 15h14" />
+  </Base>
+);
+
+/** Due frecce opposte: modalità mista. */
+export const ShuffleIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />
+  </Base>
+);
+
+export const BoltIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
+  </Base>
+);
+
+export const WaveIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" />
+  </Base>
+);

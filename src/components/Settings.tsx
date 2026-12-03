@@ -4,6 +4,7 @@ import { INTERVALS, sortIntervalIds, type IntervalId } from '../logic/intervals'
 import {
   intervalsForLevel,
   LEVEL_NUMBERS,
+  levelLabel,
   MIN_CUSTOM_INTERVALS,
   resolveIntervals,
   type LevelSetting,
@@ -16,7 +17,8 @@ import {
   type ThemePreference,
   type Timbre,
 } from '../storage';
-import { CrossIcon } from './icons';
+import { CheckIcon, CrossIcon, PlayIcon } from './icons';
+import { ModeIcon } from './ModeIcon';
 
 interface SettingsProps {
   open: boolean;
@@ -44,12 +46,12 @@ const LEVEL_OPTIONS: readonly { id: LevelSetting; label: string }[] = [
 
 function Fieldset({ legend, children }: { legend: string; children: ReactNode }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-        {legend}
-      </legend>
-      {children}
-    </fieldset>
+    <div className="rounded-2xl border border-line bg-surface p-4">
+      <fieldset className="min-w-0 space-y-3">
+        <legend className="mb-3 text-xs font-bold tracking-widest text-muted uppercase">{legend}</legend>
+        {children}
+      </fieldset>
+    </div>
   );
 }
 
@@ -62,16 +64,14 @@ interface SegmentedProps<T extends string | number> {
 
 function Segmented<T extends string | number>({ name, value, options, onChange }: SegmentedProps<T>) {
   return (
-    <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+    <div className="flex rounded-xl bg-surface-2 p-1">
       {options.map((opt) => {
         const checked = opt.id === value;
         return (
           <label
             key={String(opt.id)}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-indigo-500 ${
-              checked
-                ? 'bg-white text-indigo-700 shadow dark:bg-slate-950 dark:text-indigo-300'
-                : 'text-slate-600 dark:text-slate-300'
+            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+              checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
             }`}
           >
             <input
@@ -82,7 +82,6 @@ function Segmented<T extends string | number>({ name, value, options, onChange }
               onChange={() => onChange(opt.id)}
               aria-label={opt.ariaLabel}
             />
-            {checked && <span aria-hidden="true" className="mr-1">✓</span>}
             {opt.label}
           </label>
         );
@@ -134,25 +133,30 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0 text-slate-900 sm:m-auto sm:max-w-lg sm:rounded-3xl dark:bg-slate-900 dark:text-slate-100"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-3xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <h2 id={titleId} className="text-xl font-bold">
-          Impostazioni
-        </h2>
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
+        <div>
+          <h2 id={titleId} className="font-display text-xl font-bold">
+            Impostazioni
+          </h2>
+          <p className="text-sm text-muted" aria-live="polite">
+            {levelLabel(settings.level)} · {selected.length} intervalli
+          </p>
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="grid size-12 place-items-center rounded-full text-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+          className="grid size-12 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink"
           aria-label="Chiudi impostazioni"
         >
           <CrossIcon />
         </button>
       </div>
 
-      <div className="space-y-7 px-5 pt-5 pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+      <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
         <Fieldset legend="Modalità">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
             {MODES.map((m) => (
               <ModeOption
                 key={m.id}
@@ -179,33 +183,38 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         </Fieldset>
 
         <Fieldset legend={`Intervalli inclusi (${selected.length})`}>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             {INTERVALS.map((interval) => {
               const checked = selected.includes(interval.id);
               const locked = checked && selected.length <= MIN_CUSTOM_INTERVALS;
               return (
                 <label
                   key={interval.id}
-                  className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 text-sm font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-indigo-500 ${
+                  title={interval.name}
+                  className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
                     checked
-                      ? 'border-indigo-600 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-950'
-                      : 'border-slate-200 dark:border-slate-700'
-                  } ${locked ? 'cursor-not-allowed opacity-70' : ''}`}
+                      ? 'border-accent bg-accent-soft text-accent-text'
+                      : 'border-line text-muted hover:border-accent/60 hover:text-ink'
+                  } ${locked ? 'cursor-not-allowed' : ''}`}
                 >
                   <input
                     type="checkbox"
-                    className="size-5 accent-indigo-600"
+                    className="sr-only"
                     checked={checked}
                     disabled={locked}
+                    aria-label={interval.name}
                     onChange={() => toggleInterval(interval.id)}
                   />
-                  {interval.name}
+                  {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
+                  {interval.short}
                 </label>
               );
             })}
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Modificare la selezione attiva il livello personalizzato (minimo {MIN_CUSTOM_INTERVALS} intervalli).
+          <p className="text-xs text-muted">
+            {settings.level === 'custom'
+              ? `Selezione personalizzata (minimo ${MIN_CUSTOM_INTERVALS} intervalli).`
+              : `Modificare la selezione passa al livello personalizzato (minimo ${MIN_CUSTOM_INTERVALS} intervalli).`}
           </p>
         </Fieldset>
 
@@ -225,7 +234,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               step={5}
               value={Math.round(settings.volume * 100)}
               onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
-              className="h-11 w-full accent-indigo-600"
+              className="h-11 w-full accent-accent"
             />
           </div>
           <div className="space-y-1">
@@ -244,7 +253,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               value={settings.noteDuration}
               aria-valuetext={`${settings.noteDuration.toFixed(1).replace('.', ',')} secondi`}
               onChange={(e) => onChange({ noteDuration: Number(e.target.value) })}
-              className="h-11 w-full accent-indigo-600"
+              className="h-11 w-full accent-accent"
             />
           </div>
           <p className="pt-1 text-sm font-medium">Timbro</p>
@@ -257,9 +266,9 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           <button
             type="button"
             onClick={testSound}
-            className="mt-2 min-h-11 rounded-lg px-1 text-sm font-semibold text-indigo-700 underline underline-offset-4 dark:text-indigo-300"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
           >
-            Prova il suono
+            <PlayIcon /> Prova il suono
           </button>
         </Fieldset>
 
@@ -275,7 +284,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         <button
           type="button"
           onClick={onClose}
-          className="min-h-14 w-full rounded-2xl bg-indigo-600 text-lg font-bold text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:text-slate-950 dark:hover:bg-indigo-400"
+          className="min-h-14 w-full rounded-2xl bg-brand font-display text-lg font-bold text-accent-ink transition hover:brightness-110"
         >
           Fatto
         </button>
@@ -299,14 +308,12 @@ function ModeOption({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-indigo-500 ${
-        checked
-          ? 'bg-white text-indigo-700 shadow dark:bg-slate-950 dark:text-indigo-300'
-          : 'text-slate-600 dark:text-slate-300'
+      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+        checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
       }`}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={() => onSelect(mode)} />
-      {checked && <span aria-hidden="true" className="mr-1">✓</span>}
+      <ModeIcon mode={mode} />
       {label}
     </label>
   );

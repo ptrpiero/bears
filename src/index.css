@@ -2,24 +2,139 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Design tokens. Components use only these semantic colours (bg-surface, text-muted, bg-accent…),
+ * so light and dark share the same classes and only the variables below change.
+ */
+:root {
+  --bg: #f6f3ff;
+  --surface: #ffffff;
+  --surface-2: #ece6fb;
+  --line: #ddd3f5;
+  --ink: #1b1433;
+  --muted: #645a80;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-2: #db2777;
+  --accent-ink: #ffffff;
+  --accent-soft: #efe7ff;
+  --accent-text: #6d28d9;
+  --success: #15803d;
+  --success-ink: #ffffff;
+  --success-soft: #dcf5e3;
+  --success-text: #14532d;
+  --danger: #b91c1c;
+  --danger-soft: #fde2e2;
+  --danger-text: #7f1d1d;
+}
+
+.dark {
+  --bg: #0d0a1a;
+  --surface: #17122b;
+  --surface-2: #221b3d;
+  --line: #2f2650;
+  --ink: #f3efff;
+  --muted: #a79dc6;
+  --accent: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-2: #f472b6;
+  --accent-ink: #160b2e;
+  --accent-soft: #2a1f4d;
+  --accent-text: #c4b5fd;
+  --success: #4ade80;
+  --success-ink: #06210f;
+  --success-soft: #113222;
+  --success-text: #bbf7d0;
+  --danger: #f87171;
+  --danger-soft: #3a1616;
+  --danger-text: #fecaca;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-2: var(--accent-2);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+}
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --animate-ring: ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  --animate-bar: bar 0.9s ease-in-out infinite;
+  --animate-rise: rise 0.22s ease-out both;
+
+  @keyframes ring {
+    0% {
+      transform: scale(0.9);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.45);
+      opacity: 0;
+    }
+  }
+  @keyframes bar {
+    0%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+}
+
+/* Gradiente del brand per le azioni principali (logo, play, Avanti). */
+@utility bg-brand {
+  background-color: var(--accent);
+  background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    @apply bg-bg font-sans text-ink antialiased;
   }
   button,
   input,
   a,
   [tabindex] {
-    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:focus-visible:outline-indigo-300;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent;
   }
   button:not(:disabled) {
     cursor: pointer;
   }
   dialog::backdrop {
-    background: rgb(15 23 42 / 0.6);
+    background: rgb(10 8 6 / 0.55);
+    backdrop-filter: blur(2px);
   }
 }

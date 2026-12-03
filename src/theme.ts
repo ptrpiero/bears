@@ -4,7 +4,7 @@ import type { ThemePreference } from './storage';
 export type EffectiveTheme = 'light' | 'dark';
 
 const QUERY = '(prefers-color-scheme: dark)';
-const THEME_COLORS: Record<EffectiveTheme, string> = { light: '#f8fafc', dark: '#020617' };
+const THEME_COLORS: Record<EffectiveTheme, string> = { light: '#f6f3ff', dark: '#0d0a1a' };
 
 function subscribe(callback: () => void): () => void {
   if (typeof window === 'undefined' || !window.matchMedia) return () => undefined;

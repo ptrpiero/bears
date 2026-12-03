@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { playInterval, stopAll, unlockAudio } from './audio/engine';
-import Exercise, { type Round } from './components/Exercise';
-import { GearIcon, MoonIcon, SunIcon } from './components/icons';
+import Exercise, { type Round, type SessionStats } from './components/Exercise';
+import { GearIcon, WaveIcon } from './components/icons';
 import Settings from './components/Settings';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
@@ -13,6 +13,8 @@ import { useTheme } from './theme';
 /** Errori consecutivi oltre i quali si suggerisce il livello precedente. */
 const ERROR_THRESHOLD = 3;
 
+const EMPTY_STATS: SessionStats = { answered: 0, correct: 0, streak: 0 };
+
 interface ErrorStreak {
   level: SettingsT['level'];
   count: number;
@@ -22,6 +24,17 @@ function poolKey(s: SettingsT): string {
   return `${s.mode}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
+function Logo() {
+  return (
+    <>
+      <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-brand text-xl text-accent-ink">
+        <WaveIcon />
+      </span>
+      <span className="font-display text-xl font-bold tracking-tight">Intervalli</span>
+    </>
+  );
+}
+
 export default function App() {
   const [settings, setSettings] = useState<SettingsT>(loadSettings);
   const [round, setRound] = useState<Round | null>(null);
@@ -29,24 +42,53 @@ export default function App() {
   const [audioError, setAudioError] = useState(false);
   // Solo in memoria: si azzera al ricaricamento della pagina.
   const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
+  const [stats, setStats] = useState<SessionStats>(EMPTY_STATS);
+  const [playing, setPlaying] = useState(false);
+  const playToken = useRef(0);
+  const playTimer = useRef<number | undefined>(undefined);
 
-  const theme = useTheme(settings.theme);
+  useTheme(settings.theme);
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
 
-  useEffect(() => () => stopAll(), []);
+  useEffect(
+    () => () => {
+      stopAll();
+      window.clearTimeout(playTimer.current);
+    },
+    [],
+  );
+
+  function stopPlayback(): void {
+    stopAll();
+    playToken.current += 1;
+    window.clearTimeout(playTimer.current);
+    setPlaying(false);
+  }
 
   function play(question: Question, s: SettingsT = settings): void {
+    const token = ++playToken.current;
+    window.clearTimeout(playTimer.current);
+    setPlaying(true);
     playInterval(question.startMidi, question.endMidi, question.direction, {
       volume: s.volume,
       duration: s.noteDuration,
       timbre: s.timbre,
     }).then(
-      () => setAudioError(false),
-      () => setAudioError(true),
+      (seconds) => {
+        setAudioError(false);
+        if (token !== playToken.current) return;
+        playTimer.current = window.setTimeout(() => {
+          if (token === playToken.current) setPlaying(false);
+        }, seconds * 1000);
+      },
+      () => {
+        setAudioError(true);
+        if (token === playToken.current) setPlaying(false);
+      },
     );
   }
 
@@ -61,6 +103,7 @@ export default function App() {
   function handleStart(): void {
     void unlockAudio();
     const question = newQuestion(settings, null);
+    setStats(EMPTY_STATS);
     setRound({ question, answer: null, played: true });
     play(question);
   }
@@ -81,6 +124,11 @@ export default function App() {
     if (!round || round.answer) return;
     const correct = id === round.question.intervalId;
     setRound({ ...round, answer: id });
+    setStats((prev) => ({
+      answered: prev.answered + 1,
+      correct: prev.correct + (correct ? 1 : 0),
+      streak: correct ? prev.streak + 1 : 0,
+    }));
     setStreak((prev) => {
       const base = prev.level === settings.level ? prev.count : 0;
       return { level: settings.level, count: correct ? 0 : base + 1 };
@@ -92,7 +140,7 @@ export default function App() {
     setSettings(next);
     if (round && poolKey(next) !== poolKey(settings)) {
       // Nuovo quesito con il nuovo insieme; non lo suoniamo mentre il pannello è aperto.
-      stopAll();
+      stopPlayback();
       setRound({ question: newQuestion(next, round.question.startMidi), answer: null, played: false });
     }
   }
@@ -117,40 +165,44 @@ export default function App() {
     setStreak({ level: settings.level, count: 0 });
   }
 
-  function toggleTheme(): void {
-    updateSettings({ theme: theme === 'dark' ? 'light' : 'dark' });
-  }
-
   function goHome(): void {
-    stopAll();
+    stopPlayback();
     setRound(null);
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),1rem)]">
+    <div
+      className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 ${
+        // In esercizio la barra in basso è sticky e gestisce da sé la safe area.
+        round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
+      }`}
+    >
       <header className="flex items-center justify-between gap-2 py-2">
-        <h1 className="text-lg font-bold tracking-tight">
-          <span aria-hidden="true">♪ </span>Intervalli
+        <h1>
+          {round ? (
+            <button
+              type="button"
+              onClick={goHome}
+              className="flex items-center gap-2.5 rounded-xl py-1 pr-2"
+              aria-label="Intervalli – torna all’inizio"
+            >
+              <Logo />
+            </button>
+          ) : (
+            <span className="flex items-center gap-2.5 py-1 pr-2">
+              <Logo />
+            </span>
+          )}
         </h1>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="grid size-12 place-items-center rounded-full text-xl text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label={theme === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro'}
-          >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="grid size-12 place-items-center rounded-full text-xl text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800"
-            aria-label="Impostazioni"
-            aria-haspopup="dialog"
-          >
-            <GearIcon />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+          aria-label="Impostazioni"
+          aria-haspopup="dialog"
+        >
+          <GearIcon />
+        </button>
       </header>
 
       <main className="flex flex-1 flex-col">
@@ -161,6 +213,8 @@ export default function App() {
             intervals={intervals}
             suggestedLevel={suggestedLevel}
             audioError={audioError}
+            playing={playing}
+            stats={stats}
             onAnswer={handleAnswer}
             onReplay={handleReplay}
             onNext={() => handleNext()}
