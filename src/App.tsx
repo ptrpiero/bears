@@ -9,6 +9,7 @@ import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
 import { loadSettings, saveSettings, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
+import { I18nProvider, useI18n } from './i18n';
 
 /** Errori consecutivi oltre i quali si suggerisce il livello precedente. */
 const ERROR_THRESHOLD = 3;
@@ -25,18 +26,34 @@ function poolKey(s: SettingsT): string {
 }
 
 function Logo() {
+  const { t } = useI18n();
   return (
     <>
       <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-brand text-xl text-accent-ink">
         <WaveIcon />
       </span>
-      <span className="font-display text-xl font-bold tracking-tight">Intervalli</span>
+      <span className="font-display text-xl font-bold tracking-tight">{t('app.name')}</span>
     </>
   );
 }
 
 export default function App() {
   const [settings, setSettings] = useState<SettingsT>(loadSettings);
+  return (
+    <I18nProvider preference={settings.language}>
+      <AppContent settings={settings} setSettings={setSettings} />
+    </I18nProvider>
+  );
+}
+
+function AppContent({
+  settings,
+  setSettings,
+}: {
+  settings: SettingsT;
+  setSettings: (s: SettingsT) => void;
+}) {
+  const { t } = useI18n();
   const [round, setRound] = useState<Round | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [audioError, setAudioError] = useState(false);
@@ -184,7 +201,7 @@ export default function App() {
               type="button"
               onClick={goHome}
               className="flex items-center gap-2.5 rounded-xl py-1 pr-2"
-              aria-label="Intervalli – torna all’inizio"
+              aria-label={t('app.homeLabel')}
             >
               <Logo />
             </button>
@@ -198,7 +215,7 @@ export default function App() {
           type="button"
           onClick={() => setSettingsOpen(true)}
           className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-          aria-label="Impostazioni"
+          aria-label={t('app.settings')}
           aria-haspopup="dialog"
         >
           <GearIcon />

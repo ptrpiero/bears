@@ -1,5 +1,6 @@
 import { isIntervalId, sortIntervalIds, type IntervalId } from './logic/intervals';
 import { isLevelNumber, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
+import { isLanguagePreference, type LanguagePreference } from './i18n/translations';
 import { isMode, type Mode } from './logic/modes';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
@@ -16,6 +17,7 @@ export interface Settings {
   noteDuration: number;
   timbre: Timbre;
   theme: ThemePreference;
+  language: LanguagePreference;
 }
 
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   noteDuration: 0.9,
   timbre: 'piano',
   theme: 'system',
+  language: 'system',
 });
 
 interface StoredEnvelope {
@@ -75,6 +78,7 @@ export function sanitizeSettings(raw: unknown): Settings {
         : d.noteDuration,
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     theme: isTheme(r.theme) ? r.theme : d.theme,
+    language: isLanguagePreference(r.language) ? r.language : d.language,
   };
 }
 

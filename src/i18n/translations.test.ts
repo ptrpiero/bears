@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { DICTIONARIES, resolveLanguage, translate } from './translations';
+
+describe('translations', () => {
+  it('le due lingue hanno le stesse chiavi', () => {
+    expect(Object.keys(DICTIONARIES.en).sort()).toEqual(Object.keys(DICTIONARIES.it).sort());
+  });
+
+  it('i segnaposto coincidono tra le lingue', () => {
+    const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    for (const key of Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]) {
+      expect(placeholders(DICTIONARIES.en[key]), key).toEqual(placeholders(DICTIONARIES.it[key]));
+    }
+  });
+
+  it('risolve la lingua dal browser', () => {
+    expect(resolveLanguage('system', ['it-IT', 'en'])).toBe('it');
+    expect(resolveLanguage('system', ['en-US'])).toBe('en');
+    expect(resolveLanguage('system', ['fr-FR'])).toBe('en');
+    expect(resolveLanguage('system', [])).toBe('en');
+    expect(resolveLanguage('it', ['en-US'])).toBe('it');
+    expect(resolveLanguage('en', ['it-IT'])).toBe('en');
+  });
+
+  it('interpola i parametri', () => {
+    expect(translate('en', 'level.n', { n: 3 })).toBe('Level 3');
+    expect(translate('it', 'level.n', { n: 3 })).toBe('Livello 3');
+  });
+});

@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { getInterval, type IntervalId } from '../logic/intervals';
-import { levelLabel, type LevelNumber } from '../logic/levels';
-import { modeLabel, type Direction } from '../logic/modes';
+import { useI18n } from '../i18n';
+import { directionLabel, intervalName, levelLabel, modeLabel } from '../i18n/labels';
+import type { IntervalId } from '../logic/intervals';
+import type { LevelNumber } from '../logic/levels';
 import type { Question } from '../logic/question';
 import type { Settings } from '../storage';
 import AnswerButtons from './AnswerButtons';
@@ -47,12 +48,6 @@ interface ExerciseProps {
   onDismissSuggestion: () => void;
 }
 
-const DIRECTION_LABEL: Record<Direction, string> = {
-  ascending: 'ascendente',
-  descending: 'discendente',
-  harmonic: 'armonico',
-};
-
 const BARS = [0.55, 0.85, 1, 0.7, 0.9, 0.6, 0.8];
 
 function Waveform() {
@@ -84,12 +79,12 @@ export default function Exercise({
   onAcceptSuggestion,
   onDismissSuggestion,
 }: ExerciseProps) {
+  const { t } = useI18n();
   const { question, answer, played } = round;
   const nextRef = useRef<HTMLButtonElement>(null);
   const answered = answer !== null;
   const correct = answer === question.intervalId;
-  const target = getInterval(question.intervalId);
-  const replayLabel = played ? 'Riascolta' : 'Ascolta';
+  const replayLabel = played ? t('exercise.replay') : t('exercise.play');
   const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : null;
 
   // Dopo la risposta i pulsanti si disabilitano: spostiamo il focus su "Avanti".
@@ -105,12 +100,12 @@ export default function Exercise({
           onClick={onHome}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 font-semibold text-muted transition-colors hover:text-ink"
         >
-          <ArrowLeftIcon /> Inizio
+          <ArrowLeftIcon /> {t('exercise.home')}
         </button>
-        <div className="flex items-center gap-2" aria-label="Statistiche della sessione">
+        <div className="flex items-center gap-2" aria-label={t('exercise.stats')}>
           {stats.streak >= 2 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 font-semibold text-accent-text">
-              <BoltIcon /> {stats.streak} di fila
+              <BoltIcon /> {t('exercise.streak', { n: stats.streak })}
             </span>
           )}
           <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
@@ -124,7 +119,7 @@ export default function Exercise({
         <div role="status" className="rounded-2xl border border-accent/40 bg-accent-soft p-4">
           <p className="flex items-start gap-2 font-medium">
             <LightbulbIcon className="mt-0.5 shrink-0 text-lg text-accent-text" />
-            <span>Tre errori di fila: vuoi tornare al livello {suggestedLevel} per consolidare?</span>
+            <span>{t('exercise.suggestion', { n: suggestedLevel })}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
@@ -132,14 +127,14 @@ export default function Exercise({
               onClick={onAcceptSuggestion}
               className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-hover"
             >
-              Passa al livello {suggestedLevel}
+              {t('exercise.suggestionAccept', { n: suggestedLevel })}
             </button>
             <button
               type="button"
               onClick={onDismissSuggestion}
               className="min-h-11 rounded-xl px-4 font-semibold text-accent-text hover:bg-accent/10"
             >
-              Resta qui
+              {t('exercise.suggestionDismiss')}
             </button>
           </div>
         </div>
@@ -150,17 +145,17 @@ export default function Exercise({
           <div className="flex min-w-0 flex-1 flex-col items-start gap-2 lg:flex-none lg:items-center lg:gap-4">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">
               <ModeIcon mode={settings.mode} />
-              {modeLabel(settings.mode)} · {levelLabel(settings.level)}
+              {modeLabel(t, settings.mode)} · {levelLabel(t, settings.level)}
             </p>
             <h2 id="exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
-              Che intervallo hai sentito?
+              {t('exercise.question')}
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onReplay}
-            aria-label={playing ? `${replayLabel} (in riproduzione)` : replayLabel}
+            aria-label={playing ? t('exercise.playing', { label: replayLabel }) : replayLabel}
             className="group flex shrink-0 flex-col items-center gap-1 rounded-3xl p-1 lg:gap-2"
           >
             <span
@@ -183,7 +178,7 @@ export default function Exercise({
 
           {audioError && (
             <p role="alert" className="w-full text-sm text-danger">
-              Impossibile riprodurre l’audio. Tocca “{replayLabel}” per riprovare.
+              {t('exercise.audioError', { label: replayLabel })}
             </p>
           )}
         </div>
@@ -212,16 +207,21 @@ export default function Exercise({
                     {correct ? <CheckIcon /> : <CrossIcon />}
                   </span>
                   <p className="leading-snug">
-                    <span className="font-bold">{correct ? 'Corretto!' : 'Sbagliato.'}</span> Era{' '}
-                    <strong>{target.name}</strong> ({DIRECTION_LABEL[question.direction]})
+                    <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
+                    {t('exercise.was', {
+                      name: intervalName(t, question.intervalId),
+                      direction: directionLabel(t, question.direction),
+                    })}
                     {!correct && answer && (
-                      <span className="block text-sm opacity-80">Hai scelto: {getInterval(answer).name}</span>
+                      <span className="block text-sm opacity-80">
+                        {t('exercise.chosen', { name: intervalName(t, answer) })}
+                      </span>
                     )}
                   </p>
                 </div>
               ) : (
                 <p className="flex min-h-15 items-center justify-center text-center text-sm text-muted">
-                  Scegli l’intervallo. Puoi riascoltarlo quante volte vuoi.
+                  {t('exercise.prompt')}
                 </p>
               )}
             </div>
@@ -233,7 +233,7 @@ export default function Exercise({
                 onClick={onNext}
                 className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
               >
-                Avanti <ArrowRightIcon />
+                {t('exercise.next')} <ArrowRightIcon />
               </button>
             ) : (
               <button
@@ -241,7 +241,7 @@ export default function Exercise({
                 onClick={onNext}
                 className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-6 font-semibold text-muted transition-colors hover:border-accent hover:text-ink"
               >
-                Salta questo quesito <ArrowRightIcon />
+                {t('exercise.skip')} <ArrowRightIcon />
               </button>
             )}
           </div>

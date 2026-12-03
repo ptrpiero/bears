@@ -28,10 +28,6 @@ export function isLevelNumber(value: unknown): value is LevelNumber {
   return value === 1 || value === 2 || value === 3 || value === 4;
 }
 
-export function levelLabel(level: LevelSetting): string {
-  return level === 'custom' ? 'Personalizzato' : `Livello ${level}`;
-}
-
 export function resolveIntervals(level: LevelSetting, custom: readonly IntervalId[]): IntervalId[] {
   return level === 'custom' ? [...custom] : intervalsForLevel(level);
 }

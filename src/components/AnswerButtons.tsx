@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n';
+import { intervalName, intervalShort, semitoneLabel } from '../i18n/labels';
 import { getInterval, sortIntervalIds, type IntervalId } from '../logic/intervals';
 import { CheckIcon, CrossIcon } from './icons';
 
@@ -25,16 +27,13 @@ function gridColumns(count: number): string {
   return `grid-cols-2 sm:grid-cols-3 ${spanOddLast} sm:[&>*:last-child:nth-child(odd)]:col-span-1`;
 }
 
-function semitoneLabel(n: number): string {
-  return `${n} ${n === 1 ? 'semitono' : 'semitoni'}`;
-}
-
 export default function AnswerButtons({ intervals, correct, answer, onAnswer }: AnswerButtonsProps) {
+  const { t } = useI18n();
   const answered = answer !== null;
   const ids = sortIntervalIds(intervals);
 
   return (
-    <div role="group" aria-label="Scegli l’intervallo" className={`grid gap-2 ${gridColumns(ids.length)}`}>
+    <div role="group" aria-label={t('answers.group')} className={`grid gap-2 ${gridColumns(ids.length)}`}>
       {ids.map((id) => {
         const interval = getInterval(id);
         let state: State = 'idle';
@@ -44,7 +43,7 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
           else state = 'muted';
         }
         const suffix =
-          state === 'correct' ? ' — risposta corretta' : state === 'wrong' ? ' — la tua risposta, errata' : '';
+          state === 'correct' ? t('answers.correctSuffix') : state === 'wrong' ? t('answers.wrongSuffix') : '';
 
         return (
           <button
@@ -52,14 +51,14 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
             type="button"
             disabled={answered}
             onClick={() => onAnswer(id)}
-            aria-label={`${interval.name}${suffix}`}
+            aria-label={`${intervalName(t, id)}${suffix}`}
             className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 transition ${STYLES[state]}`}
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg" />}
-            <span className="font-display text-lg leading-tight font-bold">{interval.short}</span>
+            <span className="font-display text-lg leading-tight font-bold">{intervalShort(t, id)}</span>
             <span className={`text-xs ${state === 'idle' ? 'text-muted' : 'opacity-80'}`}>
-              {semitoneLabel(interval.semitones)}
+              {semitoneLabel(t, interval.semitones)}
             </span>
           </button>
         );
