@@ -1,72 +1,72 @@
-# Intervalli – Ear training
+# Intervals – Ear training
 
-App web (PWA) per allenare il riconoscimento degli intervalli musicali. Interfaccia in italiano e inglese (selezionabile dalle impostazioni; di default segue la lingua del browser), mobile-first.
-Audio generato con la Web Audio API nativa (nessun file audio, nessuna libreria audio). Nessun backend: solo le
-impostazioni sono salvate in `localStorage`.
+Web app (PWA) for training musical interval recognition. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
+Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
+settings are stored in `localStorage`.
 
-## Modalità
+## Modes
 
-- **Rispondi**: si ascolta l'intervallo e si sceglie la risposta con i pulsanti.
-- **Canta**: l'app suona la nota di partenza e si canta l'intervallo richiesto. Il microfono rileva l'altezza
-  (algoritmo YIN, in `src/audio/pitch.ts`) e un indicatore mostra lo scarto in cent dal bersaglio. La nota è
-  considerata intonata se resta entro la tolleranza (default ±25 cent, regolabile) per circa 0,6 s.
-  - L'audio del microfono non lascia il dispositivo; il microfono si spegne tornando alla schermata iniziale o
-    mettendo la pagina in background.
-  - Il confronto ignora le ottave: si può cantare nella propria ottava.
-  - Il microfono richiede HTTPS (o `localhost`) e il consenso dell'utente. Le cuffie evitano che la nota di riferimento
-    rientri nel microfono.
-- **Voce** (S/A/T/B): limita entrambe le note del quesito all'estensione della voce (S C4–G5, A G3–D5, T C3–G4,
-  B E2–D4). "Libera" mantiene l'estensione generica.
+- **Answer**: listen to the interval and choose the answer with the buttons.
+- **Sing**: the app plays the starting note and you sing the requested interval. The microphone detects the pitch
+  (YIN algorithm, in `src/audio/pitch.ts`) and an indicator shows the deviation in cents from the target. The note is
+  considered in tune if it stays within the tolerance (default ±25 cents, adjustable) for about 0.6 s.
+  - Microphone audio never leaves the device; the microphone is turned off when you return to the start screen or
+    when the page goes to the background.
+  - The comparison ignores octaves: you can sing in your own octave.
+  - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
+    feeding back into the microphone.
+- **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
+  B E2–D4). "Free" keeps the generic range.
 
-- **Piano**: seconda pagina della home, raggiungibile con uno swipe laterale o dalle schede in alto
-  (*Allenamento* / *Piano*). Tastiera a schermo polifonica a 88 tasti (La0–Do8) che scorre in orizzontale, aperta sul
-  Do centrale (unica etichetta); le note durano finché il tasto è premuto, con una durata minima per i tap brevissimi. Usa volume e timbro delle impostazioni.
-  Su desktop si suona anche con la tastiera del computer (A S D F G H J K, neri W E T Y U). Le pagine sono
-  affiancate con `scroll-snap` nativo (`components/HomePager.tsx`) e le schede sono nascoste durante gli esercizi.
+- **Piano**: second page of the home screen, reachable with a horizontal swipe or from the tabs at the top
+  (*Training* / *Piano*). A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+  middle C (the only label); notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
+  On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
+  laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tabs are hidden during exercises.
 
-## Requisiti
+## Requirements
 
-Node.js 20+ e npm.
+Node.js 20+ and npm.
 
-## Comandi
+## Commands
 
 ```bash
-npm install        # installa le dipendenze
-npm run dev        # server di sviluppo (http://localhost:5173)
-npm run build      # type-check + build di produzione in dist/
-npm run preview    # serve la build di dist/ in locale
-npm test           # test Vitest (frequenze, livelli, quesiti, storage, rilevamento altezza)
+npm install        # install dependencies
+npm run dev        # development server (http://localhost:5173)
+npm run build      # type-check + production build in dist/
+npm run preview    # serve the dist/ build locally
+npm test           # Vitest tests (frequencies, levels, questions, storage, pitch detection)
 npm run lint       # ESLint
 ```
 
-Per provare l'app sul telefono nella stessa rete: `npm run dev -- --host` e apri l'indirizzo mostrato.
-Nota: il service worker si registra solo nella build (`npm run build && npm run preview`), non in `dev`.
+To try the app on a phone on the same network: `npm run dev -- --host` and open the address shown.
+Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`.
 
-## Struttura
+## Structure
 
 ```
 src/
-  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, armoniche), midi.ts,
-               pitch.ts (YIN), useMicPitch.ts (microfono)
-  i18n/        translations.ts (dizionari it/en), index.tsx (provider e hook useI18n), labels.ts
-  logic/       piano.ts (88 tasti), intervals.ts, levels.ts, modes.ts, question.ts (generazione quesiti), voices.ts (estensioni),
-               singing.ts (cent, tenuta, nomi delle note)
+  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, harmonics), midi.ts,
+               pitch.ts (YIN), useMicPitch.ts (microphone)
+  i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
+  logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
+               singing.ts (cents, hold, note names)
   components/  Start, HomePager, Piano, Exercise, SingExercise, SessionBar, AnswerButtons, Settings, icons
-  storage.ts   impostazioni versionate in localStorage
-  theme.ts     tema chiaro/scuro (sistema + override)
-scripts/generate-icons.mjs   rigenera le icone PNG da public/favicon.svg (richiede Playwright)
+  storage.ts   versioned settings in localStorage
+  theme.ts     light/dark theme (system + override)
+scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)
 ```
 
-## Deploy su Vercel
+## Deploy to Vercel
 
-1. Pusha il repository su GitHub.
-2. Su [vercel.com](https://vercel.com) → **Add New… → Project** → importa il repository da GitHub.
-3. Impostazioni del progetto:
-   - **Root Directory**: lasciare vuoto (radice del repository)
+1. Push the repository to GitHub.
+2. On [vercel.com](https://vercel.com) → **Add New… → Project** → import the repository from GitHub.
+3. Project settings:
+   - **Root Directory**: leave empty (repository root)
    - **Framework Preset**: Vite
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
-   - **Install Command**: predefinito (`npm install`)
-4. **Deploy**. Ogni push sul branch di produzione genera un nuovo deploy; gli altri branch generano anteprime.
+   - **Install Command**: default (`npm install`)
+4. **Deploy**. Every push to the production branch triggers a new deployment; other branches generate previews.
 
-Il piano gratuito (Hobby) è sufficiente: è un sito statico.
+The free plan (Hobby) is sufficient: it is a static site.
