@@ -21,8 +21,8 @@ for (const [name, size, fullBleed] of targets) {
   await page.setViewportSize({ width: size, height: size });
   // fullBleed: sfondo pieno (maskable / iOS arrotonda da sé gli angoli)
   const body = fullBleed
-    ? `<div style="width:${size}px;height:${size}px;background:#4f46e5;display:grid;place-items:center">
-         <div style="width:80%;height:80%">${svg.replace(/<rect width="512" height="512" rx="112" fill="#4f46e5"\/>/, '')}</div></div>`
+    ? `<div style="width:${size}px;height:${size}px;background:#c2410c;display:grid;place-items:center">
+         <div style="width:80%;height:80%">${svg.replace(/<rect width="512" height="512" rx="112" fill="#c2410c"\/>/, '')}</div></div>`
     : `<div style="width:${size}px;height:${size}px">${svg}</div>`;
   await page.setContent(`<html><body style="margin:0;background:transparent">${body}</body></html>`);
   await page.screenshot({ path: join(root, name), omitBackground: true });

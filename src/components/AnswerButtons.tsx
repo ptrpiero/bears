@@ -11,20 +11,31 @@ interface AnswerButtonsProps {
 type State = 'idle' | 'correct' | 'wrong' | 'muted';
 
 const STYLES: Record<State, string> = {
-  idle: 'border-slate-300 bg-white hover:border-indigo-500 hover:bg-indigo-50 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-indigo-400 dark:hover:bg-slate-800',
-  correct:
-    'border-emerald-600 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-600 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-100 dark:ring-emerald-400',
-  wrong:
-    'border-dashed border-red-600 bg-red-50 text-red-900 line-through decoration-2 dark:border-red-400 dark:bg-red-950 dark:text-red-100',
-  muted: 'border-slate-200 bg-white text-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-500',
+  idle: 'border-line bg-surface hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
+  correct: 'border-success bg-success text-success-ink shadow-md',
+  wrong: 'border-danger bg-danger-soft text-danger-text',
+  muted: 'border-line bg-surface opacity-45',
 };
+
+/** Colonne in base al numero di risposte, per evitare pulsanti orfani. */
+function gridColumns(count: number): string {
+  const spanOddLast = '[&>*:last-child:nth-child(odd)]:col-span-2';
+  if (count <= 3) return 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-1';
+  if (count <= 8) return `grid-cols-2 ${spanOddLast}`;
+  return `grid-cols-2 sm:grid-cols-3 ${spanOddLast} sm:[&>*:last-child:nth-child(odd)]:col-span-1`;
+}
+
+function semitoneLabel(n: number): string {
+  return `${n} ${n === 1 ? 'semitono' : 'semitoni'}`;
+}
 
 export default function AnswerButtons({ intervals, correct, answer, onAnswer }: AnswerButtonsProps) {
   const answered = answer !== null;
+  const ids = sortIntervalIds(intervals);
 
   return (
-    <div role="group" aria-label="Scegli l’intervallo" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {sortIntervalIds(intervals).map((id) => {
+    <div role="group" aria-label="Scegli l’intervallo" className={`grid gap-2 ${gridColumns(ids.length)}`}>
+      {ids.map((id) => {
         const interval = getInterval(id);
         let state: State = 'idle';
         if (answered) {
@@ -32,7 +43,8 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
           else if (id === answer) state = 'wrong';
           else state = 'muted';
         }
-        const suffix = state === 'correct' ? ' — risposta corretta' : state === 'wrong' ? ' — la tua risposta, errata' : '';
+        const suffix =
+          state === 'correct' ? ' — risposta corretta' : state === 'wrong' ? ' — la tua risposta, errata' : '';
 
         return (
           <button
@@ -41,11 +53,14 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
             disabled={answered}
             onClick={() => onAnswer(id)}
             aria-label={`${interval.name}${suffix}`}
-            className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 px-3 text-base font-semibold transition ${STYLES[state]}`}
+            className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 transition ${STYLES[state]}`}
           >
-            {state === 'correct' && <CheckIcon className="shrink-0 text-lg" />}
-            {state === 'wrong' && <CrossIcon className="shrink-0 text-lg" />}
-            <span>{interval.short}</span>
+            {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg" />}
+            {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg" />}
+            <span className="font-display text-lg leading-tight font-bold">{interval.short}</span>
+            <span className={`text-xs ${state === 'idle' ? 'text-muted' : 'opacity-80'}`}>
+              {semitoneLabel(interval.semitones)}
+            </span>
           </button>
         );
       })}

@@ -3,7 +3,8 @@ import { levelLabel } from '../logic/levels';
 import { modeLabel } from '../logic/modes';
 import { isIOS } from '../platform';
 import type { Settings } from '../storage';
-import { InfoIcon } from './icons';
+import { InfoIcon, PlayIcon } from './icons';
+import { ModeIcon } from './ModeIcon';
 
 interface StartProps {
   settings: Settings;
@@ -17,51 +18,70 @@ const ios = isIOS();
 
 export default function Start({ settings, intervalCount, onStart, onOpenSettings }: StartProps) {
   return (
-    <section aria-labelledby="start-title" className="flex flex-1 flex-col justify-center gap-8 py-6">
-      <div className="space-y-3 text-center">
-        <h2 id="start-title" className="text-3xl font-extrabold tracking-tight">
+    <section
+      aria-labelledby="start-title"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-10 py-8 text-center"
+    >
+      <div className="space-y-3">
+        <p className="text-sm font-semibold tracking-widest text-accent-text uppercase">Ear training</p>
+        <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
           Allena l’orecchio
         </h2>
-        <p className="text-slate-600 dark:text-slate-400">
-          Ascolta due note e riconosci l’intervallo che le separa.
-        </p>
-      </div>
-
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt className="text-slate-500 dark:text-slate-400">Modalità</dt>
-          <dd className="font-medium">{modeLabel(settings.mode)}</dd>
-          <dt className="text-slate-500 dark:text-slate-400">Livello</dt>
-          <dd className="font-medium">
-            {levelLabel(settings.level)} · {intervalCount} intervalli
-          </dd>
-        </dl>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="mt-3 min-h-11 rounded-lg px-1 font-semibold text-indigo-700 underline underline-offset-4 dark:text-indigo-300"
-        >
-          Modifica impostazioni
-        </button>
+        <p className="text-balance text-muted">Ascolta due note e riconosci l’intervallo che le separa.</p>
       </div>
 
       {supported ? (
         <button
           type="button"
           onClick={onStart}
-          className="min-h-16 w-full rounded-2xl bg-indigo-600 px-6 text-xl font-bold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-700 active:scale-[0.98] dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:text-slate-950"
+          className="group relative grid size-44 place-items-center rounded-full outline-offset-8"
         >
-          Inizia
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-accent/25 motion-safe:animate-ring"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-accent/20 [animation-delay:1.2s] motion-safe:animate-ring"
+          />
+          <span className="relative grid size-full place-items-center rounded-full bg-accent text-accent-ink shadow-xl shadow-accent/30 transition group-hover:bg-accent-hover group-active:scale-95">
+            <span className="flex flex-col items-center gap-1">
+              <PlayIcon className="ml-1.5 text-5xl" />
+              <span className="font-display text-xl font-bold">Inizia</span>
+            </span>
+          </span>
         </button>
       ) : (
-        <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800 dark:bg-red-950 dark:text-red-200">
+        <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-danger-text">
           Questo browser non supporta la Web Audio API: prova con una versione recente di Chrome, Safari o
           Firefox.
         </p>
       )}
 
+      <div className="flex w-full flex-col items-center gap-3">
+        <div className="flex flex-wrap justify-center gap-2" aria-label="Impostazioni attuali">
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
+          >
+            <ModeIcon mode={settings.mode} className="text-accent-text" />
+            {modeLabel(settings.mode)}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
+          >
+            {levelLabel(settings.level)}
+            <span className="text-muted">· {intervalCount} intervalli</span>
+          </button>
+        </div>
+        <p className="text-xs text-muted">Tocca per cambiare modalità o livello</p>
+      </div>
+
       {ios && (
-        <p className="flex items-start gap-2 text-sm text-slate-500 dark:text-slate-400">
+        <p className="flex items-start gap-2 text-left text-sm text-muted">
           <InfoIcon className="mt-0.5 shrink-0" />
           <span>
             Su iPhone e iPad, se non senti nulla, disattiva l’interruttore silenzioso e controlla il
