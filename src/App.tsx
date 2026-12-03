@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { playInterval, playNote, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
 import { GearIcon, WaveIcon } from './components/icons';
-import SingExercise from './components/SingExercise';
+import { useMicPitch } from './audio/useMicPitch';
+import SingExercise, { type FrameHandler } from './components/SingExercise';
 import Settings from './components/Settings';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
@@ -67,6 +68,13 @@ function AppContent({
   const playToken = useRef(0);
   const playTimer = useRef<number | undefined>(undefined);
 
+  // Il microfono vive qui: parte al tocco di "Inizia" (gesto utente) e si spegne tornando all'inizio.
+  const frameHandler = useRef<FrameHandler | null>(null);
+  const mic = useMicPitch((pitch, time) => frameHandler.current?.(pitch, time));
+  const registerFrameHandler = useCallback((handler: FrameHandler | null) => {
+    frameHandler.current = handler;
+  }, []);
+
   useTheme(settings.theme);
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
@@ -130,6 +138,7 @@ function AppContent({
 
   function handleStart(): void {
     void unlockAudio();
+    if (settings.practice === 'sing') void mic.start();
     const question = newQuestion(settings, null);
     setStats(EMPTY_STATS);
     setRound({ id: ++roundId.current, question, answer: null, played: true });
@@ -174,6 +183,7 @@ function AppContent({
   function updateSettings(patch: Partial<SettingsT>): void {
     const next = { ...settings, ...patch };
     setSettings(next);
+    if (next.practice !== 'sing') mic.stop();
     if (round && poolKey(next) !== poolKey(settings)) {
       // Nuovo quesito con il nuovo insieme; non lo suoniamo mentre il pannello è aperto.
       stopPlayback();
@@ -208,6 +218,7 @@ function AppContent({
 
   function goHome(): void {
     stopPlayback();
+    mic.stop();
     setRound(null);
   }
 
@@ -254,6 +265,8 @@ function AppContent({
             playing={playing}
             audioError={audioError}
             stats={stats}
+            mic={mic}
+            registerFrameHandler={registerFrameHandler}
             onPlayReference={handleReplay}
             onPlayAnswer={handlePlayAnswer}
             onResult={recordResult}

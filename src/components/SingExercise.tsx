@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMicPitch } from '../audio/useMicPitch';
+import type { PitchResult } from '../audio/pitch';
+import type { MicStatus } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { intervalName } from '../i18n/labels';
 import {
   centsFromTarget,
-  foldCents,
   frequencyToMidi,
   HOLD_MS,
   inTuneDuration,
@@ -15,10 +15,12 @@ import {
   type Frame,
 } from '../logic/singing';
 import type { Settings } from '../storage';
-import { ArrowRightIcon, CheckIcon, CrossIcon, InfoIcon, MicIcon, PlayIcon, ReplayIcon } from './icons';
-import { ModeIcon } from './ModeIcon';
+import { ArrowRightIcon, CheckIcon, CrossIcon, InfoIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from './icons';
 import type { Round } from './Exercise';
 import SessionBar, { type SessionStats } from './SessionBar';
+import Waveform from './Waveform';
+
+export type FrameHandler = (pitch: PitchResult | null, time: number) => void;
 
 interface SingExerciseProps {
   round: Round;
@@ -26,6 +28,9 @@ interface SingExerciseProps {
   playing: boolean;
   audioError: boolean;
   stats: SessionStats;
+  mic: { status: MicStatus; start: () => Promise<boolean> };
+  /** Registra la funzione che riceve le altezze rilevate dal microfono (null per scollegarla). */
+  registerFrameHandler: (handler: FrameHandler | null) => void;
   onPlayReference: () => void;
   onPlayAnswer: () => void;
   /** Esito del primo tentativo sul quesito (i tentativi successivi non contano). */
@@ -34,21 +39,28 @@ interface SingExerciseProps {
   onHome: () => void;
 }
 
-interface Outcome {
-  id: number;
-  hit: boolean;
-}
-
-interface Live {
-  id: number;
+/** Ultima lettura della voce rispetto al bersaglio. */
+interface Reading {
   /** Scarto mediano recente dal bersaglio, in cent. */
   cents: number;
-  /** Nota rilevata, per la visualizzazione. */
+  /** Nota rilevata (MIDI frazionario). */
   midi: number;
 }
 
-/** Semi-ampiezza visibile dell'indicatore, in cent. */
+interface Outcome {
+  id: number;
+  hit: boolean;
+  reading: Reading | null;
+}
+
+interface LiveReading extends Reading {
+  id: number;
+}
+
+/** Semi-ampiezza visibile dell'indicatore, in cent (un semitono). */
 const METER_RANGE = 100;
+/** Oltre questo scarto (in cent) si indica "oltre un semitono" invece del valore. */
+const FAR_CENTS = 110;
 /** Dopo la fine della nota di riferimento si ignora il microfono ancora per un po'. */
 const QUIET_AFTER_PLAY_MS = 300;
 
@@ -61,40 +73,51 @@ function PitchMeter({
   tolerance,
   label,
   valueText,
+  lowLabel,
+  highLabel,
 }: {
   cents: number | null;
   tolerance: number;
   label: string;
   valueText: string;
+  lowLabel: string;
+  highLabel: string;
 }) {
   const inTune = cents !== null && isInTune(cents, tolerance);
-  const position = cents === null ? 50 : ((clamp(cents, -METER_RANGE, METER_RANGE) + METER_RANGE) / (2 * METER_RANGE)) * 100;
+  // Il segno resta sempre interamente visibile, anche oltre il fondo scala.
+  const position = cents === null ? 50 : clamp(50 + (cents / METER_RANGE) * 50, 3, 97);
   return (
-    <div
-      role="meter"
-      aria-label={label}
-      aria-valuemin={-METER_RANGE}
-      aria-valuemax={METER_RANGE}
-      aria-valuenow={cents === null ? 0 : Math.round(clamp(cents, -METER_RANGE, METER_RANGE))}
-      aria-valuetext={valueText}
-      className="relative h-14 w-full overflow-hidden rounded-2xl border border-line bg-surface-2"
-    >
+    <div className="space-y-1">
       <div
-        aria-hidden="true"
-        className="absolute inset-y-0 bg-success-soft"
-        style={{
-          left: `${((METER_RANGE - tolerance) / (2 * METER_RANGE)) * 100}%`,
-          width: `${(tolerance / METER_RANGE) * 100}%`,
-        }}
-      />
-      <div aria-hidden="true" className="absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 bg-line" />
-      <div
-        aria-hidden="true"
-        className={`absolute top-1.5 bottom-1.5 w-2 -translate-x-1/2 rounded-full transition-[left,opacity,background-color] duration-100 motion-reduce:transition-none ${
-          cents === null ? 'opacity-0' : inTune ? 'bg-success' : 'bg-accent'
-        }`}
-        style={{ left: `${position}%` }}
-      />
+        role="meter"
+        aria-label={label}
+        aria-valuemin={-METER_RANGE}
+        aria-valuemax={METER_RANGE}
+        aria-valuenow={cents === null ? 0 : Math.round(clamp(cents, -METER_RANGE, METER_RANGE))}
+        aria-valuetext={valueText}
+        className="relative h-12 w-full rounded-2xl border border-line bg-surface-2"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 bg-success-soft"
+          style={{
+            left: `${50 - (tolerance / METER_RANGE) * 50}%`,
+            width: `${(tolerance / METER_RANGE) * 100}%`,
+          }}
+        />
+        <div aria-hidden="true" className="absolute inset-y-2 left-1/2 w-0.5 -translate-x-1/2 bg-line" />
+        <div
+          aria-hidden="true"
+          className={`absolute top-1.5 bottom-1.5 w-2.5 -translate-x-1/2 rounded-full ring-2 ring-surface-2 transition-[left,opacity,background-color] duration-100 motion-reduce:transition-none ${
+            cents === null ? 'opacity-0' : inTune ? 'bg-success' : 'bg-accent'
+          }`}
+          style={{ left: `${position}%` }}
+        />
+      </div>
+      <div aria-hidden="true" className="flex justify-between px-1 text-xs text-muted">
+        <span>♭ {lowLabel}</span>
+        <span>{highLabel} ♯</span>
+      </div>
     </div>
   );
 }
@@ -105,6 +128,8 @@ export default function SingExercise({
   playing,
   audioError,
   stats,
+  mic,
+  registerFrameHandler,
   onPlayReference,
   onPlayAnswer,
   onResult,
@@ -115,7 +140,7 @@ export default function SingExercise({
   const { question } = round;
   const { tolerance } = settings;
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [live, setLive] = useState<Live | null>(null);
+  const [live, setLive] = useState<LiveReading | null>(null);
   const frames = useRef<{ id: number; items: Frame[] }>({ id: -1, items: [] });
   const quietUntil = useRef(0);
   const countedId = useRef(-1);
@@ -124,6 +149,7 @@ export default function SingExercise({
   const current = outcome?.id === round.id ? outcome : null;
   const liveNow = live?.id === round.id ? live : null;
   const resolved = current !== null;
+  const reading: Reading | null = current ? current.reading : liveNow;
 
   useEffect(() => {
     quietUntil.current = playing ? Infinity : performance.now() + QUIET_AFTER_PLAY_MS;
@@ -133,15 +159,15 @@ export default function SingExercise({
     if (resolved) nextRef.current?.focus();
   }, [resolved]);
 
-  function resolve(hit: boolean): void {
-    setOutcome({ id: round.id, hit });
+  function resolve(hit: boolean, final: Reading | null): void {
+    setOutcome({ id: round.id, hit, reading: final });
     if (countedId.current !== round.id) {
       countedId.current = round.id;
       onResult(hit);
     }
   }
 
-  const mic = useMicPitch((pitch, time) => {
+  function handleFrame(pitch: PitchResult | null, time: number): void {
     if (resolved || time < quietUntil.current) {
       setLive(null);
       return;
@@ -154,13 +180,21 @@ export default function SingExercise({
     const cents = pitch ? centsFromTarget(pitch.frequency, question.endMidi) : null;
     store.items = pruneFrames([...store.items, { time, cents }], time);
     const median = recentMedian(store.items);
-    setLive(
-      pitch && median !== null
-        ? { id: round.id, cents: median, midi: frequencyToMidi(pitch.frequency) }
-        : null,
-    );
-    if (inTuneDuration(store.items, tolerance) >= HOLD_MS) resolve(true);
+    const next: Reading | null =
+      pitch && median !== null ? { cents: median, midi: frequencyToMidi(pitch.frequency) } : null;
+    setLive(next ? { id: round.id, ...next } : null);
+    if (inTuneDuration(store.items, tolerance) >= HOLD_MS) resolve(true, next);
+  }
+
+  useEffect(() => {
+    registerFrameHandler(handleFrame);
+    return () => registerFrameHandler(null);
   });
+
+  async function enableMic(): Promise<void> {
+    // Dopo il consenso la nota di riferimento riparte, così si può cantare subito.
+    if (await mic.start()) onPlayReference();
+  }
 
   function retry(): void {
     frames.current = { id: round.id, items: [] };
@@ -171,13 +205,17 @@ export default function SingExercise({
 
   const listening = mic.status === 'listening';
   const down = question.direction === 'descending';
-  const centsText = (cents: number): string => {
-    const n = Math.round(Math.abs(foldCents(cents)));
-    if (isInTune(cents, tolerance)) return t('sing.centered');
-    return t(cents > 0 ? 'sing.sharp' : 'sing.flat', { n });
-  };
-  const meterValue = liveNow ? t('sing.meterValue', { value: Math.round(liveNow.cents) }) : t('sing.noVoice');
-  const targetName = noteName(question.endMidi, language);
+  const directionText = t(down ? 'sing.down' : 'sing.up');
+  const referenceLabel = t(round.played ? 'sing.listenAgain' : 'sing.listen');
+  const meterValue = reading ? t('sing.meterValue', { value: Math.round(reading.cents) }) : t('sing.noVoice');
+
+  function deviationText(cents: number): string {
+    if (isInTune(cents, tolerance)) return t(resolved ? 'sing.centered' : 'sing.hold');
+    if (Math.abs(cents) > FAR_CENTS) return t(cents > 0 ? 'sing.farSharp' : 'sing.farFlat');
+    return t(cents > 0 ? 'sing.sharp' : 'sing.flat', { n: Math.round(Math.abs(cents)) });
+  }
+
+  const idleMessage = resolved ? t('sing.noVoice') : playing ? t('sing.paused') : t('sing.listening');
   const micMessage =
     mic.status === 'requesting'
       ? 'sing.micRequesting'
@@ -188,64 +226,65 @@ export default function SingExercise({
           : mic.status === 'error'
             ? 'sing.micError'
             : null;
-  const referenceLabel = t(round.played ? 'sing.listenAgain' : 'sing.listen');
 
   return (
-    <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6">
+    <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
       <SessionBar stats={stats} onHome={onHome} />
 
-      <div className="flex flex-1 flex-col gap-4 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10">
-        <div className="flex flex-col items-center gap-4 rounded-3xl border border-line bg-surface px-5 py-5 text-center lg:sticky lg:top-6 lg:min-h-[26rem] lg:justify-center lg:gap-5 lg:py-10">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">
-            <ModeIcon mode={down ? 'descending' : 'ascending'} />
-            {settings.voice === 'any' ? t('voice.any') : t(`voice.${settings.voice}.name`)}
-          </p>
-          <h2 id="sing-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
-            {t('sing.question')}
-          </h2>
-          <p className="rounded-2xl bg-accent-soft px-4 py-2 font-display text-lg font-bold text-accent-text lg:text-2xl">
-            {intervalName(t, question.intervalId)} · {t(down ? 'sing.down' : 'sing.up')}
-          </p>
-          <p className="text-muted">
-            <span className="font-semibold text-ink">{t('sing.reference', { note: noteName(question.startMidi, language) })}</span>
-          </p>
+      <div className="flex flex-1 flex-col gap-3 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-line bg-surface px-5 py-4 lg:sticky lg:top-6 lg:min-h-[26rem] lg:flex-col lg:flex-nowrap lg:justify-center lg:gap-5 lg:py-10 lg:text-center">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1 lg:flex-none lg:items-center lg:gap-3">
+            {settings.voice !== 'any' && (
+              <p className="inline-flex items-center rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">
+                {t(`voice.${settings.voice}.name`)}
+              </p>
+            )}
+            <h2 id="sing-title" className="text-sm font-semibold text-muted max-[360px]:text-xs lg:text-lg">
+              {t('sing.question')}
+            </h2>
+            <p className="font-display text-2xl leading-tight font-bold text-balance max-[360px]:text-xl lg:text-4xl">
+              {intervalName(t, question.intervalId)}
+            </p>
+            <p className="text-sm font-semibold text-accent-text lg:text-base">{directionText}</p>
+            <p className="text-sm text-muted lg:text-base">
+              {t('sing.reference', { note: noteName(question.startMidi, language) })}
+            </p>
+          </div>
 
           <button
             type="button"
             onClick={onPlayReference}
-            aria-label={referenceLabel}
-            className="group flex flex-col items-center gap-1 rounded-3xl p-1 lg:gap-2"
+            aria-label={playing ? t('exercise.playing', { label: referenceLabel }) : referenceLabel}
+            className="group flex shrink-0 flex-col items-center gap-1 rounded-3xl p-1 lg:gap-2"
           >
             <span
-              className={`grid size-20 place-items-center rounded-full border-2 transition group-active:scale-95 lg:size-28 ${
+              className={`grid size-16 place-items-center rounded-full border-2 max-[360px]:size-14 transition group-active:scale-95 lg:size-28 ${
                 playing
                   ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
                   : 'border-accent/50 bg-accent-soft text-accent-text group-hover:border-accent'
               }`}
             >
-              {round.played ? (
-                <ReplayIcon className="text-3xl lg:text-5xl" />
-              ) : (
-                <PlayIcon className="ml-1 text-3xl lg:text-5xl" />
-              )}
+              {playing ? <Waveform /> : <SpeakerIcon className="text-2xl lg:text-5xl" />}
             </span>
-            <span className="text-sm font-semibold text-accent-text lg:text-base">{referenceLabel}</span>
+            <span className="text-xs font-semibold text-accent-text max-[360px]:hidden lg:text-base">{referenceLabel}</span>
           </button>
 
           {audioError && (
-            <p role="alert" className="text-sm text-danger">
+            <p role="alert" className="w-full text-sm text-danger">
               {t('exercise.audioError', { label: referenceLabel })}
             </p>
           )}
-          <p className="text-xs text-muted">{t('sing.octaveHint')}</p>
+          <p className="w-full text-xs text-muted [@media(max-height:700px)]:hidden lg:[@media(max-height:700px)]:block">
+            {t('sing.octaveHint')}
+          </p>
         </div>
 
-        <div className="flex flex-1 flex-col gap-4">
+        <div className="flex flex-1 flex-col gap-3 lg:gap-4">
           {!listening ? (
-            <div className="flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface p-5 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-3xl border border-line bg-surface p-4 text-center">
               <button
                 type="button"
-                onClick={() => void mic.start()}
+                onClick={() => void enableMic()}
                 disabled={mic.status === 'requesting' || mic.status === 'unsupported'}
                 className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
               >
@@ -262,34 +301,35 @@ export default function SingExercise({
               </p>
             </div>
           ) : (
-            <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-5">
+            <div className="flex flex-col gap-2 rounded-3xl border border-line bg-surface p-4">
               <PitchMeter
-                cents={resolved ? null : (liveNow?.cents ?? null)}
+                cents={reading ? reading.cents : null}
                 tolerance={tolerance}
                 label={t('sing.meter')}
                 valueText={meterValue}
+                lowLabel={t('sing.meterLow')}
+                highLabel={t('sing.meterHigh')}
               />
-              <div aria-hidden="true" className="flex min-h-7 items-center justify-between text-sm tabular-nums text-muted">
-                <span>{liveNow && !resolved ? t('sing.detected', { note: noteName(liveNow.midi, language) }) : ''}</span>
-                <span className={liveNow && isInTune(liveNow.cents, tolerance) ? 'font-semibold text-success-text' : ''}>
-                  {liveNow && !resolved ? centsText(liveNow.cents) : ''}
-                </span>
+              <div aria-hidden="true" className="flex min-h-6 items-center justify-between gap-3 text-sm tabular-nums">
+                {reading ? (
+                  <>
+                    <span className="text-muted">{t('sing.detected', { note: noteName(reading.midi, language) })}</span>
+                    <span className={isInTune(reading.cents, tolerance) ? 'font-semibold text-success-text' : 'text-muted'}>
+                      {deviationText(reading.cents)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="mx-auto text-muted">{idleMessage}</span>
+                )}
               </div>
-              <p aria-live="polite" className="min-h-6 text-center text-sm text-muted">
-                {resolved
-                  ? ''
-                  : playing
-                    ? t('sing.paused')
-                    : liveNow && isInTune(liveNow.cents, tolerance)
-                      ? t('sing.hold')
-                      : liveNow
-                        ? ''
-                        : t('sing.listening')}
+              {/* Annuncio per gli screen reader, senza i valori che cambiano 20 volte al secondo. */}
+              <p aria-live="polite" className="sr-only">
+                {resolved ? '' : playing ? t('sing.paused') : t('sing.listening')}
               </p>
             </div>
           )}
 
-          <div className="mt-auto flex flex-col gap-3 lg:mt-2">
+          <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0">
             <div aria-live="polite" aria-atomic="true">
               {current && (
                 <div
@@ -306,11 +346,7 @@ export default function SingExercise({
                   </span>
                   <p className="leading-snug">
                     <span className="font-bold">{current.hit ? t('sing.hit') : t('sing.miss')}</span>{' '}
-                    {t('sing.target', {
-                      note: targetName,
-                      name: intervalName(t, question.intervalId),
-                      direction: t(down ? 'sing.down' : 'sing.up'),
-                    })}
+                    {t('sing.targetNote', { note: noteName(question.endMidi, language) })}
                   </p>
                 </div>
               )}
@@ -322,9 +358,10 @@ export default function SingExercise({
                   <button
                     type="button"
                     onClick={onPlayAnswer}
+                    aria-label={t('sing.playAnswer')}
                     className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-line px-4 font-semibold transition-colors hover:border-accent"
                   >
-                    <PlayIcon /> {t('sing.playAnswer')}
+                    <PlayIcon /> {t(current.hit ? 'sing.playAnswer' : 'sing.playAnswerShort')}
                   </button>
                   {!current.hit && (
                     <button
@@ -348,7 +385,7 @@ export default function SingExercise({
             ) : (
               <button
                 type="button"
-                onClick={() => resolve(false)}
+                onClick={() => resolve(false, liveNow)}
                 className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-6 font-semibold text-muted transition-colors hover:border-accent hover:text-ink"
               >
                 {t('sing.reveal')}

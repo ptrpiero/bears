@@ -53,7 +53,8 @@ function setAudioSession(type: 'play-and-record' | 'playback'): void {
  */
 export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number) => void): {
   status: MicStatus;
-  start: () => Promise<void>;
+  /** Avvia l'ascolto; true se il microfono è attivo. */
+  start: () => Promise<boolean>;
   stop: () => void;
 } {
   const [status, setStatus] = useState<MicStatus>(() => (isMicSupported() ? 'idle' : 'unsupported'));
@@ -79,23 +80,26 @@ export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number) =
     setStatus((s) => (s === 'listening' || s === 'requesting' ? 'idle' : s));
   }, [release]);
 
-  const start = useCallback(async (): Promise<void> => {
-    if (resources.current) return;
-    if (!isMicSupported()) {
+  const start = useCallback(async (): Promise<boolean> => {
+    if (resources.current) return true;
+    const Ctor = getCtor();
+    if (!Ctor || !isMicSupported()) {
       setStatus('unsupported');
-      return;
+      return false;
     }
     setStatus('requesting');
     let stream: MediaStream | null = null;
+    let context: AudioContext | null = null;
     try {
       setAudioSession('play-and-record');
+      // Il contesto si crea subito, mentre il gesto dell'utente è ancora valido (Safari):
+      // la richiesta del permesso può richiedere tempo.
+      context = new Ctor();
+      void context.resume().catch(() => undefined);
       stream = await navigator.mediaDevices.getUserMedia({
         // Gli effetti vocali del telefono alterano l'altezza e attenuano le note tenute.
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
-      const Ctor = getCtor();
-      if (!Ctor) throw new Error('AudioContext non disponibile');
-      const context = new Ctor();
       await context.resume().catch(() => undefined);
 
       const analyser = context.createAnalyser();
@@ -104,9 +108,10 @@ export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number) =
       context.createMediaStreamSource(stream).connect(analyser);
 
       const buffer = new Float32Array(analyser.fftSize);
+      const sampleRate = context.sampleRate;
       const timer = window.setInterval(() => {
         analyser.getFloatTimeDomainData(buffer);
-        const pitch = detectPitch(buffer, context.sampleRate);
+        const pitch = detectPitch(buffer, sampleRate);
         callback.current(pitch && pitch.clarity >= MIN_CLARITY ? pitch : null, performance.now());
       }, FRAME_INTERVAL_MS);
 
@@ -118,11 +123,14 @@ export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number) =
       }
       resources.current = { stream, context, timer };
       setStatus('listening');
+      return true;
     } catch (error) {
       stream?.getTracks().forEach((track) => track.stop());
+      void context?.close().catch(() => undefined);
       setAudioSession('playback');
       const name = error instanceof DOMException ? error.name : '';
       setStatus(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error');
+      return false;
     }
   }, [release]);
 
