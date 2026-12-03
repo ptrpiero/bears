@@ -3,6 +3,7 @@ import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
 import { isIOS } from '../platform';
+import { modeForPractice } from '../logic/modes';
 import type { Settings } from '../storage';
 import { InfoIcon, MicIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -21,6 +22,7 @@ const micSupported = isMicSupported();
 export default function Start({ settings, intervalCount, onStart, onOpenSettings }: StartProps) {
   const { t } = useI18n();
   const sing = settings.practice === 'sing';
+  const mode = modeForPractice(settings.mode, sing);
   return (
     <section
       aria-labelledby="start-title"
@@ -79,8 +81,8 @@ export default function Start({ settings, intervalCount, onStart, onOpenSettings
             onClick={onOpenSettings}
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
           >
-            <ModeIcon mode={settings.mode} className="text-accent-text" />
-            {modeLabel(t, settings.mode)}
+            <ModeIcon mode={mode} className="text-accent-text" />
+            {modeLabel(t, mode)}
           </button>
           <button
             type="button"

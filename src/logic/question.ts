@@ -22,6 +22,8 @@ export interface Question {
 export interface GenerateOptions {
   intervals: readonly IntervalId[];
   mode: Mode;
+  /** Direzioni tra cui scegliere in modalità mista (default: tutte). */
+  directions?: readonly Direction[];
   /** Nota di partenza del quesito precedente, da non ripetere. */
   previousStart?: number | null;
   /** Estensione vocale: se presente, entrambe le note restano al suo interno. */
@@ -35,8 +37,8 @@ function pick<T>(items: readonly T[], rng: Rng): T {
   return items[index] as T;
 }
 
-export function pickDirection(mode: Mode, rng: Rng): Direction {
-  return mode === 'mixed' ? pick(DIRECTIONS, rng) : mode;
+export function pickDirection(mode: Mode, rng: Rng, directions: readonly Direction[] = DIRECTIONS): Direction {
+  return mode === 'mixed' ? pick(directions, rng) : mode;
 }
 
 /**
@@ -62,6 +64,7 @@ export function startCandidates(direction: Direction, semitones: number, range?:
 export function generateQuestion({
   intervals,
   mode,
+  directions,
   previousStart = null,
   range,
   rng = Math.random,
@@ -69,7 +72,7 @@ export function generateQuestion({
   if (intervals.length === 0) throw new Error('Nessun intervallo selezionato');
   const intervalId = pick(intervals, rng);
   const { semitones } = getInterval(intervalId);
-  const direction = pickDirection(mode, rng);
+  const direction = pickDirection(mode, rng, directions);
 
   const all = startCandidates(direction, semitones, range);
   const candidates = all.filter((n) => n !== previousStart);

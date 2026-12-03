@@ -9,6 +9,7 @@ import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
 import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
+import { modeForPractice, SING_DIRECTIONS } from './logic/modes';
 import { rangeForVoice } from './logic/voices';
 import { loadSettings, saveSettings, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
@@ -25,7 +26,7 @@ interface ErrorStreak {
 }
 
 function poolKey(s: SettingsT): string {
-  return `${s.mode}|${s.voice}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
+  return `${s.practice}|${modeForPractice(s.mode, s.practice === 'sing')}|${s.voice}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
 function Logo() {
@@ -128,9 +129,11 @@ function AppContent({
   }
 
   function newQuestion(s: SettingsT, previousStart: number | null): Question {
+    const singing = s.practice === 'sing';
     return generateQuestion({
       intervals: resolveIntervals(s.level, s.customIntervals),
-      mode: s.mode,
+      mode: modeForPractice(s.mode, singing),
+      directions: singing ? SING_DIRECTIONS : undefined,
       range: rangeForVoice(s.voice),
       previousStart,
     });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getInterval, INTERVAL_IDS } from './intervals';
 import { intervalsForLevel } from './levels';
-import { DIRECTIONS } from './modes';
+import { DIRECTIONS, modeForPractice, SING_DIRECTIONS } from './modes';
 import { VOICE_RANGES, VOICES } from './voices';
 import { generateQuestion, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
 
@@ -117,5 +117,25 @@ describe('generateQuestion con estensione vocale', () => {
         }
       }
     }
+  });
+});
+
+describe('generateQuestion cantando', () => {
+  it('in modalità mista usa solo le direzioni indicate', () => {
+    const rng = seeded(21);
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      seen.add(generateQuestion({ intervals: intervalsForLevel(2), mode: 'mixed', directions: SING_DIRECTIONS, rng }).direction);
+    }
+    expect([...seen].sort()).toEqual(['ascending', 'descending']);
+  });
+});
+
+describe('modeForPractice', () => {
+  it('cantando "armonico" diventa "ascendente"; il resto non cambia', () => {
+    expect(modeForPractice('harmonic', true)).toBe('ascending');
+    expect(modeForPractice('harmonic', false)).toBe('harmonic');
+    expect(modeForPractice('mixed', true)).toBe('mixed');
+    expect(modeForPractice('descending', true)).toBe('descending');
   });
 });
