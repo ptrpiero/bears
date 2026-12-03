@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
 import { useI18n } from '../i18n';
-import { baseForOctaves, buildLayout, COMPUTER_KEYS, MIDDLE_C } from '../logic/piano';
+import { buildLayout, COMPUTER_KEYS, FIRST_KEY, LAST_KEY, MIDDLE_C } from '../logic/piano';
 import { noteName } from '../logic/singing';
 import type { Settings } from '../storage';
 
@@ -11,33 +11,15 @@ interface PianoProps {
   active: boolean;
 }
 
-/** Sotto questa larghezza (px) la tastiera mostra una sola ottava. */
-const WIDE_PX = 560;
-
-function useOctaves(ref: React.RefObject<HTMLElement | null>): number {
-  const [octaves, setOctaves] = useState(1);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => {
-      const width = el.clientWidth;
-      // Con larghezza 0 (pagina non ancora misurata) si mantiene il valore precedente.
-      if (width > 0) setOctaves(width >= WIDE_PX ? 2 : 1);
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return octaves;
-}
+/** Larghezza di un tasto bianco (rem): la tastiera intera scorre in orizzontale. */
+const WHITE_REM = 2.75;
+const LAYOUT = buildLayout();
 
 export default function Piano({ settings, active }: PianoProps) {
   const { t, language } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
-  const octaves = useOctaves(boardRef);
-  const base = baseForOctaves(octaves);
-  const layout = useMemo(() => buildLayout(base, octaves), [base, octaves]);
+  const centered = useRef(false);
+  const layout = LAYOUT;
   const [pressed, setPressed] = useState<ReadonlySet<number>>(new Set());
 
   const held = useRef(new Map<number, HeldNote>());
@@ -84,10 +66,28 @@ export default function Piano({ settings, active }: PianoProps) {
     };
   }, [releaseAll]);
 
-  // Se la tastiera cambia (rotazione), le note ancora tenute non avrebbero più un tasto da rilasciare.
+  // All'apertura il Do centrale è al centro della vista.
   useEffect(() => {
-    releaseAll();
-  }, [octaves, releaseAll]);
+    const el = boardRef.current;
+    if (!el) return;
+    const center = () => {
+      if (el.clientWidth === 0) return;
+      const index = layout.whites.findIndex((k) => k.isMiddleC);
+      const keyPx = (el.scrollWidth / layout.whites.length);
+      el.scrollLeft = (index + 0.5) * keyPx - el.clientWidth / 2;
+    };
+    center();
+    // Pagina non ancora misurata (larghezza 0): si centra alla prima misura valida.
+    const observer = new ResizeObserver(() => {
+      if (!centered.current && el.clientWidth > 0) {
+        centered.current = true;
+        center();
+      }
+    });
+    observer.observe(el);
+    if (el.clientWidth > 0) centered.current = true;
+    return () => observer.disconnect();
+  }, [layout]);
 
   // Tastiera del computer: A = Do centrale.
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function Piano({ settings, active }: PianoProps) {
       const offset = COMPUTER_KEYS[e.key.toLowerCase()];
       if (offset === undefined) return undefined;
       const midi = MIDDLE_C + offset;
-      return midi >= base && midi <= base + octaves * 12 ? midi : undefined;
+      return midi >= FIRST_KEY && midi <= LAST_KEY ? midi : undefined;
     };
     const onDown = (e: KeyboardEvent) => {
       const midi = midiFor(e);
@@ -117,7 +117,7 @@ export default function Piano({ settings, active }: PianoProps) {
       window.removeEventListener('keydown', onDown);
       window.removeEventListener('keyup', onUp);
     };
-  }, [active, base, octaves, press, release]);
+  }, [active, press, release]);
 
   const whiteCount = layout.whites.length;
   const blackWidth = (0.6 / whiteCount) * 100;
@@ -151,10 +151,29 @@ export default function Piano({ settings, active }: PianoProps) {
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="relative h-[clamp(14rem,55dvh,28rem)] w-full select-none overflow-hidden rounded-b-2xl rounded-t-lg border border-line bg-line [-webkit-touch-callout:none]"
+        className="h-[clamp(14rem,55dvh,28rem)] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
       >
-        <div className="flex h-full gap-px">
-          {layout.whites.map((k) => {
+        <div className="relative h-full bg-line" style={{ width: `${whiteCount * WHITE_REM}rem` }}>
+          <div className="flex h-full gap-px">
+            {layout.whites.map((k) => {
+              const on = pressed.has(k.midi);
+              return (
+                <button
+                  key={k.midi}
+                  type="button"
+                  aria-label={noteName(k.midi, language)}
+                  aria-pressed={on}
+                  {...keyHandlers(k.midi)}
+                  className={`flex min-w-0 flex-1 touch-pan-x items-end justify-center rounded-b-md pb-2 text-[11px] font-semibold transition-colors ${
+                    on ? 'bg-violet-200 text-violet-900' : 'bg-white text-slate-500'
+                  }`}
+                >
+                  {k.isMiddleC && noteName(k.midi, language)}
+                </button>
+              );
+            })}
+          </div>
+          {layout.blacks.map((k) => {
             const on = pressed.has(k.midi);
             return (
               <button
@@ -163,31 +182,14 @@ export default function Piano({ settings, active }: PianoProps) {
                 aria-label={noteName(k.midi, language)}
                 aria-pressed={on}
                 {...keyHandlers(k.midi)}
-                className={`flex min-w-0 flex-1 touch-none items-end justify-center rounded-b-md pb-2 text-[11px] font-semibold transition-colors ${
-                  on ? 'bg-violet-200 text-violet-900' : 'bg-white text-slate-500'
+                style={{ left: `${k.center * 100 - blackWidth / 2}%`, width: `${blackWidth}%` }}
+                className={`absolute top-0 z-10 h-3/5 touch-pan-x rounded-b-md border border-t-0 border-black/60 shadow-md transition-colors ${
+                  on ? 'bg-accent' : 'bg-slate-900'
                 }`}
-              >
-                {k.isMiddleC && noteName(k.midi, language)}
-              </button>
+              />
             );
           })}
         </div>
-        {layout.blacks.map((k) => {
-          const on = pressed.has(k.midi);
-          return (
-            <button
-              key={k.midi}
-              type="button"
-              aria-label={noteName(k.midi, language)}
-              aria-pressed={on}
-              {...keyHandlers(k.midi)}
-              style={{ left: `${k.center * 100 - blackWidth / 2}%`, width: `${blackWidth}%` }}
-              className={`absolute top-0 z-10 h-3/5 touch-none rounded-b-md border border-t-0 border-black/60 shadow-md transition-colors ${
-                on ? 'bg-accent' : 'bg-slate-900'
-              }`}
-            />
-          );
-        })}
       </div>
     </section>
   );

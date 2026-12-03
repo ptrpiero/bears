@@ -1,14 +1,11 @@
 /** Do centrale (MIDI). */
 export const MIDDLE_C = 60;
 
-/** Do iniziale: una ottava parte dal Do centrale, due ottave lo tengono al centro. */
-export function baseForOctaves(octaves: number): number {
-  return MIDDLE_C - (octaves - 1) * 12;
-}
+/** Estremi della tastiera a 88 tasti: La0 e Do8 (MIDI). */
+export const FIRST_KEY = 21;
+export const LAST_KEY = 108;
 
-const WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11] as const;
-/** Gradi bianchi (0 = Do) dopo i quali c'è un tasto nero. */
-const BLACK_AFTER = new Set([0, 1, 3, 4, 5]);
+const BLACK_PITCH_CLASSES = new Set([1, 3, 6, 8, 10]);
 
 export interface WhiteKey {
   midi: number;
@@ -18,7 +15,7 @@ export interface WhiteKey {
 
 export interface BlackKey {
   midi: number;
-  /** Posizione del centro, in frazione della larghezza (0–1). */
+  /** Posizione del centro, in frazione della larghezza totale (0-1). */
   center: number;
 }
 
@@ -27,16 +24,16 @@ export interface KeyLayout {
   blacks: BlackKey[];
 }
 
-/** Tasti di `octaves` ottave a partire dal Do `base`, più il Do di chiusura. */
-export function buildLayout(base: number, octaves: number): KeyLayout {
-  const count = octaves * 7 + 1;
+/** Tasti da `first` a `last` (inclusi); di default tutti gli 88 tasti. */
+export function buildLayout(first: number = FIRST_KEY, last: number = LAST_KEY): KeyLayout {
+  const keys: { midi: number; black: boolean }[] = [];
+  for (let midi = first; midi <= last; midi++) keys.push({ midi, black: BLACK_PITCH_CLASSES.has(midi % 12) });
+  const count = keys.filter((k) => !k.black).length;
   const whites: WhiteKey[] = [];
   const blacks: BlackKey[] = [];
-  for (let i = 0; i < count; i++) {
-    const degree = i % 7;
-    const midi = base + Math.floor(i / 7) * 12 + (WHITE_OFFSETS[degree] as number);
-    whites.push({ midi, isMiddleC: midi === MIDDLE_C });
-    if (BLACK_AFTER.has(degree) && i < count - 1) blacks.push({ midi: midi + 1, center: (i + 1) / count });
+  for (const k of keys) {
+    if (k.black) blacks.push({ midi: k.midi, center: whites.length / count });
+    else whites.push({ midi: k.midi, isMiddleC: k.midi === MIDDLE_C });
   }
   return { whites, blacks };
 }

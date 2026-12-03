@@ -301,6 +301,9 @@ export interface HeldNote {
 
 /** Margine di dinamica per accordi di più dita. */
 const HELD_HEADROOM = 2;
+/** Durata minima (s) dal tocco prima di rilasciare: un tap brevissimo suona comunque abbastanza a lungo. */
+const HELD_RELEASE = 0.35;
+const HELD_MIN_SOUND = 0.45;
 /** Secondi in cui il pianoforte tenuto si smorza fino al 15% del sustain. */
 const HELD_PIANO_FADE = 8;
 
@@ -347,7 +350,7 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
   let released = false;
   const doRelease = (): void => {
     const now = context.currentTime;
-    const end = now + env.release;
+    const end = now + Math.max(env.release, HELD_RELEASE);
     g.cancelScheduledValues(now);
     g.setValueAtTime(Math.max(g.value, MIN_GAIN), now);
     g.exponentialRampToValueAtTime(MIN_GAIN, end);
@@ -365,8 +368,8 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
     release() {
       if (released) return;
       released = true;
-      // Un tocco brevissimo lascia comunque completare l'attacco, altrimenti non si sentirebbe nulla.
-      const wait = (attackEnd + 0.03 - context.currentTime) * 1000;
+      // Un tocco brevissimo lascia comunque suonare la nota per un tempo minimo, altrimenti non si sentirebbe.
+      const wait = (start + HELD_MIN_SOUND - context.currentTime) * 1000;
       if (wait > 0) window.setTimeout(doRelease, wait);
       else doRelease();
     },
