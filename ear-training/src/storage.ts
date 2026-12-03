@@ -1,0 +1,117 @@
+import { isIntervalId, sortIntervalIds, type IntervalId } from './logic/intervals';
+import { isLevelNumber, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
+import { isMode, type Mode } from './logic/modes';
+
+export type Timbre = 'sine' | 'triangle' | 'piano';
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+export interface Settings {
+  mode: Mode;
+  level: LevelSetting;
+  /** Intervalli usati quando level === 'custom'. */
+  customIntervals: IntervalId[];
+  /** 0–1 */
+  volume: number;
+  /** Durata di ciascuna nota in secondi. */
+  noteDuration: number;
+  timbre: Timbre;
+  theme: ThemePreference;
+}
+
+export const STORAGE_KEY = 'ear-training-intervalli:settings';
+export const SCHEMA_VERSION = 1;
+
+export const NOTE_DURATION_MIN = 0.4;
+export const NOTE_DURATION_MAX = 2;
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
+  mode: 'ascending',
+  level: 1,
+  customIntervals: ['M3', 'P5', 'P8'],
+  volume: 0.7,
+  noteDuration: 0.9,
+  timbre: 'piano',
+  theme: 'system',
+});
+
+interface StoredEnvelope {
+  version: number;
+  settings: unknown;
+}
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function isTimbre(v: unknown): v is Timbre {
+  return v === 'sine' || v === 'triangle' || v === 'piano';
+}
+
+function isTheme(v: unknown): v is ThemePreference {
+  return v === 'system' || v === 'light' || v === 'dark';
+}
+
+/** Valida campo per campo; ciò che non è valido torna al default. */
+export function sanitizeSettings(raw: unknown): Settings {
+  const d = DEFAULT_SETTINGS;
+  if (typeof raw !== 'object' || raw === null) return { ...d, customIntervals: [...d.customIntervals] };
+  const r = raw as Record<string, unknown>;
+
+  const custom = Array.isArray(r.customIntervals)
+    ? sortIntervalIds(r.customIntervals.filter(isIntervalId))
+    : [];
+
+  return {
+    mode: isMode(r.mode) ? r.mode : d.mode,
+    level: isLevelNumber(r.level) || r.level === 'custom' ? r.level : d.level,
+    customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
+    volume:
+      typeof r.volume === 'number' && Number.isFinite(r.volume) ? clamp(r.volume, 0, 1) : d.volume,
+    noteDuration:
+      typeof r.noteDuration === 'number' && Number.isFinite(r.noteDuration)
+        ? clamp(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX)
+        : d.noteDuration,
+    timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
+    theme: isTheme(r.theme) ? r.theme : d.theme,
+  };
+}
+
+function defaultStorage(): StorageLike | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadSettings(storage: StorageLike | null = defaultStorage()): Settings {
+  if (!storage) return sanitizeSettings(null);
+  try {
+    const text = storage.getItem(STORAGE_KEY);
+    if (!text) return sanitizeSettings(null);
+    const parsed = JSON.parse(text) as Partial<StoredEnvelope> | null;
+    if (!parsed || parsed.version !== SCHEMA_VERSION) {
+      // Versioni sconosciute o future: si riparte dai default.
+      return sanitizeSettings(null);
+    }
+    return sanitizeSettings(parsed.settings);
+  } catch {
+    return sanitizeSettings(null);
+  }
+}
+
+export function saveSettings(
+  settings: Settings,
+  storage: StorageLike | null = defaultStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    const envelope: StoredEnvelope = { version: SCHEMA_VERSION, settings };
+    storage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    return true;
+  } catch {
+    return false;
+  }
+}
