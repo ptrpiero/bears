@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
+import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
 import { LANGUAGES, type LanguagePreference } from '../i18n/translations';
@@ -12,10 +13,13 @@ import {
   type LevelSetting,
 } from '../logic/levels';
 import { MODES, type Mode } from '../logic/modes';
+import { noteName, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
+import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
 import type { TFunction } from '../i18n';
 import {
   NOTE_DURATION_MAX,
   NOTE_DURATION_MIN,
+  type Practice,
   type Settings as SettingsT,
   type ThemePreference,
   type Timbre,
@@ -31,6 +35,7 @@ interface SettingsProps {
 }
 
 const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
+const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const THEME_IDS: readonly ThemePreference[] = ['system', 'light', 'dark'];
 const LANGUAGE_IDS: readonly LanguagePreference[] = ['system', ...LANGUAGES];
 
@@ -93,6 +98,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const titleId = useId();
   const volumeId = useId();
   const durationId = useId();
+  const toleranceId = useId();
   const nameBase = useId();
 
   useEffect(() => {
@@ -103,6 +109,8 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   }, [open]);
 
   const durationText = settings.noteDuration.toFixed(1).replace('.', language === 'it' ? ',' : '.');
+  const micSupported = isMicSupported();
+  const voiceRange = rangeForVoice(settings.voice);
   const selected = resolveIntervals(settings.level, settings.customIntervals);
 
   function toggleInterval(id: IntervalId): void {
@@ -154,6 +162,69 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
       </div>
 
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
+        <Fieldset legend={t('settings.practice')}>
+          <Segmented
+            name={`${nameBase}-practice`}
+            value={settings.practice}
+            options={PRACTICE_IDS.map((id) => ({
+              id,
+              label: t(id === 'sing' ? 'settings.practiceSing' : 'settings.practiceChoose'),
+            }))}
+            onChange={(practice) => onChange({ practice })}
+          />
+          <p className="text-xs text-muted">
+            {t(settings.practice === 'sing' ? 'settings.practiceHintSing' : 'settings.practiceHintChoose')}
+          </p>
+          {settings.practice === 'sing' && !micSupported && (
+            <p role="alert" className="text-xs text-danger">
+              {t('sing.micUnsupported')}
+            </p>
+          )}
+          {settings.practice === 'sing' && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-sm">
+                <label htmlFor={toleranceId} className="font-medium">
+                  {t('settings.tolerance')}
+                </label>
+                <output htmlFor={toleranceId}>{t('settings.toleranceValue', { n: settings.tolerance })}</output>
+              </div>
+              <input
+                id={toleranceId}
+                type="range"
+                min={TOLERANCE_MIN}
+                max={TOLERANCE_MAX}
+                step={5}
+                value={settings.tolerance}
+                aria-valuetext={t('settings.toleranceValue', { n: settings.tolerance })}
+                onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
+                className="h-11 w-full accent-accent"
+              />
+              <p className="text-xs text-muted">{t('settings.toleranceHint')}</p>
+            </div>
+          )}
+        </Fieldset>
+
+        <Fieldset legend={t('settings.voice')}>
+          <Segmented
+            name={`${nameBase}-voice`}
+            value={settings.voice}
+            options={VOICE_SETTINGS.map((id: VoiceSetting) => ({
+              id,
+              label: t(`voice.${id}`),
+              ariaLabel: id === 'any' ? t('voice.any') : t(`voice.${id}.name`),
+            }))}
+            onChange={(voice) => onChange({ voice })}
+          />
+          <p className="text-xs text-muted">
+            {voiceRange
+              ? t('settings.voiceRange', {
+                  low: noteName(voiceRange.low, language),
+                  high: noteName(voiceRange.high, language),
+                })
+              : t('settings.voiceAny')}
+          </p>
+        </Fieldset>
+
         <Fieldset legend={t('settings.mode')}>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-surface-2 p-1">
             {MODES.map((m) => (

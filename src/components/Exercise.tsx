@@ -7,9 +7,7 @@ import type { Question } from '../logic/question';
 import type { Settings } from '../storage';
 import AnswerButtons from './AnswerButtons';
 import {
-  ArrowLeftIcon,
   ArrowRightIcon,
-  BoltIcon,
   CheckIcon,
   CrossIcon,
   LightbulbIcon,
@@ -17,19 +15,17 @@ import {
   ReplayIcon,
 } from './icons';
 import { ModeIcon } from './ModeIcon';
+import SessionBar, { type SessionStats } from './SessionBar';
+
+export type { SessionStats };
 
 export interface Round {
+  /** Identifica il quesito: cambia a ogni nuovo quesito. */
+  id: number;
   question: Question;
   answer: IntervalId | null;
   /** false se il quesito è stato generato ma non ancora suonato. */
   played: boolean;
-}
-
-/** Statistiche della sessione corrente, solo in memoria. */
-export interface SessionStats {
-  answered: number;
-  correct: number;
-  streak: number;
 }
 
 interface ExerciseProps {
@@ -85,7 +81,6 @@ export default function Exercise({
   const answered = answer !== null;
   const correct = answer === question.intervalId;
   const replayLabel = played ? t('exercise.replay') : t('exercise.play');
-  const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : null;
 
   // Dopo la risposta i pulsanti si disabilitano: spostiamo il focus su "Avanti".
   useEffect(() => {
@@ -94,26 +89,7 @@ export default function Exercise({
 
   return (
     <section aria-labelledby="exercise-title" className="flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <button
-          type="button"
-          onClick={onHome}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 font-semibold text-muted transition-colors hover:text-ink"
-        >
-          <ArrowLeftIcon /> {t('exercise.home')}
-        </button>
-        <div className="flex items-center gap-2" aria-label={t('exercise.stats')}>
-          {stats.streak >= 2 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 font-semibold text-accent-text">
-              <BoltIcon /> {t('exercise.streak', { n: stats.streak })}
-            </span>
-          )}
-          <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
-            {stats.correct}/{stats.answered}
-            {accuracy !== null && <span className="font-normal text-muted"> · {accuracy}%</span>}
-          </span>
-        </div>
-      </div>
+      <SessionBar stats={stats} onHome={onHome} />
 
       {suggestedLevel !== null && (
         <div role="status" className="rounded-2xl border border-accent/40 bg-accent-soft p-4">

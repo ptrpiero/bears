@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { playInterval, stopAll, unlockAudio } from './audio/engine';
+import { playInterval, playNote, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
 import { GearIcon, WaveIcon } from './components/icons';
+import SingExercise from './components/SingExercise';
 import Settings from './components/Settings';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
 import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
+import { rangeForVoice } from './logic/voices';
 import { loadSettings, saveSettings, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
@@ -22,7 +24,7 @@ interface ErrorStreak {
 }
 
 function poolKey(s: SettingsT): string {
-  return `${s.mode}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
+  return `${s.mode}|${s.voice}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
 function Logo() {
@@ -61,6 +63,7 @@ function AppContent({
   const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
   const [stats, setStats] = useState<SessionStats>(EMPTY_STATS);
   const [playing, setPlaying] = useState(false);
+  const roundId = useRef(0);
   const playToken = useRef(0);
   const playTimer = useRef<number | undefined>(undefined);
 
@@ -86,15 +89,17 @@ function AppContent({
     setPlaying(false);
   }
 
-  function play(question: Question, s: SettingsT = settings): void {
+  /** Suona il quesito: l'intervallo intero, oppure la sola nota di partenza se si deve cantare. */
+  function play(question: Question, s: SettingsT = settings, part: 'interval' | 'reference' = 'interval'): void {
     const token = ++playToken.current;
     window.clearTimeout(playTimer.current);
     setPlaying(true);
-    playInterval(question.startMidi, question.endMidi, question.direction, {
-      volume: s.volume,
-      duration: s.noteDuration,
-      timbre: s.timbre,
-    }).then(
+    const options = { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
+    const started =
+      part === 'reference'
+        ? (stopAll(), playNote(question.startMidi, { ...options, duration: s.noteDuration * 1.6 }))
+        : playInterval(question.startMidi, question.endMidi, question.direction, options);
+    started.then(
       (seconds) => {
         setAudioError(false);
         if (token !== playToken.current) return;
@@ -109,10 +114,16 @@ function AppContent({
     );
   }
 
+  /** Suona all'inizio di un quesito ciò che serve al tipo di esercizio. */
+  function playOpening(question: Question, s: SettingsT): void {
+    play(question, s, s.practice === 'sing' ? 'reference' : 'interval');
+  }
+
   function newQuestion(s: SettingsT, previousStart: number | null): Question {
     return generateQuestion({
       intervals: resolveIntervals(s.level, s.customIntervals),
       mode: s.mode,
+      range: rangeForVoice(s.voice),
       previousStart,
     });
   }
@@ -121,26 +132,27 @@ function AppContent({
     void unlockAudio();
     const question = newQuestion(settings, null);
     setStats(EMPTY_STATS);
-    setRound({ question, answer: null, played: true });
-    play(question);
+    setRound({ id: ++roundId.current, question, answer: null, played: true });
+    playOpening(question, settings);
   }
 
   function handleReplay(): void {
     if (!round) return;
     setRound({ ...round, played: true });
-    play(round.question);
+    playOpening(round.question, settings);
+  }
+
+  function handlePlayAnswer(): void {
+    if (round) play(round.question);
   }
 
   function handleNext(s: SettingsT = settings): void {
     const question = newQuestion(s, round?.question.startMidi ?? null);
-    setRound({ question, answer: null, played: true });
-    play(question, s);
+    setRound({ id: ++roundId.current, question, answer: null, played: true });
+    playOpening(question, s);
   }
 
-  function handleAnswer(id: IntervalId): void {
-    if (!round || round.answer) return;
-    const correct = id === round.question.intervalId;
-    setRound({ ...round, answer: id });
+  function recordResult(correct: boolean): void {
     setStats((prev) => ({
       answered: prev.answered + 1,
       correct: prev.correct + (correct ? 1 : 0),
@@ -152,13 +164,25 @@ function AppContent({
     });
   }
 
+  function handleAnswer(id: IntervalId): void {
+    if (!round || round.answer) return;
+    const correct = id === round.question.intervalId;
+    setRound({ ...round, answer: id });
+    recordResult(correct);
+  }
+
   function updateSettings(patch: Partial<SettingsT>): void {
     const next = { ...settings, ...patch };
     setSettings(next);
     if (round && poolKey(next) !== poolKey(settings)) {
       // Nuovo quesito con il nuovo insieme; non lo suoniamo mentre il pannello è aperto.
       stopPlayback();
-      setRound({ question: newQuestion(next, round.question.startMidi), answer: null, played: false });
+      setRound({
+        id: ++roundId.current,
+        question: newQuestion(next, round.question.startMidi),
+        answer: null,
+        played: false,
+      });
     }
   }
 
@@ -223,7 +247,20 @@ function AppContent({
       </header>
 
       <main className="flex flex-1 flex-col">
-        {round ? (
+        {round && settings.practice === 'sing' ? (
+          <SingExercise
+            round={round}
+            settings={settings}
+            playing={playing}
+            audioError={audioError}
+            stats={stats}
+            onPlayReference={handleReplay}
+            onPlayAnswer={handlePlayAnswer}
+            onResult={recordResult}
+            onNext={() => handleNext()}
+            onHome={goHome}
+          />
+        ) : round ? (
           <Exercise
             round={round}
             settings={settings}

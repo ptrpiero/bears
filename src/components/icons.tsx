@@ -129,3 +129,10 @@ export const WaveIcon = (p: IconProps) => (
     <path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" />
   </Base>
 );
+
+export const MicIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </Base>
+);

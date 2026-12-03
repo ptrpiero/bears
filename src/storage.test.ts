@@ -33,6 +33,9 @@ describe('storage', () => {
       volume: 0.3,
       timbre: 'sine',
       theme: 'dark',
+      practice: 'sing',
+      voice: 'T',
+      tolerance: 35,
     };
     expect(saveSettings(settings, s)).toBe(true);
     const raw = JSON.parse(s.data.get(STORAGE_KEY) ?? '{}');
@@ -72,5 +75,21 @@ describe('storage', () => {
     };
     expect(loadSettings(throwing)).toEqual(DEFAULT_SETTINGS);
     expect(saveSettings(DEFAULT_SETTINGS, throwing)).toBe(false);
+  });
+
+  it('valida pratica, voce e tolleranza; i campi mancanti tornano ai default', () => {
+    const wrap = (settings: unknown) =>
+      memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
+    const bad = loadSettings(wrap({ practice: 'x', voice: 'Z', tolerance: 999 }));
+    expect(bad.practice).toBe(DEFAULT_SETTINGS.practice);
+    expect(bad.voice).toBe(DEFAULT_SETTINGS.voice);
+    expect(bad.tolerance).toBe(50);
+    expect(loadSettings(wrap({ tolerance: 1 })).tolerance).toBe(10);
+    // impostazioni salvate da una versione precedente, senza i nuovi campi
+    const old = loadSettings(wrap({ mode: 'harmonic', level: 2 }));
+    expect(old.mode).toBe('harmonic');
+    expect(old.practice).toBe('choose');
+    expect(old.voice).toBe('any');
+    expect(old.tolerance).toBe(DEFAULT_SETTINGS.tolerance);
   });
 });

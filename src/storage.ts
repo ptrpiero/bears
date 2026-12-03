@@ -2,8 +2,12 @@ import { isIntervalId, sortIntervalIds, type IntervalId } from './logic/interval
 import { isLevelNumber, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
 import { isLanguagePreference, type LanguagePreference } from './i18n/translations';
 import { isMode, type Mode } from './logic/modes';
+import { isVoiceSetting, type VoiceSetting } from './logic/voices';
+import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
+/** 'choose': si risponde con i pulsanti; 'sing': si canta nel microfono. */
+export type Practice = 'choose' | 'sing';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface Settings {
@@ -18,6 +22,11 @@ export interface Settings {
   timbre: Timbre;
   theme: ThemePreference;
   language: LanguagePreference;
+  practice: Practice;
+  /** Estensione vocale usata per generare i quesiti. */
+  voice: VoiceSetting;
+  /** Scarto massimo in cent per considerare intonata una nota cantata. */
+  tolerance: number;
 }
 
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
@@ -35,6 +44,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   timbre: 'piano',
   theme: 'system',
   language: 'system',
+  practice: 'choose',
+  voice: 'any',
+  tolerance: TOLERANCE_DEFAULT,
 });
 
 interface StoredEnvelope {
@@ -50,6 +62,10 @@ function clamp(value: number, min: number, max: number): number {
 
 function isTimbre(v: unknown): v is Timbre {
   return v === 'sine' || v === 'triangle' || v === 'piano';
+}
+
+function isPractice(v: unknown): v is Practice {
+  return v === 'choose' || v === 'sing';
 }
 
 function isTheme(v: unknown): v is ThemePreference {
@@ -79,6 +95,12 @@ export function sanitizeSettings(raw: unknown): Settings {
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     theme: isTheme(r.theme) ? r.theme : d.theme,
     language: isLanguagePreference(r.language) ? r.language : d.language,
+    practice: isPractice(r.practice) ? r.practice : d.practice,
+    voice: isVoiceSetting(r.voice) ? r.voice : d.voice,
+    tolerance:
+      typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
+        ? clamp(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX)
+        : d.tolerance,
   };
 }
 

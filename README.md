@@ -4,6 +4,20 @@ App web (PWA) per allenare il riconoscimento degli intervalli musicali. Interfac
 Audio generato con la Web Audio API nativa (nessun file audio, nessuna libreria audio). Nessun backend: solo le
 impostazioni sono salvate in `localStorage`.
 
+## Modalità
+
+- **Rispondi**: si ascolta l'intervallo e si sceglie la risposta con i pulsanti.
+- **Canta**: l'app suona la nota di partenza e si canta l'intervallo richiesto. Il microfono rileva l'altezza
+  (algoritmo YIN, in `src/audio/pitch.ts`) e un indicatore mostra lo scarto in cent dal bersaglio. La nota è
+  considerata intonata se resta entro la tolleranza (default ±25 cent, regolabile) per circa 0,6 s.
+  - L'audio del microfono non lascia il dispositivo; il microfono si spegne tornando alla schermata iniziale o
+    mettendo la pagina in background.
+  - Il confronto ignora le ottave: si può cantare nella propria ottava.
+  - Il microfono richiede HTTPS (o `localhost`) e il consenso dell'utente. Le cuffie evitano che la nota di riferimento
+    rientri nel microfono.
+- **Voce** (S/A/T/B): limita entrambe le note del quesito all'estensione della voce (S C4–G5, A G3–D5, T C3–G4,
+  B E2–D4). "Libera" mantiene l'estensione generica.
+
 ## Requisiti
 
 Node.js 20+ e npm.
@@ -15,7 +29,7 @@ npm install        # installa le dipendenze
 npm run dev        # server di sviluppo (http://localhost:5173)
 npm run build      # type-check + build di produzione in dist/
 npm run preview    # serve la build di dist/ in locale
-npm test           # test Vitest (frequenze, livelli, quesiti, storage)
+npm test           # test Vitest (frequenze, livelli, quesiti, storage, rilevamento altezza)
 npm run lint       # ESLint
 ```
 
@@ -26,10 +40,12 @@ Nota: il service worker si registra solo nella build (`npm run build && npm run 
 
 ```
 src/
-  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, armoniche), midi.ts
+  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, armoniche), midi.ts,
+               pitch.ts (YIN), useMicPitch.ts (microfono)
   i18n/        translations.ts (dizionari it/en), index.tsx (provider e hook useI18n), labels.ts
-  logic/       intervals.ts, levels.ts, modes.ts, question.ts (generazione quesiti)
-  components/  Start, Exercise, AnswerButtons, Settings, icons
+  logic/       intervals.ts, levels.ts, modes.ts, question.ts (generazione quesiti), voices.ts (estensioni),
+               singing.ts (cent, tenuta, nomi delle note)
+  components/  Start, Exercise, SingExercise, SessionBar, AnswerButtons, Settings, icons
   storage.ts   impostazioni versionate in localStorage
   theme.ts     tema chiaro/scuro (sistema + override)
 scripts/generate-icons.mjs   rigenera le icone PNG da public/favicon.svg (richiede Playwright)
