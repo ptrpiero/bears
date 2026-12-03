@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getInterval, INTERVAL_IDS } from './intervals';
 import { intervalsForLevel } from './levels';
-import { DIRECTIONS } from './modes';
+import { DIRECTIONS, modeForPractice, SING_DIRECTIONS } from './modes';
+import { VOICE_RANGES, VOICES } from './voices';
 import { generateQuestion, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
 
 /** RNG deterministico (mulberry32). */
@@ -88,5 +89,53 @@ describe('startCandidates', () => {
     const c = startCandidates('descending', 12);
     expect(c[0]).toBe(LOWEST_NOTE + 12);
     expect(c.at(-1)).toBe(START_MAX);
+  });
+});
+
+describe('generateQuestion con estensione vocale', () => {
+  it('mantiene entrambe le note dentro l’estensione di ogni voce', () => {
+    const rng = seeded(11);
+    const intervals = [...INTERVAL_IDS];
+    for (const voice of VOICES) {
+      const range = VOICE_RANGES[voice];
+      for (let i = 0; i < 1500; i++) {
+        const q = generateQuestion({ intervals, mode: 'mixed', range, rng });
+        for (const n of [q.startMidi, q.endMidi]) {
+          expect(n, voice).toBeGreaterThanOrEqual(range.low);
+          expect(n, voice).toBeLessThanOrEqual(range.high);
+        }
+      }
+    }
+  });
+
+  it('ogni voce ha candidati per ogni intervallo e direzione', () => {
+    for (const voice of VOICES) {
+      for (const id of INTERVAL_IDS) {
+        for (const direction of DIRECTIONS) {
+          const { semitones } = getInterval(id);
+          expect(startCandidates(direction, semitones, VOICE_RANGES[voice]).length, `${voice} ${id} ${direction}`).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+});
+
+describe('generateQuestion cantando', () => {
+  it('in modalità mista usa solo le direzioni indicate', () => {
+    const rng = seeded(21);
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      seen.add(generateQuestion({ intervals: intervalsForLevel(2), mode: 'mixed', directions: SING_DIRECTIONS, rng }).direction);
+    }
+    expect([...seen].sort()).toEqual(['ascending', 'descending']);
+  });
+});
+
+describe('modeForPractice', () => {
+  it('cantando "armonico" diventa "ascendente"; il resto non cambia', () => {
+    expect(modeForPractice('harmonic', true)).toBe('ascending');
+    expect(modeForPractice('harmonic', false)).toBe('harmonic');
+    expect(modeForPractice('mixed', true)).toBe('mixed');
+    expect(modeForPractice('descending', true)).toBe('descending');
   });
 });
