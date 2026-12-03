@@ -25,6 +25,19 @@ const it = {
   'start.micNote': 'All’inizio ti chiederemo l’accesso al microfono.',
   'start.ios': 'Su iPhone e iPad, se non senti nulla, disattiva l’interruttore silenzioso e controlla il volume.',
 
+  'pager.label': 'Sezioni',
+  'pager.train': 'Allenamento',
+  'pager.piano': 'Pianoforte',
+
+  'piano.title': 'Pianoforte',
+  'piano.subtitle': 'Tocca i tasti per suonare. Volume e timbro seguono le impostazioni.',
+  'piano.keyboard': 'Tastiera del pianoforte',
+  'piano.lastNote': 'Ultima nota',
+  'piano.octaveDown': 'Ottava più grave',
+  'piano.octaveUp': 'Ottava più acuta',
+  'piano.range': 'Estensione',
+  'piano.computerKeys': 'Con la tastiera del computer: A S D F G H J K (tasti neri: W E T Y U).',
+
   'exercise.home': 'Inizio',
   'exercise.stats': 'Statistiche della sessione',
   'exercise.streak': '{n} di fila',
@@ -198,6 +211,19 @@ const en: Record<TranslationKey, string> = {
   'start.hintSing': 'Tap to change exercise, voice, mode or level',
   'start.micNote': 'You will be asked for microphone access when you start.',
   'start.ios': 'On iPhone and iPad, if you hear nothing, turn off the silent switch and check the volume.',
+
+  'pager.label': 'Sections',
+  'pager.train': 'Training',
+  'pager.piano': 'Piano',
+
+  'piano.title': 'Piano',
+  'piano.subtitle': 'Tap the keys to play. Volume and timbre follow the settings.',
+  'piano.keyboard': 'Piano keyboard',
+  'piano.lastNote': 'Last note',
+  'piano.octaveDown': 'Lower octave',
+  'piano.octaveUp': 'Higher octave',
+  'piano.range': 'Range',
+  'piano.computerKeys': 'With a computer keyboard: A S D F G H J K (black keys: W E T Y U).',
 
   'exercise.home': 'Start',
   'exercise.stats': 'Session statistics',
