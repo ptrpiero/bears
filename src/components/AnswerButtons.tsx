@@ -14,8 +14,8 @@ type State = 'idle' | 'correct' | 'wrong' | 'muted';
 
 const STYLES: Record<State, string> = {
   idle: 'border-line bg-surface hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
-  correct: 'border-success bg-success text-success-ink shadow-md',
-  wrong: 'border-danger bg-danger-soft text-danger-text',
+  correct: 'border-success bg-surface animate-pop motion-reduce:animate-none',
+  wrong: 'border-danger bg-surface animate-shake motion-reduce:animate-none',
   muted: 'border-line bg-surface opacity-45',
 };
 
@@ -54,10 +54,10 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
             aria-label={`${intervalName(t, id)}${suffix}`}
             className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 transition ${STYLES[state]}`}
           >
-            {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg" />}
-            {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg" />}
+            {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg text-success" />}
+            {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg text-danger" />}
             <span className="font-display text-lg leading-tight font-bold">{intervalShort(t, id)}</span>
-            <span className={`text-xs ${state === 'idle' ? 'text-muted' : 'opacity-80'}`}>
+            <span className={`text-xs ${state === 'idle' || state === 'correct' || state === 'wrong' ? 'text-muted' : 'opacity-80'}`}>
               {semitoneLabel(t, interval.semitones)}
             </span>
           </button>

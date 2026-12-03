@@ -327,12 +327,12 @@ export default function SingExercise({
               {current && (
                 <div
                   className={`flex animate-rise items-center gap-3 rounded-2xl p-3 pr-4 motion-reduce:animate-none ${
-                    current.hit ? 'bg-success-soft text-success-text' : 'bg-danger-soft text-danger-text'
+                    'border bg-surface text-ink ' + (current.hit ? 'border-success/50' : 'border-danger/50')
                   }`}
                 >
                   <span
-                    className={`grid size-9 shrink-0 place-items-center rounded-full text-xl ${
-                      current.hit ? 'bg-success text-success-ink' : 'bg-danger text-white dark:text-black'
+                    className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xl ${
+                      current.hit ? 'text-success' : 'text-danger'
                     }`}
                   >
                     {current.hit ? <CheckIcon /> : <CrossIcon />}

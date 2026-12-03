@@ -157,12 +157,12 @@ export default function Exercise({
               {answered ? (
                 <div
                   className={`flex animate-rise items-center gap-3 rounded-2xl p-3 pr-4 motion-reduce:animate-none ${
-                    correct ? 'bg-success-soft text-success-text' : 'bg-danger-soft text-danger-text'
+                    'border bg-surface text-ink ' + (correct ? 'border-success/50' : 'border-danger/50')
                   }`}
                 >
                   <span
-                    className={`grid size-9 shrink-0 place-items-center rounded-full text-xl ${
-                      correct ? 'bg-success text-success-ink' : 'bg-danger text-white dark:text-black'
+                    className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xl ${
+                      correct ? 'text-success' : 'text-danger'
                     }`}
                   >
                     {correct ? <CheckIcon /> : <CrossIcon />}
