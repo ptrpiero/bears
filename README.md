@@ -36,12 +36,10 @@ scripts/generate-icons.mjs   rigenera le icone PNG da public/favicon.svg (richie
 
 ## Deploy su Vercel
 
-L'app si trova nella sottocartella `ear-training/` del repository.
-
 1. Pusha il repository su GitHub.
 2. Su [vercel.com](https://vercel.com) → **Add New… → Project** → importa il repository da GitHub.
 3. Impostazioni del progetto:
-   - **Root Directory**: `ear-training`
+   - **Root Directory**: lasciare vuoto (radice del repository)
    - **Framework Preset**: Vite
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
