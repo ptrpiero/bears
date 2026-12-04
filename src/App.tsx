@@ -4,6 +4,7 @@ import Exercise, { type Round, type SessionStats } from './components/Exercise';
 import { GearIcon, WaveIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type FrameHandler } from './components/SingExercise';
+import AppMenu from './components/AppMenu';
 import Settings from './components/Settings';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
@@ -251,15 +252,18 @@ function AppContent({
             </span>
           )}
         </h1>
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(true)}
-          className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-          aria-label={t('app.settings')}
-          aria-haspopup="dialog"
-        >
-          <GearIcon />
-        </button>
+        <div className="flex items-center">
+          <AppMenu settings={settings} onChange={updateSettings} />
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            aria-label={t('app.settings')}
+            aria-haspopup="dialog"
+          >
+            <GearIcon />
+          </button>
+        </div>
       </header>
 
       <main className="flex flex-1 flex-col">

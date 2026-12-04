@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
-import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
-import { LANGUAGES, type LanguagePreference } from '../i18n/translations';
+import { intervalName, intervalShort, modeLabel } from '../i18n/labels';
 import { INTERVALS, sortIntervalIds, type IntervalId } from '../logic/intervals';
 import {
   intervalsForLevel,
@@ -16,7 +15,6 @@ import {
   NOTE_DURATION_MAX,
   NOTE_DURATION_MIN,
   type Settings as SettingsT,
-  type ThemePreference,
   type Timbre,
 } from '../storage';
 import { CheckIcon, CrossIcon, PlayIcon } from './icons';
@@ -30,8 +28,6 @@ interface SettingsProps {
 }
 
 const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
-const THEME_IDS: readonly ThemePreference[] = ['system', 'light', 'dark'];
-const LANGUAGE_IDS: readonly LanguagePreference[] = ['system', ...LANGUAGES];
 
 function Fieldset({ legend, children }: { legend: string; children: ReactNode }) {
   return (
@@ -135,9 +131,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           <h2 id={titleId} className="font-display text-xl font-bold">
             {t('settings.title')}
           </h2>
-          <p className="text-sm text-muted" aria-live="polite">
-            {t('settings.summary', { level: levelLabel(t, settings.level), n: selected.length })}
-          </p>
         </div>
         <button
           type="button"
@@ -273,32 +266,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
             <PlayIcon /> {t('settings.testSound')}
           </button>
         </Fieldset>
-
-        <Fieldset legend={t('settings.language')}>
-          <Segmented
-            name={`${nameBase}-language`}
-            value={settings.language}
-            options={LANGUAGE_IDS.map((id) => ({ id, label: t(`language.${id}`) }))}
-            onChange={(language) => onChange({ language })}
-          />
-        </Fieldset>
-
-        <Fieldset legend={t('settings.theme')}>
-          <Segmented
-            name={`${nameBase}-theme`}
-            value={settings.theme}
-            options={THEME_IDS.map((id) => ({ id, label: t(`theme.${id}`) }))}
-            onChange={(theme) => onChange({ theme })}
-          />
-        </Fieldset>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-14 w-full rounded-2xl bg-brand font-display text-lg font-bold text-accent-ink transition hover:brightness-110"
-        >
-          {t('settings.done')}
-        </button>
       </div>
     </dialog>
   );
