@@ -81,6 +81,7 @@
   --animate-rise: rise 0.22s ease-out both;
   --animate-pop: pop 0.35s ease-out both;
   --animate-shake: shake 0.35s ease-in-out both;
+  --animate-sheet: sheet 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both;
 
   @keyframes ring {
     0% {
@@ -122,6 +123,16 @@
     }
     75% {
       transform: translateX(4px);
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
     }
   }
   @keyframes rise {

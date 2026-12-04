@@ -1,19 +1,19 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { isAudioSupported } from '../audio/engine';
 import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
-import { LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
-import { MODES, modeForPractice, type Mode } from '../logic/modes';
+import { intervalsForLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
+import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { noteName } from '../logic/singing';
 import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
-import { ChevronDownIcon, MicIcon, PlayIcon } from './icons';
+import { GearIcon, MicIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
+import OptionSheet from './OptionSheet';
 
 interface StartProps {
   settings: Settings;
-  intervalCount: number;
   onStart: () => void;
   onChange: (patch: Partial<Settings>) => void;
   onOpenSettings: () => void;
@@ -22,61 +22,20 @@ interface StartProps {
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
-interface PickerProps {
-  id: string;
-  label: string;
-  hint?: string;
-  display: string;
-  value: string;
-  onChange: (value: string) => void;
-  options: readonly { value: string; label: string }[];
-}
-
-/**
- * A tappable card that shows its label and current value, with the native <select> laid over it
- * transparently: the whole card opens the system picker on phones, and the look stays ours.
- */
-function Picker({ id, label, hint, display, value, onChange, options }: PickerProps) {
-  return (
-    <div className="relative flex min-h-14 min-w-0 flex-1 items-center gap-1 rounded-xl border border-line bg-surface py-2 pr-2.5 pl-3 transition-colors hover:border-accent has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <label htmlFor={id} className="truncate text-[11px] leading-4 font-bold tracking-widest text-muted uppercase">
-          {label}
-          {hint && <span className="font-semibold tracking-normal normal-case"> · {hint}</span>}
-        </label>
-        <span aria-hidden="true" className="truncate text-base leading-6 font-semibold text-ink">
-          {display}
-        </span>
-      </span>
-      <ChevronDownIcon className="shrink-0 text-base text-muted" />
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 text-base"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
+const chipClass =
+  'inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent';
 
 const supported = isAudioSupported();
 const micSupported = isMicSupported();
 
-export default function Start({ settings, intervalCount, onStart, onChange, onOpenSettings }: StartProps) {
+export default function Start({ settings, onStart, onChange, onOpenSettings }: StartProps) {
   const { t, language } = useI18n();
-  const levelId = useId();
-  const voiceId = useId();
-  const modeId = useId();
+  const [sheet, setSheet] = useState<'mode' | 'level' | 'voice' | null>(null);
+  const closeSheet = () => setSheet(null);
+  const voiceName = (v: VoiceSetting) => (v === 'any' ? t('voice.any') : t(`voice.${v}.name`));
   const practiceName = useId();
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
-  const voiceRange = rangeForVoice(settings.voice);
   return (
     <section
       aria-labelledby="start-title"
@@ -116,47 +75,6 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
         <p className="text-center text-xs text-muted" aria-live="polite">
           {sing ? t('start.micOn') : t('start.micOff')}
         </p>
-        <div className="flex gap-2">
-          <Picker
-            id={levelId}
-            label={t('start.level')}
-            display={levelLabel(t, settings.level)}
-            value={String(settings.level)}
-            onChange={(v) => onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) })}
-            options={LEVEL_IDS.map((l) => ({ value: String(l), label: levelLabel(t, l) }))}
-          />
-          {!sing && (
-            <Picker
-              id={modeId}
-              label={t('start.direction')}
-              display={modeLabel(t, mode)}
-              value={mode}
-              onChange={(v) => onChange({ mode: v as Mode })}
-              options={MODES.map((m) => ({ value: m, label: modeLabel(t, m) }))}
-            />
-          )}
-          {sing && (
-            <Picker
-              id={voiceId}
-              label={t('start.voice')}
-              hint={
-                voiceRange
-                  ? t('settings.voiceRange', {
-                      low: noteName(voiceRange.low, language),
-                      high: noteName(voiceRange.high, language),
-                    })
-                  : undefined
-              }
-              display={settings.voice === 'any' ? t('voice.any') : t(`voice.${settings.voice}.name`)}
-              value={settings.voice}
-              onChange={(v) => onChange({ voice: v as VoiceSetting })}
-              options={VOICE_SETTINGS.map((v) => ({
-                value: v,
-                label: v === 'any' ? t('voice.any') : `${t(`voice.${v}.name`)} (${t(`voice.${v}`)})`,
-              }))}
-            />
-          )}
-        </div>
       </div>
 
       {supported ? (
@@ -188,23 +106,19 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
 
       <div className="flex w-full flex-col items-center gap-3">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
+          <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
+            <ModeIcon mode={mode} className="text-accent-text" />
+            {modeLabel(t, mode)}
+                      </button>
+          <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
+            {levelLabel(t, settings.level)}
+                      </button>
           {sing && (
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
-            >
-              <ModeIcon mode={mode} className="text-accent-text" />
-              {modeLabel(t, mode)}
-            </button>
+            <button type="button" onClick={() => setSheet('voice')} aria-haspopup="dialog" className={chipClass}>
+              <MicIcon className="text-accent-text" />
+              {voiceName(settings.voice)}
+                          </button>
           )}
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
-          >
-            {t('start.intervalCount', { n: intervalCount })}
-          </button>
         </div>
         {sing && !micSupported && (
           <p role="alert" className="text-xs text-danger">
@@ -212,6 +126,65 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
           </p>
         )}
       </div>
+
+      <OptionSheet
+        open={sheet === 'mode'}
+        title={t('start.direction')}
+        value={mode}
+        options={(sing ? SING_MODES : MODES).map((m) => ({
+          value: m,
+          label: modeLabel(t, m),
+          icon: <ModeIcon mode={m} />,
+        }))}
+        onSelect={(v) => onChange({ mode: v as Mode })}
+        onClose={closeSheet}
+      />
+      <OptionSheet
+        open={sheet === 'level'}
+        title={t('start.level')}
+        value={String(settings.level)}
+        options={LEVEL_IDS.map((l) => ({
+          value: String(l),
+          label: levelLabel(t, l),
+          hint: t('start.intervalCount', {
+            n: l === 'custom' ? settings.customIntervals.length : intervalsForLevel(l).length,
+          }),
+        }))}
+        onSelect={(v) => onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) })}
+        onClose={closeSheet}
+        footer={
+          <button
+            type="button"
+            onClick={() => {
+              closeSheet();
+              onOpenSettings();
+            }}
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-accent-text hover:border-accent"
+          >
+            <GearIcon />
+            {t('start.chooseIntervals')}
+          </button>
+        }
+      />
+      {sing && (
+        <OptionSheet
+          open={sheet === 'voice'}
+          title={t('start.voice')}
+          value={settings.voice}
+          options={VOICE_SETTINGS.map((v) => {
+            const r = rangeForVoice(v);
+            return {
+              value: v,
+              label: voiceName(v),
+              hint: r
+                ? t('settings.voiceRange', { low: noteName(r.low, language), high: noteName(r.high, language) })
+                : undefined,
+            };
+          })}
+          onSelect={(v) => onChange({ voice: v as VoiceSetting })}
+          onClose={closeSheet}
+        />
+      )}
     </section>
   );
 }

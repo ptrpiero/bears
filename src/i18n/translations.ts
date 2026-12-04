@@ -24,6 +24,8 @@ const it = {
   'start.level': 'Livello',
   'start.voice': 'Voce',
   'start.direction': 'Direzione',
+  'start.chooseIntervals': 'Scegli gli intervalli',
+  'common.close': 'Chiudi',
 
   'pager.label': 'Sezioni',
   'pager.piano': 'Piano',
@@ -191,6 +193,8 @@ const en: Record<TranslationKey, string> = {
   'start.level': 'Level',
   'start.voice': 'Voice',
   'start.direction': 'Direction',
+  'start.chooseIntervals': 'Choose intervals',
+  'common.close': 'Close',
 
   'pager.label': 'Sections',
   'pager.piano': 'Piano',

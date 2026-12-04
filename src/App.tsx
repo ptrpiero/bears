@@ -303,7 +303,6 @@ function AppContent({
             train={
               <Start
                 settings={settings}
-                intervalCount={intervals.length}
                 onStart={handleStart}
                 onChange={updateSettings}
                 onOpenSettings={() => setSettingsOpen(true)}
