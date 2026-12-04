@@ -10,9 +10,9 @@ Note raccolte il 2026-12-04. Nessuna di queste voci è ancora implementata.
 - Migliorare l'esperienza di passaggio tra "Answer" (ascolto) e "Sing" (canto).
 - Da definire: cosa non funziona oggi (flusso, transizione, stato del microfono, posizione del controllo).
 
-## 2b. Titolo dinamico e elemento "reels" nella home
+## 2b. Titolo dinamico nella home
 - Il titolo della home deve cambiare label a seconda della modalità (es. "Allena l'ascolto" in ascolto; testo esatto da definire, uno per modalità).
-- Rendere più visibile e integrato nella pagina principale l'elemento che l'utente chiama "reels" e ascolta spesso: da chiarire a cosa si riferisce.
+- Da verificare: la richiesta di rendere più visibile e integrato un elemento ascoltato spesso (trascritto come "reels") era probabilmente un errore di trascrizione; elemento non identificato.
 
 ## 3. Spostare le impostazioni generali (lingua, modalità notturna)
 - Lingua e tema notte/giorno sono impostazioni dell'applicazione, non dell'esercizio: spostarle fuori dalla modale delle impostazioni.
