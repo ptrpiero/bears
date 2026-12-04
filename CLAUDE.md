@@ -1,0 +1,32 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Mobile-first PWA for interval ear training (React 19 + TypeScript + Vite + Tailwind 4). No backend: only settings persist, in `localStorage`. No audio files or audio libraries: all sound is synthesized with the Web Audio API. README.md has the feature overview (Answer / Sing / Voice / Piano modes) and Vercel deploy steps.
+
+## Commands
+
+```bash
+npm run dev          # dev server on :5173 (add `-- --host` to test on a phone)
+npm run build        # tsc -b && vite build (type-check is part of the build)
+npm run lint         # ESLint
+npm test             # Vitest, one run (node environment, src/**/*.test.ts only)
+npx vitest run src/logic/question.test.ts          # single test file
+npx vitest run -t "name fragment"                  # single test by name
+```
+
+The service worker is only registered in the production build (`npm run build && npm run preview`), not in `dev`. `scripts/generate-icons.mjs` regenerates the PNG icons from `public/favicon.svg` and requires Playwright.
+
+## Architecture
+
+- **Pure logic vs. UI split.** `src/logic/*` (intervals, levels, modes, question generation, voice ranges, singing/cents math, 88-key piano model) and `src/audio/{pitch,midi,envelope,piano}.ts` are framework-free and unit-tested. Tests run in the `node` environment, so anything touching DOM or `AudioContext` (`audio/engine.ts`, `useMicPitch.ts`, components) is not covered by tests; keep testable logic in the pure modules. RNG is injectable (`Rng` in `logic/question.ts`) for deterministic tests.
+- **State lives in `App.tsx`.** `AppContent` owns the current round, session stats, error streak, settings, and the microphone (`useMicPitch`). The mic is started on the "Start" tap (user gesture) and stopped on return to the start screen or page backgrounding. Mic frames reach `SingExercise` through a ref-registered `FrameHandler` rather than props/state, to avoid re-rendering per audio frame.
+- **Practice = `choose` (answer buttons) or `sing` (mic).** `logic/modes.ts` maps practice + mode to playback direction; `poolKey()` in `App.tsx` identifies the question pool so changing it resets the previous-start de-duplication.
+- **Audio engine** (`audio/engine.ts`): single lazily-created `AudioContext` + master gain, a `Set` of live voices for `stopAll`, and `unlockAudio` for mobile autoplay policy. Timbres are `sine | triangle | piano`; the piano voice (`audio/piano.ts`) reduces partials as polyphony grows to stay light on mobile.
+- **Pitch detection**: YIN in `audio/pitch.ts`; singing comparison ignores octaves and requires staying within the tolerance (cents) for ~0.6 s (`logic/singing.ts`).
+- **Home screen** is a two-page horizontal `scroll-snap` pager (`components/HomePager.tsx`): Training (`Start`) and Piano.
+- **Settings persistence** (`storage.ts`): versioned (`SCHEMA_VERSION`, key `ear-training-intervalli:settings`), validated on load with `is*` type guards imported from the logic modules. When adding a setting, update the `Settings` type, `DEFAULT_SETTINGS`, the load-time validation, and bump/handle the schema version if the shape changes incompatibly.
+- **i18n** (`src/i18n`): Italian and English dictionaries in `translations.ts`, `useI18n()` hook, language defaults to the browser's. `translations.test.ts` enforces that both dictionaries have identical keys and identical `{placeholder}` sets, so add every string to both languages. Code comments in the repo are written in Italian.
+- **Theme** (`theme.ts`): system/light/dark with override.
