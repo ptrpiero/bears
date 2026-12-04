@@ -30,3 +30,9 @@ The service worker is only registered in the production build (`npm run build &&
 - **Settings persistence** (`storage.ts`): versioned (`SCHEMA_VERSION`, key `ear-training-intervalli:settings`), validated on load with `is*` type guards imported from the logic modules. When adding a setting, update the `Settings` type, `DEFAULT_SETTINGS`, the load-time validation, and bump/handle the schema version if the shape changes incompatibly.
 - **i18n** (`src/i18n`): Italian and English dictionaries in `translations.ts`, `useI18n()` hook, language defaults to the browser's. `translations.test.ts` enforces that both dictionaries have identical keys and identical `{placeholder}` sets, so add every string to both languages. Code comments in the repo are written in Italian.
 - **Theme** (`theme.ts`): system/light/dark with override.
+
+## Layout and UI rules
+
+- **Simplicity first.** Show only what the user needs at that moment; one clear action per screen, minimal controls, no visual clutter. Mobile-first.
+- **Empathy.** Tone and feedback are warm and encouraging, never punishing: a wrong answer or an out-of-tune note is part of learning, not a failure. Suggestions (e.g. dropping to the previous level after repeated errors) are offered gently, not forced.
+- **No didactic descriptions.** Don't add explanatory captions, instructions or helper paragraphs to the interface. Labels are short; the UI should be self-explanatory through layout, icons and state. Apply this to both `it` and `en` strings in `src/i18n/translations.ts`.
