@@ -301,6 +301,7 @@ function AppContent({
                 settings={settings}
                 intervalCount={intervals.length}
                 onStart={handleStart}
+                onChange={updateSettings}
                 onOpenSettings={() => setSettingsOpen(true)}
               />
             }

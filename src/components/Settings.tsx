@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
-import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
 import { LANGUAGES, type LanguagePreference } from '../i18n/translations';
@@ -10,16 +9,12 @@ import {
   LEVEL_NUMBERS,
   MIN_CUSTOM_INTERVALS,
   resolveIntervals,
-  type LevelSetting,
 } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { noteName, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
-import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
-import type { TFunction } from '../i18n';
+import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import {
   NOTE_DURATION_MAX,
   NOTE_DURATION_MIN,
-  type Practice,
   type Settings as SettingsT,
   type ThemePreference,
   type Timbre,
@@ -35,16 +30,8 @@ interface SettingsProps {
 }
 
 const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
-const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const THEME_IDS: readonly ThemePreference[] = ['system', 'light', 'dark'];
 const LANGUAGE_IDS: readonly LanguagePreference[] = ['system', ...LANGUAGES];
-
-function levelOptions(t: TFunction): { id: LevelSetting; label: string; ariaLabel: string }[] {
-  return [
-    ...LEVEL_NUMBERS.map((n) => ({ id: n as LevelSetting, label: String(n), ariaLabel: levelLabel(t, n) })),
-    { id: 'custom', label: t('level.customShort'), ariaLabel: levelLabel(t, 'custom') },
-  ];
-}
 
 function Fieldset({ legend, children }: { legend: string; children: ReactNode }) {
   return (
@@ -109,8 +96,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   }, [open]);
 
   const durationText = settings.noteDuration.toFixed(1).replace('.', language === 'it' ? ',' : '.');
-  const micSupported = isMicSupported();
-  const voiceRange = rangeForVoice(settings.voice);
   const singing = settings.practice === 'sing';
   const modes = singing ? SING_MODES : MODES;
   const activeMode = modeForPractice(settings.mode, singing);
@@ -165,23 +150,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
       </div>
 
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
-        <Fieldset legend={t('settings.practice')}>
-          <Segmented
-            name={`${nameBase}-practice`}
-            value={settings.practice}
-            options={PRACTICE_IDS.map((id) => ({
-              id,
-              label: t(id === 'sing' ? 'settings.practiceSing' : 'settings.practiceChoose'),
-            }))}
-            onChange={(practice) => onChange({ practice })}
-          />
-          {settings.practice === 'sing' && !micSupported && (
-            <p role="alert" className="text-xs text-danger">
-              {t('sing.micUnsupported')}
-            </p>
-          )}
-        </Fieldset>
-
         <Fieldset legend={t('settings.mode')}>
           <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
             {modes.map((m) => (
@@ -195,44 +163,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               />
             ))}
           </div>
-        </Fieldset>
-
-        <Fieldset legend={t('settings.level')}>
-          <Segmented
-            name={`${nameBase}-level`}
-            value={settings.level}
-            options={levelOptions(t)}
-            onChange={(level) => onChange({ level })}
-          />
-        </Fieldset>
-
-        <Fieldset legend={t('settings.voice')}>
-          <Segmented
-            name={`${nameBase}-voice`}
-            value={settings.voice}
-            options={VOICE_SETTINGS.map((id: VoiceSetting) => ({
-              id,
-              label:
-                id === 'any' ? (
-                  t('voice.any')
-                ) : (
-                  <span className="flex flex-col items-center leading-tight">
-                    <span className="text-base font-bold">{t(`voice.${id}`)}</span>
-                    <span className="text-[11px] font-medium">{t(`voice.${id}.name`)}</span>
-                  </span>
-                ),
-              ariaLabel: id === 'any' ? t('voice.any') : t(`voice.${id}.name`),
-            }))}
-            onChange={(voice) => onChange({ voice })}
-          />
-          {voiceRange && (
-            <p className="text-xs text-muted">
-              {t('settings.voiceRange', {
-                low: noteName(voiceRange.low, language),
-                high: noteName(voiceRange.high, language),
-              })}
-            </p>
-          )}
         </Fieldset>
 
         <Fieldset legend={t('settings.included', { n: selected.length })}>
