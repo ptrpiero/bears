@@ -4,7 +4,7 @@ import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
 import { LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
-import { modeForPractice } from '../logic/modes';
+import { MODES, modeForPractice, type Mode } from '../logic/modes';
 import { noteName } from '../logic/singing';
 import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
@@ -38,9 +38,9 @@ interface PickerProps {
  */
 function Picker({ id, label, hint, display, value, onChange, options }: PickerProps) {
   return (
-    <div className="relative flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface py-2 pr-3 pl-3.5 transition-colors hover:border-accent has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent">
+    <div className="relative flex min-h-14 min-w-0 flex-1 items-center gap-1 rounded-xl border border-line bg-surface py-2 pr-2.5 pl-3 transition-colors hover:border-accent has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent">
       <span className="flex min-w-0 flex-1 flex-col">
-        <label htmlFor={id} className="text-[11px] leading-4 font-bold tracking-widest text-muted uppercase">
+        <label htmlFor={id} className="truncate text-[11px] leading-4 font-bold tracking-widest text-muted uppercase">
           {label}
           {hint && <span className="font-semibold tracking-normal normal-case"> · {hint}</span>}
         </label>
@@ -48,7 +48,7 @@ function Picker({ id, label, hint, display, value, onChange, options }: PickerPr
           {display}
         </span>
       </span>
-      <ChevronDownIcon className="shrink-0 text-lg text-muted" />
+      <ChevronDownIcon className="shrink-0 text-base text-muted" />
       <select
         id={id}
         value={value}
@@ -72,6 +72,7 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
   const { t, language } = useI18n();
   const levelId = useId();
   const voiceId = useId();
+  const modeId = useId();
   const practiceName = useId();
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
@@ -83,7 +84,7 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
     >
       <div className="space-y-3">
         <p className="text-sm font-semibold tracking-widest text-accent-text uppercase">{t('start.kicker')}</p>
-        <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+        <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl [@media(max-height:720px)]:text-3xl">
           {t(sing ? 'start.title.sing' : 'start.title.choose')}
         </h2>
       </div>
@@ -124,6 +125,16 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
             onChange={(v) => onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) })}
             options={LEVEL_IDS.map((l) => ({ value: String(l), label: levelLabel(t, l) }))}
           />
+          {!sing && (
+            <Picker
+              id={modeId}
+              label={t('start.direction')}
+              display={modeLabel(t, mode)}
+              value={mode}
+              onChange={(v) => onChange({ mode: v as Mode })}
+              options={MODES.map((m) => ({ value: m, label: modeLabel(t, m) }))}
+            />
+          )}
           {sing && (
             <Picker
               id={voiceId}
@@ -152,7 +163,7 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
         <button
           type="button"
           onClick={onStart}
-          className="group relative grid size-44 place-items-center rounded-full outline-offset-8"
+          className="group relative grid size-44 place-items-center [@media(max-height:720px)]:size-36 rounded-full outline-offset-8"
         >
           <span
             aria-hidden="true"
@@ -164,7 +175,7 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
           />
           <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover:brightness-110 group-active:scale-95">
             <span className="flex flex-col items-center gap-1">
-              <PlayIcon className="ml-1.5 text-5xl" />
+              <PlayIcon className="ml-1.5 text-5xl [@media(max-height:720px)]:text-4xl" />
               <span className="font-display text-xl font-bold">{t('start.begin')}</span>
             </span>
           </span>
@@ -177,21 +188,22 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
 
       <div className="flex w-full flex-col items-center gap-3">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
+          {sing && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
+            >
+              <ModeIcon mode={mode} className="text-accent-text" />
+              {modeLabel(t, mode)}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenSettings}
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
           >
-            <ModeIcon mode={mode} className="text-accent-text" />
-            {modeLabel(t, mode)}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
-          >
-            {levelLabel(t, settings.level)}
-            <span className="text-muted">· {t('start.intervalCount', { n: intervalCount })}</span>
+            {t('start.intervalCount', { n: intervalCount })}
           </button>
         </div>
         {sing && !micSupported && (
