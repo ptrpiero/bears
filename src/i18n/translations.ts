@@ -94,6 +94,8 @@ const it = {
 
   'practice.choose': 'Rispondi',
   'practice.sing': 'Canta',
+  'practice.choose.hint': 'Ascolta e scegli l’intervallo',
+  'practice.sing.hint': 'Canta l’intervallo, usa il microfono',
   'settings.voiceRange': '{low}–{high}',
   'settings.singing': 'Canto',
   'settings.tolerance': 'Tolleranza',
@@ -261,6 +263,8 @@ const en: Record<TranslationKey, string> = {
 
   'practice.choose': 'Answer',
   'practice.sing': 'Sing',
+  'practice.choose.hint': 'Listen and pick the interval',
+  'practice.sing.hint': 'Sing the interval, uses the microphone',
   'settings.voiceRange': '{low}–{high}',
   'settings.singing': 'Singing',
   'settings.tolerance': 'Tolerance',
