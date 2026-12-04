@@ -72,9 +72,6 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
             );
           })}
         </div>
-        <p className="text-center text-xs text-muted" aria-live="polite">
-          {sing ? t('start.micOn') : t('start.micOff')}
-        </p>
       </div>
 
       {supported ? (
