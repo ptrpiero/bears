@@ -8,7 +8,7 @@ import { modeForPractice } from '../logic/modes';
 import { noteName } from '../logic/singing';
 import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
-import { MicIcon, PlayIcon } from './icons';
+import { ChevronDownIcon, MicIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 
 interface StartProps {
@@ -22,8 +22,48 @@ interface StartProps {
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
-const selectClass =
-  'min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink hover:border-accent';
+interface PickerProps {
+  id: string;
+  label: string;
+  hint?: string;
+  display: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: readonly { value: string; label: string }[];
+}
+
+/**
+ * A tappable card that shows its label and current value, with the native <select> laid over it
+ * transparently: the whole card opens the system picker on phones, and the look stays ours.
+ */
+function Picker({ id, label, hint, display, value, onChange, options }: PickerProps) {
+  return (
+    <div className="relative flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-surface py-2 pr-3 pl-3.5 transition-colors hover:border-accent has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent">
+      <span className="flex min-w-0 flex-1 flex-col">
+        <label htmlFor={id} className="text-[11px] leading-4 font-bold tracking-widest text-muted uppercase">
+          {label}
+          {hint && <span className="font-semibold tracking-normal normal-case"> · {hint}</span>}
+        </label>
+        <span aria-hidden="true" className="truncate text-base leading-6 font-semibold text-ink">
+          {display}
+        </span>
+      </span>
+      <ChevronDownIcon className="shrink-0 text-lg text-muted" />
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0 text-base"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 const supported = isAudioSupported();
 const micSupported = isMicSupported();
@@ -39,7 +79,7 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
   return (
     <section
       aria-labelledby="start-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-10 py-8 text-center"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 text-center sm:gap-10 sm:py-8"
     >
       <div className="space-y-3">
         <p className="text-sm font-semibold tracking-widest text-accent-text uppercase">{t('start.kicker')}</p>
@@ -75,55 +115,37 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
         <p className="text-center text-xs text-muted" aria-live="polite">
           {sing ? t('start.micOn') : t('start.micOff')}
         </p>
-        <div className={`grid gap-3 ${sing ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          <div className="space-y-1">
-            <label htmlFor={levelId} className="text-xs font-bold tracking-widest text-muted uppercase">
-              {t('start.level')}
-            </label>
-            <select
-              id={levelId}
-              value={settings.level}
-              onChange={(e) => {
-                const v = e.target.value;
-                onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) });
-              }}
-              className={selectClass}
-            >
-              {LEVEL_IDS.map((l) => (
-                <option key={l} value={l}>
-                  {levelLabel(t, l)}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="flex gap-2">
+          <Picker
+            id={levelId}
+            label={t('start.level')}
+            display={levelLabel(t, settings.level)}
+            value={String(settings.level)}
+            onChange={(v) => onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) })}
+            options={LEVEL_IDS.map((l) => ({ value: String(l), label: levelLabel(t, l) }))}
+          />
           {sing && (
-            <div className="space-y-1">
-              <label htmlFor={voiceId} className="text-xs font-bold tracking-widest text-muted uppercase">
-                {t('start.voice')}
-              </label>
-              <select
-                id={voiceId}
-                value={settings.voice}
-                onChange={(e) => onChange({ voice: e.target.value as VoiceSetting })}
-                className={selectClass}
-              >
-                {VOICE_SETTINGS.map((v) => (
-                  <option key={v} value={v}>
-                    {v === 'any' ? t('voice.any') : `${t(`voice.${v}`)} · ${t(`voice.${v}.name`)}`}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Picker
+              id={voiceId}
+              label={t('start.voice')}
+              hint={
+                voiceRange
+                  ? t('settings.voiceRange', {
+                      low: noteName(voiceRange.low, language),
+                      high: noteName(voiceRange.high, language),
+                    })
+                  : undefined
+              }
+              display={settings.voice === 'any' ? t('voice.any') : t(`voice.${settings.voice}.name`)}
+              value={settings.voice}
+              onChange={(v) => onChange({ voice: v as VoiceSetting })}
+              options={VOICE_SETTINGS.map((v) => ({
+                value: v,
+                label: v === 'any' ? t('voice.any') : `${t(`voice.${v}.name`)} (${t(`voice.${v}`)})`,
+              }))}
+            />
           )}
         </div>
-        {sing && voiceRange && (
-          <p className="text-xs text-muted">
-            {t('settings.voiceRange', {
-              low: noteName(voiceRange.low, language),
-              high: noteName(voiceRange.high, language),
-            })}
-          </p>
-        )}
       </div>
 
       {supported ? (
