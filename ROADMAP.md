@@ -21,7 +21,7 @@ Note raccolte il 2026-12-04. Nessuna di queste voci è ancora implementata.
 ## 4. Semplificare la modale delle impostazioni
 - Ridurre il contenuto della modale (`src/components/Settings.tsx`).
 - Alcune impostazioni diventano drop down direttamente nella pagina principale (`src/components/Start.tsx`).
-- Passa alla home: il livello (confermato). Eventualmente anche un secondo parametro, indicato come "alto": da chiarire (forse la voce S/A/T/B?).
+- Passa alla home: il livello (confermato). Eventualmente anche la voce (S/A/T/B), mostrata solo nell'esperienza canto.
 
 ## 5. Statistiche e apprendimento
 - Iniziare a affrontare il tema: raccolta dei risultati degli esercizi e uso per guidare l'apprendimento.
