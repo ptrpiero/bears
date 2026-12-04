@@ -8,7 +8,7 @@ Note raccolte il 2026-12-04. Nessuna di queste voci è ancora implementata.
 
 ## 2. Switch tra modalità ascolto e modalità canto
 - Migliorare l'esperienza di passaggio tra "Answer" (ascolto) e "Sing" (canto).
-- Da definire: cosa non funziona oggi (flusso, transizione, stato del microfono, posizione del controllo).
+- Problema: oggi lo switch si raggiunge solo dalla modale delle impostazioni. Va presentato direttamente nella pagina di allenamento.
 
 ## 2b. Titolo dinamico nella home
 - Il titolo della home deve cambiare label a seconda della modalità (es. "Allena l'ascolto" in ascolto; testo esatto da definire, uno per modalità).
