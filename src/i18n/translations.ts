@@ -68,7 +68,7 @@ const it = {
 
   'settings.title': 'Impostazioni',
   'settings.close': 'Chiudi impostazioni',
-  'settings.summary': '{level} · {n} intervalli',
+  'appMenu.title': 'Lingua e tema',
   'settings.mode': 'Modalità',
   'settings.included': 'Intervalli inclusi ({n})',
   'settings.sound': 'Suono',
@@ -80,7 +80,6 @@ const it = {
   'settings.testSound': 'Prova il suono',
   'settings.theme': 'Tema',
   'settings.language': 'Lingua',
-  'settings.done': 'Fatto',
 
   'timbre.sine': 'Sinusoide',
   'timbre.triangle': 'Triangolare',
@@ -235,7 +234,7 @@ const en: Record<TranslationKey, string> = {
 
   'settings.title': 'Settings',
   'settings.close': 'Close settings',
-  'settings.summary': '{level} · {n} intervals',
+  'appMenu.title': 'Language and theme',
   'settings.mode': 'Mode',
   'settings.included': 'Included intervals ({n})',
   'settings.sound': 'Sound',
@@ -247,7 +246,6 @@ const en: Record<TranslationKey, string> = {
   'settings.testSound': 'Test sound',
   'settings.theme': 'Theme',
   'settings.language': 'Language',
-  'settings.done': 'Done',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',
