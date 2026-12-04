@@ -10,14 +10,18 @@ Note raccolte il 2026-12-04. Nessuna di queste voci è ancora implementata.
 - Migliorare l'esperienza di passaggio tra "Answer" (ascolto) e "Sing" (canto).
 - Da definire: cosa non funziona oggi (flusso, transizione, stato del microfono, posizione del controllo).
 
+## 2b. Titolo dinamico e elemento "reels" nella home
+- Il titolo della home deve cambiare label a seconda della modalità (es. "Allena l'ascolto" in ascolto; testo esatto da definire, uno per modalità).
+- Rendere più visibile e integrato nella pagina principale l'elemento che l'utente chiama "reels" e ascolta spesso: da chiarire a cosa si riferisce.
+
 ## 3. Spostare le impostazioni generali (lingua, modalità notturna)
 - Lingua e tema notte/giorno sono impostazioni dell'applicazione, non dell'esercizio: spostarle fuori dalla modale delle impostazioni.
-- Posizione da decidere (es. header, menu dedicato).
+- Due opzioni: (a) lasciarle nella pagina/modale settings; (b) barra laterale apribile da una piccola icona in alto. Scelta da fare.
 
 ## 4. Semplificare la modale delle impostazioni
 - Ridurre il contenuto della modale (`src/components/Settings.tsx`).
 - Alcune impostazioni diventano drop down direttamente nella pagina principale (`src/components/Start.tsx`).
-- Da decidere quali restano nella modale e quali passano alla home (candidate: voce S/A/T/B, modalità, livello).
+- Passa alla home: il livello (confermato). Eventualmente anche un secondo parametro, indicato come "alto": da chiarire (forse la voce S/A/T/B?).
 
 ## 5. Statistiche e apprendimento
 - Iniziare a affrontare il tema: raccolta dei risultati degli esercizi e uso per guidare l'apprendimento.
