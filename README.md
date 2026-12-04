@@ -4,6 +4,12 @@ Web app (PWA) for training musical interval recognition. The interface is availa
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
 settings are stored in `localStorage`.
 
+The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
+fundamental kept exactly in tune), a spectrum and decay that depend on the register (richer and longer in the bass),
+higher partials that die out faster so the tone darkens over time, a two-stage decay, slightly detuned unison strings
+that beat gently, and a short filtered-noise hammer strike. With many simultaneous notes the number of partials per
+note is reduced to keep the load low on mobile.
+
 ## Modes
 
 - **Answer**: listen to the interval and choose the answer with the buttons.
@@ -46,7 +52,7 @@ Note: the service worker is registered only in the build (`npm run build && npm 
 
 ```
 src/
-  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR, harmonics), midi.ts,
+  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR), piano.ts (piano model), midi.ts,
                pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
