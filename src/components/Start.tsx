@@ -1,19 +1,19 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { isAudioSupported } from '../audio/engine';
 import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
-import { LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
-import { modeForPractice } from '../logic/modes';
+import { intervalsForLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
+import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { noteName } from '../logic/singing';
 import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
-import { MicIcon, PlayIcon } from './icons';
+import { GearIcon, MicIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
+import OptionSheet from './OptionSheet';
 
 interface StartProps {
   settings: Settings;
-  intervalCount: number;
   onStart: () => void;
   onChange: (patch: Partial<Settings>) => void;
   onOpenSettings: () => void;
@@ -22,28 +22,28 @@ interface StartProps {
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
-const selectClass =
-  'min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink hover:border-accent';
+const chipClass =
+  'inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent';
 
 const supported = isAudioSupported();
 const micSupported = isMicSupported();
 
-export default function Start({ settings, intervalCount, onStart, onChange, onOpenSettings }: StartProps) {
+export default function Start({ settings, onStart, onChange, onOpenSettings }: StartProps) {
   const { t, language } = useI18n();
-  const levelId = useId();
-  const voiceId = useId();
+  const [sheet, setSheet] = useState<'mode' | 'level' | 'voice' | null>(null);
+  const closeSheet = () => setSheet(null);
+  const voiceName = (v: VoiceSetting) => (v === 'any' ? t('voice.any') : t(`voice.${v}.name`));
   const practiceName = useId();
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
-  const voiceRange = rangeForVoice(settings.voice);
   return (
     <section
       aria-labelledby="start-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-10 py-8 text-center"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 text-center sm:gap-10 sm:py-8"
     >
       <div className="space-y-3">
         <p className="text-sm font-semibold tracking-widest text-accent-text uppercase">{t('start.kicker')}</p>
-        <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+        <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl [@media(max-height:720px)]:text-3xl">
           {t(sing ? 'start.title.sing' : 'start.title.choose')}
         </h2>
       </div>
@@ -72,65 +72,13 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
             );
           })}
         </div>
-        <p className="text-center text-xs text-muted" aria-live="polite">
-          {sing ? t('start.micOn') : t('start.micOff')}
-        </p>
-        <div className={`grid gap-3 ${sing ? 'grid-cols-2' : 'grid-cols-1'}`}>
-          <div className="space-y-1">
-            <label htmlFor={levelId} className="text-xs font-bold tracking-widest text-muted uppercase">
-              {t('start.level')}
-            </label>
-            <select
-              id={levelId}
-              value={settings.level}
-              onChange={(e) => {
-                const v = e.target.value;
-                onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) });
-              }}
-              className={selectClass}
-            >
-              {LEVEL_IDS.map((l) => (
-                <option key={l} value={l}>
-                  {levelLabel(t, l)}
-                </option>
-              ))}
-            </select>
-          </div>
-          {sing && (
-            <div className="space-y-1">
-              <label htmlFor={voiceId} className="text-xs font-bold tracking-widest text-muted uppercase">
-                {t('start.voice')}
-              </label>
-              <select
-                id={voiceId}
-                value={settings.voice}
-                onChange={(e) => onChange({ voice: e.target.value as VoiceSetting })}
-                className={selectClass}
-              >
-                {VOICE_SETTINGS.map((v) => (
-                  <option key={v} value={v}>
-                    {v === 'any' ? t('voice.any') : `${t(`voice.${v}`)} · ${t(`voice.${v}.name`)}`}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
-        {sing && voiceRange && (
-          <p className="text-xs text-muted">
-            {t('settings.voiceRange', {
-              low: noteName(voiceRange.low, language),
-              high: noteName(voiceRange.high, language),
-            })}
-          </p>
-        )}
       </div>
 
       {supported ? (
         <button
           type="button"
           onClick={onStart}
-          className="group relative grid size-44 place-items-center rounded-full outline-offset-8"
+          className="group relative grid size-44 place-items-center [@media(max-height:720px)]:size-36 rounded-full outline-offset-8"
         >
           <span
             aria-hidden="true"
@@ -142,7 +90,7 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
           />
           <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover:brightness-110 group-active:scale-95">
             <span className="flex flex-col items-center gap-1">
-              <PlayIcon className="ml-1.5 text-5xl" />
+              <PlayIcon className="ml-1.5 text-5xl [@media(max-height:720px)]:text-4xl" />
               <span className="font-display text-xl font-bold">{t('start.begin')}</span>
             </span>
           </span>
@@ -155,22 +103,19 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
 
       <div className="flex w-full flex-col items-center gap-3">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
-          >
+          <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
             <ModeIcon mode={mode} className="text-accent-text" />
             {modeLabel(t, mode)}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
-          >
+                      </button>
+          <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
             {levelLabel(t, settings.level)}
-            <span className="text-muted">· {t('start.intervalCount', { n: intervalCount })}</span>
-          </button>
+                      </button>
+          {sing && (
+            <button type="button" onClick={() => setSheet('voice')} aria-haspopup="dialog" className={chipClass}>
+              <MicIcon className="text-accent-text" />
+              {voiceName(settings.voice)}
+                          </button>
+          )}
         </div>
         {sing && !micSupported && (
           <p role="alert" className="text-xs text-danger">
@@ -178,6 +123,65 @@ export default function Start({ settings, intervalCount, onStart, onChange, onOp
           </p>
         )}
       </div>
+
+      <OptionSheet
+        open={sheet === 'mode'}
+        title={t('start.direction')}
+        value={mode}
+        options={(sing ? SING_MODES : MODES).map((m) => ({
+          value: m,
+          label: modeLabel(t, m),
+          icon: <ModeIcon mode={m} />,
+        }))}
+        onSelect={(v) => onChange({ mode: v as Mode })}
+        onClose={closeSheet}
+      />
+      <OptionSheet
+        open={sheet === 'level'}
+        title={t('start.level')}
+        value={String(settings.level)}
+        options={LEVEL_IDS.map((l) => ({
+          value: String(l),
+          label: levelLabel(t, l),
+          hint: t('start.intervalCount', {
+            n: l === 'custom' ? settings.customIntervals.length : intervalsForLevel(l).length,
+          }),
+        }))}
+        onSelect={(v) => onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) })}
+        onClose={closeSheet}
+        footer={
+          <button
+            type="button"
+            onClick={() => {
+              closeSheet();
+              onOpenSettings();
+            }}
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-accent-text hover:border-accent"
+          >
+            <GearIcon />
+            {t('start.chooseIntervals')}
+          </button>
+        }
+      />
+      {sing && (
+        <OptionSheet
+          open={sheet === 'voice'}
+          title={t('start.voice')}
+          value={settings.voice}
+          options={VOICE_SETTINGS.map((v) => {
+            const r = rangeForVoice(v);
+            return {
+              value: v,
+              label: voiceName(v),
+              hint: r
+                ? t('settings.voiceRange', { low: noteName(r.low, language), high: noteName(r.high, language) })
+                : undefined,
+            };
+          })}
+          onSelect={(v) => onChange({ voice: v as VoiceSetting })}
+          onClose={closeSheet}
+        />
+      )}
     </section>
   );
 }
