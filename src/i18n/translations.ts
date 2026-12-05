@@ -71,6 +71,7 @@ const it = {
   'settings.title': 'Impostazioni',
   'settings.close': 'Chiudi impostazioni',
   'appMenu.title': 'Tema',
+  'appMenu.install': 'Installa app',
 
   'stats.open': 'Statistiche',
   'stats.title': 'Statistiche',
@@ -261,6 +262,7 @@ const en: Record<TranslationKey, string> = {
   'settings.title': 'Settings',
   'settings.close': 'Close settings',
   'appMenu.title': 'Theme',
+  'appMenu.install': 'Install app',
 
   'stats.open': 'Statistics',
   'stats.title': 'Statistics',
