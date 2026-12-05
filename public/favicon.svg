@@ -2,10 +2,10 @@
   <defs>
     <clipPath id="hc"><path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#F2F1EC"/>
+  <rect width="512" height="512" rx="112" fill="#F2F8FC"/>
   <g transform="translate(0 32) scale(.8)">
     <circle cx="248" cy="98" r="40" fill="#0B0B0C" stroke="#0B0B0C" stroke-width="10"/>
-    <circle cx="196" cy="128" r="49" fill="#0B0B0C" stroke="#F2F1EC" stroke-width="5"/>
+    <circle cx="196" cy="128" r="49" fill="#0B0B0C" stroke="#F2F8FC" stroke-width="5"/>
     <path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z" fill="#0B0B0C"/>
     <g clip-path="url(#hc)"><path d="M448 232C408 275 405 335 428 380C440 402 458 400 470 392L620 360L620 250Z" fill="#FFF"/></g>
     <path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z" fill="none" stroke="#0B0B0C" stroke-width="12" stroke-linejoin="round"/>
