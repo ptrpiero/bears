@@ -7,18 +7,18 @@
  * so light and dark share the same classes and only the variables below change.
  */
 :root {
-  --bg: #f6f3ff;
+  --bg: #f2f8fc;
   --surface: #ffffff;
-  --surface-2: #ece6fb;
-  --line: #ddd3f5;
-  --ink: #1b1433;
-  --muted: #645a80;
-  --accent: #7c3aed;
-  --accent-hover: #6d28d9;
-  --accent-2: #db2777;
-  --accent-ink: #ffffff;
-  --accent-soft: #efe7ff;
-  --accent-text: #6d28d9;
+  --surface-2: #e3f2fb;
+  --line: #cfe3f1;
+  --ink: #0b1620;
+  --muted: #52677a;
+  --accent: #00aeff;
+  --accent-hover: #0098e0;
+  --accent-2: #0086d1;
+  --accent-ink: #06121c;
+  --accent-soft: #dff3ff;
+  --accent-text: #006ba8;
   --success: #15803d;
   --success-ink: #ffffff;
   --success-soft: #dcf5e3;
@@ -29,18 +29,18 @@
 }
 
 .dark {
-  --bg: #0d0a1a;
-  --surface: #17122b;
-  --surface-2: #221b3d;
-  --line: #2f2650;
-  --ink: #f3efff;
-  --muted: #a79dc6;
-  --accent: #a78bfa;
-  --accent-hover: #c4b5fd;
-  --accent-2: #f472b6;
-  --accent-ink: #160b2e;
-  --accent-soft: #2a1f4d;
-  --accent-text: #c4b5fd;
+  --bg: #0a1118;
+  --surface: #111b25;
+  --surface-2: #1a2733;
+  --line: #263646;
+  --ink: #eef6fb;
+  --muted: #9aa9b6;
+  --accent: #33bbff;
+  --accent-hover: #66ccff;
+  --accent-2: #00aeff;
+  --accent-ink: #06121c;
+  --accent-soft: #12293a;
+  --accent-text: #7fd2ff;
   --success: #4ade80;
   --success-ink: #06210f;
   --success-soft: #113222;

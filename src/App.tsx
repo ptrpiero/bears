@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playInterval, playNote, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { ChartIcon, GearIcon, WaveIcon } from './components/icons';
+import { ChartIcon, GearIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type FrameHandler } from './components/SingExercise';
 import AppMenu from './components/AppMenu';
@@ -38,9 +38,7 @@ function Logo() {
   const { t } = useI18n();
   return (
     <>
-      <span aria-hidden="true" className="grid size-9 place-items-center rounded-xl bg-brand text-xl text-accent-ink">
-        <WaveIcon />
-      </span>
+      <img src="/favicon.svg" alt="" aria-hidden="true" className="size-9 rounded-xl" />
       <span className="font-display text-xl font-bold tracking-tight">{t('app.name')}</span>
     </>
   );

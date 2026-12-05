@@ -165,7 +165,7 @@ export default function Piano({ settings, active }: PianoProps) {
                   aria-pressed={on}
                   {...keyHandlers(k.midi)}
                   className={`flex min-w-0 flex-1 touch-pan-x items-end justify-center rounded-b-md pb-2 text-[11px] font-semibold transition-colors ${
-                    on ? 'bg-violet-200 text-violet-900' : 'bg-white text-slate-500'
+                    on ? 'bg-sky-200 text-sky-900' : 'bg-white text-slate-500'
                   }`}
                 >
                   {k.isMiddleC && noteName(k.midi, language)}
