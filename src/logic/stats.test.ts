@@ -101,4 +101,17 @@ describe('stats', () => {
       }),
     ).toEqual({ days: { '2026-12-01': { choose: { M3: [3, 2] } } } });
   });
+
+  it('scarta date inesistenti e conteggi non sicuri', () => {
+    expect(
+      sanitizeHistory({
+        days: {
+          '2026-13-01': { choose: { M3: [1, 1] } },
+          '2026-02-30': { choose: { M3: [1, 1] } },
+          '0000-01-01': { choose: { M3: [1, 1] } },
+          '2024-02-29': { choose: { M3: [1, 1], P5: [1e300, 0], P4: [2 ** 53, 1] } },
+        },
+      }),
+    ).toEqual({ days: { '2024-02-29': { choose: { M3: [1, 1] } } } });
+  });
 });

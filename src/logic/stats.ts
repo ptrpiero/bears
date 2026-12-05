@@ -171,7 +171,16 @@ export function isEmptyHistory(history: StatsHistory): boolean {
 }
 
 function isCount(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v >= 0;
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+}
+
+/** Chiave nel formato giusto e data realmente esistente (niente 2026-02-30). */
+function isValidDayKey(key: string): boolean {
+  const match = DAY_KEY.exec(key);
+  if (!match) return false;
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (y < 1970 || m < 1 || m > 12 || d < 1) return false;
+  return d <= new Date(y, m, 0).getDate();
 }
 
 /** Valida lo storico letto da localStorage: ciò che non è valido viene scartato. */
@@ -181,7 +190,7 @@ export function sanitizeHistory(raw: unknown): StatsHistory {
   const days = (raw as { days?: unknown }).days;
   if (typeof days !== 'object' || days === null) return out;
   for (const [key, day] of Object.entries(days as Record<string, unknown>)) {
-    if (!DAY_KEY.test(key) || typeof day !== 'object' || day === null) continue;
+    if (!isValidDayKey(key) || typeof day !== 'object' || day === null) continue;
     const record: DayRecord = {};
     for (const practice of PRACTICES) {
       const byInterval = (day as Record<string, unknown>)[practice];
