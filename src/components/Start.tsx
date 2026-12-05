@@ -41,7 +41,6 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
       className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8"
     >
       <div className="space-y-3">
-        <p className="text-sm font-semibold tracking-widest text-accent-text uppercase">{t('start.kicker')}</p>
         <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
           {t(sing ? 'start.title.sing' : 'start.title.choose')}
         </h2>

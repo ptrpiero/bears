@@ -39,7 +39,12 @@ function Logo() {
   return (
     <>
       <img src="/favicon.svg" alt="" aria-hidden="true" className="size-9 rounded-xl" />
-      <span className="font-display text-xl font-bold tracking-tight">{t('app.name')}</span>
+      <span className="flex flex-col">
+        <span className="font-display text-xl leading-none font-bold tracking-tight">{t('app.name')}</span>
+        <span className="mt-1 text-[10px] leading-none font-bold tracking-[0.22em] text-accent-text uppercase">
+          {t('app.subtitle')}
+        </span>
+      </span>
     </>
   );
 }

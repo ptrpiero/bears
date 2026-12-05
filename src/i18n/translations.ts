@@ -7,10 +7,10 @@ const it = {
   'app.title': 'Bears – Ear training',
   'app.description': 'Ear training: riconosci gli intervalli musicali.',
   'app.name': 'Bears',
+  'app.subtitle': 'Ear training',
   'app.homeLabel': 'Bears – torna all’inizio',
   'app.settings': 'Impostazioni',
 
-  'start.kicker': 'Ear training',
   'start.title.choose': 'Allena l’ascolto',
   'start.title.sing': 'Allena l’intonazione',
   'start.begin': 'Inizia',
@@ -199,10 +199,10 @@ const en: Record<TranslationKey, string> = {
   'app.title': 'Bears – Ear training',
   'app.description': 'Ear training: recognise musical intervals.',
   'app.name': 'Bears',
+  'app.subtitle': 'Ear training',
   'app.homeLabel': 'Bears – back to start',
   'app.settings': 'Settings',
 
-  'start.kicker': 'Ear training',
   'start.title.choose': 'Train your listening',
   'start.title.sing': 'Train your singing',
   'start.begin': 'Start',
