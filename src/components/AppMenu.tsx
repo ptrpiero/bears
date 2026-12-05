@@ -2,8 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import type { Settings } from '../storage';
 import { THEME_CHOICES, type EffectiveTheme } from '../theme';
-import { useInstallPrompt } from '../useInstallPrompt';
-import { DownloadIcon, SunIcon } from './icons';
+import { SunIcon } from './icons';
 
 interface AppMenuProps {
   /** Tema effettivo (risolto dal sistema se la preferenza è 'system'). */
@@ -61,7 +60,6 @@ export default function AppMenu({ theme, onChange }: AppMenuProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const name = useId();
-  const { canInstall, install } = useInstallPrompt();
 
   useEffect(() => {
     if (!open) return;
@@ -117,19 +115,6 @@ export default function AppMenu({ theme, onChange }: AppMenuProps) {
             options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
             onChange={(next) => onChange({ theme: next })}
           />
-          {canInstall && (
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                void install();
-              }}
-              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface-2 px-2 text-sm font-semibold text-accent-text transition hover:text-ink"
-            >
-              <DownloadIcon />
-              {t('appMenu.install')}
-            </button>
-          )}
         </div>
       )}
     </div>

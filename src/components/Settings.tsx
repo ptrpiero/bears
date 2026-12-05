@@ -18,7 +18,8 @@ import {
   type Settings as SettingsT,
   type Timbre,
 } from '../storage';
-import { CheckIcon, CrossIcon, PlayIcon } from './icons';
+import { useInstallPrompt } from '../useInstallPrompt';
+import { CheckIcon, CrossIcon, DownloadIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 
 interface SettingsProps {
@@ -84,6 +85,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const durationId = useId();
   const toleranceId = useId();
   const nameBase = useId();
+  const { canInstall, install } = useInstallPrompt();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -276,6 +278,18 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
             onChange={(next) => onChange({ language: next })}
           />
         </Fieldset>
+
+        {canInstall && (
+          <Fieldset legend={t('settings.app')}>
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
+            >
+              <DownloadIcon /> {t('settings.install')}
+            </button>
+          </Fieldset>
+        )}
       </div>
     </dialog>
   );

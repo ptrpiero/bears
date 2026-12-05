@@ -71,7 +71,6 @@ const it = {
   'settings.title': 'Impostazioni',
   'settings.close': 'Chiudi impostazioni',
   'appMenu.title': 'Tema',
-  'appMenu.install': 'Installa app',
 
   'stats.open': 'Statistiche',
   'stats.title': 'Statistiche',
@@ -105,6 +104,8 @@ const it = {
   'settings.timbre': 'Timbro',
   'settings.testSound': 'Prova il suono',
   'settings.theme': 'Tema',
+  'settings.app': 'App',
+  'settings.install': 'Installa app',
   'settings.language': 'Lingua',
 
   'timbre.sine': 'Sinusoide',
@@ -262,7 +263,6 @@ const en: Record<TranslationKey, string> = {
   'settings.title': 'Settings',
   'settings.close': 'Close settings',
   'appMenu.title': 'Theme',
-  'appMenu.install': 'Install app',
 
   'stats.open': 'Statistics',
   'stats.title': 'Statistics',
@@ -296,6 +296,8 @@ const en: Record<TranslationKey, string> = {
   'settings.timbre': 'Timbre',
   'settings.testSound': 'Test sound',
   'settings.theme': 'Theme',
+  'settings.app': 'App',
+  'settings.install': 'Install app',
   'settings.language': 'Language',
 
   'timbre.sine': 'Sine',
