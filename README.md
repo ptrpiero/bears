@@ -76,4 +76,4 @@ scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (
    - **Install Command**: default (`npm install`)
 4. **Deploy**. Every push to the production branch triggers a new deployment; other branches generate previews.
 
-The free plan (Hobby) is sufficient: it is a static site.
+The free plan (Hobby) is sufficient: it is a static site. Security headers (CSP, Permissions-Policy, etc.) are defined in `vercel.json` and applied automatically.
