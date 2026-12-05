@@ -1,6 +1,7 @@
 export type Language = 'it' | 'en';
 export type LanguagePreference = 'system' | Language;
 
+/** Lingue scelte dall'utente: "sistema" è il default e non è un'opzione. */
 export const LANGUAGES: readonly Language[] = ['it', 'en'];
 
 const it = {
@@ -69,7 +70,7 @@ const it = {
 
   'settings.title': 'Impostazioni',
   'settings.close': 'Chiudi impostazioni',
-  'appMenu.title': 'Lingua e tema',
+  'appMenu.title': 'Tema',
 
   'stats.open': 'Statistiche',
   'stats.title': 'Statistiche',
@@ -108,10 +109,8 @@ const it = {
   'timbre.sine': 'Sinusoide',
   'timbre.triangle': 'Triangolare',
   'timbre.piano': 'Piano',
-  'theme.system': 'Sistema',
   'theme.light': 'Chiaro',
   'theme.dark': 'Scuro',
-  'language.system': 'Sistema',
   'language.it': 'Italiano',
   'language.en': 'English',
 
@@ -261,7 +260,7 @@ const en: Record<TranslationKey, string> = {
 
   'settings.title': 'Settings',
   'settings.close': 'Close settings',
-  'appMenu.title': 'Language and theme',
+  'appMenu.title': 'Theme',
 
   'stats.open': 'Statistics',
   'stats.title': 'Statistics',
@@ -300,10 +299,8 @@ const en: Record<TranslationKey, string> = {
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',
   'timbre.piano': 'Piano',
-  'theme.system': 'System',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
-  'language.system': 'System',
   'language.it': 'Italiano',
   'language.en': 'English',
 

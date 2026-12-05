@@ -3,6 +3,13 @@ import type { ThemePreference } from './storage';
 
 export type EffectiveTheme = 'light' | 'dark';
 
+/** Scelte mostrate all'utente: "sistema" è il default e non è un'opzione. */
+export const THEME_CHOICES: readonly EffectiveTheme[] = ['light', 'dark'];
+
+export function resolveTheme(preference: ThemePreference, systemDark: boolean): EffectiveTheme {
+  return preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+}
+
 const QUERY = '(prefers-color-scheme: dark)';
 const THEME_COLORS: Record<EffectiveTheme, string> = { light: '#f2f8fc', dark: '#0a1118' };
 
@@ -19,8 +26,7 @@ function getSystemDark(): boolean {
 
 export function useTheme(preference: ThemePreference): EffectiveTheme {
   const systemDark = useSyncExternalStore(subscribe, getSystemDark, () => false);
-  const effective: EffectiveTheme =
-    preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+  const effective = resolveTheme(preference, systemDark);
 
   useEffect(() => {
     const root = document.documentElement;

@@ -19,6 +19,10 @@ npx vitest run -t "name fragment"                  # single test by name
 
 The service worker is only registered in the production build (`npm run build && npm run preview`), not in `dev`. `scripts/generate-icons.mjs` regenerates the PNG icons from `public/favicon.svg` and requires Playwright.
 
+## Definition of done
+
+Before considering any change complete, run `npm run lint` and `npm test` (and `npm run build` when types or components changed) and fix every failure. When fixing a bug, add a regression test for it, keeping the testable logic in the pure modules.
+
 ## Architecture
 
 - **Pure logic vs. UI split.** `src/logic/*` (intervals, levels, modes, question generation, voice ranges, singing/cents math, 88-key piano model) and `src/audio/{pitch,midi,envelope,piano}.ts` are framework-free and unit-tested. Tests run in the `node` environment, so anything touching DOM or `AudioContext` (`audio/engine.ts`, `useMicPitch.ts`, components) is not covered by tests; keep testable logic in the pure modules. RNG is injectable (`Rng` in `logic/question.ts`) for deterministic tests.
@@ -30,7 +34,7 @@ The service worker is only registered in the production build (`npm run build &&
 - **Settings persistence** (`storage.ts`): versioned (`SCHEMA_VERSION`, key `ear-training-intervalli:settings`), validated on load with `is*` type guards imported from the logic modules. When adding a setting, update the `Settings` type, `DEFAULT_SETTINGS`, the load-time validation, and bump/handle the schema version if the shape changes incompatibly.
 - **Statistics** (`logic/stats.ts`, pure and tested): history aggregated per local day → practice → interval as `[attempts, correct]`, stored under its own key (`ear-training-intervalli:stats`, `STATS_VERSION`) via `loadStats`/`saveStats` in `storage.ts`, so a reset never touches settings. `App.tsx` records every answered/sung round in `recordResult`; `components/Stats.tsx` (header button) shows day streak, totals, a 30-day cumulative chart (hand-made SVG, no chart library) and per-interval accuracy, with a reset behind `ConfirmDialog`.
 - **i18n** (`src/i18n`): Italian and English dictionaries in `translations.ts`, `useI18n()` hook, language defaults to the browser's. `translations.test.ts` enforces that both dictionaries have identical keys and identical `{placeholder}` sets, so add every string to both languages. Code comments in the repo are written in Italian.
-- **Theme** (`theme.ts`): system/light/dark with override.
+- **Theme** (`theme.ts`): the stored preference is `system|light|dark`, but "system" is only the default and never shown as an option; the header menu (`AppMenu`) offers light/dark only, highlighting the effective theme. Language works the same way and its picker lives in `Settings`.
 
 ## Layout and UI rules
 

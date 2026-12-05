@@ -86,7 +86,7 @@ function AppContent({
     frameHandler.current = handler;
   }, []);
 
-  useTheme(settings.theme);
+  const theme = useTheme(settings.theme);
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
   useEffect(() => {
@@ -273,7 +273,7 @@ function AppContent({
           )}
         </h1>
         <div className="flex items-center">
-          <AppMenu settings={settings} onChange={updateSettings} />
+          <AppMenu theme={theme} onChange={updateSettings} />
           <button
             type="button"
             onClick={() => setStatsOpenedAt(new Date())}

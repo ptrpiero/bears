@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort, modeLabel } from '../i18n/labels';
+import { LANGUAGES } from '../i18n/translations';
 import { INTERVALS, sortIntervalIds, type IntervalId } from '../logic/intervals';
 import {
   intervalsForLevel,
@@ -265,6 +266,15 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           >
             <PlayIcon /> {t('settings.testSound')}
           </button>
+        </Fieldset>
+
+        <Fieldset legend={t('settings.language')}>
+          <Segmented
+            name={`${nameBase}-language`}
+            value={language}
+            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
+            onChange={(next) => onChange({ language: next })}
+          />
         </Fieldset>
       </div>
     </dialog>

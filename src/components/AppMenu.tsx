@@ -1,16 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { LANGUAGES, type LanguagePreference } from '../i18n/translations';
-import type { Settings, ThemePreference } from '../storage';
+import type { Settings } from '../storage';
+import { THEME_CHOICES, type EffectiveTheme } from '../theme';
 import { SunIcon } from './icons';
 
 interface AppMenuProps {
-  settings: Settings;
+  /** Tema effettivo (risolto dal sistema se la preferenza è 'system'). */
+  theme: EffectiveTheme;
   onChange: (patch: Partial<Settings>) => void;
 }
-
-const THEME_IDS: readonly ThemePreference[] = ['system', 'light', 'dark'];
-const LANGUAGE_IDS: readonly LanguagePreference[] = ['system', ...LANGUAGES];
 
 function Group<T extends string>({
   legend,
@@ -54,14 +52,14 @@ function Group<T extends string>({
   );
 }
 
-/** Preferenze dell'app (lingua e tema), separate dalle impostazioni dell'esercizio. */
-export default function AppMenu({ settings, onChange }: AppMenuProps) {
+/** Scelta del tema chiaro/scuro. */
+export default function AppMenu({ theme, onChange }: AppMenuProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const nameBase = useId();
+  const name = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -74,23 +72,24 @@ export default function AppMenu({ settings, onChange }: AppMenuProps) {
         buttonRef.current?.focus();
       }
     }
+    // Il focus esce dal menu (Tab): chiudilo. Non usare onBlur sul contenitore: su Safari/iOS
+    // i controlli non ricevono il focus al tocco, quindi il blur del pulsante chiudeva il menu
+    // prima che la scelta venisse registrata.
+    function onFocusIn(e: FocusEvent): void {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    }
     document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [open]);
 
   return (
-    <div
-      ref={rootRef}
-      className="relative"
-      onBlur={(e) => {
-        // Il focus esce dal menu (Tab): chiudilo.
-        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
+    <div ref={rootRef} className="relative">
       <button
         ref={buttonRef}
         type="button"
@@ -107,21 +106,14 @@ export default function AppMenu({ settings, onChange }: AppMenuProps) {
           id={panelId}
           role="group"
           aria-label={t('appMenu.title')}
-          className="absolute right-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] space-y-4 rounded-2xl border border-line bg-surface p-4 shadow-xl"
+          className="absolute right-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-4 shadow-xl"
         >
           <Group
-            legend={t('settings.language')}
-            name={`${nameBase}-language`}
-            value={settings.language}
-            options={LANGUAGE_IDS.map((id) => ({ id, label: t(`language.${id}`) }))}
-            onChange={(language) => onChange({ language })}
-          />
-          <Group
             legend={t('settings.theme')}
-            name={`${nameBase}-theme`}
-            value={settings.theme}
-            options={THEME_IDS.map((id) => ({ id, label: t(`theme.${id}`) }))}
-            onChange={(theme) => onChange({ theme })}
+            name={name}
+            value={theme}
+            options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
+            onChange={(next) => onChange({ theme: next })}
           />
         </div>
       )}
