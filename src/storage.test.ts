@@ -5,8 +5,12 @@ import {
   saveSettings,
   SCHEMA_VERSION,
   STORAGE_KEY,
+  loadStats,
+  saveStats,
+  STATS_KEY,
   type Settings,
 } from './storage';
+import { emptyHistory, recordAttempt } from './logic/stats';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -91,5 +95,24 @@ describe('storage', () => {
     expect(old.practice).toBe('choose');
     expect(old.voice).toBe('any');
     expect(old.tolerance).toBe(DEFAULT_SETTINGS.tolerance);
+  });
+});
+
+describe('stats storage', () => {
+  it('salva, rilegge e scarta versioni sconosciute', () => {
+    const s = memoryStorage();
+    expect(loadStats(s)).toEqual(emptyHistory());
+    const h = recordAttempt(emptyHistory(), {
+      practice: 'choose',
+      intervalId: 'M3',
+      correct: true,
+      date: new Date(2026, 11, 1, 12),
+    });
+    expect(saveStats(h, s)).toBe(true);
+    expect(loadStats(s)).toEqual(h);
+    s.setItem(STATS_KEY, JSON.stringify({ version: 99, history: h }));
+    expect(loadStats(s)).toEqual(emptyHistory());
+    s.setItem(STATS_KEY, '{oops');
+    expect(loadStats(s)).toEqual(emptyHistory());
   });
 });

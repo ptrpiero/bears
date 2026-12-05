@@ -4,6 +4,7 @@ import { isLanguagePreference, type LanguagePreference } from './i18n/translatio
 import { isMode, type Mode } from './logic/modes';
 import { isVoiceSetting, type VoiceSetting } from './logic/voices';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
+import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
 /** 'choose': si risponde con i pulsanti; 'sing': si canta nel microfono. */
@@ -136,6 +137,33 @@ export function saveSettings(
   try {
     const envelope: StoredEnvelope = { version: SCHEMA_VERSION, settings };
     storage.setItem(STORAGE_KEY, JSON.stringify(envelope));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* Statistiche: chiave separata dalle impostazioni, così un reset non tocca le preferenze. */
+export const STATS_KEY = 'ear-training-intervalli:stats';
+export const STATS_VERSION = 1;
+
+export function loadStats(storage: StorageLike | null = defaultStorage()): StatsHistory {
+  if (!storage) return emptyHistory();
+  try {
+    const text = storage.getItem(STATS_KEY);
+    if (!text) return emptyHistory();
+    const parsed = JSON.parse(text) as { version?: unknown; history?: unknown } | null;
+    if (!parsed || parsed.version !== STATS_VERSION) return emptyHistory();
+    return sanitizeHistory(parsed.history);
+  } catch {
+    return emptyHistory();
+  }
+}
+
+export function saveStats(history: StatsHistory, storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(STATS_KEY, JSON.stringify({ version: STATS_VERSION, history }));
     return true;
   } catch {
     return false;
