@@ -211,7 +211,7 @@ function buildPianoSources(
   for (const partial of spec.partials) {
     const pg = context.createGain();
     const twin = partial.unisonDetuneCents > 0;
-    const level = twin ? partial.gain / 2 : partial.gain;
+    const level = (spec.level * partial.gain) / (twin ? 2 : 1);
     const pgain = pg.gain;
     pgain.setValueAtTime(level, start);
     pgain.setTargetAtTime(level * partial.aftersoundLevel, start, partial.promptDecay);

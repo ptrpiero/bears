@@ -5,7 +5,8 @@ Audio is generated with the native Web Audio API (no audio files, no audio libra
 settings are stored in `localStorage`.
 
 The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
-fundamental kept exactly in tune), a spectrum and decay that depend on the register (richer and longer in the bass),
+fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
+depend on the register (richer and longer in the bass, soft roll-off above ~2.5 kHz so the treble is not shrill),
 higher partials that die out faster so the tone darkens over time, a two-stage decay, slightly detuned unison strings
 that beat gently, and a short filtered-noise hammer strike. With many simultaneous notes the number of partials per
 note is reduced to keep the load low on mobile.
