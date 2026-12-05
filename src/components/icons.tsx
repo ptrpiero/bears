@@ -165,3 +165,9 @@ export const FlameIcon = (p: IconProps) => (
     <path d="M12 22a7 7 0 0 0 7-7c0-4-3-6.5-4-10-2.5 1.5-4 4-4 6.5-1-.5-2-2-2-3.5C7 9.5 5 12 5 15a7 7 0 0 0 7 7Z" />
   </Base>
 );
+
+export const DownloadIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
+  </Base>
+);
