@@ -21,7 +21,7 @@ for (const [name, size, fullBleed] of targets) {
   await page.setViewportSize({ width: size, height: size });
   // fullBleed: sfondo pieno (maskable / iOS arrotonda da sé gli angoli)
   const body = fullBleed
-    ? `<div style="width:${size}px;height:${size}px;background:linear-gradient(135deg,#7c3aed,#db2777);display:grid;place-items:center">
+    ? `<div style="width:${size}px;height:${size}px;background:#F2F1EC;display:grid;place-items:center">
          <div style="width:80%;height:80%">${svg.replace(/<rect width="512" height="512" rx="112"[^>]*\/>/, '')}</div></div>`
     : `<div style="width:${size}px;height:${size}px">${svg}</div>`;
   await page.setContent(`<html><body style="margin:0;background:transparent">${body}</body></html>`);
