@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playInterval, playNote, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { GearIcon, WaveIcon } from './components/icons';
+import { ChartIcon, GearIcon, WaveIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type FrameHandler } from './components/SingExercise';
 import AppMenu from './components/AppMenu';
 import Settings from './components/Settings';
+import Stats from './components/Stats';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
 import Start from './components/Start';
@@ -14,7 +15,8 @@ import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
 import { modeForPractice, SING_DIRECTIONS } from './logic/modes';
 import { rangeForVoice } from './logic/voices';
-import { loadSettings, saveSettings, type Settings as SettingsT } from './storage';
+import { emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
+import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 
@@ -63,6 +65,8 @@ function AppContent({
   const { t } = useI18n();
   const [round, setRound] = useState<Round | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
+  const [history, setHistory] = useState<StatsHistory>(loadStats);
   const [audioError, setAudioError] = useState(false);
   // Solo in memoria: si azzera al ricaricamento della pagina.
   const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
@@ -85,6 +89,10 @@ function AppContent({
   useEffect(() => {
     saveSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    saveStats(history);
+  }, [history]);
 
   useEffect(
     () => () => {
@@ -168,6 +176,15 @@ function AppContent({
   }
 
   function recordResult(correct: boolean): void {
+    if (round) {
+      const attempt = {
+        practice: settings.practice,
+        intervalId: round.question.intervalId,
+        correct,
+        date: new Date(),
+      };
+      setHistory((prev) => recordAttempt(prev, attempt));
+    }
     setStats((prev) => ({
       answered: prev.answered + 1,
       correct: prev.correct + (correct ? 1 : 0),
@@ -256,6 +273,15 @@ function AppContent({
           <AppMenu settings={settings} onChange={updateSettings} />
           <button
             type="button"
+            onClick={() => setStatsOpenedAt(new Date())}
+            className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            aria-label={t('stats.open')}
+            aria-haspopup="dialog"
+          >
+            <ChartIcon />
+          </button>
+          <button
+            type="button"
             onClick={() => setSettingsOpen(true)}
             className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
             aria-label={t('app.settings')}
@@ -318,6 +344,14 @@ function AppContent({
         settings={settings}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <Stats
+        openedAt={statsOpenedAt}
+        history={history}
+        practice={settings.practice}
+        onReset={() => setHistory(emptyHistory())}
+        onClose={() => setStatsOpenedAt(null)}
       />
     </div>
   );

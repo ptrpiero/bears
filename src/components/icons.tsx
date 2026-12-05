@@ -152,3 +152,16 @@ export const PianoIcon = (p: IconProps) => (
   </Base>
 );
 
+
+export const ChartIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3.5 20.5h17" />
+    <path d="M7 16.5v-5M12 16.5V4M17 16.5v-8.5" strokeWidth={2.75} />
+  </Base>
+);
+
+export const FlameIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 22a7 7 0 0 0 7-7c0-4-3-6.5-4-10-2.5 1.5-4 4-4 6.5-1-.5-2-2-2-3.5C7 9.5 5 12 5 15a7 7 0 0 0 7 7Z" />
+  </Base>
+);
