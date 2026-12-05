@@ -94,6 +94,23 @@ describe('pianoVoice', () => {
     expect(voice(24).partials.every((p) => p.unisonDetuneCents === 0)).toBe(true);
   });
 
+  it('keeps the treble soft: little energy in upper partials and a lower overall level', () => {
+    for (const midi of [84, 96, 108]) {
+      const [fundamental, ...upper] = voice(midi).partials;
+      expect(fundamental!.gain).toBeGreaterThan(0.75);
+      expect(upper.every((p) => p.frequency < 6000)).toBe(true);
+    }
+    expect(voice(96).level).toBeLessThan(voice(60).level);
+  });
+
+  it('limits inharmonicity so upper partials do not sound bell-like', () => {
+    for (let midi = 21; midi <= 108; midi++) expect(inharmonicity(midi)).toBeLessThanOrEqual(2.5e-3);
+    // al Do centrale la decima parziale resta entro ~35 cent dall'armonica esatta
+    const f0 = midiToFrequency(60);
+    const cents = 1200 * Math.log2(partialFrequency(f0, 10, inharmonicity(60)) / (10 * f0));
+    expect(cents).toBeLessThan(35);
+  });
+
   it('releases faster in the treble', () => {
     expect(releaseTime(30)).toBeGreaterThan(releaseTime(100));
   });
