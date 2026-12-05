@@ -13,8 +13,8 @@ export default defineConfig({
       injectRegister: 'script-defer',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Orecchio – Intervalli',
-        short_name: 'Intervalli',
+        name: 'Bears – Ear training',
+        short_name: 'Bears',
         description: 'Ear training per il riconoscimento degli intervalli musicali',
         lang: 'it',
         start_url: '/',

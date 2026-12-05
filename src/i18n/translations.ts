@@ -4,10 +4,10 @@ export type LanguagePreference = 'system' | Language;
 export const LANGUAGES: readonly Language[] = ['it', 'en'];
 
 const it = {
-  'app.title': 'Intervalli – Ear training',
+  'app.title': 'Bears – Ear training',
   'app.description': 'Ear training: riconosci gli intervalli musicali.',
-  'app.name': 'Intervalli',
-  'app.homeLabel': 'Intervalli – torna all’inizio',
+  'app.name': 'Bears',
+  'app.homeLabel': 'Bears – torna all’inizio',
   'app.settings': 'Impostazioni',
 
   'start.kicker': 'Ear training',
@@ -196,10 +196,10 @@ const it = {
 export type TranslationKey = keyof typeof it;
 
 const en: Record<TranslationKey, string> = {
-  'app.title': 'Intervals – Ear training',
+  'app.title': 'Bears – Ear training',
   'app.description': 'Ear training: recognise musical intervals.',
-  'app.name': 'Intervals',
-  'app.homeLabel': 'Intervals – back to start',
+  'app.name': 'Bears',
+  'app.homeLabel': 'Bears – back to start',
   'app.settings': 'Settings',
 
   'start.kicker': 'Ear training',
