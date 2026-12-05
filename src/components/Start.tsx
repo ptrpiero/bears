@@ -60,7 +60,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
             aria-hidden="true"
             className="absolute inset-0 rounded-full bg-accent/20 [animation-delay:1.2s] motion-safe:animate-ring"
           />
-          <span className="relative grid size-full place-items-center rounded-full bg-brand text-white shadow-xl shadow-accent/30 transition group-hover:brightness-110 group-active:scale-95">
+          <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover:brightness-110 group-active:scale-95">
             <span className="flex flex-col items-center gap-1">
               <PlayIcon className="ml-1.5 text-5xl" />
               <span className="font-display text-xl font-bold">{t('start.begin')}</span>
