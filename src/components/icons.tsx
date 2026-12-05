@@ -155,8 +155,8 @@ export const PianoIcon = (p: IconProps) => (
 
 export const ChartIcon = (p: IconProps) => (
   <Base {...p}>
-    <path d="M4 20h16" />
-    <path d="M7 16v-4M12 16V6M17 16v-7" />
+    <path d="M3.5 20.5h17" />
+    <path d="M7 16.5v-5M12 16.5V4M17 16.5v-8.5" strokeWidth={2.75} />
   </Base>
 );
 

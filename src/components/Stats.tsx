@@ -97,7 +97,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-3xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl"
+        className="m-0 mt-auto h-[92dvh] max-h-none w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:h-[min(92dvh,48rem)] sm:max-w-lg sm:rounded-3xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl"
       >
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
           <h2 id={titleId} className="font-display text-xl font-bold">
@@ -144,7 +144,10 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                 label={t('stats.streak')}
                 value={
                   <span className="inline-flex items-center gap-1">
-                    <FlameIcon className={`text-xl ${streak > 0 ? 'text-accent-text' : 'text-muted'}`} />
+                    <FlameIcon
+                      strokeWidth={2.25}
+                      className={`-translate-y-px text-[1.35rem] ${streak > 0 ? 'text-accent-text' : 'text-muted'}`}
+                    />
                     {streak}
                   </span>
                 }
@@ -154,43 +157,47 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
               <Tile label={t('stats.accuracy')} value={accuracy === null ? '–' : `${accuracy}%`} />
             </div>
 
-            <GrowthChart series={series} practice={practice} />
-
-            <Card title={t('stats.byInterval')}>
-              {byInterval.length === 0 ? (
+            {totals.attempts === 0 ? (
+              <section className="rounded-2xl border border-line bg-surface">
                 <Empty />
-              ) : (
-                <ul className="space-y-2.5">
-                  {byInterval.map((row) => {
-                    const pct = percent(row.correct, row.attempts) ?? 0;
-                    return (
-                      <li
-                        key={row.id}
-                        className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
-                        aria-label={t('stats.intervalValue', {
-                          name: intervalName(t, row.id),
-                          correct: row.correct,
-                          n: row.attempts,
-                        })}
-                      >
-                        <span aria-hidden="true" className="truncate font-medium">
-                          {intervalShort(t, row.id)}
-                        </span>
-                        <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-                          <span
-                            className="block h-full rounded-full bg-accent"
-                            style={{ width: `${Math.max(pct, 2)}%` }}
-                          />
-                        </span>
-                        <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-                          {pct}%
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Card>
+              </section>
+            ) : (
+              <>
+                <GrowthChart series={series} practice={practice} />
+
+                <Card title={t('stats.byInterval')}>
+                  <ul className="space-y-2.5">
+                    {byInterval.map((row) => {
+                      const pct = percent(row.correct, row.attempts) ?? 0;
+                      return (
+                        <li
+                          key={row.id}
+                          className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
+                          aria-label={t('stats.intervalValue', {
+                            name: intervalName(t, row.id),
+                            correct: row.correct,
+                            n: row.attempts,
+                          })}
+                        >
+                          <span aria-hidden="true" className="truncate font-medium">
+                            {intervalShort(t, row.id)}
+                          </span>
+                          <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+                            <span
+                              className="block h-full rounded-full bg-accent"
+                              style={{ width: `${Math.max(pct, 2)}%` }}
+                            />
+                          </span>
+                          <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+                            {pct}%
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Card>
+              </>
+            )}
 
             {!empty && (
               <div className="flex justify-center pt-2">
@@ -264,9 +271,9 @@ function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practi
         <>
           <p className="-mt-1 mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums" aria-hidden="true">
             <span className="font-display text-lg font-bold">{correctLabel(values[shown] ?? 0)}</span>
-            <span className="text-sm text-muted">
-              {active !== null && point ? dateLabel(point.key) : t('stats.today')}
-            </span>
+            {active !== null && point && (
+              <span className="text-sm text-muted">{active === last ? t('stats.today') : dateLabel(point.key)}</span>
+            )}
           </p>
           <div
             className="relative h-32 touch-none select-none"
