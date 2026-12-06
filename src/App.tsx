@@ -250,7 +250,7 @@ function AppContent({
 
   return (
     <div
-      className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 ${
+      className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 short-landscape:max-w-none short-landscape:pl-[max(env(safe-area-inset-left),1rem)] short-landscape:pr-[max(env(safe-area-inset-right),1rem)] short-landscape:pt-[max(env(safe-area-inset-top),0.25rem)] ${
         // In esercizio la barra in basso è sticky e gestisce da sé la safe area.
         round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}

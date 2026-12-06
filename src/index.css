@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Telefono in orizzontale: schermo largo ma basso. */
+@custom-variant short-landscape (@media (orientation: landscape) and (max-height: 32rem));
 
 /*
  * Design tokens. Components use only these semantic colours (bg-surface, text-muted, bg-accent…),

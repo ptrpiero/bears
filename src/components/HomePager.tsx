@@ -112,7 +112,7 @@ export default function HomePager({ train, renderPiano }: HomePagerProps) {
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="flex min-h-min flex-1 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-9rem)] short-landscape:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {[train, renderPiano(page === 1)].map((content, i) => (
           <div
@@ -121,7 +121,7 @@ export default function HomePager({ train, renderPiano }: HomePagerProps) {
             id={`pager-panel-${i}`}
             aria-labelledby={`pager-tab-${i}`}
             inert={page !== i}
-            className="flex w-full shrink-0 snap-start snap-always flex-col"
+            className="flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto"
           >
             {content}
           </div>
