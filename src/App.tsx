@@ -13,7 +13,7 @@ import type { IntervalId } from './logic/intervals';
 import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
 import { modeForPractice, SING_DIRECTIONS } from './logic/modes';
-import { rangeForVoice } from './logic/voices';
+import { rangeForVoices } from './logic/voices';
 import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
 import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
@@ -30,7 +30,7 @@ interface ErrorStreak {
 }
 
 function poolKey(s: SettingsT): string {
-  return `${s.practice}|${modeForPractice(s.mode, s.practice === 'sing')}|${s.voice}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
+  return `${s.practice}|${modeForPractice(s.mode, s.practice === 'sing')}|${s.voices.join('')}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
 function Logo() {
@@ -80,13 +80,20 @@ function AppContent({
 
   // Il microfono vive qui: parte al tocco di "Inizia" (gesto utente) e si spegne tornando all'inizio.
   const frameHandler = useRef<FrameHandler | null>(null);
-  const mic = useMicPitch((pitch, time) => frameHandler.current?.(pitch, time));
+  const mic = useMicPitch((pitch, time, level) => frameHandler.current?.(pitch, time, level));
   const registerFrameHandler = useCallback((handler: FrameHandler | null) => {
     frameHandler.current = handler;
   }, []);
 
   const theme = useTheme(settings.theme);
   const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
+  // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
+  const [streakSeen, setStreakSeen] = useState(dayStreak);
+  const [flamePops, setFlamePops] = useState(0);
+  if (dayStreak !== streakSeen) {
+    if (dayStreak > streakSeen) setFlamePops((n) => n + 1);
+    setStreakSeen(dayStreak);
+  }
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
   useEffect(() => {
@@ -148,7 +155,7 @@ function AppContent({
       intervals: resolveIntervals(s.level, s.customIntervals),
       mode: modeForPractice(s.mode, singing),
       directions: singing ? SING_DIRECTIONS : undefined,
-      range: rangeForVoice(s.voice),
+      range: rangeForVoices(s.voices),
       previousStart,
     });
   }
@@ -278,8 +285,11 @@ function AppContent({
             aria-label={t('app.dayStreak', { n: dayStreak })}
           >
             <FlameIcon
+              key={flamePops}
               strokeWidth={2.25}
-              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'}`}
+              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'} ${
+                flamePops > 0 ? 'motion-safe:animate-flame' : ''
+              }`}
             />
             {dayStreak}
           </span>

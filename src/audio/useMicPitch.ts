@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ANALYSIS_BUFFER_SIZE, detectPitch, type PitchResult } from './pitch';
+import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitch';
 
 export type MicStatus = 'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported' | 'error';
 
@@ -48,10 +48,10 @@ function setAudioSession(type: 'play-and-record' | 'playback'): void {
 
 /**
  * Ascolta il microfono e chiama `onFrame` circa 20 volte al secondo con l'altezza
- * rilevata (o null se non c'è voce). `start` va chiamato da un gesto dell'utente.
+ * rilevata (o null se non c'è voce) e il volume (RMS). `start` va chiamato da un gesto dell'utente.
  * Il microfono si spegne allo smontaggio e quando la pagina va in background.
  */
-export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number) => void): {
+export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number, level: number) => void): {
   status: MicStatus;
   /** Avvia l'ascolto; true se il microfono è attivo. */
   start: () => Promise<boolean>;
@@ -112,7 +112,7 @@ export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number) =
       const timer = window.setInterval(() => {
         analyser.getFloatTimeDomainData(buffer);
         const pitch = detectPitch(buffer, sampleRate);
-        callback.current(pitch && pitch.clarity >= MIN_CLARITY ? pitch : null, performance.now());
+        callback.current(pitch && pitch.clarity >= MIN_CLARITY ? pitch : null, performance.now(), rms(buffer));
       }, FRAME_INTERVAL_MS);
 
       for (const track of stream.getTracks()) {

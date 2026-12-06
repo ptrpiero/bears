@@ -77,9 +77,9 @@ export default function Exercise({
       <SessionBar stats={stats} onHome={onHome} />
 
       {suggestedLevel !== null && (
-        <div role="status" className="rounded-2xl border border-accent/40 bg-accent-soft p-4">
+        <div role="status" className="rounded-2xl border border-secondary/40 bg-secondary-soft p-4">
           <p className="flex items-start gap-2 font-medium">
-            <LightbulbIcon className="mt-0.5 shrink-0 text-lg text-accent-text" />
+            <LightbulbIcon className="mt-0.5 shrink-0 text-lg text-secondary-text" />
             <span>{t('exercise.suggestion', { n: suggestedLevel })}</span>
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ export default function Exercise({
             <button
               type="button"
               onClick={onDismissSuggestion}
-              className="min-h-11 rounded-xl px-4 font-semibold text-accent-text hover:bg-accent/10"
+              className="min-h-11 rounded-xl px-4 font-semibold text-secondary-text hover:bg-secondary/15"
             >
               {t('exercise.suggestionDismiss')}
             </button>
