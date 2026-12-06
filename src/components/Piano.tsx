@@ -167,8 +167,8 @@ export default function Piano({ settings, active }: PianoProps) {
                   className={`flex min-w-0 flex-1 touch-pan-x rounded-b-md transition-colors ${
                     k.isMiddleC
                       ? on
-                        ? 'bg-accent-hover'
-                        : 'bg-accent'
+                        ? 'bg-secondary-hover'
+                        : 'bg-secondary'
                       : on
                         ? 'bg-sky-200'
                         : 'bg-white'
