@@ -30,7 +30,7 @@ const micSupported = isMicSupported();
 
 export default function Start({ settings, onStart, onChange, onOpenSettings }: StartProps) {
   const { t, language } = useI18n();
-  const [sheet, setSheet] = useState<'practice' | 'mode' | 'level' | 'voice' | null>(null);
+  const [sheet, setSheet] = useState<'mode' | 'level' | 'voice' | null>(null);
   const closeSheet = () => setSheet(null);
   const voiceName = (v: VoiceSetting) => (v === 'any' ? t('voice.any') : t(`voice.${v}.name`));
   const sing = settings.practice === 'sing';
@@ -40,10 +40,30 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
       aria-labelledby="start-title"
       className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8"
     >
-      <div className="space-y-3">
-        <h2 id="start-title" className="font-display text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-          {t(sing ? 'start.title.sing' : 'start.title.choose')}
-        </h2>
+      <h2 id="start-title" className="sr-only">
+        {t(sing ? 'start.title.sing' : 'start.title.choose')}
+      </h2>
+
+      <div role="group" aria-label={t('start.practice')} className="grid w-full max-w-xs grid-cols-2 gap-2">
+        {PRACTICE_IDS.map((p) => {
+          const active = settings.practice === p;
+          return (
+            <button
+              key={p}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange({ practice: p })}
+              className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 text-sm font-semibold transition-colors ${
+                active
+                  ? 'border-accent bg-accent-soft text-accent-text'
+                  : 'border-line bg-surface text-muted hover:border-accent/60 hover:text-ink'
+              }`}
+            >
+              {p === 'sing' ? <MicIcon className="text-2xl" /> : <SpeakerIcon className="text-2xl" />}
+              {t(`practice.${p}`)}
+            </button>
+          );
+        })}
       </div>
 
       {supported ? (
@@ -75,10 +95,6 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
 
       <div className="flex w-full flex-col items-center gap-3">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
-          <button type="button" onClick={() => setSheet('practice')} aria-haspopup="dialog" className={chipClass}>
-            {sing ? <MicIcon className="text-accent-text" /> : <SpeakerIcon className="text-accent-text" />}
-            {t(`practice.${settings.practice}`)}
-          </button>
           <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
             <ModeIcon mode={mode} className="text-accent-text" />
             {modeLabel(t, mode)}
@@ -100,19 +116,6 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         )}
       </div>
 
-      <OptionSheet
-        open={sheet === 'practice'}
-        title={t('start.practice')}
-        value={settings.practice}
-        options={PRACTICE_IDS.map((p) => ({
-          value: p,
-          label: t(`practice.${p}`),
-          hint: t(`practice.${p}.hint`),
-          icon: p === 'sing' ? <MicIcon /> : <SpeakerIcon />,
-        }))}
-        onSelect={(v) => onChange({ practice: v as Practice })}
-        onClose={closeSheet}
-      />
       <OptionSheet
         open={sheet === 'mode'}
         title={t('start.direction')}

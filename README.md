@@ -13,13 +13,18 @@ note is reduced to keep the load low on mobile.
 
 ## Modes
 
-- **Answer**: listen to the interval and choose the answer with the buttons.
-- **Sing**: the app plays the starting note and you sing the requested interval. The microphone detects the pitch
-  (YIN algorithm, in `src/audio/pitch.ts`) and an indicator shows the deviation in cents from the target. The note is
-  considered in tune if it stays within the tolerance (default ±25 cents, adjustable) for about 0.6 s.
+- **Guess** / **Sing**: two cards at the top of the Training page switch between them.
+- **Guess**: listen to the interval and choose the answer with the buttons.
+- **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow).
+  You sing the starting note and then the interval note. The microphone detects the pitch (YIN algorithm, in
+  `src/audio/pitch.ts`); nothing about pitch is shown while you sing, only two dots that fill as each note is heard.
+  The attempt ends by itself after a moment of silence. The result is a 0–100 score from the sung *interval* (distance
+  between your two notes, not absolute pitch), steadiness and note length, shown as 1–3 stars and a small chart of
+  requested vs. sung interval. An attempt counts as successful from 80 points; the tolerance setting (default ±25
+  cents) scales how forgiving the score is.
   - Microphone audio never leaves the device; the microphone is turned off when you return to the start screen or
     when the page goes to the background.
-  - The comparison ignores octaves: you can sing in your own octave.
+  - Octaves do not matter: sing in your own range, as long as both notes are in the same octave region you choose.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
 - **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
@@ -57,7 +62,7 @@ src/
                pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
-               singing.ts (cents, hold, note names)
+               singing.ts (cents, note names), attempt.ts (note segmentation, scoring)
   components/  Start, HomePager, Piano, Exercise, SingExercise, SessionBar, AnswerButtons, Settings, icons
   storage.ts   versioned settings in localStorage
   theme.ts     light/dark theme (system + override)

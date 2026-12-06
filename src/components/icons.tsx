@@ -171,3 +171,10 @@ export const DownloadIcon = (p: IconProps) => (
     <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
   </Base>
 );
+
+/** Stella: piena (fill) o solo contorno, a seconda di `filled`. */
+export const StarIcon = ({ filled = false, ...p }: IconProps & { filled?: boolean }) => (
+  <Base {...p} fill={filled ? 'currentColor' : 'none'}>
+    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />
+  </Base>
+);
