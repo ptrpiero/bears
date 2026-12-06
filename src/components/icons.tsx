@@ -158,15 +158,3 @@ export const DownloadIcon = (p: IconProps) => (
     <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
   </Base>
 );
-
-export const ArrowRightUpIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M5 19 19 5M9 5h10v10" />
-  </Base>
-);
-
-export const ArrowRightDownIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M5 5l14 14M19 9v10H9" />
-  </Base>
-);

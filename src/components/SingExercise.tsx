@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PitchResult } from '../audio/pitch';
 import type { MicStatus } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
@@ -18,9 +18,7 @@ import { noteName } from '../logic/singing';
 import type { Settings } from '../storage';
 import {
   ArrowDownIcon,
-  ArrowRightDownIcon,
   ArrowRightIcon,
-  ArrowRightUpIcon,
   ArrowUpIcon,
   CheckIcon,
   MicIcon,
@@ -60,76 +58,97 @@ interface Outcome {
 /** Dopo la fine della nota di riferimento si ignora il microfono ancora per un po'. */
 const QUIET_AFTER_PLAY_MS = 300;
 
-/** Intervallo richiesto (tratteggio) e intervallo cantato (pieno), a partire dalla prima nota. */
-function IntervalTrace({ expected, sung, label }: { expected: number; sung: number; label: string }) {
-  const low = Math.min(0, expected, sung) - 1.5;
-  const high = Math.max(0, expected, sung) + 1.5;
-  const y = (semitones: number) => 90 - ((semitones - low) / (high - low)) * 80;
-  const x0 = 40;
-  const x1 = 160;
+type DotState = 'idle' | 'active' | 'done';
+
+const DOT_FILL: Record<DotState, string> = {
+  idle: 'fill-surface stroke-line',
+  active: 'fill-accent-soft stroke-accent',
+  done: 'fill-accent stroke-accent',
+};
+
+/**
+ * Lavagna dell'intervallo: la nota di partenza e, all'altezza giusta, quella da cantare ("?"),
+ * unite da un tratteggio. I cerchi si riempiono man mano che le note vengono sentite; a tentativo
+ * finito si aggiunge la linea cantata. L'anello attivo pulsa con il volume (mai con l'altezza).
+ */
+function IntervalBoard({
+  expected,
+  sung,
+  startLabel,
+  start,
+  target,
+  ringRef,
+  label,
+}: {
+  expected: number;
+  /** Intervallo cantato in semitoni, a tentativo finito. */
+  sung: number | null;
+  startLabel: string;
+  start: DotState;
+  target: DotState;
+  ringRef: RefObject<SVGCircleElement | null>;
+  label: string;
+}) {
+  const low = Math.min(0, expected, sung ?? 0) - 2.5;
+  const high = Math.max(0, expected, sung ?? 0) + 2.5;
+  const y = (semitones: number) => 175 - ((semitones - low) / (high - low)) * 150;
+  const x0 = 56;
+  const x1 = 204;
+  const r = 28;
+  const dots = [
+    { x: x0, cy: y(0), state: start },
+    { x: x1, cy: y(expected), state: target },
+  ];
   return (
-    <svg viewBox="0 0 200 100" role="img" aria-label={label} className="h-28 w-full max-w-xs">
-      <line x1="10" x2="190" y1={y(0)} y2={y(0)} className="stroke-line" strokeWidth="1" />
+    <svg viewBox="0 0 260 200" role="img" aria-label={label} className="h-48 w-full max-w-xs">
+      <line x1="10" x2="250" y1={y(0)} y2={y(0)} className="stroke-line" strokeWidth="1" />
       <line
         x1={x0}
         y1={y(0)}
         x2={x1}
         y2={y(expected)}
-        className="stroke-accent"
+        className="stroke-accent/60"
         strokeWidth="3"
         strokeLinecap="round"
-        strokeDasharray="2 7"
+        strokeDasharray="1 8"
       />
-      <line
-        x1={x0}
-        y1={y(0)}
-        x2={x1}
-        y2={y(sung)}
-        className="stroke-secondary"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-      <circle cx={x0} cy={y(0)} r="6" className="fill-secondary" />
-      <circle cx={x1} cy={y(expected)} r="7" className="fill-none stroke-accent" strokeWidth="2.5" />
-      <circle cx={x1} cy={y(sung)} r="5" className="fill-secondary" />
-    </svg>
-  );
-}
-
-function Slot({
-  children,
-  state,
-  label,
-  ringRef,
-}: {
-  children: ReactNode;
-  state: 'idle' | 'active' | 'done';
-  label: string;
-  /** Anello che pulsa con il volume della voce (solo nello slot attivo). */
-  ringRef: RefObject<HTMLSpanElement | null>;
-}) {
-  return (
-    <span className="relative grid size-20 place-items-center" role="img" aria-label={label}>
-      {state === 'active' && (
-        <span
-          ref={ringRef}
-          aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-accent/30 transition-transform duration-100"
-          style={{ transform: 'scale(1)' }}
+      {sung !== null && (
+        <line
+          x1={x0}
+          y1={y(0)}
+          x2={x1}
+          y2={y(sung)}
+          className="stroke-secondary motion-safe:animate-rise"
+          strokeWidth="5"
+          strokeLinecap="round"
         />
       )}
-      <span
-        className={`relative grid size-full place-items-center rounded-full border-2 font-display text-xl font-bold transition-colors ${
-          state === 'done'
-            ? 'border-transparent bg-brand text-accent-ink'
-            : state === 'active'
-              ? 'border-accent bg-accent-soft text-accent-text'
-              : 'border-line text-muted'
-        }`}
-      >
-        {children}
-      </span>
-    </span>
+      {dots.map((d, i) => (
+        <g key={i}>
+          {d.state === 'active' && (
+            <circle
+              ref={ringRef}
+              cx={d.x}
+              cy={d.cy}
+              r={r}
+              className="fill-accent/30"
+              style={{ transformBox: 'fill-box', transformOrigin: 'center', transition: 'transform 0.1s' }}
+            />
+          )}
+          <circle cx={d.x} cy={d.cy} r={r} strokeWidth="2.5" className={`${DOT_FILL[d.state]} transition-colors`} />
+          <text
+            x={d.x}
+            y={d.cy}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className={`font-display text-[17px] font-bold ${d.state === 'done' ? 'fill-accent-ink' : 'fill-ink'}`}
+          >
+            {i === 0 ? startLabel : d.state === 'done' ? '✓' : '?'}
+          </text>
+        </g>
+      ))}
+      {sung !== null && target !== 'done' && <circle cx={x1} cy={y(sung)} r="8" className="fill-secondary stroke-surface" strokeWidth="2" />}
+    </svg>
   );
 }
 
@@ -154,7 +173,7 @@ export default function SingExercise({
   const [heard, setHeard] = useState<{ id: number; n: number }>({ id: -1, n: 0 });
   const [quiet, setQuiet] = useState<number>(-1);
   const samples = useRef<{ id: number; items: Sample[] }>({ id: -1, items: [] });
-  const ring = useRef<HTMLSpanElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
   const lastCount = useRef(0);
   const quietUntil = useRef(0);
   const countedId = useRef(-1);
@@ -317,68 +336,59 @@ export default function SingExercise({
             </div>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 lg:flex-none lg:min-h-64">
-              {!current ? (
-                <div className="flex flex-col items-center gap-4">
-                  <div className="flex items-center gap-3">
-                    <Slot
-                      label={t('sing.slotStart')}
-                      ringRef={ring}
-                      state={noteCount > 0 ? 'done' : !playing ? 'active' : 'idle'}
-                    >
-                      {noteName(question.startMidi, language)}
-                    </Slot>
-                    <span aria-hidden="true" className="text-2xl text-muted">
-                      {up ? <ArrowRightUpIcon /> : <ArrowRightDownIcon />}
-                    </span>
-                    <Slot
-                      label={t('sing.slotTarget')}
-                      ringRef={ring}
-                      state={noteCount > 1 ? 'done' : noteCount === 1 && !playing ? 'active' : 'idle'}
-                    >
-                      {noteCount > 1 ? <CheckIcon /> : '?'}
-                    </Slot>
-                  </div>
-                  <p
-                    aria-hidden={!noVoice}
-                    className={`flex min-h-6 items-center gap-2 text-sm text-muted transition-opacity ${noVoice ? 'opacity-100' : 'opacity-0'}`}
-                  >
-                    <MicIcon /> {t('sing.quiet')}
-                  </p>
-                </div>
-              ) : (
-                <div className="flex animate-rise flex-col items-center gap-3 motion-reduce:animate-none">
+              {current && (
+                <div className="flex animate-rise flex-col items-center gap-2 motion-reduce:animate-none">
                   {result ? (
                     <>
-                      <span
-                        aria-hidden="true"
-                        className={`grid size-16 place-items-center rounded-full text-4xl motion-safe:animate-pop ${
-                          result.hit ? 'bg-success-soft text-success-text' : 'bg-secondary-soft text-secondary-text'
+                      <p
+                        className={`flex items-center gap-2 font-display text-2xl font-bold ${
+                          result.hit ? 'text-success-text' : ''
                         }`}
                       >
-                        {result.hit ? <CheckIcon /> : <ReplayIcon />}
-                      </span>
-                      <p className="font-display text-2xl font-bold">{resultTitle}</p>
+                        {result.hit && <CheckIcon aria-hidden="true" />}
+                        {resultTitle}
+                      </p>
                       {sungInterval && sungDiffers && (
                         <p className="flex items-center gap-2 text-muted">
                           {t('sing.sung', { name: intervalName(t, sungInterval.id) })}
                           {sungInterval.direction === 'ascending' ? <ArrowUpIcon /> : <ArrowDownIcon />}
                         </p>
                       )}
-                      {result.kind === 'interval' && result.sungSemitones !== null && (
-                        <IntervalTrace
-                          expected={expectedSemitones}
-                          sung={result.sungSemitones}
-                          label={t('sing.trace')}
-                        />
-                      )}
                     </>
                   ) : (
                     <>
-                      <MicIcon className="text-4xl text-muted" />
+                      <MicIcon className="text-3xl text-muted" />
                       <p className="font-display text-xl font-bold">{resultTitle}</p>
                     </>
                   )}
                 </div>
+              )}
+              <IntervalBoard
+                expected={expectedSemitones}
+                sung={result && result.kind === 'interval' ? result.sungSemitones : null}
+                startLabel={noteName(question.startMidi, language)}
+                ringRef={ring}
+                label={t('sing.trace')}
+                start={resolved ? (result ? 'done' : 'idle') : noteCount > 0 ? 'done' : playing ? 'idle' : 'active'}
+                target={
+                  resolved
+                    ? result?.hit
+                      ? 'done'
+                      : 'idle'
+                    : noteCount > 1
+                      ? 'done'
+                      : noteCount === 1 && !playing
+                        ? 'active'
+                        : 'idle'
+                }
+              />
+              {!current && (
+                <p
+                  aria-hidden={!noVoice}
+                  className={`flex min-h-6 items-center gap-2 text-sm text-muted transition-opacity ${noVoice ? 'opacity-100' : 'opacity-0'}`}
+                >
+                  <MicIcon /> {t('sing.quiet')}
+                </p>
               )}
               {/* Annuncio per gli screen reader, senza valori che cambiano di continuo. */}
               <p aria-live="polite" className="sr-only">
