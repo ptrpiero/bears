@@ -18,6 +18,7 @@ import {
   type Settings as SettingsT,
   type Timbre,
 } from '../storage';
+import { THEME_CHOICES, type EffectiveTheme } from '../theme';
 import { useInstallPrompt } from '../useInstallPrompt';
 import { CheckIcon, CrossIcon, DownloadIcon, PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -25,6 +26,8 @@ import { ModeIcon } from './ModeIcon';
 interface SettingsProps {
   open: boolean;
   settings: SettingsT;
+  /** Tema effettivo (risolto dal sistema se la preferenza è 'system'). */
+  theme: EffectiveTheme;
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
 }
@@ -77,7 +80,7 @@ function Segmented<T extends string | number>({ name, value, options, onChange }
   );
 }
 
-export default function Settings({ open, settings, onChange, onClose }: SettingsProps) {
+export default function Settings({ open, settings, theme, onChange, onClose }: SettingsProps) {
   const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -268,6 +271,15 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           >
             <PlayIcon /> {t('settings.testSound')}
           </button>
+        </Fieldset>
+
+        <Fieldset legend={t('settings.theme')}>
+          <Segmented
+            name={`${nameBase}-theme`}
+            value={theme}
+            options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
+            onChange={(next) => onChange({ theme: next })}
+          />
         </Fieldset>
 
         <Fieldset legend={t('settings.language')}>
