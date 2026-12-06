@@ -34,7 +34,6 @@ const it = {
 
   'exercise.home': 'Inizio',
   'exercise.stats': 'Statistiche della sessione',
-  'exercise.streak': '{n} di fila',
   'exercise.suggestion': 'Tre errori di fila: vuoi tornare al livello {n} per consolidare?',
   'exercise.suggestionAccept': 'Passa al livello {n}',
   'exercise.suggestionDismiss': 'Resta qui',
@@ -70,7 +69,7 @@ const it = {
 
   'settings.title': 'Impostazioni',
   'settings.close': 'Chiudi impostazioni',
-  'appMenu.title': 'Tema',
+  'app.dayStreak': '{n} giorni di fila',
 
   'stats.open': 'Statistiche',
   'stats.title': 'Statistiche',
@@ -212,7 +211,6 @@ const en: Record<TranslationKey, string> = {
 
   'exercise.home': 'Start',
   'exercise.stats': 'Session statistics',
-  'exercise.streak': '{n} in a row',
   'exercise.suggestion': 'Three mistakes in a row: go back to level {n} to consolidate?',
   'exercise.suggestionAccept': 'Switch to level {n}',
   'exercise.suggestionDismiss': 'Stay here',
@@ -248,7 +246,7 @@ const en: Record<TranslationKey, string> = {
 
   'settings.title': 'Settings',
   'settings.close': 'Close settings',
-  'appMenu.title': 'Theme',
+  'app.dayStreak': '{n}-day streak',
 
   'stats.open': 'Statistics',
   'stats.title': 'Statistics',

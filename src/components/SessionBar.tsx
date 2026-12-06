@@ -1,11 +1,10 @@
 import { useI18n } from '../i18n';
-import { ArrowLeftIcon, BoltIcon } from './icons';
+import { ArrowLeftIcon } from './icons';
 
 /** Statistiche della sessione corrente, solo in memoria. */
 export interface SessionStats {
   answered: number;
   correct: number;
-  streak: number;
 }
 
 interface SessionBarProps {
@@ -27,11 +26,6 @@ export default function SessionBar({ stats, onHome }: SessionBarProps) {
         <ArrowLeftIcon /> {t('exercise.home')}
       </button>
       <div className="flex items-center gap-2" aria-label={t('exercise.stats')}>
-        {stats.streak >= 2 && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1.5 font-semibold text-accent-text">
-            <BoltIcon /> {t('exercise.streak', { n: stats.streak })}
-          </span>
-        )}
         <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
           {stats.correct}/{stats.answered}
           {accuracy !== null && <span className="font-normal text-muted"> · {accuracy}%</span>}
