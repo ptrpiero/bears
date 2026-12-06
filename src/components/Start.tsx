@@ -6,7 +6,7 @@ import { levelLabel, modeLabel } from '../i18n/labels';
 import { intervalsForLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { noteName } from '../logic/singing';
-import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
+import { VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
 import { GearIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -32,7 +32,6 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
   const { t, language } = useI18n();
   const [sheet, setSheet] = useState<'practice' | 'mode' | 'level' | 'voice' | null>(null);
   const closeSheet = () => setSheet(null);
-  const voiceName = (v: VoiceSetting) => (v === 'any' ? t('voice.any') : t(`voice.${v}.name`));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
   return (
@@ -89,7 +88,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
           {sing && (
             <button type="button" onClick={() => setSheet('voice')} aria-haspopup="dialog" className={chipClass}>
               {t('start.voice')}
-              <span className="font-normal text-muted">· {voiceName(settings.voice)}</span>
+              <span className="font-normal text-muted">· {t(`voice.${settings.voice}.name`)}</span>
                           </button>
           )}
         </div>
@@ -157,17 +156,15 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
           open={sheet === 'voice'}
           title={t('start.voice')}
           value={settings.voice}
-          options={VOICE_SETTINGS.map((v) => {
-            const r = rangeForVoice(v);
-            return {
-              value: v,
-              label: voiceName(v),
-              hint: r
-                ? t('settings.voiceRange', { low: noteName(r.low, language), high: noteName(r.high, language) })
-                : undefined,
-            };
-          })}
-          onSelect={(v) => onChange({ voice: v as VoiceSetting })}
+          options={VOICES.map((v) => ({
+            value: v,
+            label: t(`voice.${v}.name`),
+            hint: t('settings.voiceRange', {
+              low: noteName(VOICE_RANGES[v].low, language),
+              high: noteName(VOICE_RANGES[v].high, language),
+            }),
+          }))}
+          onSelect={(v) => onChange({ voice: v as Voice })}
           onClose={closeSheet}
         />
       )}

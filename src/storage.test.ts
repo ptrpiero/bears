@@ -93,7 +93,9 @@ describe('storage', () => {
     const old = loadSettings(wrap({ mode: 'harmonic', level: 2 }));
     expect(old.mode).toBe('harmonic');
     expect(old.practice).toBe('choose');
-    expect(old.voice).toBe('any');
+    expect(old.voice).toBe('S');
+    // il vecchio valore 'any' (voce libera) non esiste più: torna al default
+    expect(loadSettings(wrap({ voice: 'any' })).voice).toBe('S');
     expect(old.tolerance).toBe(DEFAULT_SETTINGS.tolerance);
   });
 });

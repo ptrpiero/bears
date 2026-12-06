@@ -13,7 +13,7 @@ import type { IntervalId } from './logic/intervals';
 import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
 import { modeForPractice, SING_DIRECTIONS } from './logic/modes';
-import { rangeForVoice } from './logic/voices';
+import { VOICE_RANGES } from './logic/voices';
 import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
 import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
@@ -148,7 +148,7 @@ function AppContent({
       intervals: resolveIntervals(s.level, s.customIntervals),
       mode: modeForPractice(s.mode, singing),
       directions: singing ? SING_DIRECTIONS : undefined,
-      range: rangeForVoice(s.voice),
+      range: VOICE_RANGES[s.voice],
       previousStart,
     });
   }
