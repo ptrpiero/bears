@@ -1,5 +1,3 @@
-import { INTERVALS, type IntervalId } from './intervals';
-import type { Direction } from './modes';
 import { foldCents, frequencyToMidi } from './singing';
 
 /** Lettura del microfono: altezza in MIDI frazionario, o null se non c'è voce. */
@@ -23,10 +21,8 @@ export const MIN_NOTE_MS = 250;
 export const SPLIT_CENTS = 70;
 /** Interruzioni (respiro, consonanti) tollerate dentro una nota. */
 export const MAX_GAP_MS = 150;
-/** Silenzio che chiude il tentativo dopo due note. */
-export const END_SILENCE_MS = 600;
-/** Silenzio che chiude il tentativo dopo una sola nota (più paziente: la seconda può tardare). */
-export const END_SILENCE_ONE_NOTE_MS = 1500;
+/** Silenzio che chiude il tentativo dopo una nota. */
+export const END_SILENCE_MS = 900;
 /** Durata massima di un tentativo dal primo campione utile. */
 export const MAX_ATTEMPT_MS = 15000;
 /** Fino a quante volte la tolleranza un tentativo non riuscito si definisce "quasi". */
@@ -91,36 +87,27 @@ export function lastVoicedTime(samples: readonly Sample[]): number | null {
   return null;
 }
 
-/** Il tentativo è finito: due note seguite da silenzio, una nota e più silenzio, o tempo scaduto. */
+/** Il tentativo è finito: una nota seguita da silenzio, oppure tempo scaduto. */
 export function isAttemptOver(samples: readonly Sample[], now: number): boolean {
   const first = samples[0];
   if (!first) return false;
   if (now - first.time >= MAX_ATTEMPT_MS) return true;
-  const noteCount = segmentNotes(samples).length;
-  if (noteCount === 0) return false;
+  if (segmentNotes(samples).length === 0) return false;
   const lastVoice = lastVoicedTime(samples);
-  if (lastVoice === null) return false;
-  const silence = now - lastVoice;
-  return silence >= (noteCount >= 2 ? END_SILENCE_MS : END_SILENCE_ONE_NOTE_MS);
+  return lastVoice !== null && now - lastVoice >= END_SILENCE_MS;
 }
 
 export interface AttemptResult {
-  /** 'interval': due o più note, si misura l'intervallo; 'single': una sola nota, confrontata con il bersaglio. */
-  kind: 'interval' | 'single';
   /** Riuscito: scarto entro la tolleranza. */
   hit: boolean;
   /** Riuscito, quasi riuscito o da rifare. */
   grade: 'hit' | 'close' | 'miss';
-  /** Scarto dall'intervallo richiesto, in cent (positivo = troppo largo / troppo alta). */
+  /** Scarto dalla nota d'arrivo a meno di ottave, in cent, in (−600, 600] (positivo = troppo alta). */
   errorCents: number;
-  /** Intervallo cantato in semitoni (con segno), solo per kind 'interval'. */
-  sungSemitones: number | null;
-  /** Note usate per la valutazione (partenza e arrivo, o la sola nota). */
-  notes: SungNote[];
-}
-
-function clamp01(value: number): number {
-  return Math.min(1, Math.max(0, value));
+  /** Nota cantata valutata (l'ultima nota stabile), nell'ottava in cui è stata cantata. */
+  note: SungNote;
+  /** Nota cantata riportata nell'ottava della nota d'arrivo (MIDI frazionario). */
+  foldedMidi: number;
 }
 
 /** Giudizio dal solo scarto di intonazione: la tolleranza scelta è quella che conta davvero. */
@@ -130,12 +117,8 @@ export function gradeForError(errorCents: number, tolerance: number): 'hit' | 'c
   return error <= CLOSE_FACTOR * tolerance ? 'close' : 'miss';
 }
 
-/** Intervallo (con direzione) più vicino a una distanza in semitoni, o null se non corrisponde a nessuno. */
-export function nearestInterval(semitones: number): { id: IntervalId; direction: 'ascending' | 'descending' } | null {
-  const size = Math.round(Math.abs(semitones));
-  const found = INTERVALS.find((i) => i.semitones === size);
-  if (!found) return null;
-  return { id: found.id, direction: semitones < 0 ? 'descending' : 'ascending' };
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 /** Livello 0–1 per l'anello che pulsa con la voce. */
@@ -144,65 +127,40 @@ export function voiceLevel(rmsValue: number): number {
 }
 
 /**
- * Sceglie partenza e arrivo tra le note sentite. L'arrivo è l'ultima nota (così una correzione
- * conta); la partenza è, tra le precedenti, quella più vicina alla nota di riferimento a meno di
- * ottave (così un rumore iniziale o un arrivo sbagliato poi corretto non la sostituiscono).
- */
-export function pickNotes(notes: readonly SungNote[], startMidi: number): [SungNote, SungNote] | null {
-  if (notes.length < 2) return null;
-  const target = notes[notes.length - 1] as SungNote;
-  let start = notes[0] as SungNote;
-  for (const note of notes.slice(1, -1)) {
-    if (Math.abs(foldCents((note.midi - startMidi) * 100)) < Math.abs(foldCents((start.midi - startMidi) * 100))) {
-      start = note;
-    }
-  }
-  return [start, target];
-}
-
-/**
- * Valuta un tentativo. Con due o più note misura l'intervallo tra partenza e arrivo (vedi
- * pickNotes) rispetto a quello richiesto; con una sola nota la confronta con il bersaglio a meno
- * di ottave. Il giudizio dipende solo dall'intonazione. Restituisce null se non c'è nessuna nota.
+ * Valuta un tentativo: si canta solo la nota d'arrivo. L'ultima nota stabile viene confrontata con
+ * la nota d'arrivo senza contare l'ottava; eventuali note precedenti (per esempio la partenza,
+ * cantata per orientarsi) sono ignorate. Restituisce null se non c'è nessuna nota.
  */
 export function evaluateAttempt(
   samples: readonly Sample[],
-  question: { startMidi: number; endMidi: number },
+  targetMidi: number,
   tolerance: number,
 ): AttemptResult | null {
-  const all = segmentNotes(samples);
-  if (all.length === 0) return null;
-  const expected = question.endMidi - question.startMidi;
-  const pair = pickNotes(all, question.startMidi);
-
-  let errorCents: number;
-  let sungSemitones: number | null = null;
-  let notes: SungNote[];
-  if (pair) {
-    const [a, b] = pair;
-    sungSemitones = b.midi - a.midi;
-    errorCents = (sungSemitones - expected) * 100;
-    notes = [a, b];
-  } else {
-    const only = all[0] as SungNote;
-    errorCents = foldCents((only.midi - question.endMidi) * 100);
-    notes = [only];
-  }
-
+  const notes = segmentNotes(samples);
+  const note = notes[notes.length - 1];
+  if (!note) return null;
+  const errorCents = foldCents((note.midi - targetMidi) * 100);
   const grade = gradeForError(errorCents, tolerance);
-  return { kind: pair ? 'interval' : 'single', hit: grade === 'hit', grade, errorCents, sungSemitones, notes };
+  return { hit: grade === 'hit', grade, errorCents, note, foldedMidi: targetMidi + errorCents / 100 };
 }
 
+/** Ampiezza (cent) della corsia della guida dal vivo sopra e sotto la nota d'arrivo. */
+export const GUIDE_RANGE_CENTS = 300;
+
 /**
- * Da che parte è finita la nota d'arrivo rispetto a quella giusta, per un tentativo non riuscito.
- * Con l'intervallo: troppo largo in salita (o troppo stretto in discesa) vuol dire arrivo alto.
- * L'armonico (non usato nel canto) vale come salita, dalla nota bassa alla alta.
+ * Posizione verticale nella corsia della guida, da 0 (in basso) a 1 (in alto), con la nota d'arrivo
+ * al centro. La fascia segue l'ottava in cui si canta: conta solo lo scarto a meno di ottave.
+ * Oltre GUIDE_RANGE_CENTS il punto resta al bordo.
  */
-export function targetOffset(
-  result: Pick<AttemptResult, 'hit' | 'kind' | 'errorCents'>,
-  direction: Direction,
-): 'high' | 'low' | null {
-  if (result.hit || result.errorCents === 0) return null;
-  const sharp = result.kind === 'single' || direction !== 'descending' ? result.errorCents > 0 : result.errorCents < 0;
-  return sharp ? 'high' : 'low';
+export function guidePosition(sungMidi: number, targetMidi: number, range = GUIDE_RANGE_CENTS): number {
+  const cents = foldCents((sungMidi - targetMidi) * 100);
+  return clamp01(0.5 + cents / (2 * range));
+}
+
+/** Ampiezza dell'indicatore dello scarto, in multipli della tolleranza per parte. */
+export const GAUGE_TOLERANCES = 4;
+
+/** Posizione (0–1, nota giusta al centro) dello scarto sull'indicatore orizzontale del risultato. */
+export function gaugePosition(errorCents: number, tolerance: number): number {
+  return clamp01(0.5 + errorCents / (2 * GAUGE_TOLERANCES * tolerance));
 }

@@ -3,7 +3,7 @@ import { isAudioSupported } from '../audio/engine';
 import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
-import { intervalsForLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
+import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
@@ -33,6 +33,13 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
   const closeSheet = () => setSheet(null);
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
+  // Nel canto la progressione è propria e, con i livelli numerati, ne decide anche la direzione.
+  const level = sing ? settings.singLevel : settings.level;
+  const showMode = !sing || level === 'custom';
+  const intervalCount = (l: LevelSetting): number => {
+    if (l === 'custom') return (sing ? settings.singCustomIntervals : settings.customIntervals).length;
+    return (sing ? intervalsForSingLevel(l) : intervalsForLevel(l)).length;
+  };
   return (
     <section
       aria-labelledby="start-title"
@@ -93,13 +100,15 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
 
       <div className="flex w-full flex-col items-center gap-3">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
-          <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
-            <ModeIcon mode={mode} className="text-accent-text" />
-            {modeLabel(t, mode)}
-                      </button>
+          {showMode && (
+            <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
+              <ModeIcon mode={mode} className="text-accent-text" />
+              {modeLabel(t, mode)}
+            </button>
+          )}
           <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
-            {levelLabel(t, settings.level)}
-                      </button>
+            {levelLabel(t, level)}
+          </button>
         </div>
         {sing && (
           <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={t('start.voice')}>
@@ -129,7 +138,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
       </div>
 
       <OptionSheet
-        open={sheet === 'mode'}
+        open={showMode && sheet === 'mode'}
         title={t('start.direction')}
         value={mode}
         options={(sing ? SING_MODES : MODES).map((m) => ({
@@ -143,15 +152,16 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
       <OptionSheet
         open={sheet === 'level'}
         title={t('start.level')}
-        value={String(settings.level)}
+        value={String(level)}
         options={LEVEL_IDS.map((l) => ({
           value: String(l),
           label: levelLabel(t, l),
-          hint: t('start.intervalCount', {
-            n: l === 'custom' ? settings.customIntervals.length : intervalsForLevel(l).length,
-          }),
+          hint: t('start.intervalCount', { n: intervalCount(l) }),
         }))}
-        onSelect={(v) => onChange({ level: v === 'custom' ? 'custom' : (Number(v) as LevelSetting) })}
+        onSelect={(v) => {
+          const next: LevelSetting = v === 'custom' ? 'custom' : (Number(v) as LevelSetting);
+          onChange(sing ? { singLevel: next } : { level: next });
+        }}
         onClose={closeSheet}
         footer={
           <button

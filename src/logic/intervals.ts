@@ -1,4 +1,5 @@
 export type IntervalId =
+  | 'P1'
   | 'm2'
   | 'M2'
   | 'm3'
@@ -18,6 +19,8 @@ export interface Interval {
 }
 
 export const INTERVALS: readonly Interval[] = [
+  // L'unisono esiste solo nel canto: non compare nelle risposte né nei livelli dell'ascolto.
+  { id: 'P1', semitones: 0 },
   { id: 'm2', semitones: 1 },
   { id: 'M2', semitones: 2 },
   { id: 'm3', semitones: 3 },
@@ -34,6 +37,12 @@ export const INTERVALS: readonly Interval[] = [
 
 export const INTERVAL_IDS: readonly IntervalId[] = INTERVALS.map((i) => i.id);
 
+/** Intervalli disponibili solo nel canto. */
+export const SING_ONLY_IDS: readonly IntervalId[] = ['P1'];
+
+/** Intervalli dell'ascolto (tutti tranne l'unisono). */
+export const CHOOSE_INTERVAL_IDS: readonly IntervalId[] = INTERVAL_IDS.filter((id) => !SING_ONLY_IDS.includes(id));
+
 const BY_ID = new Map<IntervalId, Interval>(INTERVALS.map((i) => [i.id, i]));
 
 export function getInterval(id: IntervalId): Interval {
@@ -44,6 +53,10 @@ export function getInterval(id: IntervalId): Interval {
 
 export function isIntervalId(value: unknown): value is IntervalId {
   return typeof value === 'string' && BY_ID.has(value as IntervalId);
+}
+
+export function isChooseIntervalId(value: unknown): value is IntervalId {
+  return isIntervalId(value) && !SING_ONLY_IDS.includes(value);
 }
 
 /** Ordina per ampiezza crescente e rimuove i duplicati. */

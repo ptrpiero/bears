@@ -3,12 +3,14 @@ import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort, modeLabel } from '../i18n/labels';
 import { LANGUAGES } from '../i18n/translations';
-import { INTERVALS, sortIntervalIds, type IntervalId } from '../logic/intervals';
+import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, sortIntervalIds, type IntervalId } from '../logic/intervals';
 import {
   intervalsForLevel,
+  intervalsForSingLevel,
   LEVEL_NUMBERS,
   MIN_CUSTOM_INTERVALS,
   resolveIntervals,
+  resolveSingIntervals,
 } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
@@ -101,7 +103,12 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
   const singing = settings.practice === 'sing';
   const modes = singing ? SING_MODES : MODES;
   const activeMode = modeForPractice(settings.mode, singing);
-  const selected = resolveIntervals(settings.level, settings.customIntervals);
+  // Canto: progressione e intervalli propri (unisono compreso); la direzione la decide il livello, tranne nel personalizzato.
+  const showMode = !singing || settings.singLevel === 'custom';
+  const intervalIds = singing ? INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
+  const selected = singing
+    ? resolveSingIntervals(settings.singLevel, settings.singCustomIntervals)
+    : resolveIntervals(settings.level, settings.customIntervals);
 
   function toggleInterval(id: IntervalId): void {
     const has = selected.includes(id);
@@ -109,11 +116,13 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
     const next = has ? selected.filter((x) => x !== id) : [...selected, id];
     const sorted = sortIntervalIds(next);
     // Se la selezione coincide con un livello, torna a quel livello.
+    const forLevel = singing ? intervalsForSingLevel : intervalsForLevel;
     const matching = LEVEL_NUMBERS.find((n) => {
-      const lv = sortIntervalIds(intervalsForLevel(n));
+      const lv = sortIntervalIds(forLevel(n));
       return lv.length === sorted.length && lv.every((x, i) => x === sorted[i]);
     });
-    onChange(matching ? { level: matching } : { level: 'custom', customIntervals: sorted });
+    if (singing) onChange(matching ? { singLevel: matching } : { singLevel: 'custom', singCustomIntervals: sorted });
+    else onChange(matching ? { level: matching } : { level: 'custom', customIntervals: sorted });
   }
 
   function testSound(): void {
@@ -149,30 +158,32 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
       </div>
 
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
-        <Fieldset legend={t('settings.mode')}>
-          <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
-            {modes.map((m) => (
-              <ModeOption
-                key={m}
-                name={`${nameBase}-mode`}
-                mode={m}
-                label={modeLabel(t, m)}
-                checked={activeMode === m}
-                onSelect={(mode) => onChange({ mode })}
-              />
-            ))}
-          </div>
-        </Fieldset>
+        {showMode && (
+          <Fieldset legend={t('settings.mode')}>
+            <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
+              {modes.map((m) => (
+                <ModeOption
+                  key={m}
+                  name={`${nameBase}-mode`}
+                  mode={m}
+                  label={modeLabel(t, m)}
+                  checked={activeMode === m}
+                  onSelect={(mode) => onChange({ mode })}
+                />
+              ))}
+            </div>
+          </Fieldset>
+        )}
 
         <Fieldset legend={t('settings.included', { n: selected.length })}>
-          <div className="grid grid-cols-3 gap-2">
-            {INTERVALS.map((interval) => {
-              const checked = selected.includes(interval.id);
+          <div className="grid grid-cols-3 gap-2 [&>*:last-child:nth-child(3n+1)]:col-span-3">
+            {intervalIds.map((id) => {
+              const checked = selected.includes(id);
               const locked = checked && selected.length <= MIN_CUSTOM_INTERVALS;
               return (
                 <label
-                  key={interval.id}
-                  title={intervalName(t, interval.id)}
+                  key={id}
+                  title={intervalName(t, id)}
                   className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
                     checked
                       ? 'border-accent bg-accent-soft text-accent-text'
@@ -184,11 +195,11 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
                     className="sr-only"
                     checked={checked}
                     disabled={locked}
-                    aria-label={intervalName(t, interval.id)}
-                    onChange={() => toggleInterval(interval.id)}
+                    aria-label={intervalName(t, id)}
+                    onChange={() => toggleInterval(id)}
                   />
                   {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
-                  {intervalShort(t, interval.id)}
+                  {intervalShort(t, id)}
                 </label>
               );
             })}
@@ -216,6 +227,16 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
                 className="h-11 w-full accent-accent"
               />
             </div>
+            <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>
+            <Segmented
+              name={`${nameBase}-guide`}
+              value={settings.singGuide ? 'on' : 'off'}
+              options={[
+                { id: 'on', label: t('settings.guideOn') },
+                { id: 'off', label: t('settings.guideOff') },
+              ]}
+              onChange={(v) => onChange({ singGuide: v === 'on' })}
+            />
           </Fieldset>
         )}
 

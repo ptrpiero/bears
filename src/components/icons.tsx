@@ -97,7 +97,7 @@ export const ArrowDownIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Due note sovrapposte: intervallo armonico. */
+/** Due note sovrapposte: intervallo armonico; nel canto, unisono (stessa nota). */
 export const StackIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 9h14M5 15h14" />
@@ -156,5 +156,44 @@ export const FlameIcon = (p: IconProps) => (
 export const DownloadIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14" />
+  </Base>
+);
+
+export const StarIcon = ({ filled = false, ...p }: IconProps & { filled?: boolean }) => (
+  <Base {...p}>
+    <path
+      d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8L12 3Z"
+      fill={filled ? 'currentColor' : 'none'}
+    />
+  </Base>
+);
+
+/** Gradini: scala di passaggio. */
+export const StairsIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 20h5v-5h5v-5h5V5h3" />
+  </Base>
+);
+
+/** Corsia con la fascia della nota d'arrivo: guida dal vivo. */
+export const GuideIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="7" y="3" width="10" height="18" rx="3" />
+    <path d="M7 12h10" />
+    <circle cx="12" cy="8" r="1.5" fill="currentColor" />
+  </Base>
+);
+
+/** Bandierina: nota d'arrivo. */
+export const FlagIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </Base>
+);
+
+/** Quadrato pieno: fine registrazione. */
+export const StopIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
   </Base>
 );

@@ -1,5 +1,5 @@
-import { isIntervalId, sortIntervalIds, type IntervalId } from './logic/intervals';
-import { isLevelNumber, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
+import { isChooseIntervalId, isIntervalId, sortIntervalIds, type IntervalId } from './logic/intervals';
+import { isLevelSetting, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
 import { isLanguagePreference, type LanguagePreference } from './i18n/translations';
 import { isMode, type Mode } from './logic/modes';
 import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
@@ -28,6 +28,12 @@ export interface Settings {
   voices: Voice[];
   /** Scarto massimo in cent per considerare intonata una nota cantata. */
   tolerance: number;
+  /** Livello del canto (progressione propria, diversa da quella dell'ascolto). */
+  singLevel: LevelSetting;
+  /** Intervalli del canto quando singLevel === 'custom' (può includere l'unisono). */
+  singCustomIntervals: IntervalId[];
+  /** Guida dal vivo mentre si canta (fascia della nota d'arrivo e punto che segue la voce). */
+  singGuide: boolean;
 }
 
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
@@ -48,6 +54,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
   tolerance: TOLERANCE_DEFAULT,
+  singLevel: 1,
+  singCustomIntervals: ['P1', 'M2', 'M3'],
+  singGuide: true,
 });
 
 interface StoredEnvelope {
@@ -76,16 +85,26 @@ function isTheme(v: unknown): v is ThemePreference {
 /** Valida campo per campo; ciò che non è valido torna al default. */
 export function sanitizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
-  if (typeof raw !== 'object' || raw === null) return { ...d, customIntervals: [...d.customIntervals] };
+  if (typeof raw !== 'object' || raw === null) {
+    return {
+      ...d,
+      customIntervals: [...d.customIntervals],
+      singCustomIntervals: [...d.singCustomIntervals],
+      voices: [...d.voices],
+    };
+  }
   const r = raw as Record<string, unknown>;
 
   const custom = Array.isArray(r.customIntervals)
-    ? sortIntervalIds(r.customIntervals.filter(isIntervalId))
+    ? sortIntervalIds(r.customIntervals.filter(isChooseIntervalId))
+    : [];
+  const singCustom = Array.isArray(r.singCustomIntervals)
+    ? sortIntervalIds(r.singCustomIntervals.filter(isIntervalId))
     : [];
 
   return {
     mode: isMode(r.mode) ? r.mode : d.mode,
-    level: isLevelNumber(r.level) || r.level === 'custom' ? r.level : d.level,
+    level: isLevelSetting(r.level) ? r.level : d.level,
     customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
     volume:
       typeof r.volume === 'number' && Number.isFinite(r.volume) ? clamp(r.volume, 0, 1) : d.volume,
@@ -103,6 +122,9 @@ export function sanitizeSettings(raw: unknown): Settings {
       typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
         ? clamp(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX)
         : d.tolerance,
+    singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
+    singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
+    singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
   };
 }
 
@@ -146,7 +168,8 @@ export function saveSettings(
 
 /* Statistiche: chiave separata dalle impostazioni, così un reset non tocca le preferenze. */
 export const STATS_KEY = 'ear-training-intervalli:stats';
-export const STATS_VERSION = 1;
+/** 2: il canto salva [quesiti, primo, entro3, conAiuto] (nessuna migrazione: lo storico precedente si scarta). */
+export const STATS_VERSION = 2;
 
 export function loadStats(storage: StorageLike | null = defaultStorage()): StatsHistory {
   if (!storage) return emptyHistory();
