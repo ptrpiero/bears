@@ -19,6 +19,10 @@ npx vitest run -t "name fragment"                  # single test by name
 
 The service worker is only registered in the production build (`npm run build && npm run preview`), not in `dev`. `scripts/generate-icons.mjs` regenerates the PNG icons from `public/favicon.svg` and requires Playwright.
 
+## Language
+
+Write commit messages and code (identifiers, comments, test names, log and error messages) in English. Only user-facing strings are localized, in both `it` and `en` in `src/i18n/translations.ts`. Existing Italian comments and test names may still be found: write new ones in English and translate the ones you touch.
+
 ## Definition of done
 
 Before considering any change complete, run `npm run lint` and `npm test` (and `npm run build` when types or components changed) and fix every failure. When fixing a bug, add a regression test for it, keeping the testable logic in the pure modules.
@@ -35,7 +39,7 @@ Before considering any change complete, run `npm run lint` and `npm test` (and `
 - **Home screen** is a two-page horizontal `scroll-snap` pager (`components/HomePager.tsx`): Training (`Start`) and Piano.
 - **Settings persistence** (`storage.ts`): versioned (`SCHEMA_VERSION`, key `ear-training-intervalli:settings`), validated on load with `is*` type guards imported from the logic modules. When adding a setting, update the `Settings` type, `DEFAULT_SETTINGS`, the load-time validation, and bump/handle the schema version if the shape changes incompatibly.
 - **Statistics** (`logic/stats.ts`, pure and tested): history aggregated per local day → practice → interval, as `[attempts, correct]` for `choose` and `[rounds, first, within3, helped]` for `sing` (totals expose `points` / `maxPoints`: listening scores 1 per right answer, singing 3/2/1), stored under its own key (`ear-training-intervalli:stats`, `STATS_VERSION`, bumped without migration when the shape changes) via `loadStats`/`saveStats` in `storage.ts`, so a reset never touches settings. `App.tsx` records every answered/sung round in `recordResult`; `components/Stats.tsx` (header button) shows day streak, totals, a 30-day cumulative chart of points (right answers / stars; hand-made SVG, no chart library) and per-interval score, with a reset behind `ConfirmDialog`.
-- **i18n** (`src/i18n`): Italian and English dictionaries in `translations.ts`, `useI18n()` hook, language defaults to the browser's. `translations.test.ts` enforces that both dictionaries have identical keys and identical `{placeholder}` sets, so add every string to both languages. Code comments in the repo are written in Italian.
+- **i18n** (`src/i18n`): Italian and English dictionaries in `translations.ts`, `useI18n()` hook, language defaults to the browser's. `translations.test.ts` enforces that both dictionaries have identical keys and identical `{placeholder}` sets, so add every string to both languages.
 - **PWA install** (`useInstallPrompt.ts`, `logic/install.ts`): the install button lives in the `Settings` modal (shown only when the browser offers `beforeinstallprompt` and the app is not already installed).
 - **Security headers** (`vercel.json`): strict CSP (`script-src 'self'`, `style-src 'self'`, no external origins, `frame-ancestors 'none'`), `Permissions-Policy` allowing only the microphone, plus nosniff/referrer/COOP/HSTS. Don't add inline `<script>`/`<style>` to `index.html` or third-party origins (fonts, CDNs, analytics) without updating the CSP; the pre-render theme script lives in `public/theme-init.js` for this reason. React `style={...}` props are fine (applied via CSSOM).
 - **Theme** (`theme.ts`): the stored preference is `system|light|dark`, but "system" is only the default and never shown as an option; the picker lives in the `Settings` modal and offers light/dark only, highlighting the effective theme. Language works the same way.
