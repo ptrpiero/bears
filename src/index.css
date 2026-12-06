@@ -26,13 +26,13 @@
   --secondary-ink: #1f1300;
   --secondary-soft: #fef3c7;
   --secondary-text: #92400e;
-  --success: #15803d;
+  --success: #0f766e;
   --success-ink: #ffffff;
-  --success-soft: #dcf5e3;
-  --success-text: #14532d;
-  --danger: #b91c1c;
-  --danger-soft: #fde2e2;
-  --danger-text: #7f1d1d;
+  --success-soft: #d5f5f0;
+  --success-text: #134e4a;
+  --danger: #be123c;
+  --danger-soft: #ffe4ea;
+  --danger-text: #881337;
 }
 
 .dark {
@@ -53,13 +53,13 @@
   --secondary-ink: #1f1300;
   --secondary-soft: #33260a;
   --secondary-text: #fcd34d;
-  --success: #4ade80;
-  --success-ink: #06210f;
-  --success-soft: #113222;
-  --success-text: #bbf7d0;
-  --danger: #f87171;
-  --danger-soft: #3a1616;
-  --danger-text: #fecaca;
+  --success: #2dd4bf;
+  --success-ink: #04201d;
+  --success-soft: #0f2f2c;
+  --success-text: #99f6e4;
+  --danger: #fb7185;
+  --danger-soft: #3b1520;
+  --danger-text: #fecdd3;
 }
 
 @theme inline {
