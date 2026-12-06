@@ -21,6 +21,11 @@
   --accent-ink: #082f7a;
   --accent-soft: #dff3ff;
   --accent-text: #006ba8;
+  --secondary: #f59e0b;
+  --secondary-hover: #d98a06;
+  --secondary-ink: #1f1300;
+  --secondary-soft: #fef3c7;
+  --secondary-text: #92400e;
   --success: #15803d;
   --success-ink: #ffffff;
   --success-soft: #dcf5e3;
@@ -43,6 +48,11 @@
   --accent-ink: #082f7a;
   --accent-soft: #12293a;
   --accent-text: #7fd2ff;
+  --secondary: #fbbf24;
+  --secondary-hover: #fcd34d;
+  --secondary-ink: #1f1300;
+  --secondary-soft: #33260a;
+  --secondary-text: #fcd34d;
   --success: #4ade80;
   --success-ink: #06210f;
   --success-soft: #113222;
@@ -65,6 +75,11 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-ink: var(--secondary-ink);
+  --color-secondary-soft: var(--secondary-soft);
+  --color-secondary-text: var(--secondary-text);
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);
   --color-success-soft: var(--success-soft);
