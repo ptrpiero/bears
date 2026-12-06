@@ -10,6 +10,7 @@ import {
   nearestInterval,
   NO_VOICE_HINT_MS,
   segmentNotes,
+  targetOffset,
   voiceLevel,
   type AttemptResult,
   type Sample,
@@ -126,6 +127,17 @@ function IntervalBoard({
       {dots.map((d, i) => (
         <g key={i}>
           {d.state === 'active' && (
+            // Segnale "tocca a te": due onde che si allargano quando il cerchio si accende.
+            <circle
+              cx={d.x}
+              cy={d.cy}
+              r={r}
+              className="fill-none stroke-accent opacity-0 motion-safe:animate-cue"
+              strokeWidth="3"
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+            />
+          )}
+          {d.state === 'active' && (
             <circle
               ref={ringRef}
               cx={d.x}
@@ -185,9 +197,13 @@ export default function SingExercise({
   const noteCount = heard.id === round.id ? heard.n : 0;
   const noVoice = quiet === round.id && noteCount === 0;
 
+  const wasPlaying = useRef(false);
   useEffect(() => {
     quietUntil.current = playing ? Infinity : performance.now() + QUIET_AFTER_PLAY_MS;
-  }, [playing]);
+    // Fine della nota di riferimento: una breve vibrazione dice che tocca a chi canta.
+    if (wasPlaying.current && !playing && mic.status === 'listening') navigator.vibrate?.(40);
+    wasPlaying.current = playing;
+  }, [playing, mic.status]);
 
   useEffect(() => {
     if (resolved) nextRef.current?.focus();
@@ -266,6 +282,8 @@ export default function SingExercise({
       ? nearestInterval(result.sungSemitones)
       : null;
   const sungDiffers = result?.sungSemitones != null && Math.round(result.sungSemitones) !== expectedSemitones;
+  // Intervallo giusto a meno del semitono ma non abbastanza intonato: si dice solo da che parte correggere.
+  const offset = result && !(sungInterval && sungDiffers) ? targetOffset(result, question.direction) : null;
 
   return (
     <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
@@ -352,6 +370,12 @@ export default function SingExercise({
                         <p className="flex items-center gap-2 text-muted">
                           {t('sing.sung', { name: intervalName(t, sungInterval.id) })}
                           {sungInterval.direction === 'ascending' ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                        </p>
+                      )}
+                      {offset && (
+                        <p className="flex items-center gap-2 text-muted">
+                          {t(offset === 'high' ? 'sing.high' : 'sing.low')}
+                          {offset === 'high' ? <ArrowUpIcon /> : <ArrowDownIcon />}
                         </p>
                       )}
                     </>

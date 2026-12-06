@@ -18,10 +18,10 @@ note is reduced to keep the load low on mobile.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow).
   You sing the starting note and then the interval note. The microphone detects the pitch (YIN algorithm, in
   `src/audio/pitch.ts`); nothing about pitch is shown while you sing, only two dots that fill as each note is heard.
-  The attempt ends by itself after a moment of silence. The result is a 0–100 score from the sung *interval* (distance
-  between your two notes, not absolute pitch), steadiness and note length, shown as 1–3 stars and a small chart of
-  requested vs. sung interval. An attempt counts as successful from 80 points; the tolerance setting (default ±25
-  cents) scales how forgiving the score is.
+  The attempt ends by itself after a moment of silence. The result comes from the sung *interval* (distance between
+  your starting note and your last note, not absolute pitch): it is right when the error is within the tolerance
+  setting (default ±25 cents) and "almost" up to twice that, with a hint on whether the last note was high or low. If
+  you correct the second note, the correction counts. A small chart shows requested vs. sung interval.
   - Microphone audio never leaves the device; the microphone is turned off when you return to the start screen or
     when the page goes to the background.
   - Octaves do not matter: sing in your own range, as long as both notes are in the same octave region you choose.
