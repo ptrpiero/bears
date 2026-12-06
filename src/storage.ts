@@ -2,7 +2,7 @@ import { isIntervalId, sortIntervalIds, type IntervalId } from './logic/interval
 import { isLevelNumber, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
 import { isLanguagePreference, type LanguagePreference } from './i18n/translations';
 import { isMode, type Mode } from './logic/modes';
-import { isVoiceSetting, type VoiceSetting } from './logic/voices';
+import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
 import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
 
@@ -25,7 +25,7 @@ export interface Settings {
   language: LanguagePreference;
   practice: Practice;
   /** Estensione vocale usata per generare i quesiti. */
-  voice: VoiceSetting;
+  voices: Voice[];
   /** Scarto massimo in cent per considerare intonata una nota cantata. */
   tolerance: number;
 }
@@ -46,7 +46,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   theme: 'system',
   language: 'system',
   practice: 'choose',
-  voice: 'any',
+  voices: [...DEFAULT_VOICES],
   tolerance: TOLERANCE_DEFAULT,
 });
 
@@ -97,7 +97,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     theme: isTheme(r.theme) ? r.theme : d.theme,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     practice: isPractice(r.practice) ? r.practice : d.practice,
-    voice: isVoiceSetting(r.voice) ? r.voice : d.voice,
+    // `voice` (singola) è il formato precedente
+    voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
     tolerance:
       typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
         ? clamp(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX)

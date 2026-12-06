@@ -5,8 +5,7 @@ import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
 import { intervalsForLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { noteName } from '../logic/singing';
-import { rangeForVoice, VOICE_SETTINGS, type VoiceSetting } from '../logic/voices';
+import { toggleVoice, VOICES } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
 import { GearIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -29,10 +28,9 @@ const supported = isAudioSupported();
 const micSupported = isMicSupported();
 
 export default function Start({ settings, onStart, onChange, onOpenSettings }: StartProps) {
-  const { t, language } = useI18n();
-  const [sheet, setSheet] = useState<'mode' | 'level' | 'voice' | null>(null);
+  const { t } = useI18n();
+  const [sheet, setSheet] = useState<'mode' | 'level' | null>(null);
   const closeSheet = () => setSheet(null);
-  const voiceName = (v: VoiceSetting) => (v === 'any' ? t('voice.any') : t(`voice.${v}.name`));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
   return (
@@ -102,13 +100,26 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
           <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
             {levelLabel(t, settings.level)}
                       </button>
-          {sing && (
-            <button type="button" onClick={() => setSheet('voice')} aria-haspopup="dialog" className={chipClass}>
-              {t('start.voice')}
-              <span className="font-normal text-muted">· {voiceName(settings.voice)}</span>
-                          </button>
-          )}
         </div>
+        {sing && (
+          <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={t('start.voice')}>
+            {VOICES.map((v) => {
+              const on = settings.voices.includes(v);
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={t(`voice.${v}.name`)}
+                  onClick={() => onChange({ voices: toggleVoice(settings.voices, v) })}
+                  className={`${chipClass} min-w-11 justify-center ${on ? 'border-accent bg-accent-soft text-accent-text' : ''}`}
+                >
+                  {t(`voice.${v}`)}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {sing && !micSupported && (
           <p role="alert" className="text-xs text-danger">
             {t('sing.micUnsupported')}
@@ -155,25 +166,6 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
           </button>
         }
       />
-      {sing && (
-        <OptionSheet
-          open={sheet === 'voice'}
-          title={t('start.voice')}
-          value={settings.voice}
-          options={VOICE_SETTINGS.map((v) => {
-            const r = rangeForVoice(v);
-            return {
-              value: v,
-              label: voiceName(v),
-              hint: r
-                ? t('settings.voiceRange', { low: noteName(r.low, language), high: noteName(r.high, language) })
-                : undefined,
-            };
-          })}
-          onSelect={(v) => onChange({ voice: v as VoiceSetting })}
-          onClose={closeSheet}
-        />
-      )}
     </section>
   );
 }

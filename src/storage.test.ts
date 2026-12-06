@@ -38,7 +38,7 @@ describe('storage', () => {
       timbre: 'sine',
       theme: 'dark',
       practice: 'sing',
-      voice: 'T',
+      voices: ['A', 'T'],
       tolerance: 35,
     };
     expect(saveSettings(settings, s)).toBe(true);
@@ -86,14 +86,20 @@ describe('storage', () => {
       memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
     const bad = loadSettings(wrap({ practice: 'x', voice: 'Z', tolerance: 999 }));
     expect(bad.practice).toBe(DEFAULT_SETTINGS.practice);
-    expect(bad.voice).toBe(DEFAULT_SETTINGS.voice);
+    expect(bad.voices).toEqual(DEFAULT_SETTINGS.voices);
     expect(bad.tolerance).toBe(50);
     expect(loadSettings(wrap({ tolerance: 1 })).tolerance).toBe(10);
     // impostazioni salvate da una versione precedente, senza i nuovi campi
     const old = loadSettings(wrap({ mode: 'harmonic', level: 2 }));
     expect(old.mode).toBe('harmonic');
     expect(old.practice).toBe('choose');
-    expect(old.voice).toBe('any');
+    expect(old.voices).toEqual(['S']);
+    // il vecchio valore 'any' (voce libera) non esiste più: torna al default
+    expect(loadSettings(wrap({ voice: 'any' })).voices).toEqual(['S']);
+    // formato precedente a voce singola
+    expect(loadSettings(wrap({ voice: 'B' })).voices).toEqual(['B']);
+    expect(loadSettings(wrap({ voices: [] })).voices).toEqual(['S']);
+    expect(loadSettings(wrap({ voices: ['T', 'T'] })).voices).toEqual(['S']);
     expect(old.tolerance).toBe(DEFAULT_SETTINGS.tolerance);
   });
 });

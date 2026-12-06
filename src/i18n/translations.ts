@@ -122,7 +122,6 @@ const it = {
   'settings.tolerance': 'Tolleranza',
   'settings.toleranceValue': '±{n} cent',
 
-  'voice.any': 'Libera',
   'voice.S': 'S',
   'voice.A': 'A',
   'voice.T': 'T',
@@ -301,7 +300,6 @@ const en: Record<TranslationKey, string> = {
   'settings.tolerance': 'Tolerance',
   'settings.toleranceValue': '±{n} cents',
 
-  'voice.any': 'Any',
   'voice.S': 'S',
   'voice.A': 'A',
   'voice.T': 'T',
