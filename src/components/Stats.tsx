@@ -41,9 +41,24 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Tile({ label, value, extra }: { label: string; value: ReactNode; extra?: ReactNode }) {
+function Tile({
+  label,
+  value,
+  extra,
+  highlight = false,
+}: {
+  label: string;
+  value: ReactNode;
+  extra?: ReactNode;
+  /** Riconoscimento discreto (colore secondario), es. serie pari al record. */
+  highlight?: boolean;
+}) {
   return (
-    <div className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface px-3 py-3">
+    <div
+      className={`flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
+        highlight ? 'border-secondary/40 bg-secondary-soft' : 'border-line bg-surface'
+      }`}
+    >
       <span className="font-display text-2xl leading-tight font-bold tabular-nums">{value}</span>
       <span className="text-xs leading-tight font-medium text-muted">{label}</span>
       {extra}
@@ -151,7 +166,16 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                     {streak}
                   </span>
                 }
-                extra={best > 0 && <span className="truncate text-xs text-muted">{t('stats.best', { n: best })}</span>}
+                extra={
+                  best > 0 && (
+                    <span
+                      className={`truncate text-xs ${streak === best ? 'font-semibold text-secondary-text' : 'text-muted'}`}
+                    >
+                      {t('stats.best', { n: best })}
+                    </span>
+                  )
+                }
+                highlight={streak > 0 && streak === best}
               />
               <Tile label={t('stats.answers')} value={totals.attempts} />
               <Tile label={t('stats.accuracy')} value={accuracy === null ? '–' : `${accuracy}%`} />

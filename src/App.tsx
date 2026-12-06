@@ -87,6 +87,13 @@ function AppContent({
 
   const theme = useTheme(settings.theme);
   const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
+  // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
+  const [streakSeen, setStreakSeen] = useState(dayStreak);
+  const [flamePops, setFlamePops] = useState(0);
+  if (dayStreak !== streakSeen) {
+    if (dayStreak > streakSeen) setFlamePops((n) => n + 1);
+    setStreakSeen(dayStreak);
+  }
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
   useEffect(() => {
@@ -278,8 +285,11 @@ function AppContent({
             aria-label={t('app.dayStreak', { n: dayStreak })}
           >
             <FlameIcon
+              key={flamePops}
               strokeWidth={2.25}
-              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'}`}
+              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'} ${
+                flamePops > 0 ? 'motion-safe:animate-flame' : ''
+              }`}
             />
             {dayStreak}
           </span>
