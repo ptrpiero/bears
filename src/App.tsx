@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playInterval, playNote, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { ChartIcon, GearIcon } from './components/icons';
+import { ChartIcon, FlameIcon, GearIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type FrameHandler } from './components/SingExercise';
-import AppMenu from './components/AppMenu';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
 import HomePager from './components/HomePager';
@@ -15,7 +14,7 @@ import { resolveIntervals, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
 import { modeForPractice, SING_DIRECTIONS } from './logic/modes';
 import { rangeForVoice } from './logic/voices';
-import { emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
+import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
 import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
@@ -23,7 +22,7 @@ import { I18nProvider, useI18n } from './i18n';
 /** Errori consecutivi oltre i quali si suggerisce il livello precedente. */
 const ERROR_THRESHOLD = 3;
 
-const EMPTY_STATS: SessionStats = { answered: 0, correct: 0, streak: 0 };
+const EMPTY_STATS: SessionStats = { answered: 0, correct: 0 };
 
 interface ErrorStreak {
   level: SettingsT['level'];
@@ -87,6 +86,7 @@ function AppContent({
   }, []);
 
   const theme = useTheme(settings.theme);
+  const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
   useEffect(() => {
@@ -191,7 +191,6 @@ function AppContent({
     setStats((prev) => ({
       answered: prev.answered + 1,
       correct: prev.correct + (correct ? 1 : 0),
-      streak: correct ? prev.streak + 1 : 0,
     }));
     setStreak((prev) => {
       const base = prev.level === settings.level ? prev.count : 0;
@@ -273,7 +272,17 @@ function AppContent({
           )}
         </h1>
         <div className="flex items-center">
-          <AppMenu theme={theme} onChange={updateSettings} />
+          <span
+            className="inline-flex h-12 items-center gap-1 px-3 text-base font-semibold tabular-nums text-muted"
+            role="img"
+            aria-label={t('app.dayStreak', { n: dayStreak })}
+          >
+            <FlameIcon
+              strokeWidth={2.25}
+              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'}`}
+            />
+            {dayStreak}
+          </span>
           <button
             type="button"
             onClick={() => setStatsOpenedAt(new Date())}
@@ -345,6 +354,7 @@ function AppContent({
       <Settings
         open={settingsOpen}
         settings={settings}
+        theme={theme}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
       />
