@@ -146,12 +146,12 @@ export default function Piano({ settings, active }: PianoProps) {
   });
 
   return (
-    <section aria-label={t('piano.keyboard')} className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-6">
+    <section aria-label={t('piano.keyboard')} className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-6 short-landscape:max-w-none short-landscape:py-1">
       <div
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="h-[clamp(14rem,55dvh,28rem)] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
+        className="h-[clamp(14rem,55dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
       >
         <div className="relative h-full bg-line" style={{ width: `${whiteCount * WHITE_REM}rem` }}>
           <div className="flex h-full gap-px">
@@ -164,12 +164,16 @@ export default function Piano({ settings, active }: PianoProps) {
                   aria-label={noteName(k.midi, language)}
                   aria-pressed={on}
                   {...keyHandlers(k.midi)}
-                  className={`flex min-w-0 flex-1 touch-pan-x items-end justify-center rounded-b-md pb-2 text-[11px] font-semibold transition-colors ${
-                    on ? 'bg-sky-200 text-sky-900' : 'bg-white text-slate-500'
+                  className={`flex min-w-0 flex-1 touch-pan-x rounded-b-md transition-colors ${
+                    k.isMiddleC
+                      ? on
+                        ? 'bg-accent-hover'
+                        : 'bg-accent'
+                      : on
+                        ? 'bg-sky-200'
+                        : 'bg-white'
                   }`}
-                >
-                  {k.isMiddleC && noteName(k.midi, language)}
-                </button>
+                />
               );
             })}
           </div>
