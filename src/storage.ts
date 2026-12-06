@@ -37,7 +37,7 @@ export const NOTE_DURATION_MIN = 0.4;
 export const NOTE_DURATION_MAX = 2;
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
-  mode: 'ascending',
+  mode: 'mixed',
   level: 1,
   customIntervals: ['M3', 'P5', 'P8'],
   volume: 0.7,
