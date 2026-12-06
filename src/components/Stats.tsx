@@ -146,7 +146,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                   <span className="inline-flex items-center gap-1">
                     <FlameIcon
                       strokeWidth={2.25}
-                      className={`-translate-y-px text-[1.35rem] ${streak > 0 ? 'text-accent-text' : 'text-muted'}`}
+                      className={`-translate-y-px text-[1.35rem] ${streak > 0 ? 'text-secondary-text' : 'text-muted'}`}
                     />
                     {streak}
                   </span>
