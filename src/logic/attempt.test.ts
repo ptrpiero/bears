@@ -3,12 +3,13 @@ import {
   END_SILENCE_MS,
   END_SILENCE_ONE_NOTE_MS,
   evaluateAttempt,
-  HIT_SCORE,
   isAttemptOver,
   MAX_ATTEMPT_MS,
   segmentNotes,
-  gradeForScore,
+  gradeForError,
   nearestInterval,
+  pickNotes,
+  targetOffset,
   voiceLevel,
   type Sample,
 } from './attempt';
@@ -96,10 +97,18 @@ describe('evaluateAttempt', () => {
     expect(result?.hit).toBe(true);
   });
 
-  it('usa le ultime due note se ce ne sono di più', () => {
+  it('ignora un rumore prima della partenza', () => {
     const samples = [...hold(0, 500, 55), ...hold(600, 800, 60), ...hold(1500, 800, 64)];
     const result = evaluateAttempt(samples, question, TOL);
-    expect(result?.notes).toHaveLength(2);
+    expect(result?.notes.map((n) => n.midi)).toEqual([60, 64]);
+    expect(result?.hit).toBe(true);
+  });
+
+  it('un arrivo sbagliato poi corretto conta la correzione', () => {
+    // Regressione: prima si valutavano le ultime due note (65 → 64), cioè un semitono discendente.
+    const samples = [...hold(0, 800, 60), ...hold(900, 600, 65), ...hold(1600, 800, 64)];
+    const result = evaluateAttempt(samples, question, TOL);
+    expect(result?.sungSemitones).toBeCloseTo(4, 6);
     expect(result?.hit).toBe(true);
   });
 
@@ -112,34 +121,60 @@ describe('evaluateAttempt', () => {
     expect(wrong?.hit).toBe(false);
   });
 
-  it('una voce instabile o note brevi pesano sul punteggio', () => {
-    const steady = evaluateAttempt([...hold(0, 800, 60), ...hold(900, 800, 64)], question, TOL);
-    const wobbly = evaluateAttempt([...hold(0, 800, 60, 30), ...hold(900, 800, 64, 30)], question, TOL);
-    const brief = evaluateAttempt([...hold(0, 300, 60), ...hold(400, 300, 64)], question, TOL);
-    expect(wobbly?.score).toBeLessThan(steady?.score ?? 0);
-    expect(brief?.score).toBeLessThan(steady?.score ?? 0);
-  });
-
   it('più tolleranza, più indulgenza', () => {
     const samples = [...hold(0, 800, 60), ...hold(900, 800, 64.3)];
-    const strict = evaluateAttempt(samples, question, 10)?.score ?? 0;
-    const loose = evaluateAttempt(samples, question, 50)?.score ?? 0;
-    expect(loose).toBeGreaterThan(strict);
+    expect(evaluateAttempt(samples, question, 10)?.hit).toBe(false);
+    expect(evaluateAttempt(samples, question, 50)?.hit).toBe(true);
   });
 
-  it('un errore pari alla tolleranza resta riuscito se la voce è ferma', () => {
-    const result = evaluateAttempt([...hold(0, 800, 60), ...hold(900, 800, 64.25)], question, TOL);
-    expect(result?.score).toBeGreaterThanOrEqual(HIT_SCORE);
+  it('un errore entro la tolleranza è riuscito anche con voce mossa e note brevi', () => {
+    // Regressione: stabilità e durata pesavano sul punteggio e un errore pari alla tolleranza dava "quasi".
+    const samples = [...hold(0, 300, 60, 30), ...hold(400, 300, 64.25, 30)];
+    const result = evaluateAttempt(samples, question, TOL);
+    expect(result?.grade).toBe('hit');
   });
 });
 
-describe('gradeForScore', () => {
-  it('distingue riuscito, quasi e da rifare', () => {
-    expect(gradeForScore(100)).toBe('hit');
-    expect(gradeForScore(HIT_SCORE)).toBe('hit');
-    expect(gradeForScore(HIT_SCORE - 1)).toBe('close');
-    expect(gradeForScore(50)).toBe('close');
-    expect(gradeForScore(10)).toBe('miss');
+describe('gradeForError', () => {
+  it('distingue riuscito, quasi e da rifare in base alla tolleranza', () => {
+    expect(gradeForError(0, 25)).toBe('hit');
+    expect(gradeForError(-25, 25)).toBe('hit');
+    expect(gradeForError(26, 25)).toBe('close');
+    expect(gradeForError(-50, 25)).toBe('close');
+    expect(gradeForError(51, 25)).toBe('miss');
+  });
+});
+
+describe('pickNotes', () => {
+  const note = (midi: number) => ({ start: 0, end: 500, midi });
+  it('null con meno di due note', () => {
+    expect(pickNotes([], 60)).toBeNull();
+    expect(pickNotes([note(60)], 60)).toBeNull();
+  });
+
+  it('arrivo = ultima nota, partenza = la più vicina al riferimento a meno di ottave', () => {
+    expect(pickNotes([note(60), note(64)], 60)?.map((n) => n.midi)).toEqual([60, 64]);
+    expect(pickNotes([note(57), note(48.2), note(52)], 60)?.map((n) => n.midi)).toEqual([48.2, 52]);
+    // L'ultima nota non può fare da partenza anche se è la più vicina.
+    expect(pickNotes([note(55), note(60)], 60)?.map((n) => n.midi)).toEqual([55, 60]);
+  });
+});
+
+describe('targetOffset', () => {
+  it('nessuna indicazione se riuscito', () => {
+    expect(targetOffset({ hit: true, kind: 'interval', errorCents: 20 }, 'ascending')).toBeNull();
+  });
+
+  it('intervallo: largo in salita o stretto in discesa → arrivo alto', () => {
+    expect(targetOffset({ hit: false, kind: 'interval', errorCents: 40 }, 'ascending')).toBe('high');
+    expect(targetOffset({ hit: false, kind: 'interval', errorCents: -40 }, 'ascending')).toBe('low');
+    expect(targetOffset({ hit: false, kind: 'interval', errorCents: -40 }, 'descending')).toBe('high');
+    expect(targetOffset({ hit: false, kind: 'interval', errorCents: 40 }, 'descending')).toBe('low');
+  });
+
+  it('una sola nota: il segno è già rispetto al bersaglio', () => {
+    expect(targetOffset({ hit: false, kind: 'single', errorCents: 40 }, 'descending')).toBe('high');
+    expect(targetOffset({ hit: false, kind: 'single', errorCents: -40 }, 'ascending')).toBe('low');
   });
 });
 

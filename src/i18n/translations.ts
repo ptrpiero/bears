@@ -150,6 +150,8 @@ const it = {
   'sing.close': 'Quasi!',
   'sing.miss': 'Riproviamo!',
   'sing.sung': 'Hai cantato {name}',
+  'sing.high': 'Un po’ alta',
+  'sing.low': 'Un po’ bassa',
   'sing.quiet': 'Non ti sento',
 
   'interval.m2.name': 'Seconda minore',
@@ -326,6 +328,8 @@ const en: Record<TranslationKey, string> = {
   'sing.close': 'Almost!',
   'sing.miss': 'Let’s try again!',
   'sing.sung': 'You sang {name}',
+  'sing.high': 'A bit high',
+  'sing.low': 'A bit low',
   'sing.quiet': 'I can’t hear you',
 
   'interval.m2.name': 'Minor second',
