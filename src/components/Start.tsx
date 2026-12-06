@@ -7,7 +7,7 @@ import { intervalsForLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/le
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
-import { GearIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
+import { CheckIcon, GearIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 import OptionSheet from './OptionSheet';
 
@@ -112,8 +112,9 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
                   aria-pressed={on}
                   aria-label={t(`voice.${v}.name`)}
                   onClick={() => onChange({ voices: toggleVoice(settings.voices, v) })}
-                  className={`${chipClass} min-w-11 justify-center ${on ? 'border-accent bg-accent-soft text-accent-text' : ''}`}
+                  className={`${chipClass} min-w-11 justify-center ${on ? 'border-accent bg-accent text-accent-ink shadow-md shadow-accent/30' : 'border-dashed text-muted opacity-70'}`}
                 >
+                  {on && <CheckIcon className="text-base" />}
                   {t(`voice.${v}`)}
                 </button>
               );
