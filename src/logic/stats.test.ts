@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   bestStreak,
-  cumulativeCorrect,
+  cumulativePoints,
   currentStreak,
   dailySeries,
   dayKey,
@@ -12,6 +12,7 @@ import {
   practiceTotals,
   recordAttempt,
   sanitizeHistory,
+  scorePercent,
   type StatsHistory,
 } from './stats';
 
@@ -39,10 +40,10 @@ describe('stats', () => {
     let h = emptyHistory();
     h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: true, date: at('2026-12-01') });
     h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: false, date: at('2026-12-01') });
-    h = recordAttempt(h, { practice: 'sing', intervalId: 'P5', correct: true, date: at('2026-12-01') });
-    expect(h.days['2026-12-01']).toEqual({ choose: { M3: [2, 1] }, sing: { P5: [1, 1] } });
-    expect(practiceTotals(h, 'choose')).toEqual({ attempts: 2, correct: 1 });
-    expect(practiceTotals(h, 'sing')).toEqual({ attempts: 1, correct: 1 });
+    h = recordAttempt(h, { practice: 'sing', intervalId: 'P5', points: 3, date: at('2026-12-01') });
+    expect(h.days['2026-12-01']).toEqual({ choose: { M3: [2, 1] }, sing: { P5: [1, 1, 0, 0] } });
+    expect(practiceTotals(h, 'choose')).toEqual({ attempts: 2, correct: 1, points: 1, maxPoints: 2 });
+    expect(practiceTotals(h, 'sing')).toEqual({ attempts: 1, correct: 1, points: 3, maxPoints: 3 });
   });
 
   it('non modifica lo storico di partenza', () => {
@@ -71,8 +72,8 @@ describe('stats', () => {
     const series = dailySeries(h, 'choose', at('2026-12-05'));
     expect(series).toHaveLength(30);
     expect(series[0]!.key).toBe('2026-11-06');
-    expect(series.at(-1)).toEqual({ key: '2026-12-05', attempts: 1, correct: 1 });
-    expect(cumulativeCorrect(series).at(-1)).toBe(3);
+    expect(series.at(-1)).toEqual({ key: '2026-12-05', attempts: 1, correct: 1, points: 1, maxPoints: 1 });
+    expect(cumulativePoints(series).at(-1)).toBe(3);
     expect(dailySeries(h, 'sing', at('2026-12-05')).every((p) => p.attempts === 0)).toBe(true);
   });
 
@@ -83,9 +84,26 @@ describe('stats', () => {
     }
     h = recordAttempt(h, { practice: 'choose', intervalId: 'm3', correct: true, date: at('2026-12-02') });
     expect(intervalTotals(h, 'choose')).toEqual([
-      { id: 'm3', attempts: 3, correct: 2 },
-      { id: 'P8', attempts: 1, correct: 1 },
+      { id: 'm3', attempts: 3, correct: 2, points: 2, maxPoints: 3 },
+      { id: 'P8', attempts: 1, correct: 1, points: 1, maxPoints: 1 },
     ]);
+  });
+
+  it('canto: quesiti per esito e punteggio a gradi', () => {
+    let h = emptyHistory();
+    for (const [id, points] of [['P1', 3], ['P1', 2], ['P1', 1], ['P1', 0], ['M2', 2]] as const) {
+      h = recordAttempt(h, { practice: 'sing', intervalId: id, points, date: at('2026-12-01') });
+    }
+    expect(h.days['2026-12-01']?.sing).toEqual({ P1: [4, 1, 1, 1], M2: [1, 0, 1, 0] });
+    const totals = practiceTotals(h, 'sing');
+    expect(totals).toEqual({ attempts: 5, correct: 4, points: 8, maxPoints: 15 });
+    expect(scorePercent(totals)).toBe(53);
+    expect(scorePercent({ points: 0, maxPoints: 0 })).toBeNull();
+    expect(intervalTotals(h, 'sing').map((r) => r.id)).toEqual(['P1', 'M2']);
+    expect(cumulativePoints(dailySeries(h, 'sing', at('2026-12-02'))).at(-1)).toBe(8);
+    // un quesito di canto con 0 punti conta comunque come giorno di allenamento
+    const zero = recordAttempt(emptyHistory(), { practice: 'sing', intervalId: 'P1', points: 0, date: at('2026-12-01') });
+    expect(currentStreak(zero, at('2026-12-01'))).toBe(1);
   });
 
   it('scarta i dati non validi', () => {
@@ -96,10 +114,12 @@ describe('stats', () => {
         days: {
           '2026-12-01': { choose: { M3: [3, 2], XX: [1, 1], P5: [1, 2], P4: [-1, 0] }, foo: { M3: [1, 1] } },
           'ieri': { choose: { M3: [1, 1] } },
-          '2026-12-02': { sing: { P8: [0, 0] } },
+          '2026-12-02': { sing: { P8: [0, 0, 0, 0] } },
+          '2026-12-03': { sing: { P8: [1, 1] }, choose: { P1: [1, 1] } },
+          '2026-12-04': { sing: { P1: [3, 1, 1, 1], M2: [2, 1, 1, 1], P5: [2, 0, -1, 0] } },
         },
       }),
-    ).toEqual({ days: { '2026-12-01': { choose: { M3: [3, 2] } } } });
+    ).toEqual({ days: { '2026-12-01': { choose: { M3: [3, 2] } }, '2026-12-04': { sing: { P1: [3, 1, 1, 1] } } } });
   });
 
   it('scarta date inesistenti e conteggi non sicuri', () => {

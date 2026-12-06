@@ -3,13 +3,14 @@ import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
 import {
   bestStreak,
-  cumulativeCorrect,
+  cumulativePoints,
   currentStreak,
   dailySeries,
   intervalTotals,
   isEmptyHistory,
   keyToDate,
   practiceTotals,
+  scorePercent,
   type DayPoint,
   type StatsHistory,
 } from '../logic/stats';
@@ -27,10 +28,6 @@ interface StatsProps {
 }
 
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
-
-function percent(correct: number, attempts: number): number | null {
-  return attempts > 0 ? Math.round((correct / attempts) * 100) : null;
-}
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -98,7 +95,8 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
   const streak = currentStreak(history, today);
   const best = bestStreak(history);
   const totals = practiceTotals(history, practice);
-  const accuracy = percent(totals.correct, totals.attempts);
+  // Ascolto: risposte giuste; canto: stelle sul massimo (3 per quesito).
+  const score = scorePercent(totals);
   const series = dailySeries(history, practice, today);
   const byInterval = intervalTotals(history, practice);
   const empty = isEmptyHistory(history);
@@ -178,7 +176,10 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                 highlight={streak > 0 && streak === best}
               />
               <Tile label={t('stats.answers')} value={totals.attempts} />
-              <Tile label={t('stats.accuracy')} value={accuracy === null ? '–' : `${accuracy}%`} />
+              <Tile
+                label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
+                value={score === null ? '–' : `${score}%`}
+              />
             </div>
 
             {totals.attempts === 0 ? (
@@ -192,16 +193,24 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                 <Card title={t('stats.byInterval')}>
                   <ul className="space-y-2.5">
                     {byInterval.map((row) => {
-                      const pct = percent(row.correct, row.attempts) ?? 0;
+                      const pct = scorePercent(row) ?? 0;
                       return (
                         <li
                           key={row.id}
                           className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
-                          aria-label={t('stats.intervalValue', {
-                            name: intervalName(t, row.id),
-                            correct: row.correct,
-                            n: row.attempts,
-                          })}
+                          aria-label={
+                            practice === 'sing'
+                              ? t('stats.intervalValue.sing', {
+                                  name: intervalName(t, row.id),
+                                  points: row.points,
+                                  max: row.maxPoints,
+                                })
+                              : t('stats.intervalValue', {
+                                  name: intervalName(t, row.id),
+                                  correct: row.correct,
+                                  n: row.attempts,
+                                })
+                          }
                         >
                           <span aria-hidden="true" className="truncate font-medium">
                             {intervalShort(t, row.id)}
@@ -262,7 +271,7 @@ const PAD_TOP = 6;
 function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practice: Practice }) {
   const { t, language } = useI18n();
   const [active, setActive] = useState<number | null>(null);
-  const values = cumulativeCorrect(series);
+  const values = cumulativePoints(series);
   const total = values.at(-1) ?? 0;
   const practiced = series.some((p) => p.attempts > 0);
   const yMax = Math.max(total, 1);

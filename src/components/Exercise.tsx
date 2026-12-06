@@ -6,16 +6,10 @@ import type { LevelNumber } from '../logic/levels';
 import type { Question } from '../logic/question';
 import type { Settings } from '../storage';
 import AnswerButtons from './AnswerButtons';
-import {
-  ArrowRightIcon,
-  CheckIcon,
-  CrossIcon,
-  LightbulbIcon,
-  PlayIcon,
-  ReplayIcon,
-} from './icons';
+import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 import SessionBar, { type SessionStats } from './SessionBar';
+import SuggestionBanner from './SuggestionBanner';
 import Waveform from './Waveform';
 
 export type { SessionStats };
@@ -77,28 +71,12 @@ export default function Exercise({
       <SessionBar stats={stats} onHome={onHome} />
 
       {suggestedLevel !== null && (
-        <div role="status" className="rounded-2xl border border-secondary/40 bg-secondary-soft p-4">
-          <p className="flex items-start gap-2 font-medium">
-            <LightbulbIcon className="mt-0.5 shrink-0 text-lg text-secondary-text" />
-            <span>{t('exercise.suggestion', { n: suggestedLevel })}</span>
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={onAcceptSuggestion}
-              className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-hover"
-            >
-              {t('exercise.suggestionAccept', { n: suggestedLevel })}
-            </button>
-            <button
-              type="button"
-              onClick={onDismissSuggestion}
-              className="min-h-11 rounded-xl px-4 font-semibold text-secondary-text hover:bg-secondary/15"
-            >
-              {t('exercise.suggestionDismiss')}
-            </button>
-          </div>
-        </div>
+        <SuggestionBanner
+          level={suggestedLevel}
+          message={t('exercise.suggestion', { n: suggestedLevel })}
+          onAccept={onAcceptSuggestion}
+          onDismiss={onDismissSuggestion}
+        />
       )}
 
       <div className="flex flex-1 flex-col gap-4 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10">

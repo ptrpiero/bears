@@ -40,6 +40,9 @@ describe('storage', () => {
       practice: 'sing',
       voices: ['A', 'T'],
       tolerance: 35,
+      singLevel: 'custom',
+      singCustomIntervals: ['P1', 'm3', 'P5'],
+      singGuide: false,
     };
     expect(saveSettings(settings, s)).toBe(true);
     const raw = JSON.parse(s.data.get(STORAGE_KEY) ?? '{}');
@@ -101,6 +104,29 @@ describe('storage', () => {
     expect(loadSettings(wrap({ voices: [] })).voices).toEqual(['S']);
     expect(loadSettings(wrap({ voices: ['T', 'T'] })).voices).toEqual(['S']);
     expect(old.tolerance).toBe(DEFAULT_SETTINGS.tolerance);
+    expect(old.singLevel).toBe(1);
+    expect(old.singGuide).toBe(true);
+  });
+
+  it('valida livello, intervalli e guida del canto; l’unisono vale solo nel canto', () => {
+    const wrap = (settings: unknown) =>
+      memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
+    const bad = loadSettings(wrap({ singLevel: 9, singCustomIntervals: ['P1'], singGuide: 'yes' }));
+    expect(bad.singLevel).toBe(DEFAULT_SETTINGS.singLevel);
+    expect(bad.singCustomIntervals).toEqual(DEFAULT_SETTINGS.singCustomIntervals);
+    expect(bad.singGuide).toBe(true);
+    const ok = loadSettings(wrap({ singLevel: 3, singCustomIntervals: ['P5', 'P1', 'P1'], customIntervals: ['P1', 'm2', 'TT'] }));
+    expect(ok.singLevel).toBe(3);
+    expect(ok.singCustomIntervals).toEqual(['P1', 'P5']);
+    expect(ok.customIntervals).toEqual(['m2', 'TT']);
+  });
+
+  it('i default non condividono gli array con DEFAULT_SETTINGS', () => {
+    const a = loadSettings(null);
+    a.singCustomIntervals.push('P8');
+    a.voices.push('B');
+    expect(DEFAULT_SETTINGS.singCustomIntervals).toEqual(['P1', 'M2', 'M3']);
+    expect(DEFAULT_SETTINGS.voices).toEqual(['S']);
   });
 });
 
@@ -108,15 +134,19 @@ describe('stats storage', () => {
   it('salva, rilegge e scarta versioni sconosciute', () => {
     const s = memoryStorage();
     expect(loadStats(s)).toEqual(emptyHistory());
-    const h = recordAttempt(emptyHistory(), {
+    let h = recordAttempt(emptyHistory(), {
       practice: 'choose',
       intervalId: 'M3',
       correct: true,
       date: new Date(2026, 11, 1, 12),
     });
+    h = recordAttempt(h, { practice: 'sing', intervalId: 'P1', points: 2, date: new Date(2026, 11, 1, 12) });
     expect(saveStats(h, s)).toBe(true);
     expect(loadStats(s)).toEqual(h);
     s.setItem(STATS_KEY, JSON.stringify({ version: 99, history: h }));
+    expect(loadStats(s)).toEqual(emptyHistory());
+    // lo storico della versione 1 (canto con [tentativi, riusciti]) viene scartato senza migrazione
+    s.setItem(STATS_KEY, JSON.stringify({ version: 1, history: { days: { '2026-12-01': { sing: { P5: [1, 1] } } } } }));
     expect(loadStats(s)).toEqual(emptyHistory());
     s.setItem(STATS_KEY, '{oops');
     expect(loadStats(s)).toEqual(emptyHistory());

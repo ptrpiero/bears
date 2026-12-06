@@ -1,36 +1,59 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { playInterval, playNote, stopAll, unlockAudio } from './audio/engine';
+import { playInterval, playNote, playSequence, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
 import { ChartIcon, FlameIcon, GearIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
-import SingExercise, { type FrameHandler } from './components/SingExercise';
+import SingExercise, { type Aid, type FrameHandler } from './components/SingExercise';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
-import { resolveIntervals, type LevelNumber } from './logic/levels';
+import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
-import { modeForPractice, SING_DIRECTIONS } from './logic/modes';
+import { modeForPractice } from './logic/modes';
+import { passingScale } from './logic/scale';
+import {
+  afterAttempt,
+  afterHelp,
+  dismissStruggle,
+  EMPTY_PROGRESS,
+  isStruggling,
+  MAX_POINTS,
+  newSingSession,
+  recordSingRound,
+  type Points,
+  type RoundProgress,
+  type SingSession,
+} from './logic/score';
 import { rangeForVoices } from './logic/voices';
 import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
 import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 
-/** Errori consecutivi oltre i quali si suggerisce il livello precedente. */
+/** Errori consecutivi (ascolto) oltre i quali si suggerisce il livello precedente. */
 const ERROR_THRESHOLD = 3;
 
-const EMPTY_STATS: SessionStats = { answered: 0, correct: 0 };
+const EMPTY_STATS: SessionStats = { answered: 0, correct: 0, points: 0, maxPoints: 0 };
 
 interface ErrorStreak {
   level: SettingsT['level'];
   count: number;
 }
 
-function poolKey(s: SettingsT): string {
-  return `${s.practice}|${modeForPractice(s.mode, s.practice === 'sing')}|${s.voices.join('')}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
+/** Discese del canto sbloccate nella sessione, per il livello indicato. */
+function unlockedFor(session: SingSession, s: SettingsT): boolean {
+  return session.level === s.singLevel && session.descendingUnlocked;
+}
+
+function poolKey(s: SettingsT, session: SingSession): string {
+  if (s.practice === 'sing') {
+    const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
+    return `sing|${pool.mode}|${pool.directions.join(',')}|${s.voices.join('')}|${pool.intervals.join(',')}`;
+  }
+  return `choose|${modeForPractice(s.mode, false)}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
 function Logo() {
@@ -74,6 +97,9 @@ function AppContent({
   const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
   const [stats, setStats] = useState<SessionStats>(EMPTY_STATS);
   const [playing, setPlaying] = useState(false);
+  // Canto: andamento della sessione (sblocco delle discese, suggerimento) e del quesito in corso.
+  const [singSession, setSingSession] = useState<SingSession>(() => newSingSession(settings.singLevel));
+  const [progress, setProgress] = useState<{ id: number; value: RoundProgress }>({ id: -1, value: EMPTY_PROGRESS });
   const roundId = useRef(0);
   const playToken = useRef(0);
   const playTimer = useRef<number | undefined>(undefined);
@@ -119,17 +145,12 @@ function AppContent({
     setPlaying(false);
   }
 
-  /** Suona il quesito: l'intervallo intero, oppure la sola nota di partenza se si deve cantare. */
-  function play(question: Question, s: SettingsT = settings, part: 'interval' | 'reference' = 'interval'): void {
+  /** Avvia una riproduzione e tiene aggiornato `playing` fino alla sua fine. */
+  function startPlayback(start: () => Promise<number>): void {
     const token = ++playToken.current;
     window.clearTimeout(playTimer.current);
     setPlaying(true);
-    const options = { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
-    const started =
-      part === 'reference'
-        ? (stopAll(), playNote(question.startMidi, { ...options, duration: s.noteDuration * 1.6 }))
-        : playInterval(question.startMidi, question.endMidi, question.direction, options);
-    started.then(
+    start().then(
       (seconds) => {
         setAudioError(false);
         if (token !== playToken.current) return;
@@ -144,26 +165,56 @@ function AppContent({
     );
   }
 
+  /**
+   * Suona il quesito: l'intervallo intero, la sola nota di partenza (si deve cantare), la sola nota
+   * d'arrivo (aiuto) o la scala di passaggio tra le due (aiuto).
+   */
+  function play(
+    question: Question,
+    s: SettingsT = settings,
+    part: 'interval' | 'reference' | 'target' | 'scale' = 'interval',
+  ): void {
+    const options = { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
+    const long = { ...options, duration: s.noteDuration * 1.6 };
+    startPlayback(() => {
+      if (part === 'reference' || part === 'target') {
+        stopAll();
+        return playNote(part === 'reference' ? question.startMidi : question.endMidi, long);
+      }
+      if (part === 'scale') {
+        const notes = passingScale(question.intervalId, question.startMidi, question.endMidi);
+        return playSequence(notes, { ...options, duration: Math.max(0.3, s.noteDuration * 0.6) });
+      }
+      return playInterval(question.startMidi, question.endMidi, question.direction, options);
+    });
+  }
+
   /** Suona all'inizio di un quesito ciò che serve al tipo di esercizio. */
   function playOpening(question: Question, s: SettingsT): void {
     play(question, s, s.practice === 'sing' ? 'reference' : 'interval');
   }
 
-  function newQuestion(s: SettingsT, previousStart: number | null): Question {
-    const singing = s.practice === 'sing';
+  function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = singSession): Question {
+    const range = rangeForVoices(s.voices);
+    if (s.practice === 'sing') {
+      const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
+      return generateQuestion({ ...pool, range, previousStart });
+    }
     return generateQuestion({
       intervals: resolveIntervals(s.level, s.customIntervals),
-      mode: modeForPractice(s.mode, singing),
-      directions: singing ? SING_DIRECTIONS : undefined,
-      range: rangeForVoices(s.voices),
+      mode: modeForPractice(s.mode, false),
+      range,
       previousStart,
     });
   }
 
   function handleStart(): void {
     void unlockAudio();
+    // Il permesso del microfono si chiede qui (gesto dell'utente); la registrazione parte dal pulsante.
     if (settings.practice === 'sing') void mic.start();
-    const question = newQuestion(settings, null);
+    const session = newSingSession(settings.singLevel);
+    setSingSession(session);
+    const question = newQuestion(settings, null, session);
     setStats(EMPTY_STATS);
     setRound({ id: ++roundId.current, question, answer: null, played: true });
     playOpening(question, settings);
@@ -175,12 +226,57 @@ function AppContent({
     playOpening(round.question, settings);
   }
 
-  function handlePlayAnswer(): void {
-    if (round) play(round.question);
+  const roundProgress = round && progress.id === round.id ? progress.value : EMPTY_PROGRESS;
+
+  /** Conclude il quesito di canto con i suoi punti: storico, sessione e sblocco delle discese. */
+  function finishSingRound(points: Points): SingSession {
+    const next = recordSingRound(singSession, settings.singLevel, points, DESCENDING_UNLOCK_RUN);
+    setSingSession(next);
+    if (round) {
+      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date: new Date() };
+      setHistory((prev) => recordAttempt(prev, attempt));
+    }
+    setStats((prev) => ({
+      answered: prev.answered + 1,
+      correct: prev.correct + (points > 0 ? 1 : 0),
+      points: prev.points + points,
+      maxPoints: prev.maxPoints + MAX_POINTS,
+    }));
+    return next;
+  }
+
+  /** Lasciando un quesito di canto provato ma non riuscito si registrano 0 punti; senza tentativi non conta. */
+  function leaveSingRound(): SingSession {
+    if (round && settings.practice === 'sing' && roundProgress.attempts > 0 && roundProgress.points === null) {
+      return finishSingRound(0);
+    }
+    return singSession;
+  }
+
+  function handleAttempt(hit: boolean): void {
+    if (!round) return;
+    const next = afterAttempt(roundProgress, hit);
+    setProgress({ id: round.id, value: next });
+    if (roundProgress.points === null && next.points !== null) finishSingRound(next.points);
+  }
+
+  function handleAid(aid: Aid): void {
+    if (!round) return;
+    setProgress({ id: round.id, value: afterHelp(roundProgress) });
+    if (aid === 'scale' || aid === 'target') play(round.question, settings, aid);
+  }
+
+  /** Nota cantata e subito dopo quella giusta: svela la risposta, quindi conta come aiuto. */
+  function handleCompare(sungMidi: number): void {
+    if (!round) return;
+    setProgress({ id: round.id, value: afterHelp(roundProgress) });
+    const options = { volume: settings.volume, duration: settings.noteDuration, timbre: settings.timbre };
+    startPlayback(() => playSequence([sungMidi, round.question.endMidi], options));
   }
 
   function handleNext(s: SettingsT = settings): void {
-    const question = newQuestion(s, round?.question.startMidi ?? null);
+    const session = leaveSingRound();
+    const question = newQuestion(s, round?.question.startMidi ?? null, session);
     setRound({ id: ++roundId.current, question, answer: null, played: true });
     playOpening(question, s);
   }
@@ -188,7 +284,7 @@ function AppContent({
   function recordResult(correct: boolean): void {
     if (round) {
       const attempt = {
-        practice: settings.practice,
+        practice: 'choose' as const,
         intervalId: round.question.intervalId,
         correct,
         date: new Date(),
@@ -198,6 +294,8 @@ function AppContent({
     setStats((prev) => ({
       answered: prev.answered + 1,
       correct: prev.correct + (correct ? 1 : 0),
+      points: prev.points + (correct ? 1 : 0),
+      maxPoints: prev.maxPoints + 1,
     }));
     setStreak((prev) => {
       const base = prev.level === settings.level ? prev.count : 0;
@@ -216,12 +314,13 @@ function AppContent({
     const next = { ...settings, ...patch };
     setSettings(next);
     if (next.practice !== 'sing') mic.stop();
-    if (round && poolKey(next) !== poolKey(settings)) {
+    if (round && poolKey(next, singSession) !== poolKey(settings, singSession)) {
       // Nuovo quesito con il nuovo insieme; non lo suoniamo mentre il pannello è aperto.
+      const session = leaveSingRound();
       stopPlayback();
       setRound({
         id: ++roundId.current,
-        question: newQuestion(next, round.question.startMidi),
+        question: newQuestion(next, round.question.startMidi, session),
         answer: null,
         played: false,
       });
@@ -229,26 +328,41 @@ function AppContent({
   }
 
   const currentLevel = settings.level;
-  const suggestedLevel: LevelNumber | null =
+  const chooseSuggestion: LevelNumber | null =
     typeof currentLevel === 'number' &&
     currentLevel > 1 &&
     streak.level === currentLevel &&
     streak.count >= ERROR_THRESHOLD
       ? ((currentLevel - 1) as LevelNumber)
       : null;
+  // Nel canto il suggerimento dipende dai punti degli ultimi quesiti, non dagli errori di fila.
+  const singLevel = settings.singLevel;
+  const singSuggestion: LevelNumber | null =
+    typeof singLevel === 'number' && singLevel > 1 && isStruggling(singSession, singLevel)
+      ? ((singLevel - 1) as LevelNumber)
+      : null;
 
   function acceptSuggestion(): void {
-    if (suggestedLevel === null) return;
-    const next = { ...settings, level: suggestedLevel };
+    if (settings.practice === 'sing') {
+      if (singSuggestion === null) return;
+      const next = { ...settings, singLevel: singSuggestion };
+      setSettings(next);
+      handleNext(next);
+      return;
+    }
+    if (chooseSuggestion === null) return;
+    const next = { ...settings, level: chooseSuggestion };
     setSettings(next);
     handleNext(next);
   }
 
   function dismissSuggestion(): void {
-    setStreak({ level: settings.level, count: 0 });
+    if (settings.practice === 'sing') setSingSession(dismissStruggle(singSession));
+    else setStreak({ level: settings.level, count: 0 });
   }
 
   function goHome(): void {
+    leaveSingRound();
     stopPlayback();
     mic.stop();
     setRound(null);
@@ -322,20 +436,26 @@ function AppContent({
             playing={playing}
             audioError={audioError}
             stats={stats}
+            progress={roundProgress}
+            suggestedLevel={singSuggestion}
             mic={mic}
             registerFrameHandler={registerFrameHandler}
             onPlayReference={handleReplay}
-            onPlayAnswer={handlePlayAnswer}
-            onResult={recordResult}
+            onAid={handleAid}
+            onCompare={handleCompare}
+            onRecordStart={stopPlayback}
+            onAttempt={handleAttempt}
             onNext={() => handleNext()}
             onHome={goHome}
+            onAcceptSuggestion={acceptSuggestion}
+            onDismissSuggestion={dismissSuggestion}
           />
         ) : round ? (
           <Exercise
             round={round}
             settings={settings}
             intervals={intervals}
-            suggestedLevel={suggestedLevel}
+            suggestedLevel={chooseSuggestion}
             audioError={audioError}
             playing={playing}
             stats={stats}

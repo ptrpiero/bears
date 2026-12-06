@@ -381,6 +381,26 @@ export async function playInterval(
   return duration * 2 + GAP_BETWEEN_NOTES + release;
 }
 
+/**
+ * Riproduce una sequenza di note una dopo l'altra (scala di passaggio, confronto tra nota cantata e
+ * nota giusta). Interrompe eventuali note in corso. Restituisce la durata totale in secondi.
+ */
+export async function playSequence(midis: readonly number[], options: PlayOptions): Promise<number> {
+  const context = getContext();
+  stopAll();
+  await ensureRunning(context);
+  const last = midis[midis.length - 1];
+  if (!master || last === undefined) return 0;
+
+  const { duration, timbre, volume } = options;
+  const peak = peakGain(volume, 1);
+  const t0 = context.currentTime + 0.06;
+  midis.forEach((midi, i) => {
+    scheduleNote(context, master as GainNode, midi, t0 + i * (duration + GAP_BETWEEN_NOTES), duration, peak, timbre);
+  });
+  return midis.length * (duration + GAP_BETWEEN_NOTES) - GAP_BETWEEN_NOTES + releaseFor(timbre, last);
+}
+
 /** Nota tenuta finché non viene rilasciata (tastiera del pianoforte). */
 export interface HeldNote {
   /** Idempotente. */

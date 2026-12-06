@@ -1,34 +1,44 @@
-import { INTERVAL_IDS, isIntervalId, type IntervalId } from './intervals';
+import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
+import { MAX_POINTS, type Points } from './score';
 import type { Practice } from '../storage';
 
-/** [tentativi, riusciti] */
-export type Tally = [attempts: number, correct: number];
+/** Ascolto: [tentativi, riusciti] */
+export type ChooseTally = [attempts: number, correct: number];
+/** Canto: [quesiti, giusti al primo tentativo, giusti entro tre tentativi, giusti con aiuti] */
+export type SingTally = [rounds: number, first: number, within3: number, helped: number];
 
 /** Risultati di un giorno, per tipo di esercizio e per intervallo. */
-export type DayRecord = Partial<Record<Practice, Partial<Record<IntervalId, Tally>>>>;
+export interface DayRecord {
+  choose?: Partial<Record<IntervalId, ChooseTally>>;
+  sing?: Partial<Record<IntervalId, SingTally>>;
+}
 
 /** Storico aggregato per giorno (chiave: data locale YYYY-MM-DD). */
 export interface StatsHistory {
   days: Record<string, DayRecord>;
 }
 
-export interface Attempt {
-  practice: Practice;
-  intervalId: IntervalId;
-  correct: boolean;
-  date: Date;
+export type Attempt =
+  | { practice: 'choose'; intervalId: IntervalId; correct: boolean; date: Date }
+  | { practice: 'sing'; intervalId: IntervalId; points: Points; date: Date };
+
+/**
+ * Totali di un insieme di risultati: `correct` conta i quesiti riusciti, `points` il punteggio
+ * (ascolto: 1 per risposta giusta; canto: 3/2/1 punti) su un massimo di `maxPoints`.
+ */
+export interface Totals {
+  attempts: number;
+  correct: number;
+  points: number;
+  maxPoints: number;
 }
 
-export interface DayPoint {
+export interface DayPoint extends Totals {
   key: string;
-  attempts: number;
-  correct: number;
 }
 
-export interface IntervalPoint {
+export interface IntervalPoint extends Totals {
   id: IntervalId;
-  attempts: number;
-  correct: number;
 }
 
 const PRACTICES: readonly Practice[] = ['choose', 'sing'];
@@ -59,37 +69,66 @@ export function addDays(key: string, n: number): string {
   return dayKey(date);
 }
 
-export function recordAttempt(history: StatsHistory, { practice, intervalId, correct, date }: Attempt): StatsHistory {
-  const key = dayKey(date);
+function addChoose([attempts, correct]: ChooseTally, hit: boolean): ChooseTally {
+  return [attempts + 1, correct + (hit ? 1 : 0)];
+}
+
+function addSing([rounds, first, within3, helped]: SingTally, points: Points): SingTally {
+  return [rounds + 1, first + (points === 3 ? 1 : 0), within3 + (points === 2 ? 1 : 0), helped + (points === 1 ? 1 : 0)];
+}
+
+export function recordAttempt(history: StatsHistory, attempt: Attempt): StatsHistory {
+  const key = dayKey(attempt.date);
   const day = history.days[key] ?? {};
-  const byInterval = day[practice] ?? {};
-  const [attempts, hits] = byInterval[intervalId] ?? [0, 0];
+  const { intervalId } = attempt;
+  const next: DayRecord =
+    attempt.practice === 'choose'
+      ? { ...day, choose: { ...day.choose, [intervalId]: addChoose(day.choose?.[intervalId] ?? [0, 0], attempt.correct) } }
+      : { ...day, sing: { ...day.sing, [intervalId]: addSing(day.sing?.[intervalId] ?? [0, 0, 0, 0], attempt.points) } };
+  return { days: { ...history.days, [key]: next } };
+}
+
+const ZERO: Readonly<Totals> = Object.freeze({ attempts: 0, correct: 0, points: 0, maxPoints: 0 });
+
+function chooseTotals([attempts, correct]: ChooseTally): Totals {
+  return { attempts, correct, points: correct, maxPoints: attempts };
+}
+
+function singTotals([rounds, first, within3, helped]: SingTally): Totals {
   return {
-    days: {
-      ...history.days,
-      [key]: {
-        ...day,
-        [practice]: { ...byInterval, [intervalId]: [attempts + 1, hits + (correct ? 1 : 0)] },
-      },
-    },
+    attempts: rounds,
+    correct: first + within3 + helped,
+    points: 3 * first + 2 * within3 + helped,
+    maxPoints: MAX_POINTS * rounds,
   };
 }
 
-function dayTotal(day: DayRecord | undefined, practices: readonly Practice[] = PRACTICES): [number, number] {
-  let attempts = 0;
-  let correct = 0;
-  if (!day) return [attempts, correct];
-  for (const p of practices) {
-    for (const tally of Object.values(day[p] ?? {})) {
-      attempts += tally[0];
-      correct += tally[1];
-    }
+function sum(a: Totals, b: Totals): Totals {
+  return {
+    attempts: a.attempts + b.attempts,
+    correct: a.correct + b.correct,
+    points: a.points + b.points,
+    maxPoints: a.maxPoints + b.maxPoints,
+  };
+}
+
+/** Totali di un giorno per intervallo, per un tipo di esercizio. */
+function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId, Totals][] {
+  if (!day) return [];
+  if (practice === 'choose') {
+    return (Object.entries(day.choose ?? {}) as [IntervalId, ChooseTally][]).map(([id, t]) => [id, chooseTotals(t)]);
   }
-  return [attempts, correct];
+  return (Object.entries(day.sing ?? {}) as [IntervalId, SingTally][]).map(([id, t]) => [id, singTotals(t)]);
+}
+
+function dayTotal(day: DayRecord | undefined, practices: readonly Practice[] = PRACTICES): Totals {
+  let total: Totals = ZERO;
+  for (const p of practices) for (const [, t] of byInterval(day, p)) total = sum(total, t);
+  return total;
 }
 
 function isActive(history: StatsHistory, key: string): boolean {
-  return dayTotal(history.days[key])[0] > 0;
+  return dayTotal(history.days[key]).attempts > 0;
 }
 
 /**
@@ -128,42 +167,38 @@ export function dailySeries(history: StatsHistory, practice: Practice, today: Da
   const out: DayPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const key = addDays(end, -i);
-    const [attempts, correct] = dayTotal(history.days[key], [practice]);
-    out.push({ key, attempts, correct });
+    out.push({ key, ...dayTotal(history.days[key], [practice]) });
   }
   return out;
 }
 
-/** Riusciti accumulati giorno per giorno lungo la serie. */
-export function cumulativeCorrect(series: readonly DayPoint[]): number[] {
+/** Punti accumulati giorno per giorno lungo la serie (ascolto: risposte giuste; canto: stelle). */
+export function cumulativePoints(series: readonly DayPoint[]): number[] {
   let total = 0;
-  return series.map((p) => (total += p.correct));
+  return series.map((p) => (total += p.points));
 }
 
 /** Totali per intervallo su tutto lo storico, in ordine di ampiezza; solo gli intervalli provati. */
 export function intervalTotals(history: StatsHistory, practice: Practice): IntervalPoint[] {
-  const sums = new Map<IntervalId, [number, number]>();
+  const sums = new Map<IntervalId, Totals>();
   for (const day of Object.values(history.days)) {
-    for (const [id, tally] of Object.entries(day[practice] ?? {}) as [IntervalId, Tally][]) {
-      const prev = sums.get(id) ?? [0, 0];
-      sums.set(id, [prev[0] + tally[0], prev[1] + tally[1]]);
-    }
+    for (const [id, t] of byInterval(day, practice)) sums.set(id, sum(sums.get(id) ?? ZERO, t));
   }
-  return INTERVAL_IDS.filter((id) => (sums.get(id)?.[0] ?? 0) > 0).map((id) => {
-    const [attempts, correct] = sums.get(id) as [number, number];
-    return { id, attempts, correct };
-  });
+  return INTERVAL_IDS.filter((id) => (sums.get(id)?.attempts ?? 0) > 0).map((id) => ({
+    id,
+    ...(sums.get(id) as Totals),
+  }));
 }
 
-export function practiceTotals(history: StatsHistory, practice: Practice): { attempts: number; correct: number } {
-  let attempts = 0;
-  let correct = 0;
-  for (const day of Object.values(history.days)) {
-    const [a, c] = dayTotal(day, [practice]);
-    attempts += a;
-    correct += c;
-  }
-  return { attempts, correct };
+export function practiceTotals(history: StatsHistory, practice: Practice): Totals {
+  let total: Totals = ZERO;
+  for (const day of Object.values(history.days)) total = sum(total, dayTotal(day, [practice]));
+  return total;
+}
+
+/** Punteggio in percentuale del massimo, o null senza dati. */
+export function scorePercent(totals: Pick<Totals, 'points' | 'maxPoints'>): number | null {
+  return totals.maxPoints > 0 ? Math.round((totals.points / totals.maxPoints) * 100) : null;
 }
 
 export function isEmptyHistory(history: StatsHistory): boolean {
@@ -183,6 +218,28 @@ function isValidDayKey(key: string): boolean {
   return d <= new Date(y, m, 0).getDate();
 }
 
+function isChooseTally(t: unknown): t is ChooseTally {
+  if (!Array.isArray(t) || t.length !== 2 || !t.every(isCount)) return false;
+  const [a, c] = t as number[];
+  return a! > 0 && c! <= a!;
+}
+
+function isSingTally(t: unknown): t is SingTally {
+  if (!Array.isArray(t) || t.length !== 4 || !t.every(isCount)) return false;
+  const [rounds, first, within3, helped] = t as number[];
+  return rounds! > 0 && first! + within3! + helped! <= rounds!;
+}
+
+/** Tiene, di un oggetto { intervallo: conteggi }, solo le voci valide. */
+function cleanTallies<T>(raw: unknown, isId: (id: unknown) => boolean, isTally: (t: unknown) => t is T) {
+  const clean: Partial<Record<IntervalId, T>> = {};
+  if (typeof raw !== 'object' || raw === null) return clean;
+  for (const [id, tally] of Object.entries(raw as Record<string, unknown>)) {
+    if (isId(id) && isTally(tally)) clean[id as IntervalId] = tally;
+  }
+  return clean;
+}
+
 /** Valida lo storico letto da localStorage: ciò che non è valido viene scartato. */
 export function sanitizeHistory(raw: unknown): StatsHistory {
   const out = emptyHistory();
@@ -191,18 +248,12 @@ export function sanitizeHistory(raw: unknown): StatsHistory {
   if (typeof days !== 'object' || days === null) return out;
   for (const [key, day] of Object.entries(days as Record<string, unknown>)) {
     if (!isValidDayKey(key) || typeof day !== 'object' || day === null) continue;
+    const d = day as Record<string, unknown>;
     const record: DayRecord = {};
-    for (const practice of PRACTICES) {
-      const byInterval = (day as Record<string, unknown>)[practice];
-      if (typeof byInterval !== 'object' || byInterval === null) continue;
-      const clean: Partial<Record<IntervalId, Tally>> = {};
-      for (const [id, tally] of Object.entries(byInterval as Record<string, unknown>)) {
-        if (!isIntervalId(id) || !Array.isArray(tally) || tally.length !== 2) continue;
-        const [a, c] = tally as unknown[];
-        if (isCount(a) && isCount(c) && c <= a && a > 0) clean[id] = [a, c];
-      }
-      if (Object.keys(clean).length > 0) record[practice] = clean;
-    }
+    const choose = cleanTallies(d.choose, isChooseIntervalId, isChooseTally);
+    const sing = cleanTallies(d.sing, isIntervalId, isSingTally);
+    if (Object.keys(choose).length > 0) record.choose = choose;
+    if (Object.keys(sing).length > 0) record.sing = sing;
     if (Object.keys(record).length > 0) out.days[key] = record;
   }
   return out;

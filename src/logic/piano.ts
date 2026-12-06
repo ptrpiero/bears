@@ -27,7 +27,7 @@ export interface KeyLayout {
 /** Tasti da `first` a `last` (inclusi); di default tutti gli 88 tasti. */
 export function buildLayout(first: number = FIRST_KEY, last: number = LAST_KEY): KeyLayout {
   const keys: { midi: number; black: boolean }[] = [];
-  for (let midi = first; midi <= last; midi++) keys.push({ midi, black: BLACK_PITCH_CLASSES.has(midi % 12) });
+  for (let midi = first; midi <= last; midi++) keys.push({ midi, black: isBlack(midi) });
   const count = keys.filter((k) => !k.black).length;
   const whites: WhiteKey[] = [];
   const blacks: BlackKey[] = [];
@@ -42,3 +42,32 @@ export function buildLayout(first: number = FIRST_KEY, last: number = LAST_KEY):
 export const COMPUTER_KEYS: Readonly<Record<string, number>> = {
   a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12,
 };
+
+function isBlack(midi: number): boolean {
+  return BLACK_PITCH_CLASSES.has(((midi % 12) + 12) % 12);
+}
+
+/**
+ * Estremi (bianchi) di una porzione di tastiera che contiene le note date con `pad` semitoni di
+ * margine per parte e almeno `minWhites` tasti bianchi, allargata alternando verso l'alto e il basso.
+ */
+export function stripRange(notes: readonly number[], pad = 2, minWhites = 8): [first: number, last: number] {
+  if (notes.length === 0) throw new Error('Nessuna nota');
+  let first = Math.round(Math.min(...notes)) - pad;
+  let last = Math.round(Math.max(...notes)) + pad;
+  while (isBlack(first)) first -= 1;
+  while (isBlack(last)) last += 1;
+  const whites = () => buildLayout(first, last).whites.length;
+  let up = true;
+  while (whites() < minWhites) {
+    if (up) {
+      last += 1;
+      while (isBlack(last)) last += 1;
+    } else {
+      first -= 1;
+      while (isBlack(first)) first -= 1;
+    }
+    up = !up;
+  }
+  return [Math.max(FIRST_KEY, first), Math.min(LAST_KEY, last)];
+}

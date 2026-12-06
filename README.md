@@ -15,16 +15,23 @@ note is reduced to keep the load low on mobile.
 
 - **Guess** / **Sing**: two cards at the top of the Training page switch between them.
 - **Guess**: listen to the interval and choose the answer with the buttons.
-- **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow).
-  You sing the starting note and then the interval note. The microphone detects the pitch (YIN algorithm, in
-  `src/audio/pitch.ts`); nothing about pitch is shown while you sing, only two dots that fill as each note is heard.
-  The attempt ends by itself after a moment of silence. The result comes from the sung *interval* (distance between
-  your starting note and your last note, not absolute pitch): it is right when the error is within the tolerance
-  setting (default ±25 cents) and "almost" up to twice that, with a hint on whether the last note was high or low. If
-  you correct the second note, the correction counts. A small chart shows requested vs. sung interval.
+- **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
+  "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
+  button (before that you can listen again and hum freely) and ends after a moment of silence or with a second tap.
+  The microphone detects the pitch (YIN algorithm, in `src/audio/pitch.ts`); the last stable note is compared with
+  the target regardless of octave: it is right within the tolerance setting (default ±25 cents) and "almost" up to
+  twice that.
+  - **Levels** of their own, from close notes to leaps: 1 = unison and major second (ascending), 2 = + minor second
+    and thirds (ascending, descending too after three good rounds in a row), 3 = + fourth, fifth and octave, 4 = all.
+    The custom level can include the unison and keeps the direction choice.
+  - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice; *unguided*
+    (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
+    sung note, the error in cents against the tolerance, and a button that plays your note and then the right one.
+  - **Hints** (icons): passing scale, live guide for this question (when unguided), target note.
+  - **Score**: 3 stars at the first attempt without hints, 2 within three attempts, 1 with hints, 0 after the third
+    attempt or when skipped. Statistics keep these per interval.
   - Microphone audio never leaves the device; the microphone is turned off when you return to the start screen or
     when the page goes to the background.
-  - Octaves do not matter: sing in your own range, as long as both notes are in the same octave region you choose.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
 - **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
@@ -62,8 +69,8 @@ src/
                pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
-               singing.ts (cents, note names), attempt.ts (note segmentation, scoring)
-  components/  Start, HomePager, Piano, Exercise, SingExercise, SessionBar, AnswerButtons, Settings, icons
+               singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts
+  components/  Start, HomePager, Piano, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
   storage.ts   versioned settings in localStorage
   theme.ts     light/dark theme (system + override)
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)

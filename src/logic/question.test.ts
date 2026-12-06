@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getInterval, INTERVAL_IDS } from './intervals';
+import { CHOOSE_INTERVAL_IDS, getInterval, INTERVAL_IDS } from './intervals';
 import { intervalsForLevel } from './levels';
 import { DIRECTIONS, modeForPractice, SING_DIRECTIONS } from './modes';
 import { VOICE_RANGES, VOICES } from './voices';
@@ -36,7 +36,7 @@ describe('generateQuestion', () => {
 
   it('nota di partenza tra C3 e C5 e mai sotto LOWEST_NOTE', () => {
     const rng = seeded(2);
-    const intervals = [...INTERVAL_IDS];
+    const intervals = [...CHOOSE_INTERVAL_IDS];
     for (let i = 0; i < 2000; i++) {
       const q = generateQuestion({ intervals, mode: 'mixed', rng });
       expect(q.startMidi).toBeGreaterThanOrEqual(START_MIN);
@@ -137,5 +137,17 @@ describe('modeForPractice', () => {
     expect(modeForPractice('harmonic', false)).toBe('harmonic');
     expect(modeForPractice('mixed', true)).toBe('mixed');
     expect(modeForPractice('descending', true)).toBe('descending');
+  });
+});
+
+describe('unisono', () => {
+  it('partenza e arrivo coincidono, dentro l’estensione', () => {
+    const rng = seeded(31);
+    for (let i = 0; i < 200; i++) {
+      const q = generateQuestion({ intervals: ['P1'], mode: 'mixed', directions: SING_DIRECTIONS, range: VOICE_RANGES.B, rng });
+      expect(q.endMidi).toBe(q.startMidi);
+      expect(q.startMidi).toBeGreaterThanOrEqual(VOICE_RANGES.B.low);
+      expect(q.startMidi).toBeLessThanOrEqual(VOICE_RANGES.B.high);
+    }
   });
 });

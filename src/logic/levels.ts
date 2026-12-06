@@ -1,11 +1,12 @@
 import type { IntervalId } from './intervals';
+import { modeForPractice, SING_DIRECTIONS, type Direction, type Mode } from './modes';
 
 export type LevelNumber = 1 | 2 | 3 | 4;
 export type LevelSetting = LevelNumber | 'custom';
 
 export const LEVEL_NUMBERS: readonly LevelNumber[] = [1, 2, 3, 4];
 
-/** Intervalli aggiunti da ciascun livello (i livelli sono cumulativi). */
+/** Intervalli aggiunti da ciascun livello dell'ascolto (i livelli sono cumulativi). */
 const LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
   1: ['M3', 'P5', 'P8'],
   2: ['M2', 'P4', 'M6'],
@@ -13,21 +14,82 @@ const LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
   4: ['TT'],
 };
 
+/**
+ * Livelli del canto: per la voce le note vicine sono più facili dei salti, e salire è più facile
+ * che scendere. Si parte dall'unisono, che serve anche a verificare microfono e ottava.
+ */
+const SING_LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
+  1: ['P1', 'M2'],
+  2: ['m2', 'm3', 'M3'],
+  3: ['P4', 'P5', 'P8'],
+  4: ['m6', 'M6', 'm7', 'M7', 'TT'],
+};
+
 export const MIN_CUSTOM_INTERVALS = 2;
 
-export function intervalsForLevel(level: LevelNumber): IntervalId[] {
+function cumulative(additions: Record<LevelNumber, readonly IntervalId[]>, level: LevelNumber): IntervalId[] {
   const result: IntervalId[] = [];
   for (const n of LEVEL_NUMBERS) {
     if (n > level) break;
-    result.push(...LEVEL_ADDITIONS[n]);
+    result.push(...additions[n]);
   }
   return result;
+}
+
+export function intervalsForLevel(level: LevelNumber): IntervalId[] {
+  return cumulative(LEVEL_ADDITIONS, level);
+}
+
+export function intervalsForSingLevel(level: LevelNumber): IntervalId[] {
+  return cumulative(SING_LEVEL_ADDITIONS, level);
 }
 
 export function isLevelNumber(value: unknown): value is LevelNumber {
   return value === 1 || value === 2 || value === 3 || value === 4;
 }
 
+export function isLevelSetting(value: unknown): value is LevelSetting {
+  return isLevelNumber(value) || value === 'custom';
+}
+
 export function resolveIntervals(level: LevelSetting, custom: readonly IntervalId[]): IntervalId[] {
   return level === 'custom' ? [...custom] : intervalsForLevel(level);
+}
+
+export function resolveSingIntervals(level: LevelSetting, custom: readonly IntervalId[]): IntervalId[] {
+  return level === 'custom' ? [...custom] : intervalsForSingLevel(level);
+}
+
+/** Quesiti riusciti di fila (con almeno 2 punti) che al livello 2 del canto aggiungono le discese. */
+export const DESCENDING_UNLOCK_RUN = 3;
+
+/**
+ * Direzioni del canto per un livello numerato: il livello 1 sale soltanto; il livello 2 sale e,
+ * dopo una serie di quesiti riusciti nella sessione, scende anche; dal 3 in poi entrambe.
+ */
+export function singDirections(level: LevelNumber, descendingUnlocked: boolean): Direction[] {
+  if (level === 1 || (level === 2 && !descendingUnlocked)) return ['ascending'];
+  return ['ascending', 'descending'];
+}
+
+export interface SingPool {
+  intervals: IntervalId[];
+  mode: Mode;
+  directions: readonly Direction[];
+}
+
+/**
+ * Quesiti possibili nel canto. Con i livelli numerati la direzione la decide il livello;
+ * con il livello personalizzato vale la direzione scelta dall'utente.
+ */
+export function singPool(
+  level: LevelSetting,
+  custom: readonly IntervalId[],
+  mode: Mode,
+  descendingUnlocked: boolean,
+): SingPool {
+  const intervals = resolveSingIntervals(level, custom);
+  if (level === 'custom') return { intervals, mode: modeForPractice(mode, true), directions: SING_DIRECTIONS };
+  const directions = singDirections(level, descendingUnlocked);
+  return { intervals, mode: directions.length === 1 ? (directions[0] as Direction) : 'mixed', directions };
 }
