@@ -172,9 +172,14 @@ export const DownloadIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Stella: piena (fill) o solo contorno, a seconda di `filled`. */
-export const StarIcon = ({ filled = false, ...p }: IconProps & { filled?: boolean }) => (
-  <Base {...p} fill={filled ? 'currentColor' : 'none'}>
-    <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3Z" />
+export const ArrowRightUpIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 19 19 5M9 5h10v10" />
+  </Base>
+);
+
+export const ArrowRightDownIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 5l14 14M19 9v10H9" />
   </Base>
 );

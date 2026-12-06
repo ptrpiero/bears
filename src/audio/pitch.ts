@@ -29,7 +29,7 @@ const DEFAULTS = {
 /** Finestra di integrazione ideale: con tauMax ≈ 690 serve un buffer ≥ ~2750 campioni. */
 export const ANALYSIS_BUFFER_SIZE = 4096;
 
-function rms(buffer: Float32Array): number {
+export function rms(buffer: Float32Array): number {
   let sum = 0;
   for (let i = 0; i < buffer.length; i++) sum += (buffer[i] as number) ** 2;
   return Math.sqrt(sum / buffer.length);

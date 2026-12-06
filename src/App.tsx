@@ -81,7 +81,7 @@ function AppContent({
 
   // Il microfono vive qui: parte al tocco di "Inizia" (gesto utente) e si spegne tornando all'inizio.
   const frameHandler = useRef<FrameHandler | null>(null);
-  const mic = useMicPitch((pitch, time) => frameHandler.current?.(pitch, time));
+  const mic = useMicPitch((pitch, time, level) => frameHandler.current?.(pitch, time, level));
   const registerFrameHandler = useCallback((handler: FrameHandler | null) => {
     frameHandler.current = handler;
   }, []);

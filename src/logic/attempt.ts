@@ -1,3 +1,4 @@
+import { INTERVALS, type IntervalId } from './intervals';
 import { foldCents, frequencyToMidi } from './singing';
 
 /** Lettura del microfono: altezza in MIDI frazionario, o null se non c'è voce. */
@@ -33,8 +34,12 @@ export const END_SILENCE_ONE_NOTE_MS = 1800;
 export const MAX_ATTEMPT_MS = 15000;
 /** Punteggio minimo (0–100) perché il tentativo conti come riuscito. */
 export const HIT_SCORE = 80;
-/** Punteggio per le tre stelle. */
-export const STAR_SCORE = 92;
+/** Punteggio da cui un tentativo non riuscito si definisce "quasi". */
+export const CLOSE_SCORE = 50;
+/** Volume (RMS) sotto il quale non si considera voce; sopra, l'anello pulsa. */
+export const VOICE_LEVEL_MAX = 0.12;
+/** Dopo quanti ms senza alcuna voce si avvisa che il microfono non sente. */
+export const NO_VOICE_HINT_MS = 5000;
 
 export function frequencyToSample(time: number, frequency: number | null): Sample {
   return { time, midi: frequency === null ? null : frequencyToMidi(frequency) };
@@ -116,8 +121,8 @@ export interface AttemptResult {
   /** Punteggio 0–100. */
   score: number;
   hit: boolean;
-  /** 0–3. */
-  stars: 0 | 1 | 2 | 3;
+  /** Riuscito, quasi riuscito o da rifare. */
+  grade: 'hit' | 'close' | 'miss';
   /** Scarto dall'intervallo richiesto, in cent (positivo = troppo largo / troppo alta). */
   errorCents: number;
   /** Intervallo cantato in semitoni (con segno), solo per kind 'interval'. */
@@ -130,11 +135,22 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-export function starsForScore(score: number): 0 | 1 | 2 | 3 {
-  if (score >= STAR_SCORE) return 3;
-  if (score >= HIT_SCORE) return 2;
-  if (score >= 50) return 1;
-  return 0;
+export function gradeForScore(score: number): 'hit' | 'close' | 'miss' {
+  if (score >= HIT_SCORE) return 'hit';
+  return score >= CLOSE_SCORE ? 'close' : 'miss';
+}
+
+/** Intervallo (con direzione) più vicino a una distanza in semitoni, o null se non corrisponde a nessuno. */
+export function nearestInterval(semitones: number): { id: IntervalId; direction: 'ascending' | 'descending' } | null {
+  const size = Math.round(Math.abs(semitones));
+  const found = INTERVALS.find((i) => i.semitones === size);
+  if (!found) return null;
+  return { id: found.id, direction: semitones < 0 ? 'descending' : 'ascending' };
+}
+
+/** Livello 0–1 per l'anello che pulsa con la voce. */
+export function voiceLevel(rmsValue: number): number {
+  return clamp01(rmsValue / VOICE_LEVEL_MAX);
 }
 
 /**
@@ -174,7 +190,7 @@ export function evaluateAttempt(
     kind: notes.length === 2 ? 'interval' : 'single',
     score,
     hit: score >= HIT_SCORE,
-    stars: starsForScore(score),
+    grade: gradeForScore(score),
     errorCents,
     sungSemitones,
     notes,

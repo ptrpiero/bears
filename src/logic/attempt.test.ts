@@ -7,7 +7,9 @@ import {
   isAttemptOver,
   MAX_ATTEMPT_MS,
   segmentNotes,
-  starsForScore,
+  gradeForScore,
+  nearestInterval,
+  voiceLevel,
   type Sample,
 } from './attempt';
 
@@ -65,7 +67,7 @@ describe('evaluateAttempt', () => {
     const result = evaluateAttempt(samples, question, TOL);
     expect(result?.kind).toBe('interval');
     expect(result?.errorCents).toBeCloseTo(0, 6);
-    expect(result?.stars).toBe(3);
+    expect(result?.grade).toBe('hit');
     expect(result?.hit).toBe(true);
   });
 
@@ -85,7 +87,7 @@ describe('evaluateAttempt', () => {
   it('direzione sbagliata → non riuscito', () => {
     const result = evaluateAttempt([...hold(0, 800, 64), ...hold(900, 800, 60)], question, TOL);
     expect(result?.hit).toBe(false);
-    expect(result?.stars).toBe(0);
+    expect(result?.grade).toBe('miss');
   });
 
   it('intervallo discendente', () => {
@@ -131,12 +133,34 @@ describe('evaluateAttempt', () => {
   });
 });
 
-describe('starsForScore', () => {
-  it('assegna 0–3 stelle', () => {
-    expect(starsForScore(100)).toBe(3);
-    expect(starsForScore(85)).toBe(2);
-    expect(starsForScore(60)).toBe(1);
-    expect(starsForScore(10)).toBe(0);
+describe('gradeForScore', () => {
+  it('distingue riuscito, quasi e da rifare', () => {
+    expect(gradeForScore(100)).toBe('hit');
+    expect(gradeForScore(HIT_SCORE)).toBe('hit');
+    expect(gradeForScore(HIT_SCORE - 1)).toBe('close');
+    expect(gradeForScore(50)).toBe('close');
+    expect(gradeForScore(10)).toBe('miss');
+  });
+});
+
+describe('nearestInterval', () => {
+  it('riconosce l’intervallo cantato e la direzione', () => {
+    expect(nearestInterval(5.2)).toEqual({ id: 'P4', direction: 'ascending' });
+    expect(nearestInterval(-3.4)).toEqual({ id: 'm3', direction: 'descending' });
+    expect(nearestInterval(12)).toEqual({ id: 'P8', direction: 'ascending' });
+  });
+
+  it('null per unisono o intervalli oltre l’ottava', () => {
+    expect(nearestInterval(0.2)).toBeNull();
+    expect(nearestInterval(14)).toBeNull();
+  });
+});
+
+describe('voiceLevel', () => {
+  it('è limitato tra 0 e 1', () => {
+    expect(voiceLevel(0)).toBe(0);
+    expect(voiceLevel(10)).toBe(1);
+    expect(voiceLevel(0.06)).toBeCloseTo(0.5, 6);
   });
 });
 
