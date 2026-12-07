@@ -21,8 +21,9 @@ interface StartProps {
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
-const chipClass =
-  'inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent';
+/** Chip layout without colours, so a variant can set its own without two conflicting utilities. */
+const chipBase = 'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors';
+const chipClass = `${chipBase} border-line bg-surface hover:border-accent`;
 
 const supported = isAudioSupported();
 const micSupported = isMicSupported();
@@ -126,7 +127,11 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
                   aria-pressed={on}
                   aria-label={t(`voice.${v}.name`)}
                   onClick={() => onChange({ voices: toggleVoice(settings.voices, v) })}
-                  className={`${chipClass} min-w-11 justify-center ${on ? 'border-accent bg-accent text-accent-ink shadow-md shadow-accent/30' : 'border-dashed text-muted opacity-70'}`}
+                  className={`${chipBase} min-w-11 justify-center ${
+                    on
+                      ? 'border-accent bg-accent text-accent-ink shadow-md shadow-accent/30 hover:bg-accent-hover'
+                      : 'border-dashed border-muted/50 text-muted hover:border-accent hover:text-ink'
+                  }`}
                 >
                   {on && <CheckIcon className="text-base" />}
                   {t(`voice.${v}`)}
