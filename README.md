@@ -105,7 +105,7 @@ version is used from that tap, or from the next launch once every window of the 
 |---|---|---|---|
 | Unit | `npm run test:unit` | `src/**/*.test.ts` | pure logic (Vitest, Node) |
 | Component | `npm run test:component` | `src/**/*.test.tsx` | `App.tsx` flows and components in happy-dom (Testing Library), audio engine, microphone and question generation replaced by fakes (`src/test/`) |
-| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker |
+| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker; smoke and listening tests also on WebKit (`PW_WEBKIT=1 npx playwright test --project webkit`, a separate CI job) |
 
 `npm test` runs unit and component tests. The end-to-end suite builds the app and serves it with `vite preview`, which
 sends the same security headers as `vercel.json`; the first time, install the browser with
