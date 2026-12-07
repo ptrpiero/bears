@@ -37,13 +37,13 @@ export function Stars({ value, earned, className = '' }: { value: number; earned
   );
 }
 
-/** Linee dei semitoni dentro la corsia (in cent dalla nota d'arrivo). */
+/** Semitone lines inside the lane (in cents from the target note). */
 const GRID = [-200, -100, 100, 200];
 
 /**
- * Guida dal vivo: corsia verticale con la fascia della nota d'arrivo (ampia quanto la tolleranza)
- * al centro e un punto che segue la voce. Il punto è aggiornato da fuori tramite `dotRef`, senza
- * rendering a ogni fotogramma.
+ * Live guide: a vertical lane with the target note's band (as wide as the tolerance) in the middle
+ * and a dot that follows the voice. The dot is updated from outside through `dotRef`, without
+ * rendering on every frame.
  */
 export function GuideLane({
   tolerance,
@@ -85,7 +85,7 @@ export function GuideLane({
   );
 }
 
-/** Scarto della nota cantata rispetto alla tolleranza: barra con la zona intonata e il punto della voce. */
+/** Error of the sung note against the tolerance: a bar with the in-tune zone and the voice's dot. */
 export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tolerance: number }) {
   const { t, language } = useI18n();
   const rounded = Math.round(errorCents);
@@ -118,8 +118,8 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
 }
 
 /**
- * Striscia di tastiera del risultato: nota di partenza (contorno), nota d'arrivo (piena, colore
- * delle azioni e della riproduzione) e nota cantata (punto del colore della voce).
+ * Keyboard strip of the result: start note (outline), target note (filled, in the colour of
+ * actions and playback) and sung note (a dot in the voice's colour).
  */
 export function KeyStrip({ start, target, sung }: { start: number; target: number; sung: number }) {
   const { t, language } = useI18n();
@@ -177,7 +177,7 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
   );
 }
 
-/** Senza guida: durante il tentativo si vede solo che il microfono sente la voce (anello che pulsa con il volume). */
+/** Without the guide: during the attempt only shows that the microphone hears the voice (a ring pulsing with the volume). */
 export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | null> }) {
   const { t } = useI18n();
   return (

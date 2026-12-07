@@ -20,7 +20,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { CrossIcon, MicIcon, SpeakerIcon, StarIcon } from './icons';
 
 interface StatsProps {
-  /** Momento di apertura (null = chiuso): fissa "oggi" per tutta la visualizzazione. */
+  /** When it was opened (null = closed): fixes "today" for the whole view. */
   openedAt: Date | null;
   history: StatsHistory;
   practice: Practice;
@@ -103,7 +103,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
         ? t('stats.today')
         : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(keyToDate(best.key));
   const totals = practiceTotals(history, practice);
-  // Ascolto: risposte giuste; canto: stelle sul massimo (3 per quesito).
+  // Listening: right answers; singing: stars out of the maximum (3 per round).
   const score = scorePercent(totals);
   const series = dailySeries(history, practice, today);
   const byInterval = intervalTotals(history, practice);
@@ -277,7 +277,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
   );
 }
 
-/* Dimensioni interne del grafico: l'SVG si stira in larghezza, i tratti restano di 2px. */
+/* Internal size of the chart: the SVG stretches in width, the strokes stay 2px. */
 const W = 300;
 const H = 100;
 const PAD_TOP = 6;

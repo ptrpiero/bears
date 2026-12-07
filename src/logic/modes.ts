@@ -9,13 +9,13 @@ export function isMode(value: unknown): value is Mode {
   return MODES.some((m) => m === value);
 }
 
-/** Direzioni possibili quando si canta: la nota data è sempre quella di partenza. */
+/** Directions possible when singing: the given note is always the start note. */
 export const SING_DIRECTIONS: readonly Direction[] = ['ascending', 'descending'];
 
-/** Modalità selezionabili quando si canta ("armonico" coinciderebbe con "ascendente"). */
+/** Modes selectable when singing ("harmonic" would be the same as "ascending"). */
 export const SING_MODES: readonly Mode[] = ['ascending', 'descending', 'mixed'];
 
-/** Modalità effettiva: cantando, "armonico" equivale a "ascendente". */
+/** Effective mode: when singing, "harmonic" is the same as "ascending". */
 export function modeForPractice(mode: Mode, singing: boolean): Mode {
   return singing && mode === 'harmonic' ? 'ascending' : mode;
 }

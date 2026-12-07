@@ -31,7 +31,7 @@ The service worker is only registered in the production build (`npm run build &&
 
 ## Language
 
-Write commit messages and code (identifiers, comments, test names, log and error messages) in English. Only user-facing strings are localized, in both `it` and `en` in `src/i18n/translations.ts`. Existing Italian comments and test names may still be found: write new ones in English and translate the ones you touch.
+Write commit messages and code (identifiers, comments, test names, log and error messages) in English. Only user-facing strings are localized, in both `it` and `en` in `src/i18n/translations.ts`. Comments, test names and error messages have all been translated to English (Italian words that are data, such as the `ear-training-intervalli:*` storage keys, stay); keep everything new in English.
 
 ## Definition of done
 

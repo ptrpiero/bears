@@ -97,14 +97,14 @@ export const ArrowDownIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Due note sovrapposte: intervallo armonico; nel canto, unisono (stessa nota). */
+/** Two stacked notes: harmonic interval; in singing, unison (same note). */
 export const StackIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 9h14M5 15h14" />
   </Base>
 );
 
-/** Due frecce opposte: modalità mista. */
+/** Two opposite arrows: mixed mode. */
 export const ShuffleIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />
@@ -168,14 +168,14 @@ export const StarIcon = ({ filled = false, ...p }: IconProps & { filled?: boolea
   </Base>
 );
 
-/** Gradini: scala di passaggio. */
+/** Steps: passing scale. */
 export const StairsIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M3 20h5v-5h5v-5h5V5h3" />
   </Base>
 );
 
-/** Corsia con la fascia della nota d'arrivo: guida dal vivo. */
+/** Lane with the target note's band: live guide. */
 export const GuideIcon = (p: IconProps) => (
   <Base {...p}>
     <rect x="7" y="3" width="10" height="18" rx="3" />
@@ -184,14 +184,14 @@ export const GuideIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Bandierina: nota d'arrivo. */
+/** Little flag: target note. */
 export const FlagIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
   </Base>
 );
 
-/** Quadrato pieno: fine registrazione. */
+/** Filled square: stop recording. */
 export const StopIcon = (p: IconProps) => (
   <Base {...p}>
     <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />

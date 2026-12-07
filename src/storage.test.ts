@@ -26,12 +26,12 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('storage', () => {
-  it('restituisce i default se vuoto o non disponibile', () => {
+  it('returns the defaults when empty or unavailable', () => {
     expect(loadSettings(memoryStorage())).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('salva e rilegge con la versione dello schema', () => {
+  it('saves and reloads with the schema version', () => {
     const s = memoryStorage();
     const settings: Settings = {
       ...DEFAULT_SETTINGS,
@@ -67,7 +67,7 @@ describe('storage', () => {
     expect(loadSettings(memoryStorage({ [STORAGE_KEY]: empty })).onboarded).toBe(false);
   });
 
-  it('corregge i campi non validi singolarmente', () => {
+  it('fixes invalid fields one by one', () => {
     const bad = JSON.stringify({
       version: SCHEMA_VERSION,
       settings: { mode: 'boh', level: 7, volume: 5, noteDuration: -1, timbre: 'sawtooth', customIntervals: ['TT', 'xx'], theme: 'light' },
@@ -78,11 +78,11 @@ describe('storage', () => {
     expect(loaded.volume).toBe(1);
     expect(loaded.noteDuration).toBe(0.4);
     expect(loaded.timbre).toBe(DEFAULT_SETTINGS.timbre);
-    expect(loaded.customIntervals).toEqual(DEFAULT_SETTINGS.customIntervals); // meno di 2 validi
+    expect(loaded.customIntervals).toEqual(DEFAULT_SETTINGS.customIntervals); // fewer than 2 valid
     expect(loaded.theme).toBe('light');
   });
 
-  it('non lancia eccezioni se lo storage fallisce', () => {
+  it('does not throw if storage fails', () => {
     const throwing = {
       getItem: () => {
         throw new Error('blocked');
@@ -95,7 +95,7 @@ describe('storage', () => {
     expect(saveSettings(DEFAULT_SETTINGS, throwing)).toBe(false);
   });
 
-  it('valida pratica, voce e tolleranza; i campi mancanti tornano ai default', () => {
+  it('validates practice, voice and tolerance; missing fields fall back to the defaults', () => {
     const wrap = (settings: unknown) =>
       memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
     const bad = loadSettings(wrap({ practice: 'x', voice: 'Z', tolerance: 999 }));
@@ -103,14 +103,14 @@ describe('storage', () => {
     expect(bad.voices).toEqual(DEFAULT_SETTINGS.voices);
     expect(bad.tolerance).toBe(50);
     expect(loadSettings(wrap({ tolerance: 1 })).tolerance).toBe(10);
-    // impostazioni salvate da una versione precedente, senza i nuovi campi
+    // settings saved by an earlier version, without the new fields
     const old = loadSettings(wrap({ mode: 'harmonic', level: 2 }));
     expect(old.mode).toBe('harmonic');
     expect(old.practice).toBe('choose');
     expect(old.voices).toEqual(['S']);
-    // il vecchio valore 'any' (voce libera) non esiste più: torna al default
+    // the old value 'any' (free voice) no longer exists: back to the default
     expect(loadSettings(wrap({ voice: 'any' })).voices).toEqual(['S']);
-    // formato precedente a voce singola
+    // previous single-voice format
     expect(loadSettings(wrap({ voice: 'B' })).voices).toEqual(['B']);
     expect(loadSettings(wrap({ voices: [] })).voices).toEqual(['S']);
     expect(loadSettings(wrap({ voices: ['T', 'T'] })).voices).toEqual(['S']);
@@ -119,7 +119,7 @@ describe('storage', () => {
     expect(old.singGuide).toBe(true);
   });
 
-  it('valida livello, intervalli e guida del canto; l’unisono vale solo nel canto', () => {
+  it('validates singing level, intervals and guide; unison is valid only in singing', () => {
     const wrap = (settings: unknown) =>
       memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
     const bad = loadSettings(wrap({ singLevel: 9, singCustomIntervals: ['P1'], singGuide: 'yes' }));
@@ -152,7 +152,7 @@ describe('storage', () => {
     expect(loadSettings(wrap({ autoPlay: false })).autoPlay).toBe(false);
   });
 
-  it('i default non condividono gli array con DEFAULT_SETTINGS', () => {
+  it('the defaults do not share arrays with DEFAULT_SETTINGS', () => {
     const a = loadSettings(null);
     a.singCustomIntervals.push('P8');
     a.voices.push('B');

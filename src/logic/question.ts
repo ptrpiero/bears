@@ -4,10 +4,10 @@ import { DIRECTIONS, type Direction, type Mode } from './modes';
 import type { NoteRange } from './voices';
 import type { Practice } from '../storage';
 
-/** C3 e C5 in numerazione MIDI (C4 = 60). */
+/** C3 and C5 as MIDI numbers (C4 = 60). */
 export const START_MIN = 48;
 export const START_MAX = 72;
-/** Nota più grave ammessa per gli intervalli discendenti (A2). */
+/** Lowest note allowed for descending intervals (A2). */
 export const LOWEST_NOTE = 45;
 
 export type Rng = () => number;
@@ -15,20 +15,20 @@ export type Rng = () => number;
 export interface Question {
   intervalId: IntervalId;
   direction: Direction;
-  /** Prima nota suonata (per l'armonico: la più grave). */
+  /** First note played (for harmonic: the lower one). */
   startMidi: number;
-  /** Seconda nota. */
+  /** Second note. */
   endMidi: number;
 }
 
 export interface GenerateOptions {
   intervals: readonly IntervalId[];
   mode: Mode;
-  /** Direzioni tra cui scegliere in modalità mista (default: tutte). */
+  /** Directions to choose from in mixed mode (default: all of them). */
   directions?: readonly Direction[];
-  /** Nota di partenza del quesito precedente, da non ripetere. */
+  /** Start note of the previous question, not to be repeated. */
   previousStart?: number | null;
-  /** Estensione vocale: se presente, entrambe le note restano al suo interno. */
+  /** Vocal range: when given, both notes stay inside it. */
   range?: NoteRange;
   /**
    * Adaptive learning: interval and direction are picked with weights from the user's error scores
@@ -46,7 +46,7 @@ export function candidateItems(intervals: readonly IntervalId[], mode: Mode, dir
 }
 
 function pick<T>(items: readonly T[], rng: Rng): T {
-  if (items.length === 0) throw new Error('Lista vuota');
+  if (items.length === 0) throw new Error('Empty list');
   const index = Math.min(items.length - 1, Math.floor(rng() * items.length));
   return items[index] as T;
 }
@@ -56,9 +56,9 @@ export function pickDirection(mode: Mode, rng: Rng, directions: readonly Directi
 }
 
 /**
- * Note di partenza ammesse per una data direzione e ampiezza.
- * Con `range`, la nota di partenza e quella di arrivo stanno entrambe nell'estensione;
- * senza, valgono i limiti generici START_MIN/START_MAX/LOWEST_NOTE.
+ * Start notes allowed for a given direction and size.
+ * With `range`, both the start note and the target note lie within the range;
+ * without it, the generic limits START_MIN/START_MAX/LOWEST_NOTE apply.
  */
 export function startCandidates(direction: Direction, semitones: number, range?: NoteRange): number[] {
   let min: number;

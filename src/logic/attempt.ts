@@ -1,35 +1,35 @@
 import { foldCents, frequencyToMidi } from './singing';
 
-/** Lettura del microfono: altezza in MIDI frazionario, o null se non c'è voce. */
+/** A microphone reading: pitch as fractional MIDI, or null when there is no voice. */
 export interface Sample {
-  /** Istante in ms (monotono). */
+  /** Time in ms (monotonic). */
   time: number;
   midi: number | null;
 }
 
-/** Nota cantata: tratto di voce stabile. */
+/** A sung note: a stretch of stable voice. */
 export interface SungNote {
   start: number;
   end: number;
-  /** Altezza mediana (MIDI frazionario). */
+  /** Median pitch (fractional MIDI). */
   midi: number;
 }
 
-/** Durata minima di una nota perché conti (i glissati tra due note restano fuori). */
+/** Minimum duration for a note to count (glides between two notes are left out). */
 export const MIN_NOTE_MS = 250;
-/** Oltre questo scarto dalla nota in corso (cent) si considera iniziata un'altra nota. */
+/** Beyond this distance from the current note (cents) a new note is considered started. */
 export const SPLIT_CENTS = 70;
-/** Interruzioni (respiro, consonanti) tollerate dentro una nota. */
+/** Gaps (breath, consonants) tolerated within a note. */
 export const MAX_GAP_MS = 150;
-/** Silenzio che chiude il tentativo dopo una nota. */
+/** Silence that ends the attempt after a note. */
 export const END_SILENCE_MS = 900;
-/** Durata massima di un tentativo dal primo campione utile. */
+/** Maximum duration of an attempt from the first useful sample. */
 export const MAX_ATTEMPT_MS = 15000;
-/** Fino a quante volte la tolleranza un tentativo non riuscito si definisce "quasi". */
+/** Up to how many times the tolerance a missed attempt counts as "close". */
 export const CLOSE_FACTOR = 2;
-/** Volume (RMS) sotto il quale non si considera voce; sopra, l'anello pulsa. */
+/** Volume (RMS) below which there is no voice; above it, the ring pulses. */
 export const VOICE_LEVEL_MAX = 0.12;
-/** Dopo quanti ms senza alcuna voce si avvisa che il microfono non sente. */
+/** After how many ms without any voice the user is told that the microphone hears nothing. */
 export const NO_VOICE_HINT_MS = 5000;
 
 export function frequencyToSample(time: number, frequency: number | null): Sample {
@@ -53,9 +53,9 @@ function toNote(run: Run): SungNote {
 }
 
 /**
- * Raggruppa i campioni in note stabili. Una nota continua finché la voce resta entro
- * SPLIT_CENTS dalla sua altezza mediana e le interruzioni durano al più MAX_GAP_MS.
- * Le note più brevi di MIN_NOTE_MS (glissati, rumore) vengono scartate.
+ * Groups the samples into stable notes. A note goes on while the voice stays within
+ * SPLIT_CENTS of its median pitch and gaps last at most MAX_GAP_MS.
+ * Notes shorter than MIN_NOTE_MS (glides, noise) are discarded.
  */
 export function segmentNotes(samples: readonly Sample[]): SungNote[] {
   const notes: SungNote[] = [];
@@ -78,7 +78,7 @@ export function segmentNotes(samples: readonly Sample[]): SungNote[] {
   return notes;
 }
 
-/** Tempo dell'ultimo campione con voce, o null se non c'è mai stata. */
+/** Time of the last voiced sample, or null if there was never any voice. */
 export function lastVoicedTime(samples: readonly Sample[]): number | null {
   for (let i = samples.length - 1; i >= 0; i--) {
     const s = samples[i] as Sample;
@@ -87,7 +87,7 @@ export function lastVoicedTime(samples: readonly Sample[]): number | null {
   return null;
 }
 
-/** Il tentativo è finito: una nota seguita da silenzio, oppure tempo scaduto. */
+/** The attempt is over: a note followed by silence, or time is up. */
 export function isAttemptOver(samples: readonly Sample[], now: number): boolean {
   const first = samples[0];
   if (!first) return false;
@@ -98,19 +98,19 @@ export function isAttemptOver(samples: readonly Sample[], now: number): boolean 
 }
 
 export interface AttemptResult {
-  /** Riuscito: scarto entro la tolleranza. */
+  /** Hit: error within the tolerance. */
   hit: boolean;
-  /** Riuscito, quasi riuscito o da rifare. */
+  /** Hit, close or miss. */
   grade: 'hit' | 'close' | 'miss';
-  /** Scarto dalla nota d'arrivo a meno di ottave, in cent, in (−600, 600] (positivo = troppo alta). */
+  /** Octave-folded error from the target note, in cents, in (−600, 600] (positive = too high). */
   errorCents: number;
-  /** Nota cantata valutata (l'ultima nota stabile), nell'ottava in cui è stata cantata. */
+  /** The sung note evaluated (the last stable note), in the octave it was sung in. */
   note: SungNote;
-  /** Nota cantata riportata nell'ottava della nota d'arrivo (MIDI frazionario). */
+  /** The sung note moved into the target note's octave (fractional MIDI). */
   foldedMidi: number;
 }
 
-/** Giudizio dal solo scarto di intonazione: la tolleranza scelta è quella che conta davvero. */
+/** Grade from the pitch error alone: the chosen tolerance is what really counts. */
 export function gradeForError(errorCents: number, tolerance: number): 'hit' | 'close' | 'miss' {
   const error = Math.abs(errorCents);
   if (error <= tolerance) return 'hit';
@@ -121,15 +121,15 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-/** Livello 0–1 per l'anello che pulsa con la voce. */
+/** Level 0–1 for the ring that pulses with the voice. */
 export function voiceLevel(rmsValue: number): number {
   return clamp01(rmsValue / VOICE_LEVEL_MAX);
 }
 
 /**
- * Valuta un tentativo: si canta solo la nota d'arrivo. L'ultima nota stabile viene confrontata con
- * la nota d'arrivo senza contare l'ottava; eventuali note precedenti (per esempio la partenza,
- * cantata per orientarsi) sono ignorate. Restituisce null se non c'è nessuna nota.
+ * Evaluates an attempt: only the target note is sung. The last stable note is compared with
+ * the target note regardless of octave; any earlier notes (for example the start note,
+ * sung to find one's bearings) are ignored. Returns null if there is no note.
  */
 export function evaluateAttempt(
   samples: readonly Sample[],
@@ -144,13 +144,13 @@ export function evaluateAttempt(
   return { hit: grade === 'hit', grade, errorCents, note, foldedMidi: targetMidi + errorCents / 100 };
 }
 
-/** Ampiezza (cent) della corsia della guida dal vivo sopra e sotto la nota d'arrivo. */
+/** Extent (cents) of the live guide lane above and below the target note. */
 export const GUIDE_RANGE_CENTS = 300;
 
 /**
- * Posizione verticale nella corsia della guida, da 0 (in basso) a 1 (in alto), con la nota d'arrivo
- * al centro. La fascia segue l'ottava in cui si canta: conta solo lo scarto a meno di ottave.
- * Oltre GUIDE_RANGE_CENTS il punto resta al bordo.
+ * Vertical position in the guide lane, from 0 (bottom) to 1 (top), with the target note
+ * in the middle. The band follows the octave being sung: only the octave-folded error counts.
+ * Beyond GUIDE_RANGE_CENTS the dot stays at the edge.
  */
 export function guidePosition(sungMidi: number, targetMidi: number, range = GUIDE_RANGE_CENTS): number {
   const cents = foldCents((sungMidi - targetMidi) * 100);
@@ -165,10 +165,10 @@ export function guideCents(position: number, range = GUIDE_RANGE_CENTS): number 
   return (position - 0.5) * 2 * range;
 }
 
-/** Ampiezza dell'indicatore dello scarto, in multipli della tolleranza per parte. */
+/** Extent of the error gauge, in multiples of the tolerance on each side. */
 export const GAUGE_TOLERANCES = 4;
 
-/** Posizione (0–1, nota giusta al centro) dello scarto sull'indicatore orizzontale del risultato. */
+/** Position (0–1, right note in the middle) of the error on the result's horizontal gauge. */
 export function gaugePosition(errorCents: number, tolerance: number): number {
   return clamp01(0.5 + errorCents / (2 * GAUGE_TOLERANCES * tolerance));
 }

@@ -35,7 +35,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
   const closeSheet = (which: 'mode' | 'level' | 'intervals') => setSheet((s) => (s === which ? null : s));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
-  // Nel canto la progressione è propria e, con i livelli numerati, ne decide anche la direzione.
+  // Singing has its own progression and, with the numbered levels, it also decides the direction.
   const level = sing ? settings.singLevel : settings.level;
   const showMode = !sing || level === 'custom';
   const intervalCount = (l: LevelSetting): number => {

@@ -15,11 +15,11 @@ import Waveform from './Waveform';
 export type { SessionStats };
 
 export interface Round {
-  /** Identifica il quesito: cambia a ogni nuovo quesito. */
+  /** Identifies the question: changes with every new question. */
   id: number;
   question: Question;
   answer: IntervalId | null;
-  /** false se il quesito è stato generato ma non ancora suonato. */
+  /** false if the question was generated but not played yet. */
   played: boolean;
 }
 
@@ -63,7 +63,7 @@ export default function Exercise({
   const correct = answer === question.intervalId;
   const replayLabel = played ? t('exercise.replay') : t('exercise.play');
 
-  // Dopo la risposta i pulsanti si disabilitano: spostiamo il focus su "Avanti".
+  // After the answer the buttons are disabled: move the focus to "Next".
   useEffect(() => {
     if (answered) nextRef.current?.focus();
   }, [answered]);

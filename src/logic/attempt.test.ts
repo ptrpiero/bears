@@ -17,7 +17,7 @@ import {
 
 const STEP = 50;
 
-/** Campioni ogni 50 ms: `midi` costante (o null = silenzio) per `ms` millisecondi da `from`. */
+/** Samples every 50 ms: constant `midi` (or null = silence) for `ms` milliseconds from `from`. */
 function hold(from: number, ms: number, midi: number | null, jitter = 0): Sample[] {
   const out: Sample[] = [];
   for (let t = from, i = 0; t < from + ms; t += STEP, i++) {
@@ -26,18 +26,18 @@ function hold(from: number, ms: number, midi: number | null, jitter = 0): Sample
   return out;
 }
 
-const TARGET = 64; // terza maggiore su da Do4: si canta solo il Mi
+const TARGET = 64; // major third up from C4: only the E is sung
 const TOL = 25;
 
 describe('segmentNotes', () => {
-  it('separa due note tenute', () => {
+  it('splits two held notes', () => {
     const notes = segmentNotes([...hold(0, 700, 60), ...hold(700, 700, 64)]);
     expect(notes).toHaveLength(2);
     expect(notes[0]?.midi).toBeCloseTo(60, 6);
     expect(notes[1]?.midi).toBeCloseTo(64, 6);
   });
 
-  it('scarta note troppo brevi e glissati', () => {
+  it('discards notes that are too short and glides', () => {
     const glide: Sample[] = [];
     for (let i = 0; i <= 8; i++) glide.push({ time: 700 + i * STEP, midi: 60 + (i / 8) * 4 });
     const notes = segmentNotes([...hold(0, 700, 60), ...glide, ...hold(1150, 700, 64)]);
@@ -45,25 +45,25 @@ describe('segmentNotes', () => {
     expect(segmentNotes(hold(0, 150, 60))).toHaveLength(0);
   });
 
-  it('tollera buchi brevi dentro una nota ma non lunghi', () => {
+  it('tolerates short gaps within a note but not long ones', () => {
     const short = [...hold(0, 300, 60), ...hold(300, 100, null), ...hold(400, 300, 60)];
     expect(segmentNotes(short)).toHaveLength(1);
     const long = [...hold(0, 300, 60), ...hold(300, 400, null), ...hold(700, 300, 60)];
     expect(segmentNotes(long)).toHaveLength(2);
   });
 
-  it('non si lascia ingannare da piccole oscillazioni', () => {
+  it('is not fooled by small wobbles', () => {
     expect(segmentNotes(hold(0, 800, 60, 30))).toHaveLength(1);
   });
 });
 
 describe('evaluateAttempt', () => {
-  it('nessuna nota → null', () => {
+  it('no note → null', () => {
     expect(evaluateAttempt([], TARGET, TOL)).toBeNull();
     expect(evaluateAttempt(hold(0, 1000, null), TARGET, TOL)).toBeNull();
   });
 
-  it('confronta la nota cantata con la nota d’arrivo', () => {
+  it('compares the sung note with the target note', () => {
     const result = evaluateAttempt(hold(0, 800, 64.1), TARGET, TOL);
     expect(result?.errorCents).toBeCloseTo(10, 6);
     expect(result?.grade).toBe('hit');
@@ -71,7 +71,7 @@ describe('evaluateAttempt', () => {
     expect(result?.foldedMidi).toBeCloseTo(64.1, 6);
   });
 
-  it('l’ottava non conta', () => {
+  it('the octave does not matter', () => {
     const low = evaluateAttempt(hold(0, 800, 52), TARGET, TOL);
     expect(low?.hit).toBe(true);
     expect(low?.note.midi).toBeCloseTo(52, 6);
@@ -79,7 +79,7 @@ describe('evaluateAttempt', () => {
     expect(evaluateAttempt(hold(0, 800, 76.2), TARGET, TOL)?.hit).toBe(true);
   });
 
-  it('nota sbagliata → non riuscito, con il segno dello scarto', () => {
+  it('wrong note → miss, with the sign of the error', () => {
     const high = evaluateAttempt(hold(0, 800, 65), TARGET, TOL);
     expect(high?.errorCents).toBeCloseTo(100, 6);
     expect(high?.hit).toBe(false);
@@ -89,50 +89,50 @@ describe('evaluateAttempt', () => {
     expect(flat?.grade).toBe('close');
   });
 
-  it('la nota di partenza cantata prima viene ignorata', () => {
+  it('the start note sung first is ignored', () => {
     const samples = [...hold(0, 800, 60), ...hold(900, 800, 64)];
     const result = evaluateAttempt(samples, TARGET, TOL);
     expect(result?.note.midi).toBeCloseTo(64, 6);
     expect(result?.hit).toBe(true);
   });
 
-  it('un arrivo sbagliato poi corretto conta la correzione', () => {
+  it('a wrong target then corrected counts the correction', () => {
     const samples = [...hold(0, 600, 65), ...hold(700, 800, 64)];
     expect(evaluateAttempt(samples, TARGET, TOL)?.hit).toBe(true);
   });
 
-  it('cantare solo la partenza non basta', () => {
+  it('singing only the start note is not enough', () => {
     expect(evaluateAttempt(hold(0, 800, 60), TARGET, TOL)?.hit).toBe(false);
   });
 
-  it('unisono: la nota d’arrivo coincide con la partenza', () => {
+  it('unison: the target note is the start note', () => {
     expect(evaluateAttempt(hold(0, 800, 48), 60, TOL)?.hit).toBe(true);
   });
 
-  it('più tolleranza, più indulgenza', () => {
+  it('more tolerance, more leniency', () => {
     const samples = hold(0, 800, 64.3);
     expect(evaluateAttempt(samples, TARGET, 10)?.hit).toBe(false);
     expect(evaluateAttempt(samples, TARGET, 50)?.hit).toBe(true);
   });
 
-  it('un errore entro la tolleranza è riuscito anche con voce mossa e nota breve', () => {
+  it('an error within the tolerance is a hit even with a wobbly voice and a short note', () => {
     expect(evaluateAttempt(hold(0, 300, 64.25, 30), TARGET, TOL)?.grade).toBe('hit');
   });
 });
 
 describe('guidePosition', () => {
-  it('nota d’arrivo al centro, in qualsiasi ottava', () => {
+  it('target note in the middle, in any octave', () => {
     expect(guidePosition(64, 64)).toBeCloseTo(0.5, 6);
     expect(guidePosition(52, 64)).toBeCloseTo(0.5, 6);
     expect(guidePosition(76, 64)).toBeCloseTo(0.5, 6);
   });
 
-  it('sopra in alto, sotto in basso', () => {
+  it('above at the top, below at the bottom', () => {
     expect(guidePosition(65, 64)).toBeCloseTo(0.5 + 100 / (2 * GUIDE_RANGE_CENTS), 6);
     expect(guidePosition(51, 64)).toBeCloseTo(0.5 - 100 / (2 * GUIDE_RANGE_CENTS), 6);
   });
 
-  it('oltre la corsia resta al bordo', () => {
+  it('beyond the lane it stays at the edge', () => {
     expect(guidePosition(69, 64)).toBe(1);
     expect(guidePosition(59.5, 64)).toBe(0);
   });
@@ -153,7 +153,7 @@ describe('guideCents', () => {
 });
 
 describe('gradeForError', () => {
-  it('distingue riuscito, quasi e da rifare in base alla tolleranza', () => {
+  it('tells hit, close and miss apart based on the tolerance', () => {
     expect(gradeForError(0, 25)).toBe('hit');
     expect(gradeForError(-25, 25)).toBe('hit');
     expect(gradeForError(26, 25)).toBe('close');
@@ -163,7 +163,7 @@ describe('gradeForError', () => {
 });
 
 describe('gaugePosition', () => {
-  it('nota giusta al centro, la tolleranza in proporzione, i bordi oltre', () => {
+  it('right note in the middle, the tolerance in proportion, the edges beyond', () => {
     expect(gaugePosition(0, 25)).toBe(0.5);
     expect(gaugePosition(25, 25)).toBeCloseTo(0.5 + 1 / (2 * GAUGE_TOLERANCES), 6);
     expect(gaugePosition(-25, 25)).toBeCloseTo(0.5 - 1 / (2 * GAUGE_TOLERANCES), 6);
@@ -173,7 +173,7 @@ describe('gaugePosition', () => {
 });
 
 describe('voiceLevel', () => {
-  it('è limitato tra 0 e 1', () => {
+  it('is clamped between 0 and 1', () => {
     expect(voiceLevel(0)).toBe(0);
     expect(voiceLevel(10)).toBe(1);
     expect(voiceLevel(0.06)).toBeCloseTo(0.5, 6);
@@ -181,23 +181,23 @@ describe('voiceLevel', () => {
 });
 
 describe('isAttemptOver', () => {
-  it('non finisce senza campioni o senza note', () => {
+  it('does not end without samples or without notes', () => {
     expect(isAttemptOver([], 5000)).toBe(false);
     expect(isAttemptOver(hold(0, 3000, null), 3000)).toBe(false);
   });
 
-  it('finisce dopo una nota e un po’ di silenzio', () => {
+  it('ends after a note and some silence', () => {
     const sung = hold(0, 700, 64);
     const after = (ms: number) => [...sung, ...hold(700, ms, null)];
     expect(isAttemptOver(after(END_SILENCE_MS - 100), 700 + END_SILENCE_MS - 100)).toBe(false);
     expect(isAttemptOver(after(END_SILENCE_MS + 100), 700 + END_SILENCE_MS + 100)).toBe(true);
   });
 
-  it('non finisce mentre si canta', () => {
+  it('does not end while singing', () => {
     expect(isAttemptOver([...hold(0, 700, 60), ...hold(700, 700, 64)], 1400)).toBe(false);
   });
 
-  it('scade dopo il tempo massimo', () => {
+  it('times out after the maximum time', () => {
     expect(isAttemptOver(hold(0, 500, null), MAX_ATTEMPT_MS + 1)).toBe(true);
   });
 });

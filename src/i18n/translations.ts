@@ -502,7 +502,7 @@ export function isLanguagePreference(value: unknown): value is LanguagePreferenc
   return value === 'system' || value === 'it' || value === 'en';
 }
 
-/** Lingua effettiva: la preferenza, oppure quella del browser (italiano se riconosciuto, altrimenti inglese). */
+/** Effective language: the preference, or the browser's (Italian if recognised, otherwise English). */
 export function resolveLanguage(preference: LanguagePreference, browserLanguages: readonly string[]): Language {
   if (preference !== 'system') return preference;
   const first = browserLanguages[0]?.toLowerCase() ?? '';

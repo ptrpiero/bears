@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DICTIONARIES, LANGUAGES, resolveLanguage, translate } from './translations';
 
 describe('translations', () => {
-  it('le due lingue hanno le stesse chiavi', () => {
+  it('both languages have the same keys', () => {
     expect(Object.keys(DICTIONARIES.en).sort()).toEqual(Object.keys(DICTIONARIES.it).sort());
   });
 
-  it('i segnaposto coincidono tra le lingue', () => {
+  it('the placeholders match across languages', () => {
     const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
     for (const key of Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]) {
       expect(placeholders(DICTIONARIES.en[key]), key).toEqual(placeholders(DICTIONARIES.it[key]));
@@ -38,7 +38,7 @@ describe('translations', () => {
     }
   });
 
-  it('risolve la lingua dal browser', () => {
+  it('resolves the language from the browser', () => {
     expect(resolveLanguage('system', ['it-IT', 'en'])).toBe('it');
     expect(resolveLanguage('system', ['en-US'])).toBe('en');
     expect(resolveLanguage('system', ['fr-FR'])).toBe('en');
@@ -47,7 +47,7 @@ describe('translations', () => {
     expect(resolveLanguage('en', ['it-IT'])).toBe('en');
   });
 
-  it('interpola i parametri', () => {
+  it('interpolates the parameters', () => {
     expect(translate('en', 'level.n', { n: 3 })).toBe('Level 3');
     expect(translate('it', 'level.n', { n: 3 })).toBe('Livello 3');
   });

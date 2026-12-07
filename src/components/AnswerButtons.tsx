@@ -19,7 +19,7 @@ const STYLES: Record<State, string> = {
   muted: 'border-line bg-surface opacity-45',
 };
 
-/** Colonne in base al numero di risposte, per evitare pulsanti orfani. */
+/** Columns based on the number of answers, to avoid orphan buttons. */
 function gridColumns(count: number): string {
   const spanOddLast = '[&>*:last-child:nth-child(odd)]:col-span-2';
   if (count <= 3) return 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-1';

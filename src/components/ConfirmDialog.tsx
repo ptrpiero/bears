@@ -9,7 +9,7 @@ interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-/** Piccola modale di conferma per azioni non reversibili; il focus parte da "Annulla". */
+/** Small confirmation modal for irreversible actions; the focus starts on "Cancel". */
 export default function ConfirmDialog({ open, title, confirmLabel, cancelLabel, onConfirm, onCancel }: ConfirmDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();

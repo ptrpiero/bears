@@ -3,9 +3,9 @@ import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import type { Practice } from '../storage';
 
-/** Ascolto: [tentativi, riusciti] */
+/** Listening: [attempts, correct] */
 export type ChooseTally = [attempts: number, correct: number];
-/** Canto: [quesiti, giusti al primo tentativo, giusti entro tre tentativi, giusti con aiuti] */
+/** Singing: [rounds, right at the first attempt, right within three attempts, right with hints] */
 export type SingTally = [rounds: number, first: number, within3: number, helped: number];
 
 /**
@@ -23,7 +23,7 @@ export interface DayRecord {
   sing?: Partial<Record<IntervalId, ByDirection<SingTally>>>;
 }
 
-/** Storico aggregato per giorno (chiave: data locale YYYY-MM-DD). */
+/** History aggregated per day (key: local date YYYY-MM-DD). */
 export interface StatsHistory {
   days: Record<string, DayRecord>;
 }
@@ -34,8 +34,8 @@ export type Attempt =
   | { practice: 'sing'; intervalId: IntervalId; direction?: Direction; points: Points; date: Date };
 
 /**
- * Totali di un insieme di risultati: `correct` conta i quesiti riusciti, `points` il punteggio
- * (ascolto: 1 per risposta giusta; canto: 3/2/1 punti) su un massimo di `maxPoints`.
+ * Totals of a set of results: `correct` counts the rounds got right, `points` the score
+ * (listening: 1 per right answer; singing: 3/2/1 points) out of a maximum of `maxPoints`.
  */
 export interface Totals {
   attempts: number;
@@ -59,7 +59,7 @@ export function emptyHistory(): StatsHistory {
   return { days: {} };
 }
 
-/** Data locale in formato YYYY-MM-DD. */
+/** Local date in YYYY-MM-DD format. */
 export function dayKey(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -67,10 +67,10 @@ export function dayKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Data locale (a mezzogiorno, per non risentire dei cambi d'ora) di una chiave. */
+/** Local date of a key (at noon, so that DST changes do not affect it). */
 export function keyToDate(key: string): Date {
   const match = DAY_KEY.exec(key);
-  if (!match) throw new Error(`Data non valida: ${key}`);
+  if (!match) throw new Error(`Invalid date: ${key}`);
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
 }
 
@@ -178,8 +178,8 @@ function isActive(history: StatsHistory, key: string): boolean {
 }
 
 /**
- * Giorni consecutivi di allenamento fino a oggi. Se oggi non ci si è ancora allenati
- * la serie resta valida fino a ieri.
+ * Consecutive practice days up to today. If the user has not practised yet today,
+ * the streak still holds up to yesterday.
  */
 export function currentStreak(history: StatsHistory, today: Date): number {
   let key = dayKey(today);
@@ -215,7 +215,7 @@ export function dayPoints(history: StatsHistory, practice: Practice, date: Date)
   return dayTotal(history.days[dayKey(date)], [practice]).points;
 }
 
-/** Un punto per giorno, dal più vecchio a oggi compreso. */
+/** One point per day, from the oldest up to and including today. */
 export function dailySeries(history: StatsHistory, practice: Practice, today: Date, days = 30): DayPoint[] {
   const end = dayKey(today);
   const out: DayPoint[] = [];
@@ -226,13 +226,13 @@ export function dailySeries(history: StatsHistory, practice: Practice, today: Da
   return out;
 }
 
-/** Punti accumulati giorno per giorno lungo la serie (ascolto: risposte giuste; canto: stelle). */
+/** Points accumulated day by day along the series (listening: right answers; singing: stars). */
 export function cumulativePoints(series: readonly DayPoint[]): number[] {
   let total = 0;
   return series.map((p) => (total += p.points));
 }
 
-/** Totali per intervallo su tutto lo storico, in ordine di ampiezza; solo gli intervalli provati. */
+/** Totals per interval over the whole history, in order of size; only the intervals tried. */
 export function intervalTotals(history: StatsHistory, practice: Practice): IntervalPoint[] {
   const sums = new Map<IntervalId, Totals>();
   for (const day of Object.values(history.days)) {
@@ -250,7 +250,7 @@ export function practiceTotals(history: StatsHistory, practice: Practice): Total
   return total;
 }
 
-/** Punteggio in percentuale del massimo, o null senza dati. */
+/** Score as a percentage of the maximum, or null without data. */
 export function scorePercent(totals: Pick<Totals, 'points' | 'maxPoints'>): number | null {
   return totals.maxPoints > 0 ? Math.round((totals.points / totals.maxPoints) * 100) : null;
 }
@@ -263,7 +263,7 @@ function isCount(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
-/** Chiave nel formato giusto e data realmente esistente (niente 2026-02-30). */
+/** Key in the right format and a date that really exists (no 2026-02-30). */
 function isValidDayKey(key: string): boolean {
   const match = DAY_KEY.exec(key);
   if (!match) return false;
@@ -303,7 +303,7 @@ function cleanTallies<T>(raw: unknown, isId: (id: unknown) => boolean, isTally: 
   return clean;
 }
 
-/** Valida lo storico letto da localStorage: ciò che non è valido viene scartato. */
+/** Validates the history read from localStorage: whatever is invalid is discarded. */
 export function sanitizeHistory(raw: unknown): StatsHistory {
   const out = emptyHistory();
   if (typeof raw !== 'object' || raw === null) return out;

@@ -2,13 +2,13 @@ export type Voice = 'S' | 'A' | 'T' | 'B';
 export const VOICES: readonly Voice[] = ['S', 'A', 'T', 'B'];
 
 export interface NoteRange {
-  /** Nota più grave (MIDI, C4 = 60). */
+  /** Lowest note (MIDI, C4 = 60). */
   low: number;
-  /** Nota più acuta (MIDI). */
+  /** Highest note (MIDI). */
   high: number;
 }
 
-/** Estensioni di riferimento per coro amatoriale (MIDI, C4 = 60). */
+/** Reference ranges for an amateur choir (MIDI, C4 = 60). */
 export const VOICE_RANGES: Readonly<Record<Voice, NoteRange>> = {
   S: { low: 60, high: 79 }, // C4–G5
   A: { low: 55, high: 74 }, // G3–D5
@@ -20,23 +20,23 @@ export function isVoice(value: unknown): value is Voice {
   return VOICES.some((v) => v === value);
 }
 
-/** Voci predefinite: una sola, Soprano. */
+/** Default voices: just one, Soprano. */
 export const DEFAULT_VOICES: readonly Voice[] = ['S'];
 
-/** Elenco valido: almeno una voce, senza duplicati. */
+/** Valid list: at least one voice, no duplicates. */
 export function isVoiceList(value: unknown): value is Voice[] {
   return (
     Array.isArray(value) && value.length > 0 && value.every(isVoice) && new Set(value).size === value.length
   );
 }
 
-/** Attiva o disattiva una voce, mantenendone sempre almeno una; l'ordine è quello canonico S-A-T-B. */
+/** Toggles a voice, always keeping at least one; the order is the canonical S-A-T-B. */
 export function toggleVoice(current: readonly Voice[], voice: Voice): Voice[] {
   const next = current.includes(voice) ? current.filter((v) => v !== voice) : [...current, voice];
   return next.length === 0 ? [...current] : VOICES.filter((v) => next.includes(v));
 }
 
-/** Estensione che copre tutte le voci scelte (le estensioni si sovrappongono, quindi è continua). */
+/** Range covering all the chosen voices (the ranges overlap, so it is continuous). */
 export function rangeForVoices(voices: readonly Voice[]): NoteRange {
   const ranges = voices.map((v) => VOICE_RANGES[v]);
   return {

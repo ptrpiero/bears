@@ -4,7 +4,7 @@ import { ANALYSIS_BUFFER_SIZE, ANALYSIS_RATE, detectPitch, rms } from './pitch';
 
 const SAMPLE_RATES = [44100, 48000];
 
-/** Onda con armoniche decrescenti, simile a una voce; `noise` in 0–1 dell'ampiezza. */
+/** A wave with decreasing harmonics, similar to a voice; `noise` in 0–1 of the amplitude. */
 function voice(frequency: number, sampleRate: number, partials = 5, noise = 0, size = ANALYSIS_BUFFER_SIZE) {
   const buffer = new Float32Array(size);
   let seed = 12345;
@@ -25,7 +25,7 @@ function centsOff(measured: number, expected: number): number {
 }
 
 describe('detectPitch', () => {
-  it('riconosce sinusoidi e voci sintetiche su tutta l’estensione del coro', () => {
+  it('recognises sines and synthetic voices across the whole choir range', () => {
     for (const sampleRate of SAMPLE_RATES) {
       for (const midi of [40, 48, 55, 60, 67, 72, 79]) {
         const f = midiToFrequency(midi);
@@ -39,21 +39,21 @@ describe('detectPitch', () => {
     }
   });
 
-  it('distingue una differenza di 20 cent', () => {
+  it('tells apart a difference of 20 cents', () => {
     const f = midiToFrequency(64) * 2 ** (20 / 1200);
     const result = detectPitch(voice(f, 44100), 44100);
     expect(centsOff(result!.frequency, midiToFrequency(64))).toBeGreaterThan(15);
     expect(centsOff(result!.frequency, midiToFrequency(64))).toBeLessThan(25);
   });
 
-  it('regge un po’ di rumore', () => {
+  it('copes with some noise', () => {
     const f = midiToFrequency(57);
     const result = detectPitch(voice(f, 44100, 4, 0.15), 44100);
     expect(result).not.toBeNull();
     expect(Math.abs(centsOff(result!.frequency, f))).toBeLessThan(10);
   });
 
-  it('restituisce null per silenzio e rumore', () => {
+  it('returns null for silence and noise', () => {
     expect(detectPitch(new Float32Array(ANALYSIS_BUFFER_SIZE), 44100)).toBeNull();
     const noise = new Float32Array(ANALYSIS_BUFFER_SIZE);
     let seed = 7;
@@ -64,7 +64,7 @@ describe('detectPitch', () => {
     expect(detectPitch(noise, 44100)).toBeNull();
   });
 
-  it('restituisce null se il buffer è troppo corto per la frequenza minima', () => {
+  it('returns null if the buffer is too short for the minimum frequency', () => {
     expect(detectPitch(voice(220, 44100, 1, 0, 512), 44100)).toBeNull();
   });
 });

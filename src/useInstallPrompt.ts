@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { canOfferInstall } from './logic/install';
 
-/** Evento non standard esposto da Chromium. */
+/** Non-standard event exposed by Chromium. */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -14,7 +14,7 @@ function isStandalone(): boolean {
   );
 }
 
-/** Intercetta `beforeinstallprompt` per offrire un pulsante di installazione della PWA. */
+/** Intercepts `beforeinstallprompt` to offer a PWA install button. */
 export function useInstallPrompt(): { canInstall: boolean; install: () => Promise<void> } {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [standalone, setStandalone] = useState(isStandalone);
@@ -40,7 +40,7 @@ export function useInstallPrompt(): { canInstall: boolean; install: () => Promis
     if (!deferred) return;
     await deferred.prompt();
     await deferred.userChoice;
-    // L'evento è utilizzabile una sola volta.
+    // The event can be used only once.
     setDeferred(null);
   }, [deferred]);
 

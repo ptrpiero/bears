@@ -33,11 +33,11 @@ function withDays(keys: string[]): StatsHistory {
 }
 
 describe('stats', () => {
-  it('calcola chiavi di data locali e somma giorni', () => {
+  it('computes local date keys and adds days', () => {
     expect(dayKey(at('2026-03-09'))).toBe('2026-03-09');
     expect(addDays('2026-02-28', 1)).toBe('2026-03-01');
     expect(addDays('2026-01-01', -1)).toBe('2025-12-31');
-    expect(addDays('2026-03-29', 1)).toBe('2026-03-30'); // cambio d'ora in Europa
+    expect(addDays('2026-03-29', 1)).toBe('2026-03-30'); // DST change in Europe
   });
 
   it('records attempts per day, practice, interval and direction', () => {
@@ -62,14 +62,14 @@ describe('stats', () => {
     expect(dayTotals(day, 'sing', 'P5', ['descending']).points).toBe(3);
   });
 
-  it('non modifica lo storico di partenza', () => {
+  it('does not modify the initial history', () => {
     const h = emptyHistory();
     recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: true, date: at('2026-12-01') });
     expect(h).toEqual(emptyHistory());
     expect(isEmptyHistory(h)).toBe(true);
   });
 
-  it('serie corrente: include oggi, oppure resta valida fino a ieri', () => {
+  it('current streak: includes today, or still holds up to yesterday', () => {
     const h = withDays(['2026-12-01', '2026-12-02', '2026-12-03']);
     expect(currentStreak(h, at('2026-12-03'))).toBe(3);
     expect(currentStreak(h, at('2026-12-04'))).toBe(3);
@@ -94,7 +94,7 @@ describe('stats', () => {
     expect(bestDay(h, 'choose')).toBeNull();
   });
 
-  it('serie giornaliera degli ultimi 30 giorni e cumulata', () => {
+  it('daily series of the last 30 days and cumulative', () => {
     const h = withDays(['2026-11-01', '2026-12-04', '2026-12-04', '2026-12-05']);
     const series = dailySeries(h, 'choose', at('2026-12-05'));
     expect(series).toHaveLength(30);
@@ -104,7 +104,7 @@ describe('stats', () => {
     expect(dailySeries(h, 'sing', at('2026-12-05')).every((p) => p.attempts === 0)).toBe(true);
   });
 
-  it('totali per intervallo in ordine di ampiezza', () => {
+  it('totals per interval in order of size', () => {
     let h = emptyHistory();
     for (const [id, correct] of [['P8', true], ['m3', false], ['m3', true]] as const) {
       h = recordAttempt(h, { practice: 'choose', intervalId: id, correct, date: at('2026-12-01') });
@@ -116,7 +116,7 @@ describe('stats', () => {
     ]);
   });
 
-  it('canto: quesiti per esito e punteggio a gradi', () => {
+  it('singing: rounds per outcome and graded score', () => {
     let h = emptyHistory();
     for (const [id, points] of [['P1', 3], ['P1', 2], ['P1', 1], ['P1', 0], ['M2', 2]] as const) {
       h = recordAttempt(h, { practice: 'sing', intervalId: id, points, date: at('2026-12-01') });
@@ -128,7 +128,7 @@ describe('stats', () => {
     expect(scorePercent({ points: 0, maxPoints: 0 })).toBeNull();
     expect(intervalTotals(h, 'sing').map((r) => r.id)).toEqual(['P1', 'M2']);
     expect(cumulativePoints(dailySeries(h, 'sing', at('2026-12-02'))).at(-1)).toBe(8);
-    // un quesito di canto con 0 punti conta comunque come giorno di allenamento
+    // a singing round with 0 points still counts as a practice day
     const zero = recordAttempt(emptyHistory(), { practice: 'sing', intervalId: 'P1', points: 0, date: at('2026-12-01') });
     expect(currentStreak(zero, at('2026-12-01'))).toBe(1);
   });
@@ -155,7 +155,7 @@ describe('stats', () => {
     });
   });
 
-  it('scarta date inesistenti e conteggi non sicuri', () => {
+  it('drops non-existent dates and unsafe counts', () => {
     expect(
       sanitizeHistory({
         days: {

@@ -17,7 +17,7 @@ interface PianoProps {
   lastQuestion: Question | null;
 }
 
-/** Larghezza di un tasto bianco (rem): la tastiera intera scorre in orizzontale. */
+/** Width of a white key (rem): the whole keyboard scrolls horizontally. */
 const WHITE_REM = 2.75;
 const LAYOUT = buildLayout();
 const WHITE_COUNT = LAYOUT.whites.length;
@@ -63,7 +63,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
 
   const press = useCallback((midi: number) => {
     if (held.current.has(midi)) return;
-    // Il primo tocco sblocca l'AudioContext (iOS richiede un gesto utente).
+    // The first touch unlocks the AudioContext (iOS requires a user gesture).
     void unlockAudio();
     const note = startHeldNote(midi, optionsRef.current);
     if (!note) return;
@@ -89,7 +89,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     for (const midi of [...held.current.keys()]) release(midi);
   }, [release]);
 
-  // Fuori vista, in background o allo smontaggio nessuna nota resta appesa.
+  // Out of view, in the background or on unmount no note is left hanging.
   useEffect(() => {
     if (!active) releaseAll();
   }, [active, releaseAll]);
@@ -101,7 +101,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     };
   }, [releaseAll]);
 
-  // All'apertura il Do centrale è al centro della vista.
+  // On opening, middle C is in the middle of the view.
   useEffect(() => {
     const el = boardRef.current;
     if (!el) return;
@@ -112,7 +112,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
       el.scrollLeft = (index + 0.5) * keyPx - el.clientWidth / 2;
     };
     center();
-    // Pagina non ancora misurata (larghezza 0): si centra alla prima misura valida.
+    // Page not measured yet (width 0): centre at the first valid measurement.
     const observer = new ResizeObserver(() => {
       if (!centered.current && el.clientWidth > 0) {
         centered.current = true;
@@ -190,7 +190,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     return black ? 'bg-zinc-900' : 'bg-white';
   };
 
-  /** Eventi puntatore di un tasto: tocco multiplo e rilascio anche se il dito esce dal tasto. */
+  /** Pointer events of a key: multi-touch, and release even if the finger leaves the key. */
   const keyHandlers = (midi: number) => ({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;

@@ -50,21 +50,21 @@ interface SingExerciseProps {
   playing: boolean;
   audioError: boolean;
   stats: SessionStats;
-  /** Tentativi, aiuti e punti del quesito in corso. */
+  /** Attempts, hints and points of the current round. */
   progress: RoundProgress;
   suggestion: LevelSuggestion | null;
   mic: { status: MicStatus; start: () => Promise<boolean> };
-  /** Registra la funzione che riceve le altezze rilevate dal microfono (null per scollegarla). */
+  /** Registers the function that receives the pitches detected by the microphone (null to detach it). */
   registerFrameHandler: (handler: FrameHandler | null) => void;
-  /** Riascolta la nota di partenza (non conta come aiuto). */
+  /** Replays the start note (does not count as a hint). */
   onPlayReference: () => void;
-  /** Aiuto usato: scala di passaggio, guida dal vivo o nota d'arrivo. */
+  /** Hint used: passing scale, live guide or target note. */
   onAid: (aid: Aid) => void;
-  /** Fa sentire la nota cantata (nell'ottava della nota d'arrivo) e subito dopo quella giusta. */
+  /** Plays the sung note (in the target note's octave) and right after it the right one. */
   onCompare: (sungMidi: number) => void;
-  /** Inizia la registrazione di un tentativo: la riproduzione va fermata. */
+  /** Starts recording an attempt: playback must be stopped. */
   onRecordStart: () => void;
-  /** Esito di un tentativo in cui è stata sentita almeno una nota. */
+  /** Outcome of an attempt in which at least one note was heard. */
   onAttempt: (hit: boolean) => void;
   onNext: () => void;
   onHome: () => void;
@@ -74,15 +74,15 @@ interface SingExerciseProps {
 
 interface Outcome {
   id: number;
-  /** null: nessuna nota rilevata. */
+  /** null: no note detected. */
   result: AttemptResult | null;
 }
 
-/** All'avvio della registrazione si ignora il microfono per un attimo (coda del suono appena fermato). */
+/** When recording starts the microphone is ignored for a moment (tail of the sound just stopped). */
 const QUIET_AFTER_START_MS = 250;
-/** Dopo quanto silenzio il punto della guida scompare. */
+/** After how much silence the guide dot disappears. */
 const DOT_HIDE_MS = 200;
-/** Peso della nuova lettura nel livellamento del punto della guida. */
+/** Weight of the new reading in the smoothing of the guide dot. */
 const DOT_SMOOTHING = 0.45;
 /** Vibration when the voice enters the target band (ms); at most one every ANNOUNCE_MS. */
 const IN_BAND_VIBRATION_MS = 30;
@@ -160,7 +160,7 @@ export default function SingExercise({
     setRecordingId(-1);
     setOutcome({ id: round.id, result: evaluated });
     resetMeters();
-    // Senza voce non c'è nulla da valutare: il tentativo non conta.
+    // Without a voice there is nothing to evaluate: the attempt does not count.
     if (evaluated) onAttempt(evaluated.hit);
   }
 
@@ -210,7 +210,7 @@ export default function SingExercise({
     if (recordingRef.current !== round.id || time < quietUntil.current) return;
     const items = samples.current;
     items.push(frequencyToSample(time, pitch ? pitch.frequency : null));
-    // L'anello segue il volume e si aggiorna senza rifare il rendering.
+    // The ring follows the volume and updates without re-rendering.
     const volume = voiceLevel(level);
     if (ring.current) ring.current.style.transform = `scale(${1 + 0.5 * volume})`;
     if (voiceRing.current) voiceRing.current.style.transform = `scale(${1 + 0.6 * volume})`;
@@ -258,7 +258,7 @@ export default function SingExercise({
 
   function takeAid(aid: Aid): void {
     if (aid === 'guide') {
-      // Al posto del risultato precedente compare subito la corsia, pronta per il prossimo tentativo.
+      // The lane replaces the previous result at once, ready for the next attempt.
       setGuideId(round.id);
       setOutcome(null);
     }

@@ -1,23 +1,23 @@
 import { useI18n } from '../i18n';
 import { ArrowLeftIcon, StarIcon } from './icons';
 
-/** Statistiche della sessione corrente, solo in memoria. */
+/** Statistics of the current session, in memory only. */
 export interface SessionStats {
   answered: number;
   correct: number;
-  /** Punti (ascolto: uno per risposta giusta; canto: stelle). */
+  /** Points (listening: one per right answer; singing: stars). */
   points: number;
   maxPoints: number;
 }
 
 interface SessionBarProps {
   stats: SessionStats;
-  /** Canto: si mostrano le stelle raccolte invece delle risposte giuste. */
+  /** Singing: the stars collected are shown instead of the right answers. */
   stars?: boolean;
   onHome: () => void;
 }
 
-/** Barra superiore degli esercizi: ritorno all'inizio e punteggio della sessione. */
+/** Top bar of the exercises: back to the start and session score. */
 export default function SessionBar({ stats, stars = false, onHome }: SessionBarProps) {
   const { t } = useI18n();
   const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : null;

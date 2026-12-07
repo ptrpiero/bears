@@ -22,7 +22,7 @@ describe('pianoVoice', () => {
     expect(ratios[0]).toBeCloseTo(1, 9);
     ratios.slice(1).forEach((r, i) => {
       expect(r).toBeGreaterThan(1);
-      // la deviazione cresce con l'ordine della parziale
+      // the deviation grows with the partial's order
       expect(r).toBeGreaterThan(ratios[i]!);
     });
   });
@@ -34,7 +34,7 @@ describe('pianoVoice', () => {
       expect(partialFrequency(f0, 1, b)).toBeCloseTo(f0, 9);
       const octaveCents = 1200 * Math.log2(partialFrequency(f0, 2, b) / (2 * f0));
       expect(octaveCents).toBeGreaterThan(0);
-      // al Do centrale pochi cent; nell'ultima ottava (B ≈ 0.01) fino a ~25 cent, come su un pianoforte vero
+      // a few cents at middle C; in the top octave (B ≈ 0.01) up to ~25 cents, as on a real piano
       expect(octaveCents).toBeLessThan(midi <= 72 ? 5 : 30);
     }
   });
@@ -105,7 +105,7 @@ describe('pianoVoice', () => {
 
   it('limits inharmonicity so upper partials do not sound bell-like', () => {
     for (let midi = 21; midi <= 108; midi++) expect(inharmonicity(midi)).toBeLessThanOrEqual(2.5e-3);
-    // al Do centrale la decima parziale resta entro ~35 cent dall'armonica esatta
+    // at middle C the tenth partial stays within ~35 cents of the exact harmonic
     const f0 = midiToFrequency(60);
     const cents = 1200 * Math.log2(partialFrequency(f0, 10, inharmonicity(60)) / (10 * f0));
     expect(cents).toBeLessThan(35);
