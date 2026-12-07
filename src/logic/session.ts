@@ -21,7 +21,7 @@ export function missFor(result: RoundResult): number {
   return result.practice === 'choose' ? chooseMiss(result.correct) : singMiss(result.points);
 }
 
-/** Totals of the exercise session (the session bar's `SessionStats`): kept in memory only. */
+/** Totals of the exercise session, shown by the session bar: kept in memory only. */
 export interface SessionTotals {
   answered: number;
   correct: number;

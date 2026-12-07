@@ -1,17 +1,9 @@
 import { useI18n } from '../i18n';
+import type { SessionTotals } from '../logic/session';
 import { ArrowLeftIcon, StarIcon } from './icons';
 
-/** Statistics of the current session, in memory only. */
-export interface SessionStats {
-  answered: number;
-  correct: number;
-  /** Points (listening: one per right answer; singing: stars). */
-  points: number;
-  maxPoints: number;
-}
-
 interface SessionBarProps {
-  stats: SessionStats;
+  stats: SessionTotals;
   /** Singing: the stars collected are shown instead of the right answers. */
   stars?: boolean;
   onHome: () => void;

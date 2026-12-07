@@ -4,15 +4,15 @@ import { directionLabel, intervalName, levelLabel, modeLabel } from '../i18n/lab
 import type { IntervalId } from '../logic/intervals';
 import type { LevelSuggestion } from '../logic/mastery';
 import type { Question } from '../logic/question';
+import type { SessionTotals } from '../logic/session';
 import type { Settings } from '../storage';
 import AnswerButtons from './AnswerButtons';
 import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
-import SessionBar, { type SessionStats } from './SessionBar';
+import SessionBar from './SessionBar';
 import SuggestionBanner from './SuggestionBanner';
 import Waveform from './Waveform';
 
-export type { SessionStats };
 
 export interface Round {
   /** Identifies the question: changes with every new question. */
@@ -30,7 +30,7 @@ interface ExerciseProps {
   suggestion: LevelSuggestion | null;
   audioError: boolean;
   playing: boolean;
-  stats: SessionStats;
+  stats: SessionTotals;
   onAnswer: (id: IntervalId) => void;
   onReplay: () => void;
   onNext: () => void;

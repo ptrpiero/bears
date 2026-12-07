@@ -1,6 +1,6 @@
 import { useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
-import Exercise, { type SessionStats } from './components/Exercise';
+import Exercise from './components/Exercise';
 import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import SingExercise, { type Aid } from './components/SingExercise';
 import Settings from './components/Settings';
@@ -18,7 +18,7 @@ import type { IntervalId } from './logic/intervals';
 import { resolveIntervals } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
-import { addToSession, EMPTY_SESSION, type RoundResult } from './logic/session';
+import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
 import { rangeForVoices } from './logic/voices';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
@@ -58,7 +58,7 @@ function AppContent({ store }: { store: PersistentState }) {
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
-  const [stats, setStats] = useState<SessionStats>(EMPTY_SESSION);
+  const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
   const playback = usePlayback();
   const { mic, registerFrameHandler } = useExerciseMic();
   useTheme(settings.theme, settings.palette);

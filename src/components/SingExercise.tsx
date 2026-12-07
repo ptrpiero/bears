@@ -17,6 +17,7 @@ import {
 } from '../logic/attempt';
 import type { LevelSuggestion } from '../logic/mastery';
 import { availablePoints, type RoundProgress } from '../logic/score';
+import type { SessionTotals } from '../logic/session';
 import { frequencyToMidi } from '../logic/singing';
 import { ANNOUNCE_MS, tuneStatus } from '../logic/tuner';
 import type { Settings } from '../storage';
@@ -35,7 +36,7 @@ import {
   StairsIcon,
   StopIcon,
 } from './icons';
-import SessionBar, { type SessionStats } from './SessionBar';
+import SessionBar from './SessionBar';
 import { CentsGauge, GuideLane, KeyStrip, Stars, VoiceRing } from './SingFeedback';
 import SuggestionBanner from './SuggestionBanner';
 import Waveform from './Waveform';
@@ -49,7 +50,7 @@ interface SingExerciseProps {
   settings: Settings;
   playing: boolean;
   audioError: boolean;
-  stats: SessionStats;
+  stats: SessionTotals;
   /** Attempts, hints and points of the current round. */
   progress: RoundProgress;
   suggestion: LevelSuggestion | null;
