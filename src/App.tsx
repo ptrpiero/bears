@@ -13,6 +13,7 @@ import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
 import Start from './components/Start';
 import SaveNotice from './components/SaveNotice';
+import UpdateNotice from './components/UpdateNotice';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
@@ -610,6 +611,8 @@ function AppContent({
           />
         )}
       </main>
+
+      <UpdateNotice hidden={round !== null} />
 
       <Settings
         open={settingsOpen}

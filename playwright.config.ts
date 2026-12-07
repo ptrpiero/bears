@@ -12,6 +12,15 @@ const prebuilt = CI && existsSync('dist/index.html');
 /** Same phone as `phone`, turned sideways: short enough for the app's `short-landscape:` variant. */
 const phoneLandscape = { ...devices['Pixel 7'], viewport: { width: 915, height: 412 } };
 
+/**
+ * WebKit (Safari's engine) on an iPhone profile, opt-in with `PW_WEBKIT=1` (CI runs it in its own job):
+ * the browser is a separate download. Only tests tagged `@webkit` (smoke and listening): the fake
+ * microphone is not verified there, so no mic test is tagged. The Chromium launch options are dropped.
+ */
+const webkit = process.env.PW_WEBKIT
+  ? [{ name: 'webkit', use: { ...devices['iPhone 15'], launchOptions: {} }, grep: /@webkit/ }]
+  : [];
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -29,11 +38,13 @@ export default defineConfig({
       executablePath: process.env.PW_CHROMIUM_PATH || undefined,
     },
   },
-  // Tags: `@layout` runs on every project, `@landscape` only sideways; everything else only on `phone`.
+  // Tags: `@layout` runs on every Chromium project, `@landscape` only sideways, `@webkit` also on
+  // `webkit` (when enabled); everything else only on `phone`.
   projects: [
     { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@landscape/ },
     { name: 'phone-landscape', use: phoneLandscape, grep: /@layout|@landscape/ },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grep: /@layout/, grepInvert: /@landscape/ },
+    ...webkit,
   ],
   webServer: {
     command: prebuilt ? preview : `npm run build && ${preview}`,

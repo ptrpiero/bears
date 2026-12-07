@@ -103,7 +103,9 @@ npm run lint       # ESLint
 ```
 
 To try the app on a phone on the same network: `npm run dev -- --host` and open the address shown.
-Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`.
+Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`. After a deploy, an
+open app shows a small "New version available – Reload" notice (on the home screen, never during an exercise); the new
+version is used from that tap, or from the next launch once every window of the app is closed.
 
 ## Tests
 
@@ -111,7 +113,7 @@ Note: the service worker is registered only in the build (`npm run build && npm 
 |---|---|---|---|
 | Unit | `npm run test:unit` | `src/**/*.test.ts` | pure logic (Vitest, Node) |
 | Component | `npm run test:component` | `src/**/*.test.tsx` | `App.tsx` flows and components in happy-dom (Testing Library), audio engine, microphone and question generation replaced by fakes (`src/test/`) |
-| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker |
+| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker; smoke and listening tests also on WebKit (`PW_WEBKIT=1 npx playwright test --project webkit`, a separate CI job) |
 
 `npm test` runs unit and component tests. The end-to-end suite builds the app and serves it with `vite preview`, which
 sends the same security headers as `vercel.json`; the first time, install the browser with

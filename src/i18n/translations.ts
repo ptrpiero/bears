@@ -25,6 +25,8 @@ const it = {
   'start.direction': 'Direzione',
   'common.close': 'Chiudi',
   'app.saveFailed': 'Per ora i progressi non si possono salvare su questo dispositivo.',
+  'update.available': 'Nuova versione disponibile',
+  'update.reload': 'Ricarica',
 
   'pager.label': 'Sezioni',
   'pager.piano': 'Piano',
@@ -253,6 +255,8 @@ const en: Record<TranslationKey, string> = {
   'start.direction': 'Direction',
   'common.close': 'Close',
   'app.saveFailed': 'Your progress can’t be saved on this device for now.',
+  'update.available': 'New version available',
+  'update.reload': 'Reload',
 
   'pager.label': 'Sections',
   'pager.piano': 'Piano',
