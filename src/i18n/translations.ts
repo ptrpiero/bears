@@ -38,6 +38,8 @@ const it = {
   'tuner.waiting': 'Nessuna nota',
 
   'piano.keyboard': 'Tastiera del piano',
+  'piano.plusOctaves': '+ {n} ott.',
+  'piano.replayLast': 'Riascolta l’ultimo quesito: {name}',
 
   'exercise.home': 'Inizio',
   'exercise.stats': 'Statistiche della sessione',
@@ -240,6 +242,8 @@ const en: Record<TranslationKey, string> = {
   'tuner.waiting': 'No note',
 
   'piano.keyboard': 'Piano keyboard',
+  'piano.plusOctaves': '+ {n} oct.',
+  'piano.replayLast': 'Replay the last question: {name}',
 
   'exercise.home': 'Start',
   'exercise.stats': 'Session statistics',

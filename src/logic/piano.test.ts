@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout, FIRST_KEY, LAST_KEY, MIDDLE_C, stripRange } from './piano';
+import { buildLayout, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, rangeSpan, stripRange } from './piano';
 
 describe('piano layout', () => {
   it('88 tasti: 52 bianchi e 36 neri, da La0 a Do8', () => {
@@ -51,5 +51,40 @@ describe('stripRange', () => {
     const [first, last] = stripRange([FIRST_KEY, LAST_KEY]);
     expect(first).toBe(FIRST_KEY);
     expect(last).toBe(LAST_KEY);
+  });
+});
+
+describe('intervalBetween', () => {
+  it('names the interval between two keys, in any order', () => {
+    expect(intervalBetween(60, 64)).toEqual({ intervalId: 'M3', octaves: 0 });
+    expect(intervalBetween(67, 60)).toEqual({ intervalId: 'P5', octaves: 0 });
+    expect(intervalBetween(60, 61)).toEqual({ intervalId: 'm2', octaves: 0 });
+  });
+
+  it('an octave is an octave; compound intervals keep their extra octaves', () => {
+    expect(intervalBetween(60, 72)).toEqual({ intervalId: 'P8', octaves: 0 });
+    expect(intervalBetween(60, 76)).toEqual({ intervalId: 'M3', octaves: 1 });
+    expect(intervalBetween(48, 72)).toEqual({ intervalId: 'P8', octaves: 1 });
+  });
+
+  it('the same key is no interval', () => {
+    expect(intervalBetween(60, 60)).toBeNull();
+  });
+});
+
+describe('rangeSpan', () => {
+  const octave = buildLayout(60, 72); // 8 white keys
+
+  it('spans from the left edge of the low key to the right edge of the high key', () => {
+    expect(rangeSpan(octave, 60, 72)).toEqual({ left: 0, right: 1 });
+    expect(rangeSpan(octave, 62, 67)).toEqual({ left: 1 / 8, right: 5 / 8 });
+  });
+
+  it('includes the white key under a black key at either end', () => {
+    expect(rangeSpan(octave, 61, 66)).toEqual({ left: 0, right: 4 / 8 });
+  });
+
+  it('clamps notes outside the layout', () => {
+    expect(rangeSpan(octave, 40, 100)).toEqual({ left: 0, right: 1 });
   });
 });

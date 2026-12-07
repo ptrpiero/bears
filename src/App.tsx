@@ -119,6 +119,8 @@ function AppContent({
 }) {
   const { t } = useI18n();
   const [round, setRound] = useState<Round | null>(null);
+  // Last question of the latest exercise: the Piano page can replay it.
+  const [lastQuestion, setLastQuestion] = useState<Question | null>(null);
   // Settings modal: closed, or open scrolled to the top or to the intervals.
   const [settingsOpen, setSettingsOpen] = useState<false | 'top' | 'intervals'>(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
@@ -420,6 +422,7 @@ function AppContent({
   }
 
   function goHome(): void {
+    if (round) setLastQuestion(round.question);
     leaveSingRound();
     stopPlayback();
     mic.stop();
@@ -527,7 +530,7 @@ function AppContent({
               {
                 label: t('pager.piano'),
                 icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} />,
+                render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
               },
               {
                 label: t('pager.tuner'),

@@ -1,3 +1,5 @@
+import { INTERVALS, type IntervalId } from './intervals';
+
 /** Do centrale (MIDI). */
 export const MIDDLE_C = 60;
 
@@ -70,4 +72,40 @@ export function stripRange(notes: readonly number[], pad = 2, minWhites = 8): [f
     up = !up;
   }
   return [Math.max(FIRST_KEY, first), Math.min(LAST_KEY, last)];
+}
+
+export interface HeldInterval {
+  /** Interval within one octave (an octave is P8, never folded to the unison). */
+  intervalId: IntervalId;
+  /** Extra octaves for compound intervals (a tenth = M3 + 1). */
+  octaves: number;
+}
+
+/** Interval between two keys (any order), or null for the same key. */
+export function intervalBetween(a: number, b: number): HeldInterval | null {
+  const semitones = Math.abs(Math.round(b) - Math.round(a));
+  if (semitones === 0) return null;
+  const octaves = Math.floor((semitones - 1) / 12);
+  const simple = semitones - 12 * octaves;
+  const interval = INTERVALS.find((i) => i.semitones === simple);
+  if (!interval) throw new Error(`No interval of ${simple} semitones`);
+  return { intervalId: interval.id, octaves };
+}
+
+/**
+ * Horizontal span of a note range on a keyboard layout, as fractions (0–1) of its width: from the
+ * left edge of the lowest key to the right edge of the highest. Black keys count from the white key
+ * they sit on. Notes outside the layout are clamped to it.
+ */
+export function rangeSpan(layout: KeyLayout, low: number, high: number): { left: number; right: number } {
+  const count = layout.whites.length;
+  /** Index of the white key at or just below `midi` (0 when below the layout). */
+  const whiteIndex = (midi: number): number => {
+    let index = 0;
+    layout.whites.forEach((k, i) => {
+      if (k.midi <= midi) index = i;
+    });
+    return index;
+  };
+  return { left: whiteIndex(low) / count, right: (whiteIndex(high) + 1) / count };
 }
