@@ -105,7 +105,7 @@ const it = {
   'settings.timbre': 'Timbro',
   'settings.testSound': 'Prova il suono',
   'settings.theme': 'Tema',
-  'settings.app': 'App',
+  'settings.appearance': 'Aspetto',
   'settings.install': 'Installa app',
   'settings.language': 'Lingua',
 
@@ -299,7 +299,7 @@ const en: Record<TranslationKey, string> = {
   'settings.timbre': 'Timbre',
   'settings.testSound': 'Test sound',
   'settings.theme': 'Theme',
-  'settings.app': 'App',
+  'settings.appearance': 'Aspetto',
   'settings.install': 'Install app',
   'settings.language': 'Language',
 

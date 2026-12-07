@@ -27,6 +27,8 @@ import { ModeIcon } from './ModeIcon';
 
 interface SettingsProps {
   open: boolean;
+  /** Where the modal opens: at the top, or scrolled to the intervals (from the level picker). */
+  section?: 'top' | 'intervals';
   settings: SettingsT;
   /** Tema effettivo (risolto dal sistema se la preferenza è 'system'). */
   theme: EffectiveTheme;
@@ -82,9 +84,10 @@ function Segmented<T extends string | number>({ name, value, options, onChange }
   );
 }
 
-export default function Settings({ open, settings, theme, onChange, onClose }: SettingsProps) {
+export default function Settings({ open, section = 'top', settings, theme, onChange, onClose }: SettingsProps) {
   const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const intervalsRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const volumeId = useId();
   const durationId = useId();
@@ -95,9 +98,12 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (open && !dialog.open) {
+      dialog.showModal();
+      if (section === 'intervals') intervalsRef.current?.scrollIntoView({ block: 'start' });
+      else dialog.scrollTop = 0;
+    } else if (!open && dialog.open) dialog.close();
+  }, [open, section]);
 
   const durationText = settings.noteDuration.toFixed(1).replace('.', language === 'it' ? ',' : '.');
   const singing = settings.practice === 'sing';
@@ -158,6 +164,37 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
       </div>
 
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
+        {canInstall && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
+            <img src="/favicon.svg" alt="" aria-hidden="true" className="size-11 rounded-xl" />
+            <span className="min-w-0 flex-1 font-display text-lg font-bold">{t('app.name')}</span>
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+            >
+              <DownloadIcon /> {t('settings.install')}
+            </button>
+          </div>
+        )}
+
+        <Fieldset legend={t('settings.appearance')}>
+          <p className="text-sm font-medium">{t('settings.theme')}</p>
+          <Segmented
+            name={`${nameBase}-theme`}
+            value={theme}
+            options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
+            onChange={(next) => onChange({ theme: next })}
+          />
+          <p className="pt-1 text-sm font-medium">{t('settings.language')}</p>
+          <Segmented
+            name={`${nameBase}-language`}
+            value={language}
+            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
+            onChange={(next) => onChange({ language: next })}
+          />
+        </Fieldset>
+
         {showMode && (
           <Fieldset legend={t('settings.mode')}>
             <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
@@ -175,36 +212,38 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
           </Fieldset>
         )}
 
-        <Fieldset legend={t('settings.included', { n: selected.length })}>
-          <div className="grid grid-cols-3 gap-2 [&>*:last-child:nth-child(3n+1)]:col-span-3">
-            {intervalIds.map((id) => {
-              const checked = selected.includes(id);
-              const locked = checked && selected.length <= MIN_CUSTOM_INTERVALS;
-              return (
-                <label
-                  key={id}
-                  title={intervalName(t, id)}
-                  className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
-                    checked
-                      ? 'border-accent bg-accent-soft text-accent-text'
-                      : 'border-line text-muted hover:border-accent/60 hover:text-ink'
-                  } ${locked ? 'cursor-not-allowed' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={checked}
-                    disabled={locked}
-                    aria-label={intervalName(t, id)}
-                    onChange={() => toggleInterval(id)}
-                  />
-                  {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
-                  {intervalShort(t, id)}
-                </label>
-              );
-            })}
-          </div>
-        </Fieldset>
+        <div ref={intervalsRef} className="scroll-mt-20">
+          <Fieldset legend={t('settings.included', { n: selected.length })}>
+            <div className="grid grid-cols-3 gap-2 [&>*:last-child:nth-child(3n+1)]:col-span-3">
+              {intervalIds.map((id) => {
+                const checked = selected.includes(id);
+                const locked = checked && selected.length <= MIN_CUSTOM_INTERVALS;
+                return (
+                  <label
+                    key={id}
+                    title={intervalName(t, id)}
+                    className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+                      checked
+                        ? 'border-accent bg-accent-soft text-accent-text'
+                        : 'border-line text-muted hover:border-accent/60 hover:text-ink'
+                    } ${locked ? 'cursor-not-allowed' : ''}`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={checked}
+                      disabled={locked}
+                      aria-label={intervalName(t, id)}
+                      onChange={() => toggleInterval(id)}
+                    />
+                    {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
+                    {intervalShort(t, id)}
+                  </label>
+                );
+              })}
+            </div>
+          </Fieldset>
+        </div>
 
         {singing && (
           <Fieldset legend={t('settings.singing')}>
@@ -294,35 +333,6 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
           </button>
         </Fieldset>
 
-        <Fieldset legend={t('settings.theme')}>
-          <Segmented
-            name={`${nameBase}-theme`}
-            value={theme}
-            options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
-            onChange={(next) => onChange({ theme: next })}
-          />
-        </Fieldset>
-
-        <Fieldset legend={t('settings.language')}>
-          <Segmented
-            name={`${nameBase}-language`}
-            value={language}
-            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
-            onChange={(next) => onChange({ language: next })}
-          />
-        </Fieldset>
-
-        {canInstall && (
-          <Fieldset legend={t('settings.app')}>
-            <button
-              type="button"
-              onClick={() => void install()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
-            >
-              <DownloadIcon /> {t('settings.install')}
-            </button>
-          </Fieldset>
-        )}
       </div>
     </dialog>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playInterval, playNote, playSequence, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
 import { ChartIcon, FlameIcon, GearIcon } from './components/icons';
@@ -85,6 +85,21 @@ function Logo() {
   );
 }
 
+/** Header action: icon with a short label (under it on phones, beside it on wider screens). */
+function HeaderButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="inline-flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:flex-row sm:gap-2 sm:rounded-full sm:px-3"
+    >
+      <span className="text-xl leading-none">{icon}</span>
+      <span className="text-[11px] leading-none font-semibold sm:text-sm">{label}</span>
+    </button>
+  );
+}
+
 export default function App() {
   const [settings, setSettings] = useState<SettingsT>(loadSettings);
   return (
@@ -103,7 +118,8 @@ function AppContent({
 }) {
   const { t } = useI18n();
   const [round, setRound] = useState<Round | null>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  // Settings modal: closed, or open scrolled to the top or to the intervals.
+  const [settingsOpen, setSettingsOpen] = useState<false | 'top' | 'intervals'>(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   const [history, setHistory] = useState<StatsHistory>(loadStats);
   // Adaptive learning: error score per practice + interval + direction, decayed on load.
@@ -449,24 +465,8 @@ function AppContent({
               {dayStreak}
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => setStatsOpenedAt(new Date())}
-            className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-            aria-label={t('stats.open')}
-            aria-haspopup="dialog"
-          >
-            <ChartIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-            aria-label={t('app.settings')}
-            aria-haspopup="dialog"
-          >
-            <GearIcon />
-          </button>
+          <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={() => setStatsOpenedAt(new Date())} />
+          <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen('top')} />
         </div>
       </header>
 
@@ -515,7 +515,7 @@ function AppContent({
                 settings={settings}
                 onStart={handleStart}
                 onChange={updateSettings}
-                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenSettings={() => setSettingsOpen('intervals')}
               />
             }
             renderPiano={(active) => <Piano settings={settings} active={active} />}
@@ -524,7 +524,8 @@ function AppContent({
       </main>
 
       <Settings
-        open={settingsOpen}
+        open={settingsOpen !== false}
+        section={settingsOpen === 'intervals' ? 'intervals' : 'top'}
         settings={settings}
         theme={theme}
         onChange={updateSettings}
