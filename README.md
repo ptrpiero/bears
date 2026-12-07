@@ -80,6 +80,14 @@ from Settings.
   graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
   (70–1200 Hz): low instruments such as the bass guitar are out of range.
 
+## Font
+
+Headings and buttons use the system rounded face on Apple devices and, elsewhere, **Nunito** (latin subset, bold),
+self-hosted from the `@fontsource/nunito` package and precached for offline use: no external font service, so the
+CSP keeps `font-src 'self'`. Nunito is © The Nunito Project Authors, licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org) (the licence text ships in
+`node_modules/@fontsource/nunito/LICENSE`).
+
 ## Privacy
 
 No account, no analytics, no cookies. Settings, statistics and progress stay in the browser's `localStorage`: the
