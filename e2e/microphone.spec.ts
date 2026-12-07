@@ -1,0 +1,78 @@
+import { test, expect } from './fixtures';
+import { bringToForeground, en, sendToBackground } from './helpers';
+import { home } from './pages/home';
+import { singRound } from './pages/sing';
+
+/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
+const OFF_PITCH = 61.5;
+
+// Regression (#49): a stop while the permission prompt is still open (getUserMedia pending) used to
+// leave the microphone on once the permission arrived, with no way to turn it off.
+test.describe('microphone stopped while the permission is pending', () => {
+  test('tuner: leaving the page', async ({ page, seed, voice }) => {
+    await seed();
+    await page.goto('/');
+    const h = home(page);
+    await voice.holdPermission();
+    await h.tab(en['pager.tuner']).click();
+    await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
+    await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+
+    await h.tab(en['pager.train']).click();
+    await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
+    await voice.grant();
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    expect(await voice.liveTracks()).toBe(0);
+
+    await h.tab(en['pager.tuner']).click();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeVisible();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.stop'] })).toHaveCount(0);
+  });
+
+  test('singing: back to the start screen', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await voice.holdPermission();
+    await home(page).start();
+    await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+
+    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await expect(home(page).startButton).toBeVisible();
+    await voice.grant();
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    expect(await voice.liveTracks()).toBe(0);
+  });
+
+  test('singing: the app goes to the background, then recording works again', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await voice.holdPermission();
+    await home(page).start();
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+
+    await sendToBackground(page);
+    await voice.grant();
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    expect(await voice.liveTracks()).toBe(0);
+    await bringToForeground(page);
+
+    const round = singRound(page, voice);
+    await round.attempt(OFF_PITCH);
+    await expect(round.strip).toBeVisible();
+    expect(await voice.liveTracks()).toBe(1);
+  });
+
+  test('onboarding: skipping the range check', async ({ page, seed, voice }) => {
+    await seed({ settings: { onboarded: false } });
+    await page.goto('/');
+    await voice.holdPermission();
+    await page.getByRole('button', { name: en['onboarding.measure'] }).click();
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+
+    await page.getByRole('button', { name: en['onboarding.skip'] }).click();
+    await voice.grant();
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    expect(await voice.liveTracks()).toBe(0);
+  });
+});
