@@ -12,10 +12,11 @@ import Piano from './components/Piano';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
 import Start from './components/Start';
+import SaveNotice from './components/SaveNotice';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
-import { modeForPractice } from './logic/modes';
+import { modeForPractice, poolDirections, type Direction } from './logic/modes';
 import { passingScale } from './logic/scale';
 import {
   afterAttempt,
@@ -32,7 +33,7 @@ import {
 } from './logic/score';
 import { rangeForVoices } from './logic/voices';
 import { levelUpFor, type LevelSuggestion } from './logic/mastery';
-import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
+import { currentStreak, dayKey, emptyHistory, keyToDate, msUntilNextDay, recordAttempt, type StatsHistory } from './logic/stats';
 import {
   chooseMiss,
   decayScores,
@@ -160,7 +161,32 @@ function AppContent({
   }, []);
 
   useTheme(settings.theme, settings.palette);
-  const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
+  // The day the streak is counted for: refreshed with every result, when the app comes back to the
+  // foreground or gets the focus, and at the next local midnight, so an app left open is never stale.
+  const [today, setToday] = useState(() => dayKey(new Date()));
+  const dayStreak = useMemo(() => currentStreak(history, keyToDate(today)), [history, today]);
+  useEffect(() => {
+    const refresh = () => setToday(dayKey(new Date()));
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    let timer: number | undefined;
+    const schedule = () => {
+      // A second past midnight, then again for the following day.
+      timer = window.setTimeout(() => {
+        refresh();
+        schedule();
+      }, msUntilNextDay(new Date()) + 1000);
+    };
+    schedule();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
   const [streakSeen, setStreakSeen] = useState(dayStreak);
   const [flamePops, setFlamePops] = useState(0);
@@ -170,17 +196,24 @@ function AppContent({
   }
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
-  useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
+  // Saving fails when the storage is full or blocked: a discreet notice, once per session. The result
+  // comes from an external system (localStorage), so it is reported after the effect, not inside it.
+  const [saveNotice, setSaveNotice] = useState<'none' | 'shown' | 'dismissed'>('none');
+  const checkSaved = useCallback((saved: boolean) => {
+    if (!saved) queueMicrotask(() => setSaveNotice((n) => (n === 'none' ? 'shown' : n)));
+  }, []);
 
   useEffect(() => {
-    saveStats(history);
-  }, [history]);
+    checkSaved(saveSettings(settings));
+  }, [settings, checkSaved]);
 
   useEffect(() => {
-    saveAdaptive(adaptive);
-  }, [adaptive]);
+    checkSaved(saveStats(history));
+  }, [history, checkSaved]);
+
+  useEffect(() => {
+    checkSaved(saveAdaptive(adaptive));
+  }, [adaptive, checkSaved]);
 
   useEffect(
     () => () => {
@@ -294,8 +327,10 @@ function AppContent({
     setSingSession(next);
     if (round) {
       const date = new Date();
-      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date };
+      const { intervalId, direction } = round.question;
+      const attempt = { practice: 'sing' as const, intervalId, direction, points, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setToday(dayKey(date));
       setAdaptive((prev) => updateScore(prev, 'sing', round.question, singMiss(points), date));
     }
     setStats((prev) => ({
@@ -351,8 +386,10 @@ function AppContent({
   function recordResult(correct: boolean): void {
     if (round) {
       const date = new Date();
-      const attempt = { practice: 'choose' as const, intervalId: round.question.intervalId, correct, date };
+      const { intervalId, direction } = round.question;
+      const attempt = { practice: 'choose' as const, intervalId, direction, correct, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setToday(dayKey(date));
       setAdaptive((prev) => updateScore(prev, 'choose', round.question, chooseMiss(correct), date));
     }
     setStats((prev) => ({
@@ -408,9 +445,14 @@ function AppContent({
   const singing = settings.practice === 'sing';
   const practiceLevel = singing ? singLevel : currentLevel;
   const levelKey = `${settings.practice}:${practiceLevel}`;
+  // Mastery also requires every direction of the current pool (e.g. descending once unlocked in singing).
+  const levelPool = singing
+    ? singPool(singLevel, settings.singCustomIntervals, settings.mode, unlockedFor(singSession, settings))
+    : { mode: modeForPractice(settings.mode, false), directions: undefined };
+  const levelDirections = poolDirections(levelPool.mode, levelPool.directions).join(',');
   const levelUp = useMemo(
-    () => levelUpFor(history, settings.practice, practiceLevel),
-    [history, settings.practice, practiceLevel],
+    () => levelUpFor(history, settings.practice, practiceLevel, levelDirections.split(',') as Direction[]),
+    [history, settings.practice, practiceLevel, levelDirections],
   );
   // The next level is offered only once the current round is over, never in the middle of it.
   const roundDone = round !== null && (singing ? roundProgress.points !== null : round.answer !== null);
@@ -496,6 +538,8 @@ function AppContent({
           <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen(true)} />
         </div>
       </header>
+
+      {saveNotice === 'shown' && <SaveNotice onDismiss={() => setSaveNotice('dismissed')} />}
 
       <main className="flex flex-1 flex-col">
         {round && settings.practice === 'sing' ? (

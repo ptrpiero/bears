@@ -11,9 +11,10 @@ import {
   ADAPTIVE_KEY,
   loadAdaptive,
   saveAdaptive,
+  migrate,
   type Settings,
 } from './storage';
-import { emptyHistory, recordAttempt } from './logic/stats';
+import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -53,10 +54,17 @@ describe('storage', () => {
     expect(loadSettings(s)).toEqual(settings);
   });
 
-  it('ignora JSON corrotto e versioni diverse', () => {
+  it('ignores corrupted JSON; unknown versions fall back to the defaults without the first setup', () => {
     expect(loadSettings(memoryStorage({ [STORAGE_KEY]: '{not json' }))).toEqual(DEFAULT_SETTINGS);
-    const future = JSON.stringify({ version: 99, settings: { mode: 'harmonic' } });
-    expect(loadSettings(memoryStorage({ [STORAGE_KEY]: future }))).toEqual(DEFAULT_SETTINGS);
+    for (const version of [99, 0, 1.5, '1', undefined]) {
+      const stored = JSON.stringify({ version, settings: { mode: 'harmonic', onboarded: true } });
+      expect(loadSettings(memoryStorage({ [STORAGE_KEY]: stored }))).toEqual({ ...DEFAULT_SETTINGS, onboarded: true });
+    }
+    // Only who was still in the first setup (or has no settings at all) sees it again.
+    const midSetup = JSON.stringify({ version: 99, settings: { onboarded: false } });
+    expect(loadSettings(memoryStorage({ [STORAGE_KEY]: midSetup })).onboarded).toBe(false);
+    const empty = JSON.stringify({ version: 99 });
+    expect(loadSettings(memoryStorage({ [STORAGE_KEY]: empty })).onboarded).toBe(false);
   });
 
   it('corregge i campi non validi singolarmente', () => {
@@ -131,7 +139,7 @@ describe('storage', () => {
     expect(loadSettings(wrap({ mode: 'harmonic' })).onboarded).toBe(true);
     expect(loadSettings(wrap({ onboarded: false })).onboarded).toBe(false);
     expect(loadSettings(wrap({ onboarded: 'yes' })).onboarded).toBe(true);
-    // Corrupted or unknown versions start over like a first run.
+    // Corrupted data starts over like a first run.
     expect(loadSettings(memoryStorage({ [STORAGE_KEY]: '{oops' })).onboarded).toBe(false);
   });
 
@@ -154,7 +162,7 @@ describe('storage', () => {
 });
 
 describe('stats storage', () => {
-  it('salva, rilegge e scarta versioni sconosciute', () => {
+  it('saves, reloads and drops unknown versions', () => {
     const s = memoryStorage();
     expect(loadStats(s)).toEqual(emptyHistory());
     let h = recordAttempt(emptyHistory(), {
@@ -168,11 +176,58 @@ describe('stats storage', () => {
     expect(loadStats(s)).toEqual(h);
     s.setItem(STATS_KEY, JSON.stringify({ version: 99, history: h }));
     expect(loadStats(s)).toEqual(emptyHistory());
-    // lo storico della versione 1 (canto con [tentativi, riusciti]) viene scartato senza migrazione
-    s.setItem(STATS_KEY, JSON.stringify({ version: 1, history: { days: { '2026-12-01': { sing: { P5: [1, 1] } } } } }));
+    s.setItem(STATS_KEY, JSON.stringify({ history: h }));
     expect(loadStats(s)).toEqual(emptyHistory());
     s.setItem(STATS_KEY, '{oops');
     expect(loadStats(s)).toEqual(emptyHistory());
+  });
+
+  it('migrates version 1: listening is kept, singing (attempts, right) cannot become points', () => {
+    const s = memoryStorage();
+    const v1 = { days: { '2026-12-01': { choose: { M3: [3, 2] }, sing: { P5: [1, 1] } }, '2026-12-02': { sing: { P5: [2, 1] } } } };
+    s.setItem(STATS_KEY, JSON.stringify({ version: 1, history: v1 }));
+    const date = new Date(2026, 11, 1, 12);
+    const expected = [true, true, false].reduce(
+      (h, correct) => recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct, date }),
+      emptyHistory(),
+    );
+    expect(loadStats(s)).toEqual(expected);
+  });
+});
+
+describe('stats storage, version 2', () => {
+  it('migrates the tallies without a direction: they keep counting in the totals', () => {
+    const s = memoryStorage();
+    const v2 = { days: { '2026-12-01': { choose: { M3: [3, 2] }, sing: { P5: [2, 1, 0, 1] } } } };
+    s.setItem(STATS_KEY, JSON.stringify({ version: 2, history: v2 }));
+    const date = new Date(2026, 11, 1, 12);
+    const attempts: Attempt[] = [
+      ...[true, true, false].map((correct): Attempt => ({ practice: 'choose', intervalId: 'M3', correct, date })),
+      ...([3, 1] as const).map((points): Attempt => ({ practice: 'sing', intervalId: 'P5', points, date })),
+    ];
+    const loaded = loadStats(s);
+    expect(loaded).toEqual(attempts.reduce(recordAttempt, emptyHistory()));
+    expect(loaded.days['2026-12-01']?.choose?.M3).toEqual({ [UNKNOWN_DIRECTION]: [3, 2] });
+    expect(practiceTotals(loaded, 'sing')).toEqual({ attempts: 2, correct: 2, points: 4, maxPoints: 6 });
+  });
+});
+
+describe('migrate', () => {
+  const steps = { 1: (d: unknown) => `${d}>2`, 2: (d: unknown) => `${d}>3` };
+
+  it('applies every step from the stored version to the current one', () => {
+    expect(migrate('v1', 1, 3, steps)).toEqual({ data: 'v1>2>3' });
+    expect(migrate('v2', 2, 3, steps)).toEqual({ data: 'v2>3' });
+    expect(migrate('v3', 3, 3, steps)).toEqual({ data: 'v3' });
+  });
+
+  it('refuses unknown, future or malformed versions and missing steps', () => {
+    expect(migrate('x', 4, 3, steps)).toBeNull();
+    expect(migrate('x', 0, 3, steps)).toBeNull();
+    expect(migrate('x', 1.5, 3, steps)).toBeNull();
+    expect(migrate('x', '1', 3, steps)).toBeNull();
+    expect(migrate('x', undefined, 3, steps)).toBeNull();
+    expect(migrate('x', 1, 3, { 2: steps[2] })).toBeNull();
   });
 });
 

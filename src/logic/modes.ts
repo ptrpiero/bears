@@ -19,3 +19,8 @@ export const SING_MODES: readonly Mode[] = ['ascending', 'descending', 'mixed'];
 export function modeForPractice(mode: Mode, singing: boolean): Mode {
   return singing && mode === 'harmonic' ? 'ascending' : mode;
 }
+
+/** Directions a pool asks: those allowed in mixed mode (default: all), otherwise the fixed one. */
+export function poolDirections(mode: Mode, directions: readonly Direction[] = DIRECTIONS): readonly Direction[] {
+  return mode === 'mixed' ? directions : [mode];
+}
