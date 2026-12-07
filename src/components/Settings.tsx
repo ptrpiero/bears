@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { modeLabel } from '../i18n/labels';
-import { LANGUAGES } from '../i18n/translations';
+import { LANGUAGE_CHOICES } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import {
@@ -113,8 +113,8 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         <Fieldset legend={t('settings.language')}>
           <Segmented
             name={`${nameBase}-language`}
-            value={language}
-            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
+            value={settings.language}
+            options={LANGUAGE_CHOICES.map((id) => ({ id, label: t(`language.${id}`) }))}
             onChange={(next) => onChange({ language: next })}
           />
         </Fieldset>

@@ -24,6 +24,25 @@ describe('settings', () => {
     expect(document.documentElement.lang).toBe('it');
     expect(loadSettings().language).toBe('it');
   });
+
+  it('Auto follows the browser language again, also when it changes', async () => {
+    seedSettings({ language: 'it' });
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
+    const { user } = renderApp();
+    await user.click(headerButton(it_['app.settings']));
+    await user.click(within(dialog(it_['settings.title'])).getByRole('radio', { name: it_['language.system'] }));
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(loadSettings().language).toBe('system');
+    expect(within(dialog(en['settings.title'])).getByRole('radio', { name: en['language.system'] })).toBeChecked();
+
+    languages.mockReturnValue(['it-IT', 'en']);
+    act(() => {
+      window.dispatchEvent(new Event('languagechange'));
+    });
+    expect(dialog(it_['settings.title'])).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('it');
+  });
 });
 
 describe('sound settings', () => {

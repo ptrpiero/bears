@@ -213,6 +213,14 @@ export const SunIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Half-filled circle: light or dark, following the device. */
+export const AutoThemeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+  </Base>
+);
+
 export const PaletteIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" />

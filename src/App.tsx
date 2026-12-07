@@ -159,7 +159,7 @@ function AppContent({
     frameHandler.current = handler;
   }, []);
 
-  const theme = useTheme(settings.theme, settings.palette);
+  useTheme(settings.theme, settings.palette);
   const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
   // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
   const [streakSeen, setStreakSeen] = useState(dayStreak);
@@ -567,7 +567,7 @@ function AppContent({
       <Themes
         open={themesOpen}
         palette={settings.palette}
-        theme={theme}
+        theme={settings.theme}
         onChange={updateSettings}
         onClose={() => setThemesOpen(false)}
       />

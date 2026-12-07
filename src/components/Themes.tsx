@@ -1,23 +1,23 @@
 import { useEffect, useId, useRef } from 'react';
 import { useI18n } from '../i18n';
 import { logoSrc, PALETTES, type Palette } from '../logic/palettes';
-import type { Settings as SettingsT } from '../storage';
-import { THEME_CHOICES, type EffectiveTheme } from '../theme';
-import { CheckIcon, CrossIcon, MoonIcon, SunIcon } from './icons';
+import type { Settings as SettingsT, ThemePreference } from '../storage';
+import { THEME_CHOICES } from '../theme';
+import { AutoThemeIcon, CheckIcon, CrossIcon, MoonIcon, SunIcon } from './icons';
 import Segmented from './Segmented';
 
 interface ThemesProps {
   open: boolean;
   palette: Palette;
-  /** Effective theme (resolved from the system when the preference is 'system'). */
-  theme: EffectiveTheme;
+  /** Stored preference: 'system' (shown as "Auto") follows the device. */
+  theme: ThemePreference;
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
 }
 
-const THEME_ICONS = { light: SunIcon, dark: MoonIcon } as const;
+const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: AutoThemeIcon } as const;
 
-/** Header sheet: light/dark and the colour palette, each card drawn in its own palette. */
+/** Header sheet: light/dark/auto and the colour palette, each card drawn in its own palette. */
 export default function Themes({ open, palette, theme, onChange, onClose }: ThemesProps) {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);

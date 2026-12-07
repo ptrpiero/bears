@@ -4,8 +4,8 @@ import { logoSrc, type Palette } from './logic/palettes';
 
 export type EffectiveTheme = 'light' | 'dark';
 
-/** Scelte mostrate all'utente: "sistema" è il default e non è un'opzione. */
-export const THEME_CHOICES: readonly EffectiveTheme[] = ['light', 'dark'];
+/** Choices offered to the user: 'system' (the default, shown as "Auto") follows the device. */
+export const THEME_CHOICES: readonly ThemePreference[] = ['light', 'dark', 'system'];
 
 export function resolveTheme(preference: ThemePreference, systemDark: boolean): EffectiveTheme {
   return preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;

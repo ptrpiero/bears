@@ -1,8 +1,9 @@
 export type Language = 'it' | 'en';
 export type LanguagePreference = 'system' | Language;
 
-/** Lingue scelte dall'utente: "sistema" è il default e non è un'opzione. */
 export const LANGUAGES: readonly Language[] = ['it', 'en'];
+/** Choices offered to the user: 'system' (the default, shown as "Auto") follows the browser. */
+export const LANGUAGE_CHOICES: readonly LanguagePreference[] = [...LANGUAGES, 'system'];
 
 const it = {
   'app.title': 'Bears – Ear training',
@@ -146,8 +147,10 @@ const it = {
   'timbre.piano': 'Piano',
   'theme.light': 'Chiaro',
   'theme.dark': 'Scuro',
+  'theme.system': 'Auto',
   'language.it': 'Italiano',
   'language.en': 'English',
+  'language.system': 'Auto',
 
   'practice.choose': 'Ascolta',
   'practice.sing': 'Canta',
@@ -372,8 +375,10 @@ const en: Record<TranslationKey, string> = {
   'timbre.piano': 'Piano',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
+  'theme.system': 'Auto',
   'language.it': 'Italiano',
   'language.en': 'English',
+  'language.system': 'Auto',
 
   'practice.choose': 'Listen',
   'practice.sing': 'Sing',

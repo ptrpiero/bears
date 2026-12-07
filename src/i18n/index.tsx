@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import {
   resolveLanguage,
   translate,
@@ -16,13 +16,22 @@ interface I18nValue {
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-function browserLanguages(): readonly string[] {
-  if (typeof navigator === 'undefined') return [];
-  return navigator.languages?.length ? navigator.languages : [navigator.language];
+/** The browser's first language, as a string so the snapshot is stable between changes. */
+function browserLanguage(): string {
+  if (typeof navigator === 'undefined') return '';
+  return navigator.languages?.[0] ?? navigator.language ?? '';
+}
+
+function subscribeLanguage(callback: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  window.addEventListener('languagechange', callback);
+  return () => window.removeEventListener('languagechange', callback);
 }
 
 export function I18nProvider({ preference, children }: { preference: LanguagePreference; children: ReactNode }) {
-  const language = resolveLanguage(preference, browserLanguages());
+  // With 'system' ("Auto") the app follows the browser language, also when it changes while open.
+  const browser = useSyncExternalStore(subscribeLanguage, browserLanguage, () => '');
+  const language = resolveLanguage(preference, [browser]);
   const value = useMemo<I18nValue>(
     () => ({ language, t: (key, params) => translate(language, key, params) }),
     [language],
