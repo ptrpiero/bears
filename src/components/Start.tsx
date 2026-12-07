@@ -43,13 +43,17 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
   return (
     <section
       aria-labelledby="start-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8 short-landscape:max-w-2xl short-landscape:flex-row short-landscape:gap-8 short-landscape:py-2"
     >
       <h2 id="start-title" className="sr-only">
         {t(sing ? 'start.title.sing' : 'start.title.choose')}
       </h2>
 
-      <div role="group" aria-label={t('start.practice')} className="grid w-full max-w-xs grid-cols-2 gap-2">
+      <div
+        role="group"
+        aria-label={t('start.practice')}
+        className="grid w-full max-w-xs grid-cols-2 gap-2 short-landscape:w-40 short-landscape:grid-cols-1"
+      >
         {PRACTICE_IDS.map((p) => {
           const active = settings.practice === p;
           return (
@@ -75,7 +79,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         <button
           type="button"
           onClick={onStart}
-          className="group relative grid size-44 place-items-center rounded-full outline-offset-8"
+          className="group relative grid size-44 shrink-0 place-items-center rounded-full outline-offset-8 short-landscape:size-36"
         >
           <span
             aria-hidden="true"
@@ -98,7 +102,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         </p>
       )}
 
-      <div className="flex w-full flex-col items-center gap-3">
+      <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {showMode && (
             <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>

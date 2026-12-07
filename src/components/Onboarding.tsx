@@ -62,7 +62,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
   return (
     <section
       aria-labelledby="onboarding-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 motion-safe:animate-rise"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 motion-safe:animate-rise short-landscape:max-w-2xl short-landscape:gap-1 short-landscape:py-1"
     >
       <div className="flex min-h-11 items-center justify-between">
         {step !== 'practice' ? (
@@ -88,9 +88,9 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
 
       {step === 'practice' && (
         <Panel title={t('onboarding.practice')}>
-          <div className="grid w-full grid-cols-2 gap-3">
+          <div className="grid w-full max-w-md grid-cols-2 gap-3">
             {(['choose', 'sing'] as const).map((p) => (
-              <button key={p} type="button" onClick={() => choosePractice(p)} className={`${cardClass(false)} min-h-32`}>
+              <button key={p} type="button" onClick={() => choosePractice(p)} className={`${cardClass(false)} min-h-32 short-landscape:min-h-24`}>
                 {p === 'sing' ? (
                   <MicIcon className="text-4xl text-accent-text" />
                 ) : (
@@ -105,7 +105,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
 
       {step === 'voice' && (
         <Panel title={t('onboarding.voice')}>
-          <div role="radiogroup" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3">
+          <div role="radiogroup" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 short-landscape:grid-cols-4">
             {VOICES.map((v) => {
               const active = voice === v;
               const range = VOICE_RANGES[v];
@@ -128,25 +128,27 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
               );
             })}
           </div>
-          {micSupported && (
+          <div className="flex w-full flex-col items-center gap-3 short-landscape:flex-row short-landscape:justify-center">
+            {micSupported && (
+              <button
+                type="button"
+                onClick={() => {
+                  void mic.start();
+                  goTo('range');
+                }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent-text hover:border-accent"
+              >
+                <MicIcon /> {t('onboarding.measure')}
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => {
-                void mic.start();
-                goTo('range');
-              }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent-text hover:border-accent"
+              onClick={() => finish({ practice: 'sing', voices: [voice] })}
+              className="mt-2 min-h-14 w-full max-w-xs rounded-2xl bg-brand short-landscape:mt-0 short-landscape:min-h-12 short-landscape:w-56 font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 transition hover:brightness-110 active:scale-[0.98]"
             >
-              <MicIcon /> {t('onboarding.measure')}
+              {t('start.begin')}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => finish({ practice: 'sing', voices: [voice] })}
-            className="mt-2 min-h-14 w-full max-w-xs rounded-2xl bg-brand font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 transition hover:brightness-110 active:scale-[0.98]"
-          >
-            {t('start.begin')}
-          </button>
+          </div>
         </Panel>
       )}
 
@@ -168,8 +170,8 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8 text-center">
-      <h2 id="onboarding-title" className="font-display text-3xl leading-tight font-bold text-balance">
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8 text-center short-landscape:gap-3 short-landscape:pb-1">
+      <h2 id="onboarding-title" className="font-display text-3xl leading-tight font-bold text-balance short-landscape:text-2xl">
         {title}
       </h2>
       {children}
@@ -254,7 +256,7 @@ function RangeCheck({
   return (
     <Panel title={t(edge === 'low' ? 'onboarding.low' : 'onboarding.high')}>
       <div
-        className={`grid size-44 place-items-center rounded-full border-4 transition-colors ${
+        className={`grid size-44 place-items-center rounded-full border-4 transition-colors short-landscape:size-28 ${
           captured !== undefined ? 'border-accent bg-accent-soft' : 'border-secondary/60 bg-surface'
         }`}
       >

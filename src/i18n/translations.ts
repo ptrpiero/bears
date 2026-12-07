@@ -30,7 +30,7 @@ const it = {
   'pager.train': 'Allenamento',
   'pager.tuner': 'Accordatore',
 
-  'tuner.start': 'Ascolta',
+  'tuner.start': 'Avvia',
   'tuner.flat': 'Calante',
   'tuner.in': 'Intonato',
   'tuner.sharp': 'Crescente',
@@ -137,7 +137,7 @@ const it = {
   'language.it': 'Italiano',
   'language.en': 'English',
 
-  'practice.choose': 'Indovina',
+  'practice.choose': 'Ascolta',
   'practice.sing': 'Canta',
   'settings.voiceRange': '{low}–{high}',
   'settings.singing': 'Canto',
@@ -244,7 +244,7 @@ const en: Record<TranslationKey, string> = {
   'pager.train': 'Training',
   'pager.tuner': 'Tuner',
 
-  'tuner.start': 'Listen',
+  'tuner.start': 'Start',
   'tuner.flat': 'Flat',
   'tuner.in': 'In tune',
   'tuner.sharp': 'Sharp',
@@ -338,7 +338,7 @@ const en: Record<TranslationKey, string> = {
   'settings.timbre': 'Timbre',
   'settings.testSound': 'Test sound',
   'settings.theme': 'Theme',
-  'settings.appearance': 'Aspetto',
+  'settings.appearance': 'Appearance',
   'settings.install': 'Install app',
   'settings.language': 'Language',
   'settings.setup': 'Run the first setup again',
@@ -351,7 +351,7 @@ const en: Record<TranslationKey, string> = {
   'language.it': 'Italiano',
   'language.en': 'English',
 
-  'practice.choose': 'Guess',
+  'practice.choose': 'Listen',
   'practice.sing': 'Sing',
   'settings.voiceRange': '{low}–{high}',
   'settings.singing': 'Singing',

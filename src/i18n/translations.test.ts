@@ -13,6 +13,19 @@ describe('translations', () => {
     }
   });
 
+  it('English strings are translated: the same text in both languages only where it is meant to be', () => {
+    // Names, units and words that are the same in both languages.
+    const shared = new Set([
+      'app.title', 'app.name', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
+      'language.it', 'language.en', 'settings.voiceRange', 'settings.guide',
+      'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name',
+    ]);
+    const same = (Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]).filter(
+      (key) => DICTIONARIES.en[key] === DICTIONARIES.it[key] && !shared.has(key),
+    );
+    expect(same).toEqual([]);
+  });
+
   it('risolve la lingua dal browser', () => {
     expect(resolveLanguage('system', ['it-IT', 'en'])).toBe('it');
     expect(resolveLanguage('system', ['en-US'])).toBe('en');

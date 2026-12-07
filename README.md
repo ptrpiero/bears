@@ -20,8 +20,8 @@ from Settings.
 
 ## Modes
 
-- **Guess** / **Sing**: two cards at the top of the Training page switch between them.
-- **Guess**: listen to the interval and choose the answer with the buttons.
+- **Listen** / **Sing**: two cards at the top of the Training page switch between them.
+- **Listen**: listen to the interval and choose the answer with the buttons.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
   button (before that you can listen again and hum freely) and ends after a moment of silence or with a second tap.

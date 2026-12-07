@@ -82,7 +82,10 @@ function Logo() {
   return (
     <>
       <img src="/favicon.svg" alt="" aria-hidden="true" className="size-9 rounded-xl" />
-      <span className="font-display text-2xl leading-none font-bold tracking-tight">{t('app.name')}</span>
+      {/* Below 360px the wordmark would collide with the header actions: the logo alone stays visible. */}
+      <span className="font-display text-2xl leading-none font-bold tracking-tight max-[359px]:sr-only">
+        {t('app.name')}
+      </span>
     </>
   );
 }
@@ -441,7 +444,7 @@ function AppContent({
       }`}
     >
       <header className="flex items-center justify-between gap-2 py-2">
-        <h1>
+        <h1 className="min-w-0">
           {round ? (
             <button
               type="button"
@@ -457,11 +460,11 @@ function AppContent({
             </span>
           )}
         </h1>
-        <div className={`flex items-center ${onboarding ? 'invisible' : ''}`}>
+        <div className={`flex shrink-0 items-center ${onboarding ? 'invisible' : ''}`}>
           {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
           {dayStreak > 0 && (
             <span
-              className="inline-flex h-12 items-center gap-1 px-3 text-base font-semibold tabular-nums text-muted"
+              className="inline-flex h-12 items-center gap-1 px-2 text-base font-semibold tabular-nums text-muted sm:px-3"
               role="img"
               aria-label={t(dayStreak === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n: dayStreak })}
             >
