@@ -37,7 +37,7 @@ export default function SuggestionBanner({ suggestion, message, onAccept, onDism
         <button
           type="button"
           onClick={onDismiss}
-          className="min-h-11 rounded-xl px-4 font-semibold text-secondary-text hover:bg-secondary/15"
+          className="min-h-11 rounded-xl px-4 font-semibold text-muted hover:bg-ink/5 hover:text-ink"
         >
           {t('exercise.suggestionDismiss')}
         </button>

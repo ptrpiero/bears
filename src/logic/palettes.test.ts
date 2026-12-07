@@ -67,6 +67,8 @@ const TEXT_PAIRS: readonly [string, string, number][] = [
   ['accent-text', 'accent-soft', 4.5],
   ['secondary-text', 'bg', 4.5],
   ['secondary-text', 'secondary-soft', 4.5],
+  // "Stay here" in the level suggestion banner.
+  ['muted', 'secondary-soft', 4.5],
   ['success-ink', 'success', 4.5],
   ['success-text', 'success-soft', 4.5],
   ['danger-text', 'danger-soft', 4.5],
