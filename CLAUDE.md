@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Mobile-first PWA for interval ear training (React 19 + TypeScript + Vite + Tailwind 4). No backend: only settings persist, in `localStorage`. No audio files or audio libraries: all sound is synthesized with the Web Audio API. README.md has the feature overview (Listen / Sing / Voice / Piano / Tuner) and Vercel deploy steps.
+Mobile-first PWA for interval ear training (React 19 + TypeScript + Vite + Tailwind 4). No backend: settings, statistics and adaptive scores persist, in `localStorage`. No audio files or audio libraries: all sound is synthesized with the Web Audio API. README.md has the feature overview (Listen / Sing / Voice / Piano / Tuner) and Vercel deploy steps.
 
 ## Commands
 

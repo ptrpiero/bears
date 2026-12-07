@@ -35,7 +35,6 @@ const it = {
   'tuner.in': 'Intonato',
   'tuner.sharp': 'Crescente',
   'tuner.lane': 'Intonazione della voce',
-  'tuner.waiting': 'Nessuna nota',
 
   'onboarding.voice': 'Che voce hai?',
   'onboarding.level': 'Qual è il tuo livello?',
@@ -89,7 +88,6 @@ const it = {
 
   'level.n': 'Livello {n}',
   'level.custom': 'Personalizzato',
-  'level.customShort': 'Pers.',
 
   'settings.title': 'Impostazioni',
   'settings.close': 'Chiudi impostazioni',
@@ -259,7 +257,6 @@ const en: Record<TranslationKey, string> = {
   'tuner.in': 'In tune',
   'tuner.sharp': 'Sharp',
   'tuner.lane': 'Pitch of your voice',
-  'tuner.waiting': 'No note',
 
   'onboarding.voice': 'Which voice are you?',
   'onboarding.level': "What's your level?",
@@ -313,7 +310,6 @@ const en: Record<TranslationKey, string> = {
 
   'level.n': 'Level {n}',
   'level.custom': 'Custom',
-  'level.customShort': 'Custom',
 
   'settings.title': 'Settings',
   'settings.close': 'Close settings',

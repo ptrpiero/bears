@@ -1,8 +1,8 @@
 # Bears – Ear training
 
 Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
-Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
-settings and statistics are stored in `localStorage`.
+Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
+settings, the statistics and the adaptive scores are stored in `localStorage`.
 
 The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
 fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
@@ -123,7 +123,7 @@ src/
                adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
                palettes.ts (colour palettes and their logos)
   components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
-  storage.ts   versioned settings in localStorage
+  storage.ts   versioned settings, statistics and adaptive scores in localStorage
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
 e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/
