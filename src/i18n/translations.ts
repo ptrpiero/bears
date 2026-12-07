@@ -150,6 +150,7 @@ const it = {
   'privacy.mic': 'L’audio del microfono viene analizzato su questo dispositivo: non viene mai registrato né inviato.',
   'privacy.hosting':
     'Il fornitore dell’hosting (Vercel) tratta gli indirizzi IP e i log di accesso, come ogni server web.',
+  'privacy.source': 'Il codice sorgente di Bears è pubblico:',
 
   'timbre.sine': 'Sinusoide',
   'timbre.triangle': 'Triangolare',
@@ -396,6 +397,7 @@ const en: Record<TranslationKey, string> = {
     'Settings, statistics and progress stay only in this browser’s storage. Statistics and progress are cleared with “{reset}”; deleting this site’s data in the browser clears everything.',
   'privacy.mic': 'Microphone audio is analysed on this device: it is never recorded or sent.',
   'privacy.hosting': 'The hosting provider (Vercel) processes IP addresses and access logs, as any web server does.',
+  'privacy.source': 'The source code of Bears is public:',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',

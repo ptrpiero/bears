@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DICTIONARIES } from '../i18n/translations';
 import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
+import { SOURCE_URL } from './Privacy';
 import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
 import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';
@@ -237,6 +238,11 @@ describe('privacy notice', () => {
     const notice = dialog(en['privacy.title']);
     expect(within(notice).getByText(en['privacy.mic'])).toBeInTheDocument();
     expect(within(notice).getByText(t('privacy.storage', { reset: en['stats.reset'] }))).toBeInTheDocument();
+    // The public repository opens in a new tab, without passing the opener or the referrer on.
+    const source = within(notice).getByRole('link', { name: SOURCE_URL.replace('https://', '') });
+    expect(source).toHaveAttribute('href', SOURCE_URL);
+    expect(source).toHaveAttribute('target', '_blank');
+    expect(source).toHaveAttribute('rel', 'noopener noreferrer');
 
     await user.click(within(notice).getByRole('button', { name: en['privacy.close'] }));
     // Closed dialogs are not in the accessibility tree; Settings stays open underneath.

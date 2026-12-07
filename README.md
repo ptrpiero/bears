@@ -97,7 +97,8 @@ CSP keeps `font-src 'self'`. Nunito is © The Nunito Project Authors, licensed u
 No account, no analytics, no cookies. Settings, statistics and progress stay in the browser's `localStorage`: the
 statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
 microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
-addresses and access logs, as any web server does. The same short notice is in the app, at the bottom of Settings.
+addresses and access logs, as any web server does. The source code is public on GitHub (`ptrpiero/bears`). The same
+short notice, with a link to the repository, is in the app, at the bottom of Settings.
 
 ## Requirements
 
