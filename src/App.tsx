@@ -520,7 +520,13 @@ function AppContent({
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
+            initialPage={1}
             pages={[
+              {
+                label: t('pager.tuner'),
+                icon: <TunerIcon />,
+                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
+              },
               {
                 label: t('pager.train'),
                 icon: <WaveIcon />,
@@ -537,11 +543,6 @@ function AppContent({
                 label: t('pager.piano'),
                 icon: <PianoIcon />,
                 render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
-              },
-              {
-                label: t('pager.tuner'),
-                icon: <TunerIcon />,
-                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
               },
             ]}
           />

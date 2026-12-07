@@ -10,6 +10,8 @@ export interface PagerPage {
 
 interface HomePagerProps {
   pages: readonly PagerPage[];
+  /** Page shown when the pager opens (every time it is mounted). */
+  initialPage?: number;
 }
 
 function prefersReducedMotion(): boolean {
@@ -21,14 +23,15 @@ function prefersReducedMotion(): boolean {
  * horizontal wheel without handling gestures by hand. The tabs above are the explicit (and
  * keyboard) alternative to swiping, and show which page is in view.
  */
-export default function HomePager({ pages }: HomePagerProps) {
+export default function HomePager({ pages, initialPage = 0 }: HomePagerProps) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [page, setPage] = useState(0);
-  const pageRef = useRef(0);
   const count = pages.length;
+  const startPage = Math.min(count - 1, Math.max(0, initialPage));
+  const [page, setPage] = useState(startPage);
+  const pageRef = useRef(startPage);
 
   const onScroll = useCallback(() => {
     const el = scroller.current;
@@ -42,7 +45,7 @@ export default function HomePager({ pages }: HomePagerProps) {
     }
   }, [count]);
 
-  // Rotation or resize: stay on the current page.
+  // Opening, rotation or resize: stay on the current page (the first measure scrolls to `initialPage`).
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -81,7 +84,7 @@ export default function HomePager({ pages }: HomePagerProps) {
           ref={indicator}
           aria-hidden="true"
           className="absolute inset-y-1 left-1 rounded-full bg-surface shadow-sm"
-          style={{ width: `calc((100% - 0.5rem) / ${count})` }}
+          style={{ width: `calc((100% - 0.5rem) / ${count})`, transform: `translateX(${startPage * 100}%)` }}
         />
         {pages.map((item, i) => (
           <button

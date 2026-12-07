@@ -44,8 +44,8 @@ from Settings.
 - **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
   B E2–D4). "Free" keeps the generic range.
 
-- **Piano**: second page of the home screen, reachable with a horizontal swipe or from the tabs at the top
-  (*Training* / *Piano* / *Tuner*). A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+- **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
+  the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; an amber bar marks the
   range of the selected voices; after an exercise a chip replays its last question and highlights its keys.
@@ -65,7 +65,7 @@ from Settings.
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
 
-- **Tuner**: third page of the home screen. Tap to start the microphone; it shows the nearest note, the error in
+- **Tuner**: page to the left of *Training* on the home screen. Tap to start the microphone; it shows the nearest note, the error in
   cents and a lane with the in-tune band (as wide as the singing tolerance) and a dot following your voice. Nothing is
   graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
   (70–1200 Hz): low instruments such as the bass guitar are out of range.
