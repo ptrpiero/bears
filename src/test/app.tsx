@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
-import { en } from './i18n';
+import type { IntervalId } from '../logic/intervals';
+import { en, t } from './i18n';
 
 /** Renders the whole app (settings and stats must be seeded before). */
 export function renderApp() {
@@ -28,4 +29,14 @@ export function headerButton(label: string): HTMLElement {
 /** An open modal dialog, by its title. */
 export function dialog(title: string): HTMLElement {
   return screen.getByRole('dialog', { name: title });
+}
+
+/**
+ * A listening answer button. Its name is the visible text (short label, semitones) followed by the
+ * full interval name, which is unique among the answers.
+ */
+export function answerButton(id: IntervalId): HTMLElement {
+  return within(screen.getByRole('group', { name: en['answers.group'] })).getByRole('button', {
+    name: new RegExp(t(`interval.${id}.name`)),
+  });
 }

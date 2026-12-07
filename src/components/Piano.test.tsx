@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { intervalBetween } from '../logic/piano';
 import { noteName } from '../logic/singing';
-import { homePage, renderApp } from '../test/app';
+import { answerButton, homePage, renderApp } from '../test/app';
 import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
@@ -54,7 +54,7 @@ describe('piano', () => {
     expect(screen.queryByRole('button', { name: chipName })).not.toBeInTheDocument();
 
     await user.click(within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] }));
-    await user.click(screen.getByRole('button', { name: t('interval.M3.name') }));
+    await user.click(answerButton('M3'));
     await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
     await user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
 

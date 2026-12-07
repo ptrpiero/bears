@@ -1,13 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import type { IntervalId } from './logic/intervals';
+import { getInterval, type IntervalId } from './logic/intervals';
+import { intervalName, intervalShort, semitoneLabel } from './i18n/labels';
 import { dayKey, practiceTotals, type Attempt } from './logic/stats';
 import { intervalsForLevel, type LevelNumber } from './logic/levels';
 import { MASTERY_RULES } from './logic/mastery';
 import { emptyScores, updateScore } from './logic/adaptive';
 import { loadAdaptive, loadSettings, loadStats } from './storage';
-import { renderApp, trainingStart, headerButton, dialog } from './test/app';
+import { answerButton, renderApp, trainingStart, headerButton, dialog } from './test/app';
 import { engine } from './test/audio';
 import { en, t } from './test/i18n';
 import { question, questions } from './test/questions';
@@ -16,8 +17,7 @@ import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from './test/seed';
 /** Wrong answers in a row (listening) after which App.tsx suggests the previous level. */
 const ERROR_THRESHOLD = 3;
 
-const answer = (user: UserEvent, id: IntervalId) =>
-  user.click(screen.getByRole('button', { name: t(`interval.${id}.name`) }));
+const answer = (user: UserEvent, id: IntervalId) => user.click(answerButton(id));
 const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: new RegExp(en['exercise.next']) }));
 const lowerLevelText = (n: number) => t('exercise.suggestion', { n });
 const levelUpText = (n: number) => t('exercise.levelUp', { n });
@@ -66,6 +66,20 @@ describe('listening flow', () => {
     const stats = loadStats();
     expect(stats.days[dayKey(TEST_NOW)]?.choose).toEqual({ P5: [1, 1] });
     expect(screen.getByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).toHaveTextContent('1');
+  });
+
+  it('names every answer by its visible label first, then the full interval name', async () => {
+    seedSettings({ practice: 'choose', level: 2 });
+    const { user } = renderApp();
+    await user.click(trainingStart());
+
+    for (const id of intervalsForLevel(2)) {
+      const visible = `${intervalShort(t, id)}\\s*${semitoneLabel(t, getInterval(id).semitones)}`;
+      const full = intervalName(t, id);
+      expect(answerButton(id)).toHaveAccessibleName(
+        new RegExp(full === intervalShort(t, id) ? `^${visible}$` : `^${visible}\\s*, ${full}$`),
+      );
+    }
   });
 
   it('names the right interval and the chosen one after a wrong answer', async () => {
