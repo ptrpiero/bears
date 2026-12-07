@@ -15,7 +15,7 @@ export const ALPHA = 0.3;
 /** Score of an item never asked, and the value old scores decay towards. */
 export const PRIOR = 0.5;
 /** Days after which a score is halfway back to PRIOR. */
-export const HALF_LIFE_DAYS = 7;
+export const HALF_LIFE_DAYS = 1;
 /** The weakest item (e = 1) is at most this many times as likely as a mastered one (e = 0). */
 export const MAX_BOOST = 3;
 /** Largest share of the probability one item can get (unless the pool is smaller than 1 / MAX_SHARE). */

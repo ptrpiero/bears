@@ -88,6 +88,12 @@ describe('decayScores', () => {
     expect(d.updatedAt).toBe(later.getTime());
   });
 
+  it('fades fast: halfway back to the prior after one day, almost gone after a week', () => {
+    const start = { updatedAt: NOW.getTime(), items: { a: 1 } };
+    expect(decayScores(start, new Date(NOW.getTime() + 86_400_000)).items.a).toBeCloseTo(0.75);
+    expect(decayScores(start, new Date(NOW.getTime() + 7 * 86_400_000)).items.a).toBeLessThan(PRIOR + 0.01);
+  });
+
   it('two decays compose like one', () => {
     const start = { updatedAt: NOW.getTime(), items: { a: 0.9 } };
     const day = 86_400_000;

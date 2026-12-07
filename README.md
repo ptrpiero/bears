@@ -54,8 +54,8 @@ from Settings.
 
 - **Adaptive questions**: intervals you get wrong come back more often, tracked separately for each practice and
   direction (a descending minor third can be weak while the ascending one is not). The boost is bounded (at most 3×,
-  no item above 40% of the questions, never the same one more than twice in a row) and old mistakes fade within a
-  few weeks, so every interval of the level keeps coming up.
+  no item above 40% of the questions, never the same one more than twice in a row) and old mistakes fade quickly
+  (half of their weight is gone after a day), so every interval of the level keeps coming up.
 
 - **Levels**: after a few mistakes the app gently offers the previous level; once every interval of the level is
   answered well (listening: 80% of the last 10 answers; singing: 2 stars on average over the last 6 rounds) on at
