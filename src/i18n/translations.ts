@@ -31,6 +31,7 @@ const it = {
   'pager.tuner': 'Accordatore',
 
   'tuner.start': 'Avvia',
+  'tuner.stop': 'Ferma',
   'tuner.flat': 'Calante',
   'tuner.in': 'Intonato',
   'tuner.sharp': 'Crescente',
@@ -245,6 +246,7 @@ const en: Record<TranslationKey, string> = {
   'pager.tuner': 'Tuner',
 
   'tuner.start': 'Start',
+  'tuner.stop': 'Stop',
   'tuner.flat': 'Flat',
   'tuner.in': 'In tune',
   'tuner.sharp': 'Sharp',

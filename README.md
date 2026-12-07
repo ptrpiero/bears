@@ -66,7 +66,9 @@ from Settings.
   consecutive days of practice and appears from the first day.
 
 - **Tuner**: page to the left of *Training* on the home screen. Tap to start the microphone; it shows the nearest note, the error in
-  cents and a lane with the in-tune band (as wide as the singing tolerance) and a dot following your voice. Nothing is
+  cents and a chart with the note as a line in the middle, the in-tune band around it (as wide as the singing
+  tolerance) and the neighbouring notes at the edges, where your voice draws a trail over the last 4 seconds, so you
+  see both the error and how steady you are. When you stop singing the last note stays, dimmed. Nothing is
   graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
   (70–1200 Hz): low instruments such as the bass guitar are out of range.
 

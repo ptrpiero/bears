@@ -48,25 +48,20 @@ export function GuideLane({
   tolerance,
   dotRef,
   active,
-  range = GUIDE_RANGE_CENTS,
-  label,
 }: {
   tolerance: number;
   dotRef: RefObject<HTMLSpanElement | null>;
   /** Recording in progress: the dot may appear. */
   active: boolean;
-  /** Cents from the centre to the top (and bottom) edge of the lane. */
-  range?: number;
-  /** Accessible name; defaults to the sing guide. */
-  label?: string;
 }) {
   const { t } = useI18n();
+  const range = GUIDE_RANGE_CENTS;
   const toPct = (cents: number) => 50 - (cents / (2 * range)) * 100;
   const band = (tolerance / range) * 50;
   return (
     <div
       role="img"
-      aria-label={label ?? t('sing.guide')}
+      aria-label={t('sing.guide')}
       className={`relative min-h-40 w-20 shrink-0 short-landscape:min-h-36 overflow-hidden rounded-2xl border border-line bg-surface-2 transition-opacity ${
         active ? '' : 'opacity-70'
       }`}

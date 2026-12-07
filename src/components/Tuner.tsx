@@ -1,18 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { frequencyToMidi, noteName } from '../logic/singing';
 import {
   EMPTY_TUNER,
   nearestNote,
+  pushTrail,
+  trailSegments,
   TUNER_RANGE_CENTS,
   tunerPosition,
   tuneStatus,
   updateTuner,
+  type TrailSample,
   type TunerState,
 } from '../logic/tuner';
-import { MicIcon } from './icons';
-import { GuideLane } from './SingFeedback';
+import { CheckIcon, MicIcon, StopIcon } from './icons';
 
 interface TunerProps {
   /** In-tune zone, ± cents (the singing tolerance from the settings). */
@@ -23,50 +25,108 @@ interface TunerProps {
 
 const micSupported = isMicSupported();
 
+/** Distance of "now" (the voice dot) from the right edge of the chart, in CSS pixels. */
+const HEAD_PX = 28;
+/** Screen readers: at most one announcement this often (ms). */
+const ANNOUNCE_MS = 1000;
+
+/** "La♯4" → ["La♯", "4"]. */
+function splitName(name: string): [string, string] {
+  const match = /^(.*?)(-?\d+)$/.exec(name);
+  return match ? [match[1] as string, match[2] as string] : [name, ''];
+}
+
+/** `#rrggbb` + alpha → rgba(); other colour syntaxes are returned unchanged. */
+function withAlpha(color: string, alpha: number): string {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+  if (!hex) return color;
+  const n = Number.parseInt(hex, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
 /**
- * Vocal tuner: a free tool, nothing is graded. One tap starts the microphone; the nearest note,
- * the cents error and a dot in a lane (in-tune band in the middle) follow the voice. The display
- * is updated through refs, so the page does not re-render on every audio frame.
+ * Vocal tuner: a free tool, nothing is graded. The nearest note is shown large; below it a chart
+ * with the note as a line in the middle (in-tune band around it, the neighbouring notes at the top
+ * and bottom edge) where the voice draws its trail over the last seconds, so both the error and
+ * how steady the voice is can be read at a glance. The layout stays the same with the microphone
+ * on or off; the display is updated through refs and a canvas, never through React state.
  */
 export default function Tuner({ tolerance, active }: TunerProps) {
   const { t, language } = useI18n();
   const state = useRef<TunerState>({ ...EMPTY_TUNER });
-  const readout = useRef<HTMLDivElement>(null);
-  const noteEl = useRef<HTMLSpanElement>(null);
+  const trail = useRef<TrailSample[]>([]);
+  const lastNote = useRef<number | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const nameEl = useRef<HTMLSpanElement>(null);
+  const octaveEl = useRef<HTMLSpanElement>(null);
   const centsEl = useRef<HTMLSpanElement>(null);
+  const aboveEl = useRef<HTMLSpanElement>(null);
+  const belowEl = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
-  const spoken = useRef('');
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const live = useRef<HTMLParagraphElement>(null);
+  const announced = useRef({ label: '', at: Number.NEGATIVE_INFINITY });
+  const colour = useRef({ value: '', readAt: Number.NEGATIVE_INFINITY });
 
-  function paint(): void {
+  const paint = useCallback((): void => {
+    const box = root.current;
+    const els = [nameEl, octaveEl, centsEl, aboveEl, belowEl, dot].map((r) => r.current);
+    if (!box || els.some((el) => !el)) return;
+    const [nameNode, octaveNode, centsNode, aboveNode, belowNode, dotNode] = els as HTMLElement[] as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
     const { midi } = state.current;
-    const box = readout.current;
-    if (!box || !noteEl.current || !centsEl.current || !dot.current) return;
-    if (midi === null) {
+    const shown = midi === null ? lastNote.current : nearestNote(midi).note;
+    if (shown === null) {
       box.dataset.status = 'idle';
-      noteEl.current.textContent = '–';
-      centsEl.current.textContent = ' ';
-      dot.current.style.opacity = '0';
+      nameNode.textContent = '–';
+      octaveNode.textContent = '';
+      centsNode.textContent = ' ';
+      aboveNode.textContent = '';
+      belowNode.textContent = '';
+      dotNode.style.opacity = '0';
       return;
     }
-    const { note, cents } = nearestNote(midi);
+    const [name, octave] = splitName(noteName(shown, language));
+    nameNode.textContent = name;
+    octaveNode.textContent = octave;
+    aboveNode.textContent = splitName(noteName(shown + 1, language))[0];
+    belowNode.textContent = splitName(noteName(shown - 1, language))[0];
+    if (midi === null) {
+      // The voice stopped: the last note stays, dimmed, until the next one.
+      box.dataset.status = 'stale';
+      centsNode.textContent = ' ';
+      dotNode.style.opacity = '0';
+      return;
+    }
+    lastNote.current = shown;
+    const { cents } = nearestNote(midi);
     const status = tuneStatus(cents, tolerance);
     const rounded = Math.round(cents);
-    const name = noteName(note, language);
     box.dataset.status = status;
-    noteEl.current.textContent = name;
-    centsEl.current.textContent = t('sing.cents', { value: `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}` });
-    dot.current.style.top = `${(1 - tunerPosition(cents, TUNER_RANGE_CENTS)) * 100}%`;
-    dot.current.style.opacity = '1';
-    // Screen readers: only when the note or the status changes, not on every frame.
-    const label = `${name}, ${t(`tuner.${status}`)}`;
-    if (label !== spoken.current) {
-      spoken.current = label;
-      box.setAttribute('aria-label', label);
+    centsNode.textContent = t('sing.cents', {
+      value: `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}`,
+    });
+    dotNode.style.top = `${(1 - tunerPosition(cents, TUNER_RANGE_CENTS)) * 100}%`;
+    dotNode.style.opacity = '1';
+    // Screen readers: on a change of note or status, and not more often than ANNOUNCE_MS.
+    const label = `${name} ${octave}, ${t(`tuner.${status}`)}`;
+    const now = performance.now();
+    if (live.current && label !== announced.current.label && now - announced.current.at >= ANNOUNCE_MS) {
+      announced.current = { label, at: now };
+      live.current.textContent = label;
     }
-  }
+  }, [language, t, tolerance]);
 
   const mic = useMicPitch((pitch, time) => {
-    state.current = updateTuner(state.current, pitch ? frequencyToMidi(pitch.frequency) : null, time);
+    const midi = pitch ? frequencyToMidi(pitch.frequency) : null;
+    state.current = updateTuner(state.current, midi, time);
+    trail.current = pushTrail(trail.current, midi === null ? null : state.current.midi, time);
     paint();
   });
   const { stop } = mic;
@@ -77,8 +137,78 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     if (!active) stop();
   }, [active, stop]);
 
+  // Microphone off: back to the empty display. Also repaints after a change of language or tolerance.
   useEffect(() => {
-    if (!listening) state.current = { ...EMPTY_TUNER };
+    if (!listening) {
+      state.current = { ...EMPTY_TUNER };
+      trail.current = [];
+      lastNote.current = null;
+      announced.current = { label: '', at: Number.NEGATIVE_INFINITY };
+      if (live.current) live.current.textContent = '';
+    }
+    paint();
+  }, [listening, paint]);
+
+  // The trail scrolls at the display's frame rate while listening.
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext('2d');
+    if (!el || !ctx) return;
+    const clear = () => ctx.clearRect(0, 0, el.width, el.height);
+    if (!listening) {
+      clear();
+      return;
+    }
+    let frame = 0;
+    const draw = () => {
+      frame = requestAnimationFrame(draw);
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.round(el.clientWidth * dpr);
+      const height = Math.round(el.clientHeight * dpr);
+      if (el.width !== width || el.height !== height) {
+        el.width = width;
+        el.height = height;
+      }
+      clear();
+      const now = performance.now();
+      if (now - colour.current.readAt > 1000) {
+        // Re-read now and then so a change of theme is picked up.
+        colour.current = {
+          value: getComputedStyle(el).getPropertyValue('--secondary').trim() || '#f59e0b',
+          readAt: now,
+        };
+      }
+      const segments = trailSegments(trail.current, now);
+      if (segments.length === 0) return;
+      const head = width - HEAD_PX * dpr;
+      const gradient = ctx.createLinearGradient(0, 0, head, 0);
+      gradient.addColorStop(0, withAlpha(colour.current.value, 0));
+      gradient.addColorStop(0.5, withAlpha(colour.current.value, 0.45));
+      gradient.addColorStop(1, withAlpha(colour.current.value, 1));
+      ctx.strokeStyle = gradient;
+      ctx.fillStyle = gradient;
+      ctx.lineWidth = 3 * dpr;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const line of segments) {
+        const first = line[0];
+        if (!first) continue;
+        ctx.beginPath();
+        if (line.length === 1) {
+          ctx.arc(first.x * head, (1 - first.y) * height, 1.5 * dpr, 0, 2 * Math.PI);
+          ctx.fill();
+          continue;
+        }
+        ctx.moveTo(first.x * head, (1 - first.y) * height);
+        for (const p of line.slice(1)) ctx.lineTo(p.x * head, (1 - p.y) * height);
+        ctx.stroke();
+      }
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      clear();
+    };
   }, [listening]);
 
   const error =
@@ -90,80 +220,90 @@ export default function Tuner({ tolerance, active }: TunerProps) {
           ? t('sing.micUnsupported')
           : null;
 
+  const band = (Math.min(tolerance, TUNER_RANGE_CENTS) / TUNER_RANGE_CENTS) * 50;
+
   return (
     <section
+      ref={root}
       aria-label={t('pager.tuner')}
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 short-landscape:flex-row short-landscape:gap-10 short-landscape:py-2"
+      data-status="idle"
+      className="group mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 short-landscape:grid short-landscape:max-w-3xl short-landscape:grid-cols-[13rem_1fr] short-landscape:grid-rows-[auto_auto] short-landscape:content-center short-landscape:gap-x-8 short-landscape:gap-y-4 short-landscape:py-2"
     >
-      {listening ? (
-        <>
-          <div className="flex items-stretch gap-6">
-            <GuideLane
-              tolerance={tolerance}
-              dotRef={dot}
-              active
-              range={TUNER_RANGE_CENTS}
-              label={t('tuner.lane')}
-            />
-            <div
-              ref={readout}
-              role="img"
-              aria-label={t('tuner.waiting')}
-              data-status="idle"
-              className="group flex min-h-56 w-44 flex-col items-center justify-center gap-2 short-landscape:min-h-44"
-            >
-              <span
-                ref={noteEl}
-                aria-hidden="true"
-                className="font-display text-7xl leading-none font-bold tabular-nums transition-colors group-data-[status=idle]:text-muted group-data-[status=in]:text-accent-text"
-              >
-                –
-              </span>
-              <span ref={centsEl} aria-hidden="true" className="text-lg font-semibold tabular-nums text-muted">
-                {' '}
-              </span>
-              <span
-                aria-hidden="true"
-                className="rounded-full px-3 py-1 text-sm font-semibold text-muted group-data-[status=idle]:invisible group-data-[status=in]:bg-accent-soft group-data-[status=in]:text-accent-text"
-              >
-                <span className="hidden group-data-[status=flat]:inline">{t('tuner.flat')}</span>
-                <span className="hidden group-data-[status=in]:inline">{t('tuner.in')}</span>
-                <span className="hidden group-data-[status=sharp]:inline">{t('tuner.sharp')}</span>
-                <span className="hidden group-data-[status=idle]:inline">–</span>
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={stop}
-            className="inline-flex min-h-12 items-center gap-2 rounded-full border border-line bg-surface px-6 font-semibold text-ink hover:border-accent"
+      <p ref={live} aria-live="polite" className="sr-only" />
+
+      <div
+        aria-hidden="true"
+        className="flex flex-col items-center gap-2 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:self-end"
+      >
+        <p className="flex h-24 items-start font-display leading-none font-bold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted group-data-[status=stale]:opacity-60 short-landscape:h-20">
+          <span ref={nameEl} className="text-8xl tracking-tight short-landscape:text-7xl">
+            –
+          </span>
+          <span ref={octaveEl} className="mt-1 ml-1 text-3xl text-muted" />
+        </p>
+        <div className="flex h-8 items-center gap-2 text-sm font-semibold">
+          <span className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-muted group-data-[status=idle]:hidden group-data-[status=stale]:hidden group-data-[status=flat]:bg-surface-2 group-data-[status=in]:bg-accent-soft group-data-[status=in]:text-accent-text group-data-[status=sharp]:bg-surface-2">
+            <CheckIcon className="hidden group-data-[status=in]:inline" />
+            <span className="hidden group-data-[status=flat]:inline">{t('tuner.flat')}</span>
+            <span className="hidden group-data-[status=in]:inline">{t('tuner.in')}</span>
+            <span className="hidden group-data-[status=sharp]:inline">{t('tuner.sharp')}</span>
+          </span>
+          <span
+            ref={centsEl}
+            className="min-w-16 text-base tabular-nums text-muted group-data-[status=in]:text-accent-text"
           >
-            {t('sing.stop')}
-          </button>
-        </>
-      ) : (
-        <>
-          <button
-            type="button"
-            onClick={() => void mic.start()}
-            disabled={!micSupported || mic.status === 'requesting'}
-            className="group relative grid size-40 place-items-center rounded-full outline-offset-8 disabled:opacity-60"
+            {' '}
+          </span>
+        </div>
+      </div>
+
+      <div
+        role="img"
+        aria-label={t('tuner.lane')}
+        className={`relative h-56 w-full overflow-hidden rounded-3xl border border-line bg-surface transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:h-52 short-landscape:self-center ${
+          listening ? '' : 'opacity-60'
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 -translate-y-1/2 border-y border-accent/30 bg-accent/10 transition-colors duration-300 group-data-[status=in]:bg-accent/25"
+          style={{ top: '50%', height: `${band * 2}%` }}
+        />
+        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent" />
+        <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-semibold text-muted" />
+        <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-semibold text-muted" />
+        <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
+        <span
+          ref={dot}
+          aria-hidden="true"
+          className="absolute size-6 translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 shadow-md shadow-secondary/40 transition-[top,opacity] duration-75 ease-linear"
+          style={{ top: '50%', right: HEAD_PX }}
+        />
+      </div>
+
+      <div className="flex flex-col items-center gap-3 short-landscape:col-start-1 short-landscape:row-start-2 short-landscape:self-start">
+        <button
+          type="button"
+          onClick={listening ? stop : () => void mic.start()}
+          disabled={!micSupported || mic.status === 'requesting'}
+          className={`inline-flex min-h-14 items-center gap-2 rounded-full px-7 font-display text-lg font-bold transition active:scale-95 disabled:opacity-60 ${
+            listening
+              ? 'border border-line bg-surface text-ink hover:border-accent'
+              : 'bg-brand text-accent-ink shadow-lg shadow-accent/30 hover:brightness-110'
+          }`}
+        >
+          {listening ? <StopIcon className="text-xl" /> : <MicIcon className="text-2xl" />}
+          {listening ? t('tuner.stop') : t('tuner.start')}
+        </button>
+        {(mic.status === 'requesting' || error) && (
+          <p
+            role={error ? 'alert' : undefined}
+            className={`max-w-xs text-center text-sm ${error ? 'text-danger' : 'text-muted'}`}
           >
-            <span className="relative grid size-full place-items-center rounded-full border-2 border-accent/50 bg-accent-soft text-accent-text shadow-lg shadow-accent/20 transition group-hover:border-accent group-active:scale-95">
-              <span className="flex flex-col items-center gap-1">
-                <MicIcon className="text-5xl" />
-                <span className="font-display text-lg font-bold">{t('tuner.start')}</span>
-              </span>
-            </span>
-          </button>
-          {mic.status === 'requesting' && <p className="text-sm text-muted">{t('sing.micRequesting')}</p>}
-          {error && (
-            <p role="alert" className="max-w-xs text-center text-sm text-danger">
-              {error}
-            </p>
-          )}
-        </>
-      )}
+            {error ?? t('sing.micRequesting')}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

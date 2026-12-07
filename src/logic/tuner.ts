@@ -9,8 +9,15 @@ export const TUNER_SMOOTHING = 0.35;
 export const TUNER_JUMP_CENTS = 80;
 /** After the voice stops, the last reading stays on screen for this long (ms). */
 export const TUNER_HOLD_MS = 700;
-/** Half of the tuner lane, in cents: ±50 is the whole distance to the next semitone. */
-export const TUNER_RANGE_CENTS = 60;
+/**
+ * Half of the tuner chart, in cents. ±50 is half-way to the next semitone, where the nearest note
+ * changes, so the whole error range of `nearestNote` fits and nothing is clipped.
+ */
+export const TUNER_RANGE_CENTS = 50;
+/** The pitch trail shows this much of the recent past (ms). */
+export const TUNER_TRAIL_MS = 4000;
+/** Frames further apart than this (ms) are not joined in the trail. */
+export const TUNER_TRAIL_GAP_MS = 250;
 
 export interface NearestNote {
   /** Nearest equal-tempered note (integer MIDI). */
@@ -62,6 +69,67 @@ export function tunerPosition(cents: number, range = TUNER_RANGE_CENTS): number 
   return Math.min(1, Math.max(0, 0.5 + cents / (2 * range)));
 }
 
+/* Pitch trail: the recent readings, as cents from their nearest note, drawn as a line over time. */
+
+export interface TrailSample {
+  time: number;
+  /** Nearest note of the reading, or null when there was no voice. */
+  note: number | null;
+  cents: number;
+}
+
+/** A point of the trail: x from 0 (oldest edge) to 1 (now), y from 0 (bottom) to 1 (top). */
+export interface TrailPoint {
+  x: number;
+  y: number;
+}
+
+/** Appends one frame (smoothed fractional MIDI, or null) and drops what has scrolled out. */
+export function pushTrail(
+  trail: readonly TrailSample[],
+  midi: number | null,
+  time: number,
+  windowMs = TUNER_TRAIL_MS,
+): TrailSample[] {
+  const sample: TrailSample = midi === null ? { time, note: null, cents: 0 } : { time, ...nearestNote(midi) };
+  // One sample older than the window is kept, so the line reaches the left edge.
+  let first = 0;
+  while (first + 1 < trail.length && (trail[first + 1] as TrailSample).time <= time - windowMs) first += 1;
+  return [...trail.slice(first), sample];
+}
+
+/**
+ * The trail as separate lines: a line breaks where the voice stops, where frames are missing and
+ * where the nearest note changes (the error jumps from one edge of the chart to the other).
+ */
+export function trailSegments(
+  trail: readonly TrailSample[],
+  now: number,
+  windowMs = TUNER_TRAIL_MS,
+  range = TUNER_RANGE_CENTS,
+): TrailPoint[][] {
+  const segments: TrailPoint[][] = [];
+  let current: TrailPoint[] = [];
+  let previous: TrailSample | null = null;
+  for (const sample of trail) {
+    const joined =
+      previous !== null &&
+      previous.note !== null &&
+      sample.note === previous.note &&
+      sample.time - previous.time <= TUNER_TRAIL_GAP_MS;
+    if (!joined && current.length > 0) {
+      segments.push(current);
+      current = [];
+    }
+    if (sample.note !== null) {
+      current.push({ x: 1 - (now - sample.time) / windowMs, y: tunerPosition(sample.cents, range) });
+    }
+    previous = sample;
+  }
+  if (current.length > 0) segments.push(current);
+  return segments;
+}
+
 /* Held note: used to measure the lowest and highest comfortable note of a voice. */
 
 /** A note counts as held when the voice stays within ±HOLD_CENTS of it for HOLD_MS. */
@@ -94,11 +162,14 @@ export function updateHold(
   time: number,
 ): { state: HoldState; held: number | null } {
   if (midi === null) {
-    if (state.samples.length > 0 && time - state.last > HOLD_GAP_MS) return { state: { ...EMPTY_HOLD, samples: [] }, held: null };
+    if (state.samples.length > 0 && time - state.last > HOLD_GAP_MS)
+      return { state: { ...EMPTY_HOLD, samples: [] }, held: null };
     return { state, held: null };
   }
   const continues =
-    state.samples.length > 0 && time - state.last <= HOLD_GAP_MS && Math.abs(midi - median(state.samples)) * 100 <= HOLD_CENTS;
+    state.samples.length > 0 &&
+    time - state.last <= HOLD_GAP_MS &&
+    Math.abs(midi - median(state.samples)) * 100 <= HOLD_CENTS;
   const next: HoldState = continues
     ? { samples: [...state.samples, midi], start: state.start, last: time }
     : { samples: [midi], start: time, last: time };

@@ -5,7 +5,12 @@ import {
   HOLD_GAP_MS,
   HOLD_MS,
   nearestNote,
+  pushTrail,
+  trailSegments,
   TUNER_HOLD_MS,
+  TUNER_RANGE_CENTS,
+  TUNER_TRAIL_GAP_MS,
+  TUNER_TRAIL_MS,
   TUNER_SMOOTHING,
   tunerPosition,
   tuneStatus,
@@ -75,6 +80,59 @@ describe('tunerPosition', () => {
     expect(tunerPosition(30, 60)).toBeCloseTo(0.75);
     expect(tunerPosition(-500)).toBe(0);
     expect(tunerPosition(500)).toBe(1);
+  });
+
+  it('fits the whole error range of nearestNote without clipping', () => {
+    expect(tunerPosition(nearestNote(60.5).cents)).toBe(1);
+    expect(tunerPosition(nearestNote(60.49).cents)).toBeLessThan(1);
+    expect(tunerPosition(nearestNote(59.51).cents)).toBeGreaterThan(0);
+    expect(TUNER_RANGE_CENTS).toBe(50);
+  });
+});
+
+describe('pushTrail', () => {
+  it('stores the nearest note and its error, or null without voice', () => {
+    let trail = pushTrail([], 60.2, 0);
+    trail = pushTrail(trail, null, 50);
+    expect(trail[0]?.note).toBe(60);
+    expect(trail[0]?.cents).toBeCloseTo(20);
+    expect(trail[1]?.note).toBeNull();
+  });
+
+  it('drops what scrolled out, keeping one sample to reach the left edge', () => {
+    let trail = pushTrail([], 60, 0);
+    for (let t = 50; t <= TUNER_TRAIL_MS + 500; t += 50) trail = pushTrail(trail, 60, t);
+    const now = TUNER_TRAIL_MS + 500;
+    expect(trail[0]?.time).toBeLessThanOrEqual(now - TUNER_TRAIL_MS);
+    expect(trail[1]?.time).toBeGreaterThan(now - TUNER_TRAIL_MS);
+    expect(trail.at(-1)?.time).toBe(now);
+  });
+});
+
+describe('trailSegments', () => {
+  it('maps time to x (now = 1) and cents to y (note = 0.5)', () => {
+    const trail = pushTrail(pushTrail([], 60, 1000), 60.25, 1050);
+    const [line] = trailSegments(trail, 1050);
+    expect(line).toHaveLength(2);
+    expect(line?.[0]?.x).toBeCloseTo(1 - 50 / TUNER_TRAIL_MS);
+    expect(line?.[0]?.y).toBe(0.5);
+    expect(line?.[1]?.x).toBe(1);
+    expect(line?.[1]?.y).toBeCloseTo(0.75);
+  });
+
+  it('breaks the line on silence, on missing frames and on a change of note', () => {
+    let trail = pushTrail([], 60, 0);
+    trail = pushTrail(trail, 60, 50);
+    trail = pushTrail(trail, null, 100); // breath
+    trail = pushTrail(trail, 60, 150);
+    trail = pushTrail(trail, 60, 150 + TUNER_TRAIL_GAP_MS + 1); // frames missing
+    trail = pushTrail(trail, 60.6, 500); // nearest note is now 61
+    trail = pushTrail(trail, 60.6, 550);
+    expect(trailSegments(trail, 550).map((s) => s.length)).toEqual([2, 1, 1, 2]);
+  });
+
+  it('is empty without voice', () => {
+    expect(trailSegments(pushTrail([], null, 0), 0)).toEqual([]);
   });
 });
 
