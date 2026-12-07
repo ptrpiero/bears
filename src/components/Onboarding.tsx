@@ -178,13 +178,13 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
 
       {step === 'level' && (
         <Panel title={t('onboarding.level')} titleRef={titleRef}>
-          <div className="grid w-full grid-cols-2 gap-3 short-landscape:grid-cols-4">
+          <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-4">
             {EXPERIENCES.map((e) => (
               <button
                 key={e}
                 type="button"
                 onClick={() => finish({ voices: [voice], ...levelsForExperience(e) })}
-                className={`${cardClass(false)} text-lg`}
+                className="min-h-14 rounded-2xl border-2 border-line bg-surface px-4 py-2 text-base leading-snug font-semibold text-balance text-ink transition-colors hover:border-accent/60"
               >
                 {t(`experience.${e}`)}
               </button>
