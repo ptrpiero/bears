@@ -57,6 +57,8 @@ export default function Exercise({
   const { t } = useI18n();
   const { question, answer, played } = round;
   const nextRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLButtonElement>(null);
+  const waiting = !played && !settings.autoPlay;
   const answered = answer !== null;
   const correct = answer === question.intervalId;
   const replayLabel = played ? t('exercise.replay') : t('exercise.play');
@@ -65,6 +67,11 @@ export default function Exercise({
   useEffect(() => {
     if (answered) nextRef.current?.focus();
   }, [answered]);
+
+  // Without autoplay a new question waits for the play button: it gets the focus.
+  useEffect(() => {
+    if (waiting) playRef.current?.focus();
+  }, [round.id, waiting]);
 
   return (
     <section aria-labelledby="exercise-title" className="flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6">
@@ -93,6 +100,7 @@ export default function Exercise({
           </div>
 
           <button
+            ref={playRef}
             type="button"
             onClick={onReplay}
             aria-label={playing ? t('exercise.playing', { label: replayLabel }) : replayLabel}

@@ -44,6 +44,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const volumeId = useId();
   const durationId = useId();
   const toleranceId = useId();
+  const autoPlayId = useId();
   const nameBase = useId();
   const { canInstall, install } = useInstallPrompt();
 
@@ -171,6 +172,20 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         )}
 
         <Fieldset legend={t('settings.sound')}>
+          <p id={autoPlayId} className="text-sm font-medium">
+            {t('settings.autoPlay')}
+          </p>
+          <div role="radiogroup" aria-labelledby={autoPlayId}>
+            <Segmented
+              name={`${nameBase}-autoplay`}
+              value={settings.autoPlay ? 'on' : 'off'}
+              options={[
+                { id: 'on', label: t('settings.autoPlayOn') },
+                { id: 'off', label: t('settings.autoPlayOff') },
+              ]}
+              onChange={(v) => onChange({ autoPlay: v === 'on' })}
+            />
+          </div>
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
               <label htmlFor={volumeId} className="font-medium">

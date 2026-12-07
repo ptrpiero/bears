@@ -276,8 +276,8 @@ function AppContent({
     setSingSession(session);
     const question = newQuestion(settings, null, session);
     setStats(EMPTY_STATS);
-    setRound({ id: ++roundId.current, question, answer: null, played: true });
-    playOpening(question, settings);
+    setRound({ id: ++roundId.current, question, answer: null, played: settings.autoPlay });
+    if (settings.autoPlay) playOpening(question, settings);
   }
 
   function handleReplay(): void {
@@ -339,8 +339,13 @@ function AppContent({
   function handleNext(s: SettingsT = settings): void {
     const session = leaveSingRound();
     const question = newQuestion(s, round?.question.startMidi ?? null, session);
-    setRound({ id: ++roundId.current, question, answer: null, played: true });
-    playOpening(question, s);
+    // With autoPlay off the question waits for the play button (no audio over the screen reader's speech).
+    setRound({ id: ++roundId.current, question, answer: null, played: s.autoPlay });
+    if (s.autoPlay) {
+      playOpening(question, s);
+    } else {
+      stopPlayback();
+    }
   }
 
   function recordResult(correct: boolean): void {

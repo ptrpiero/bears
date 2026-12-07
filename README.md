@@ -21,7 +21,9 @@ from Settings.
 
 ## Modes
 
-- **Listen** / **Sing**: two cards at the top of the Training page switch between them.
+- **Listen** / **Sing**: two cards at the top of the Training page switch between them. Each question plays as soon
+  as it appears; with *Play the question: On tap* (Settings, sound) it waits for the play button instead, e.g. so a
+  screen reader can finish speaking first.
 - **Listen**: listen to the interval and choose the answer with the buttons.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone

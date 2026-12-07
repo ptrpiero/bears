@@ -118,6 +118,8 @@ export default function SingExercise({
   const dot = useRef<HTMLSpanElement>(null);
   const dotState = useRef<{ pos: number | null; lastVoice: number }>({ pos: null, lastVoice: 0 });
   const nextRef = useRef<HTMLButtonElement>(null);
+  const referenceRef = useRef<HTMLButtonElement>(null);
+  const waiting = !round.played && !settings.autoPlay;
 
   const recording = recordingId === round.id;
   const current = outcome?.id === round.id ? outcome : null;
@@ -129,6 +131,11 @@ export default function SingExercise({
   useEffect(() => {
     if (resolved) nextRef.current?.focus();
   }, [resolved]);
+
+  // Without autoplay a new question waits for the start note: its button gets the focus.
+  useEffect(() => {
+    if (waiting) referenceRef.current?.focus();
+  }, [round.id, waiting]);
 
   function resetMeters(): void {
     if (ring.current) ring.current.style.transform = '';
@@ -268,6 +275,7 @@ export default function SingExercise({
             </h2>
 
             <button
+              ref={referenceRef}
               type="button"
               onClick={onPlayReference}
               disabled={recording}
