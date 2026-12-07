@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playInterval, startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
-import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, rangeSpan } from '../logic/piano';
+import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
 import type { Question } from '../logic/question';
 import { noteName } from '../logic/singing';
-import { rangeForVoices } from '../logic/voices';
 import type { Settings } from '../storage';
 import { PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -40,7 +39,6 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const [shown, setShown] = useState<readonly number[]>([]);
   // Keys of the last question while it is being replayed (start outlined, target filled).
   const [marked, setMarked] = useState<{ start: number; end: number } | null>(null);
-  const voiceSpan = rangeSpan(layout, rangeForVoices(settings.voices).low, rangeForVoices(settings.voices).high);
 
   const held = useRef(new Map<number, HeldNote>());
   const optionsRef = useRef({ volume: settings.volume, timbre: settings.timbre });
@@ -166,13 +164,16 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const names = shown.map((m) => noteName(m, language));
   const heldInterval = shown.length === 2 ? intervalBetween(shown[0]!, shown[1]!) : null;
 
-  /** Fill of a key: pressed, part of the replayed question, middle C, or plain. */
+  /**
+   * Fill of a key. While the last question is shown, only its keys stand out (start outlined, target
+   * filled) and middle C loses its colour, so it cannot be mistaken for the target.
+   */
   const keyFill = (midi: number, black: boolean, on: boolean, middleC = false): string => {
-    if (on) return black ? 'bg-accent' : middleC ? 'bg-accent-hover' : 'bg-sky-200';
+    if (on) return black ? 'bg-accent' : middleC && !marked ? 'bg-accent-hover' : 'bg-sky-200';
     if (marked?.end === midi) return 'bg-accent';
-    const start = marked?.start === midi;
-    if (middleC) return start ? 'bg-accent ring-4 ring-inset ring-accent-ink' : 'bg-accent';
-    return `${black ? 'bg-slate-900' : 'bg-white'}${start ? ' ring-4 ring-inset ring-accent' : ''}`;
+    if (marked?.start === midi) return `${black ? 'bg-slate-700' : 'bg-accent-soft'} ring-4 ring-inset ring-accent`;
+    if (middleC && !marked) return 'bg-accent';
+    return black ? 'bg-slate-900' : 'bg-white';
   };
 
   /** Eventi puntatore di un tasto: tocco multiplo e rilascio anche se il dito esce dal tasto. */
@@ -261,12 +262,6 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
               />
             );
           })}
-          {/* Range of the selected voices (S/A/T/B): a reference for singers. */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-1.5 z-20 h-1.5 rounded-full bg-secondary/80"
-            style={{ left: `calc(${voiceSpan.left * 100}% + 0.25rem)`, width: `calc(${(voiceSpan.right - voiceSpan.left) * 100}% - 0.5rem)` }}
-          />
         </div>
       </div>
     </section>

@@ -47,8 +47,8 @@ from Settings.
 - **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
   the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
-  Above the keys it names the notes you play and, with two keys, the interval between them; an amber bar marks the
-  range of the selected voices; after an exercise a chip replays its last question and highlights its keys.
+  Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
+  chip replays its last question and highlights its keys.
   On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
   laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tabs are hidden during exercises.
 

@@ -91,21 +91,3 @@ export function intervalBetween(a: number, b: number): HeldInterval | null {
   if (!interval) throw new Error(`No interval of ${simple} semitones`);
   return { intervalId: interval.id, octaves };
 }
-
-/**
- * Horizontal span of a note range on a keyboard layout, as fractions (0–1) of its width: from the
- * left edge of the lowest key to the right edge of the highest. Black keys count from the white key
- * they sit on. Notes outside the layout are clamped to it.
- */
-export function rangeSpan(layout: KeyLayout, low: number, high: number): { left: number; right: number } {
-  const count = layout.whites.length;
-  /** Index of the white key at or just below `midi` (0 when below the layout). */
-  const whiteIndex = (midi: number): number => {
-    let index = 0;
-    layout.whites.forEach((k, i) => {
-      if (k.midi <= midi) index = i;
-    });
-    return index;
-  };
-  return { left: whiteIndex(low) / count, right: (whiteIndex(high) + 1) / count };
-}
