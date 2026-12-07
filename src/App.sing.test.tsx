@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { midiToFrequency } from './audio/midi';
@@ -6,14 +6,15 @@ import { CLOSE_FACTOR, END_SILENCE_MS, MIN_NOTE_MS } from './logic/attempt';
 import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel } from './logic/levels';
 import { STRUGGLE_MAX_POINTS, STRUGGLE_WINDOW } from './logic/score';
 import { TOLERANCE_DEFAULT } from './logic/singing';
-import { dayKey } from './logic/stats';
-import { loadStats, type Settings } from './storage';
-import { renderApp, trainingStart } from './test/app';
+import { MASTERY_RULES } from './logic/mastery';
+import { dayKey, type Attempt } from './logic/stats';
+import { loadSettings, loadStats, type Settings } from './storage';
+import { dialog, headerButton, renderApp, trainingStart } from './test/app';
 import { engine } from './test/audio';
 import { en, t } from './test/i18n';
 import { FRAME_MS, mic } from './test/mic';
 import { question, questions } from './test/questions';
-import { seedSettings, TEST_NOW } from './test/seed';
+import { seedSettings, seedStats, TEST_NOW } from './test/seed';
 
 /** SingExercise ignores the microphone for this long after the record tap (not exported). */
 const QUIET_AFTER_START_MS = 250;
@@ -142,6 +143,57 @@ describe('singing flow', () => {
     await attempt(user, q.endMidi + cents / 100);
     expect(result(en['sing.close'])).toBeInTheDocument();
     expect(stars(2)).toBeInTheDocument();
+  });
+
+  it('the tolerance set in Settings decides the grade', async () => {
+    seedSettings({ practice: 'sing', singLevel: 1 });
+    questions.push(question('M2', 62));
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const tolerance = TOLERANCE_DEFAULT + 15;
+    fireEvent.change(within(dialog(en['settings.title'])).getByRole('slider', { name: en['settings.tolerance'] }), {
+      target: { value: String(tolerance) },
+    });
+    expect(loadSettings().tolerance).toBe(tolerance);
+    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
+    await user.click(trainingStart());
+
+    // "Close" with the default tolerance (see above), within the wider one.
+    const cents = (TOLERANCE_DEFAULT * (1 + CLOSE_FACTOR)) / 2;
+    expect(cents).toBeLessThanOrEqual(tolerance);
+    await attempt(user, 62 + 2 + cents / 100);
+    expect(result(en['sing.hit'])).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: t('sing.centsLabel', { value: `+${Math.round(cents)}`, n: tolerance }) })).toBeInTheDocument();
+  });
+
+  it('offers the next singing level only once the round is won', async () => {
+    const { minAttempts } = MASTERY_RULES.sing;
+    const yesterday = new Date(TEST_NOW);
+    yesterday.setDate(yesterday.getDate() - 1);
+    seedStats(
+      intervalsForSingLevel(1).flatMap((intervalId) =>
+        Array.from({ length: minAttempts }, (_, i): Attempt => ({
+          practice: 'sing',
+          intervalId,
+          points: 3,
+          date: i % 2 === 0 ? yesterday : TEST_NOW,
+        })),
+      ),
+    );
+    const { user, q } = await startSinging();
+    const levelUp = t('exercise.levelUp', { n: 2 });
+    expect(screen.queryByText(levelUp)).not.toBeInTheDocument();
+    await attempt(user, q.endMidi + 4);
+    expect(screen.queryByText(levelUp)).not.toBeInTheDocument();
+
+    await attempt(user, q.endMidi);
+    expect(screen.getByText(levelUp)).toBeInTheDocument();
+    questions.push(question('m3', 60));
+    await user.click(screen.getByRole('button', { name: t('exercise.suggestionAccept', { n: 2 }) }));
+    expect(loadSettings().singLevel).toBe(2);
+    expect(questions.lastCall().intervals).toEqual(intervalsForSingLevel(2));
+    expect(engine.playNote).toHaveBeenLastCalledWith(60, expect.anything());
+    expect(screen.queryByText(levelUp)).not.toBeInTheDocument();
   });
 
   it('singing the target an octave lower is a hit', async () => {
