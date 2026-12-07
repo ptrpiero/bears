@@ -12,6 +12,7 @@ import Piano from './components/Piano';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
 import Start from './components/Start';
+import SaveNotice from './components/SaveNotice';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
@@ -195,17 +196,24 @@ function AppContent({
   }
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
-  useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
+  // Saving fails when the storage is full or blocked: a discreet notice, once per session. The result
+  // comes from an external system (localStorage), so it is reported after the effect, not inside it.
+  const [saveNotice, setSaveNotice] = useState<'none' | 'shown' | 'dismissed'>('none');
+  const checkSaved = useCallback((saved: boolean) => {
+    if (!saved) queueMicrotask(() => setSaveNotice((n) => (n === 'none' ? 'shown' : n)));
+  }, []);
 
   useEffect(() => {
-    saveStats(history);
-  }, [history]);
+    checkSaved(saveSettings(settings));
+  }, [settings, checkSaved]);
 
   useEffect(() => {
-    saveAdaptive(adaptive);
-  }, [adaptive]);
+    checkSaved(saveStats(history));
+  }, [history, checkSaved]);
+
+  useEffect(() => {
+    checkSaved(saveAdaptive(adaptive));
+  }, [adaptive, checkSaved]);
 
   useEffect(
     () => () => {
@@ -513,6 +521,8 @@ function AppContent({
           <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen(true)} />
         </div>
       </header>
+
+      {saveNotice === 'shown' && <SaveNotice onDismiss={() => setSaveNotice('dismissed')} />}
 
       <main className="flex flex-1 flex-col">
         {round && settings.practice === 'sing' ? (

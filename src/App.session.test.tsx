@@ -1,8 +1,8 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Attempt } from './logic/stats';
-import { renderApp } from './test/app';
-import { t } from './test/i18n';
+import { dialog, headerButton, renderApp } from './test/app';
+import { en, t } from './test/i18n';
 import { seedSettings, seedStats, TEST_NOW } from './test/seed';
 
 /** A right listening answer `days` days from TEST_NOW (negative: in the past). */
@@ -54,5 +54,48 @@ describe('day streak in a long session', () => {
       fireEvent.focus(window);
     });
     expect(flame(2)).not.toBeInTheDocument();
+  });
+});
+
+describe('save failures', () => {
+  /** Every later write to localStorage fails, like a full storage; reads still work. */
+  function breakStorage() {
+    const real = window.localStorage;
+    const setItem = vi.fn(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    const full = { getItem: (key: string) => real.getItem(key), setItem } as unknown as Storage;
+    vi.spyOn(window, 'localStorage', 'get').mockReturnValue(full);
+    return setItem;
+  }
+
+  const notice = () => screen.queryByRole('status');
+
+  it('shows a discreet notice once per session', async () => {
+    seedSettings();
+    const setItem = breakStorage();
+    const { user } = renderApp();
+    expect(setItem).toHaveBeenCalled();
+    expect(await screen.findByRole('status')).toHaveTextContent(en['app.saveFailed']);
+
+    await user.click(within(notice() as HTMLElement).getByRole('button', { name: en['common.close'] }));
+    expect(notice()).not.toBeInTheDocument();
+
+    // A later failed save does not bring it back.
+    const calls = setItem.mock.calls.length;
+    await user.click(headerButton(en['themes.open']));
+    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.lime'] }));
+    expect(setItem.mock.calls.length).toBeGreaterThan(calls);
+    await act(async () => {});
+    expect(notice()).not.toBeInTheDocument();
+  });
+
+  it('stays hidden while saving works', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(headerButton(en['themes.open']));
+    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.lime'] }));
+    await act(async () => {});
+    expect(notice()).not.toBeInTheDocument();
   });
 });
