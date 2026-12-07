@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { frequencyToMidi, noteName } from '../logic/singing';
@@ -80,38 +80,37 @@ export default function Tuner({ tolerance, active }: TunerProps) {
   const colour = useRef({ value: '', readAt: Number.NEGATIVE_INFINITY });
 
   const paint = useCallback((): void => {
+    // The chart (box, neighbour labels, dot) is always mounted; the note readout only while listening,
+    // so when the microphone stops the chart still goes back to rest.
     const box = root.current;
-    const els = [nameEl, octaveEl, centsEl, aboveEl, belowEl, dot].map((r) => r.current);
-    if (!box || els.some((el) => !el)) return;
-    const [nameNode, octaveNode, centsNode, aboveNode, belowNode, dotNode] = els as HTMLElement[] as [
-      HTMLElement,
-      HTMLElement,
-      HTMLElement,
-      HTMLElement,
-      HTMLElement,
-      HTMLElement,
-    ];
+    const aboveNode = aboveEl.current;
+    const belowNode = belowEl.current;
+    const dotNode = dot.current;
+    if (!box || !aboveNode || !belowNode || !dotNode) return;
+    const setText = (ref: RefObject<HTMLElement | null>, text: string): void => {
+      if (ref.current) ref.current.textContent = text;
+    };
     const { midi } = state.current;
     const shown = midi === null ? lastNote.current : nearestNote(midi).note;
     if (shown === null) {
       box.dataset.status = 'idle';
-      nameNode.textContent = '–';
-      octaveNode.textContent = '';
-      centsNode.textContent = ' ';
+      setText(nameEl, '–');
+      setText(octaveEl, '');
+      setText(centsEl, ' ');
       aboveNode.textContent = '';
       belowNode.textContent = '';
       dotNode.style.opacity = '0';
       return;
     }
     const [name, octave] = splitName(noteName(shown, language));
-    nameNode.textContent = name;
-    octaveNode.textContent = octave;
+    setText(nameEl, name);
+    setText(octaveEl, octave);
     aboveNode.textContent = splitName(noteName(shown + 1, language))[0];
     belowNode.textContent = splitName(noteName(shown - 1, language))[0];
     if (midi === null) {
       // The voice stopped: the last note stays, dimmed, until the next one.
       box.dataset.status = 'stale';
-      centsNode.textContent = ' ';
+      setText(centsEl, ' ');
       dotNode.style.opacity = '0';
       return;
     }
@@ -120,9 +119,9 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     const status = tuneStatus(cents, tolerance);
     const rounded = Math.round(cents);
     box.dataset.status = status;
-    centsNode.textContent = t('sing.cents', {
+    setText(centsEl, t('sing.cents', {
       value: `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}`,
-    });
+    }));
     dotNode.style.top = `${(1 - tunerPosition(cents, TUNER_RANGE_CENTS)) * 100}%`;
     dotNode.style.opacity = '1';
     // Screen readers: on a change of note or status, and not more often than ANNOUNCE_MS.

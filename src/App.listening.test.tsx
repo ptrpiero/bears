@@ -1,0 +1,286 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { IntervalId } from './logic/intervals';
+import { dayKey, practiceTotals, type Attempt } from './logic/stats';
+import { intervalsForLevel, type LevelNumber } from './logic/levels';
+import { MASTERY_RULES } from './logic/mastery';
+import { emptyScores, updateScore } from './logic/adaptive';
+import { loadAdaptive, loadSettings, loadStats } from './storage';
+import { renderApp, trainingStart, headerButton, dialog } from './test/app';
+import { engine } from './test/audio';
+import { en, t } from './test/i18n';
+import { question, questions } from './test/questions';
+import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from './test/seed';
+
+/** Wrong answers in a row (listening) after which App.tsx suggests the previous level. */
+const ERROR_THRESHOLD = 3;
+
+const answer = (user: UserEvent, id: IntervalId) =>
+  user.click(screen.getByRole('button', { name: t(`interval.${id}.name`) }));
+const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: new RegExp(en['exercise.next']) }));
+const lowerLevelText = (n: number) => t('exercise.suggestion', { n });
+const levelUpText = (n: number) => t('exercise.levelUp', { n });
+
+/** Any interval of the pool other than `id`, to answer wrong. */
+const wrongFor = (id: IntervalId, level: LevelNumber): IntervalId =>
+  intervalsForLevel(level).find((other) => other !== id) as IntervalId;
+
+/**
+ * Stats in which a listening level is mastered: every interval has `minAttempts` right answers,
+ * split between yesterday and today (`minDays` = 2).
+ */
+function masteredStats(level: LevelNumber): Attempt[] {
+  const { minAttempts } = MASTERY_RULES.choose;
+  const yesterday = new Date(TEST_NOW);
+  yesterday.setDate(yesterday.getDate() - 1);
+  return intervalsForLevel(level).flatMap((intervalId) =>
+    Array.from({ length: minAttempts }, (_, i): Attempt => ({
+      practice: 'choose',
+      intervalId,
+      correct: true,
+      date: i % 2 === 0 ? yesterday : TEST_NOW,
+    })),
+  );
+}
+
+describe('listening flow', () => {
+  it('plays the queued interval and records a right answer', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('P5', 60, 'ascending'));
+    const { user } = renderApp();
+    expect(screen.queryByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).not.toBeInTheDocument();
+
+    await user.click(trainingStart());
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(engine.playInterval).toHaveBeenCalledWith(60, 67, 'ascending', expect.anything());
+
+    await answer(user, 'P5');
+    expect(screen.getByText(en['exercise.correct'])).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        t('exercise.was', { name: t('interval.P5.name'), direction: t('direction.ascending') }),
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+    const stats = loadStats();
+    expect(stats.days[dayKey(TEST_NOW)]?.choose).toEqual({ P5: [1, 1] });
+    expect(screen.getByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).toHaveTextContent('1');
+  });
+
+  it('names the right interval and the chosen one after a wrong answer', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60, 'descending'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+
+    await answer(user, 'P8');
+    expect(screen.getByText(en['exercise.wrong'])).toBeInTheDocument();
+    expect(
+      screen.getByText(t('exercise.was', { name: t('interval.M3.name'), direction: t('direction.descending') }), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t('exercise.chosen', { name: t('interval.P8.name') }))).toBeInTheDocument();
+    expect(practiceTotals(loadStats(), 'choose')).toMatchObject({ attempts: 1, correct: 0 });
+  });
+
+  it(`suggests the lower level after ${ERROR_THRESHOLD} wrong answers in a row; accepting switches level`, async () => {
+    seedSettings({ practice: 'choose', level: 2 });
+    questions.push(question('M2', 60), question('P4', 62), question('M6', 55), question('M3', 57));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+
+    for (let i = 0; i < ERROR_THRESHOLD; i++) {
+      expect(screen.queryByText(lowerLevelText(1))).not.toBeInTheDocument();
+      const asked = questions.calls.length;
+      await answer(user, wrongFor(['M2', 'P4', 'M6'][i] as IntervalId, 2));
+      if (i < ERROR_THRESHOLD - 1) {
+        await next(user);
+        expect(questions.calls).toHaveLength(asked + 1);
+      }
+    }
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveTextContent(lowerLevelText(1));
+
+    const plays = engine.playInterval.mock.calls.length;
+    await user.click(within(banner).getByRole('button', { name: t('exercise.suggestionAccept', { n: 1 }) }));
+    expect(loadSettings().level).toBe(1);
+    expect(questions.lastCall().intervals).toEqual(intervalsForLevel(1));
+    expect(engine.playInterval).toHaveBeenCalledTimes(plays + 1);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(57, 61, 'ascending', expect.anything());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('dismissing the lower-level suggestion resets the count', async () => {
+    seedSettings({ practice: 'choose', level: 2 });
+    const { user } = renderApp();
+    const miss = async () => {
+      questions.push(question('M2', 60));
+      await next(user);
+      await answer(user, 'P4');
+    };
+    questions.push(question('M2', 60));
+    await user.click(trainingStart());
+    await answer(user, 'P4');
+    await miss();
+    await miss();
+    await user.click(within(screen.getByRole('status')).getByRole('button', { name: en['exercise.suggestionDismiss'] }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    await miss();
+    await miss();
+    expect(screen.queryByText(lowerLevelText(1))).not.toBeInTheDocument();
+    await miss();
+    expect(screen.getByRole('status')).toHaveTextContent(lowerLevelText(1));
+    expect(loadSettings().level).toBe(2);
+  });
+
+  it('never suggests a lower level at level 1', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    const { user } = renderApp();
+    questions.push(question('M3', 60));
+    await user.click(trainingStart());
+    for (let i = 0; i < ERROR_THRESHOLD * 2; i++) {
+      await answer(user, 'P5');
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      questions.push(question('M3', 60));
+      await next(user);
+    }
+  });
+
+  it('offers the next level only once the round is answered, and "Stay here" hides it', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    seedStats(masteredStats(1));
+    questions.push(question('M3', 60), question('P5', 60));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    await answer(user, 'M3');
+    const banner = screen.getByRole('status');
+    expect(banner).toHaveTextContent(levelUpText(2));
+    await user.click(within(banner).getByRole('button', { name: en['exercise.suggestionDismiss'] }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    await next(user);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await answer(user, 'P5');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('accepting the next level switches to it', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    seedStats(masteredStats(1));
+    questions.push(question('M3', 60));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    await answer(user, 'M3');
+    await user.click(screen.getByRole('button', { name: t('exercise.suggestionAccept', { n: 2 }) }));
+    expect(loadSettings().level).toBe(2);
+    expect(questions.lastCall().intervals).toEqual(intervalsForLevel(2));
+  });
+
+  it('shows the lower-level suggestion instead of the next level when both apply', async () => {
+    seedSettings({ practice: 'choose', level: 2 });
+    seedStats(masteredStats(2));
+    // One miss per interval keeps every interval above the mastery score.
+    questions.push(question('M3', 60), question('P5', 60), question('P8', 60));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+
+    await answer(user, 'M2');
+    expect(screen.getByRole('status')).toHaveTextContent(levelUpText(3));
+    await next(user);
+    await answer(user, 'M2');
+    await next(user);
+    await answer(user, 'M2');
+    const banners = screen.getAllByRole('status');
+    expect(banners).toHaveLength(1);
+    expect(banners[0]).toHaveTextContent(lowerLevelText(1));
+    expect(screen.queryByText(levelUpText(3))).not.toBeInTheDocument();
+  });
+
+  it('replaces the question without playing it when a setting changes the pool', async () => {
+    seedSettings({ practice: 'choose', level: 1, mode: 'mixed' });
+    questions.push(question('M3', 60), question('P5', 55, 'descending'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    // While the interval plays the label reads "Listen again (playing)".
+    expect(screen.getByRole('button', { name: new RegExp(`^${en['exercise.replay']}`) })).toBeInTheDocument();
+    const plays = engine.playInterval.mock.calls.length;
+    const asked = questions.calls.length;
+
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['mode.descending'] }));
+    expect(questions.calls).toHaveLength(asked + 1);
+    expect(questions.lastCall().mode).toBe('descending');
+    expect(engine.playInterval).toHaveBeenCalledTimes(plays);
+    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
+    expect(screen.getByRole('button', { name: en['exercise.play'] })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: en['exercise.play'] }));
+    expect(engine.playInterval).toHaveBeenLastCalledWith(55, 48, 'descending', expect.anything());
+  });
+
+  it('plays harmonic intervals in harmonic mode and asks a mixed pool in mixed mode', async () => {
+    seedSettings({ practice: 'choose', level: 1, mode: 'harmonic' });
+    questions.push(question('P5', 60, 'harmonic'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(questions.lastCall().mode).toBe('harmonic');
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 67, 'harmonic', expect.anything());
+    await answer(user, 'P5');
+    expect(
+      screen.getByText(t('exercise.was', { name: t('interval.P5.name'), direction: t('direction.harmonic') }), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('skipping a question records nothing and asks the next one', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60), question('P8', 55));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.skip']) }));
+    expect(engine.playInterval).toHaveBeenLastCalledWith(55, 67, 'ascending', expect.anything());
+    expect(loadStats().days).toEqual({});
+    expect(screen.queryByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).not.toBeInTheDocument();
+  });
+
+  it('says when audio cannot play, and the replay button recovers', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60));
+    engine.playInterval.mockRejectedValueOnce(new Error('NotAllowedError'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(t('exercise.audioError', { label: en['exercise.replay'] }));
+
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${en['exercise.replay']}`) }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+  });
+
+  it('weights the questions with the stored adaptive scores and updates them', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    const seeded = seedAdaptive('choose', [{ intervalId: 'M3', direction: 'ascending' }]);
+    const first = question('P5', 60);
+    questions.push(first, question('M3', 55));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    const weights = questions.lastCall().adaptive;
+    expect(weights?.practice).toBe('choose');
+    expect(weights?.scores.items['choose:M3:ascending']).toBeCloseTo(seeded.items['choose:M3:ascending'] ?? Number.NaN);
+    expect(weights?.recent).toEqual([]);
+
+    await answer(user, 'P5');
+    expect(loadAdaptive().items['choose:P5:ascending']).toBeCloseTo(
+      updateScore(emptyScores(), 'choose', first, 0, TEST_NOW).items['choose:P5:ascending'] ?? Number.NaN,
+    );
+    await next(user);
+    // The question just asked is passed on, so the same item is not repeated too often.
+    expect(questions.lastCall().adaptive?.recent).toEqual([first]);
+  });
+});

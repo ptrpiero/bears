@@ -1,0 +1,40 @@
+import { screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { midiToFrequency } from '../audio/midi';
+import { homePage, renderApp } from '../test/app';
+import { en } from '../test/i18n';
+import { FRAME_MS, mic } from '../test/mic';
+import { seedSettings } from '../test/seed';
+
+const tunerPage = () => within(homePage(en['pager.tuner']));
+const tuner = () => screen.getByRole('region', { name: en['pager.tuner'] });
+
+describe('tuner', () => {
+  it('the stop button turns the microphone off and brings back the start button', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(screen.getByRole('tab', { name: en['pager.tuner'] }));
+    await user.click(tunerPage().getByRole('button', { name: en['tuner.start'] }));
+    expect(mic.listening.size).toBe(1);
+
+    mic.hold(midiToFrequency(69), 10 * FRAME_MS);
+    expect(tuner()).toHaveAttribute('data-status', 'in');
+
+    await user.click(tunerPage().getByRole('button', { name: en['tuner.stop'] }));
+    expect(mic.listening.size).toBe(0);
+    // Regression: the chart used to keep the last status (band highlighted, voice dot shown) after Stop.
+    expect(tuner()).toHaveAttribute('data-status', 'idle');
+    expect(tunerPage().queryByRole('button', { name: en['tuner.stop'] })).not.toBeInTheDocument();
+    expect(tunerPage().getByRole('button', { name: en['tuner.start'] })).toBeInTheDocument();
+  });
+
+  it('shows the denied message when the microphone is refused', async () => {
+    seedSettings();
+    mic.deny = true;
+    const { user } = renderApp();
+    await user.click(tunerPage().getByRole('button', { name: en['tuner.start'] }));
+    expect(tunerPage().getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
+    expect(tuner()).toHaveAttribute('data-status', 'idle');
+    expect(tunerPage().getByRole('button', { name: en['tuner.start'] })).toBeEnabled();
+  });
+});
