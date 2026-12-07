@@ -112,7 +112,7 @@ export default function HomePager({ pages, initialPage = 0 }: HomePagerProps) {
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-9rem)] short-landscape:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-9rem)] short-landscape:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
           <div
@@ -121,7 +121,9 @@ export default function HomePager({ pages, initialPage = 0 }: HomePagerProps) {
             id={`pager-panel-${i}`}
             aria-labelledby={`pager-tab-${i}`}
             inert={page !== i}
-            className="flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto"
+            // `relative`: absolutely positioned content (e.g. `sr-only` headings) stays inside the
+            // scroller; otherwise pages out of view widen the document and mobile browsers zoom out.
+            className="relative flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto"
           >
             {item.render(page === i)}
           </div>
