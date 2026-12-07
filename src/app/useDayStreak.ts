@@ -1,0 +1,52 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { currentStreak, dayKey, keyToDate, msUntilNextDay, type StatsHistory } from '../logic/stats';
+
+export interface DayStreak {
+  /** Consecutive practice days up to today (0 = none). */
+  dayStreak: number;
+  /** How many times the streak grew while the app was open: the flame pops on each. */
+  flamePops: number;
+  /** A result was recorded on `date`: the streak is counted for that day. */
+  markDay: (date: Date) => void;
+}
+
+/** The header's day streak, kept up to date while the app stays open. */
+export function useDayStreak(history: StatsHistory): DayStreak {
+  // The day the streak is counted for: refreshed with every result, when the app comes back to the
+  // foreground or gets the focus, and at the next local midnight, so an app left open is never stale.
+  const [today, setToday] = useState(() => dayKey(new Date()));
+  const dayStreak = useMemo(() => currentStreak(history, keyToDate(today)), [history, today]);
+  useEffect(() => {
+    const refresh = () => setToday(dayKey(new Date()));
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    let timer: number | undefined;
+    const schedule = () => {
+      // A second past midnight, then again for the following day.
+      timer = window.setTimeout(() => {
+        refresh();
+        schedule();
+      }, msUntilNextDay(new Date()) + 1000);
+    };
+    schedule();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
+
+  // The flame pops only when the streak grows during use, not on load nor after a reset.
+  const [streakSeen, setStreakSeen] = useState(dayStreak);
+  const [flamePops, setFlamePops] = useState(0);
+  if (dayStreak !== streakSeen) {
+    if (dayStreak > streakSeen) setFlamePops((n) => n + 1);
+    setStreakSeen(dayStreak);
+  }
+
+  const markDay = useCallback((date: Date) => setToday(dayKey(date)), []);
+  return { dayStreak, flamePops, markDay };
+}

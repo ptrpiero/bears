@@ -15,7 +15,7 @@ import { en, t } from './test/i18n';
 import { question, questions } from './test/questions';
 import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from './test/seed';
 
-/** Wrong answers in a row (listening) after which App.tsx suggests the previous level. */
+/** Wrong answers in a row (listening) after which the previous level is suggested (`app/useLevelSuggestion.ts`). */
 const ERROR_THRESHOLD = 3;
 
 const answer = (user: UserEvent, id: IntervalId) => user.click(answerButton(id));
