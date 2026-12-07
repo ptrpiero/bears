@@ -8,6 +8,9 @@ import {
   loadStats,
   saveStats,
   STATS_KEY,
+  ADAPTIVE_KEY,
+  loadAdaptive,
+  saveAdaptive,
   type Settings,
 } from './storage';
 import { emptyHistory, recordAttempt } from './logic/stats';
@@ -150,5 +153,22 @@ describe('stats storage', () => {
     expect(loadStats(s)).toEqual(emptyHistory());
     s.setItem(STATS_KEY, '{oops');
     expect(loadStats(s)).toEqual(emptyHistory());
+  });
+});
+
+describe('adaptive storage', () => {
+  it('saves, reloads and drops unknown versions or invalid entries', () => {
+    const s = memoryStorage();
+    const scores = { updatedAt: 1000, items: { 'choose:m3:descending': 0.8, 'sing:P1:ascending': 0.1 } };
+    expect(saveAdaptive(scores, s)).toBe(true);
+    expect(loadAdaptive(s)).toEqual(scores);
+
+    s.data.set(ADAPTIVE_KEY, JSON.stringify({ version: 999, ...scores }));
+    expect(loadAdaptive(s).items).toEqual({});
+    s.data.set(ADAPTIVE_KEY, '{oops');
+    expect(loadAdaptive(s).items).toEqual({});
+    s.data.set(ADAPTIVE_KEY, JSON.stringify({ version: 1, updatedAt: 5, items: { 'choose:m3:up': 0.5 } }));
+    expect(loadAdaptive(s)).toEqual({ updatedAt: 5, items: {} });
+    expect(loadAdaptive(null).items).toEqual({});
   });
 });

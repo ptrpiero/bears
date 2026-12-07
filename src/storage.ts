@@ -5,6 +5,7 @@ import { isMode, type Mode } from './logic/modes';
 import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
 import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
+import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
 /** 'choose': si risponde con i pulsanti; 'sing': si canta nel microfono. */
@@ -192,6 +193,33 @@ export function saveStats(history: StatsHistory, storage: StorageLike | null = d
   if (!storage) return false;
   try {
     storage.setItem(STATS_KEY, JSON.stringify({ version: STATS_VERSION, history }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* Adaptive learning scores: their own key and version, cleared together with the statistics. */
+export const ADAPTIVE_KEY = 'ear-training-intervalli:adaptive';
+export const ADAPTIVE_VERSION = 1;
+
+export function loadAdaptive(storage: StorageLike | null = defaultStorage()): AdaptiveScores {
+  if (!storage) return emptyScores();
+  try {
+    const text = storage.getItem(ADAPTIVE_KEY);
+    if (!text) return emptyScores();
+    const parsed = JSON.parse(text) as { version?: unknown } | null;
+    if (!parsed || parsed.version !== ADAPTIVE_VERSION) return emptyScores();
+    return sanitizeScores(parsed);
+  } catch {
+    return emptyScores();
+  }
+}
+
+export function saveAdaptive(scores: AdaptiveScores, storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(ADAPTIVE_KEY, JSON.stringify({ version: ADAPTIVE_VERSION, ...scores }));
     return true;
   } catch {
     return false;

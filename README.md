@@ -43,6 +43,11 @@ note is reduced to keep the load low on mobile.
   On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
   laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tabs are hidden during exercises.
 
+- **Adaptive questions**: intervals you get wrong come back more often, tracked separately for each practice and
+  direction (a descending minor third can be weak while the ascending one is not). The boost is bounded (at most 3×,
+  no item above 40% of the questions, never the same one more than twice in a row) and old mistakes fade within a
+  few weeks, so every interval of the level keeps coming up.
+
 ## Requirements
 
 Node.js 20+ and npm.

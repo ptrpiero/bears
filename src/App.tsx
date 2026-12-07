@@ -29,7 +29,25 @@ import {
 } from './logic/score';
 import { rangeForVoices } from './logic/voices';
 import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
-import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
+import {
+  chooseMiss,
+  decayScores,
+  emptyScores,
+  MAX_REPEATS,
+  singMiss,
+  updateScore,
+  type AdaptiveScores,
+  type Item,
+} from './logic/adaptive';
+import {
+  loadAdaptive,
+  loadSettings,
+  loadStats,
+  saveAdaptive,
+  saveSettings,
+  saveStats,
+  type Settings as SettingsT,
+} from './storage';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 
@@ -87,6 +105,10 @@ function AppContent({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   const [history, setHistory] = useState<StatsHistory>(loadStats);
+  // Adaptive learning: error score per practice + interval + direction, decayed on load.
+  const [adaptive, setAdaptive] = useState<AdaptiveScores>(() => decayScores(loadAdaptive(), new Date()));
+  /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
+  const recentItems = useRef<Item[]>([]);
   const [audioError, setAudioError] = useState(false);
   // Solo in memoria: si azzera al ricaricamento della pagina.
   const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
@@ -124,6 +146,10 @@ function AppContent({
   useEffect(() => {
     saveStats(history);
   }, [history]);
+
+  useEffect(() => {
+    saveAdaptive(adaptive);
+  }, [adaptive]);
 
   useEffect(
     () => () => {
@@ -191,16 +217,24 @@ function AppContent({
 
   function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = singSession): Question {
     const range = rangeForVoices(s.voices);
-    if (s.practice === 'sing') {
-      const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
-      return generateQuestion({ ...pool, range, previousStart });
-    }
-    return generateQuestion({
-      intervals: resolveIntervals(s.level, s.customIntervals),
-      mode: modeForPractice(s.mode, false),
-      range,
-      previousStart,
-    });
+    const weights = { practice: s.practice, scores: adaptive, recent: recentItems.current };
+    const question =
+      s.practice === 'sing'
+        ? generateQuestion({
+            ...singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s)),
+            range,
+            previousStart,
+            adaptive: weights,
+          })
+        : generateQuestion({
+            intervals: resolveIntervals(s.level, s.customIntervals),
+            mode: modeForPractice(s.mode, false),
+            range,
+            previousStart,
+            adaptive: weights,
+          });
+    recentItems.current = [...recentItems.current, question].slice(-MAX_REPEATS);
+    return question;
   }
 
   function handleStart(): void {
@@ -228,8 +262,10 @@ function AppContent({
     const next = recordSingRound(singSession, settings.singLevel, points, DESCENDING_UNLOCK_RUN);
     setSingSession(next);
     if (round) {
-      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date: new Date() };
+      const date = new Date();
+      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setAdaptive((prev) => updateScore(prev, 'sing', round.question, singMiss(points), date));
     }
     setStats((prev) => ({
       answered: prev.answered + 1,
@@ -278,13 +314,10 @@ function AppContent({
 
   function recordResult(correct: boolean): void {
     if (round) {
-      const attempt = {
-        practice: 'choose' as const,
-        intervalId: round.question.intervalId,
-        correct,
-        date: new Date(),
-      };
+      const date = new Date();
+      const attempt = { practice: 'choose' as const, intervalId: round.question.intervalId, correct, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setAdaptive((prev) => updateScore(prev, 'choose', round.question, chooseMiss(correct), date));
     }
     setStats((prev) => ({
       answered: prev.answered + 1,
@@ -488,7 +521,10 @@ function AppContent({
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        onReset={() => setHistory(emptyHistory())}
+        onReset={() => {
+          setHistory(emptyHistory());
+          setAdaptive(emptyScores(Date.now()));
+        }}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>
