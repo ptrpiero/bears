@@ -69,6 +69,11 @@ function Empty() {
   return <p className="py-6 text-center text-sm text-muted">{t('stats.empty')}</p>;
 }
 
+/**
+ * Statistics sheet (header button), per practice: totals, the best day, a 30-day cumulative chart of
+ * points (hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
+ * sits behind `ConfirmDialog` and clears statistics and adaptive scores, never the settings.
+ */
 export default function Stats({ openedAt, history, practice: initialPractice, onReset, onClose }: StatsProps) {
   const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);

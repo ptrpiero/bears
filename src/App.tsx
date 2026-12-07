@@ -33,6 +33,12 @@ import { usePersistentState, type PersistentState } from './app/usePersistentSta
 import { usePlayback } from './app/usePlayback';
 import { useSingRound } from './app/useSingRound';
 
+/**
+ * State lives here and in `src/app/*`. `App` holds what is persisted (`usePersistentState`: settings,
+ * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
+ * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
+ * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
+ */
 export default function App() {
   const store = usePersistentState();
   return (
@@ -231,6 +237,7 @@ function AppContent({ store }: { store: PersistentState }) {
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
+            // Tuner, Training, Piano: it always opens on Training, also back from an exercise.
             initialPage={1}
             pages={[
               {

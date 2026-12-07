@@ -1,3 +1,10 @@
+/**
+ * Playback engine (Web Audio, no audio files): a single AudioContext created lazily, with a master gain
+ * and a compressor; every sounding note is a voice in the `voices` set, so `stopAll` can silence them
+ * all. `unlockAudio` must run inside a user gesture (mobile autoplay policy). Timbres are `sine`,
+ * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
+ * to stay light on mobile). Tested only end to end: component tests replace this module with a fake.
+ */
 import type { Timbre } from '../storage';
 import { ENVELOPES } from './envelope';
 import { midiToFrequency } from './midi';

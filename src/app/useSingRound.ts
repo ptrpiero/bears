@@ -63,6 +63,8 @@ export function useSingRound(
     return next;
   }
 
+  // A round left after at least one attempt and no hit is recorded with 0 points; one left without
+  // attempts is not recorded at all.
   function leave(): SingSession {
     if (round && settings.practice === 'sing' && roundProgress.attempts > 0 && roundProgress.points === null) {
       return finish(0);

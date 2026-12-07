@@ -210,6 +210,10 @@ export function loadSettings(storage: StorageLike | null = defaultStorage()): Se
   }
 }
 
+/**
+ * Saves the settings. Like `saveStats` and `saveAdaptive`, returns false when the storage is missing,
+ * full or blocked: `usePersistentState` then shows `SaveNotice`.
+ */
 export function saveSettings(
   settings: Settings,
   storage: StorageLike | null = defaultStorage(),

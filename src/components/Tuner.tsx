@@ -235,6 +235,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     <section
       ref={root}
       aria-label={t('pager.tuner')}
+      // `idle | stale | flat | in | sharp`, written through the ref: `group-data-*` classes style the readout.
       data-status="idle"
       className="group mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 short-landscape:grid short-landscape:max-w-3xl short-landscape:grid-cols-[13rem_1fr] short-landscape:grid-rows-[auto_auto] short-landscape:content-center short-landscape:gap-x-8 short-landscape:gap-y-4 short-landscape:py-2"
     >
