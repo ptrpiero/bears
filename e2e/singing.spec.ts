@@ -24,7 +24,7 @@ test.describe('singing', () => {
 
     await round.attempt(target);
     await expect(round.result('sing.hit')).toBeVisible();
-    await expect(round.stars(2)).toBeVisible();
+    await expect(round.stars(2, true)).toBeVisible();
     await expect(round.next).toBeFocused();
   });
 

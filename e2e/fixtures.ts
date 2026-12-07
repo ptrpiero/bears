@@ -21,6 +21,14 @@ export interface FakeVoice {
   deny(): Promise<void>;
   /** readyState of the track handed out by the last getUserMedia call. */
   trackState(): Promise<MediaStreamTrackState | null>;
+  /** Tracks handed out by getUserMedia that are still live (0 = no microphone left open). */
+  liveTracks(): Promise<number>;
+  /** From now on getUserMedia waits, as while the permission prompt is open, until `grant()`. */
+  holdPermission(): Promise<void>;
+  /** getUserMedia calls waiting for `grant()`. */
+  pendingRequests(): Promise<number>;
+  /** Answers the waiting getUserMedia calls and stops holding the next ones. */
+  grant(): Promise<void>;
 }
 
 interface Fixtures {
@@ -50,6 +58,10 @@ declare global {
       silence(): void;
       deny(): void;
       trackState(): MediaStreamTrackState | null;
+      liveTracks(): number;
+      holdPermission(): void;
+      pendingRequests(): number;
+      grant(): void;
     };
     __cspViolations?: string[];
   }
@@ -65,7 +77,10 @@ function installFakeVoice(): void {
   let oscillator: OscillatorNode | null = null;
   let gain: GainNode | null = null;
   let lastTrack: MediaStreamTrack | null = null;
+  const tracks: MediaStreamTrack[] = [];
   let denyNext = false;
+  let holding = false;
+  let waiting: (() => void)[] = [];
   const LEVEL = 0.3;
 
   function ensure(): { context: AudioContext; oscillator: OscillatorNode; gain: GainNode } {
@@ -89,11 +104,13 @@ function installFakeVoice(): void {
       denyNext = false;
       throw new DOMException('denied', 'NotAllowedError');
     }
+    if (holding) await new Promise<void>((resolve) => waiting.push(resolve));
     const nodes = ensure();
     // A destination per call: the app stops the tracks it was given when it releases the mic.
     const destination = nodes.context.createMediaStreamDestination();
     nodes.gain.connect(destination);
     lastTrack = destination.stream.getAudioTracks()[0] ?? null;
+    if (lastTrack) tracks.push(lastTrack);
     return destination.stream;
   };
 
@@ -111,6 +128,21 @@ function installFakeVoice(): void {
     },
     trackState() {
       return lastTrack?.readyState ?? null;
+    },
+    liveTracks() {
+      return tracks.filter((track) => track.readyState === 'live').length;
+    },
+    holdPermission() {
+      holding = true;
+    },
+    pendingRequests() {
+      return waiting.length;
+    },
+    grant() {
+      holding = false;
+      const answers = waiting;
+      waiting = [];
+      for (const resolve of answers) resolve();
     },
   };
 }
@@ -165,6 +197,10 @@ export const test = base.extend<Fixtures>({
         silence: () => page.evaluate(() => window.__fakeVoice?.silence()),
         deny: () => page.evaluate(() => window.__fakeVoice?.deny()),
         trackState: () => page.evaluate(() => window.__fakeVoice?.trackState() ?? null),
+        liveTracks: () => page.evaluate(() => window.__fakeVoice?.liveTracks() ?? 0),
+        holdPermission: () => page.evaluate(() => window.__fakeVoice?.holdPermission()),
+        pendingRequests: () => page.evaluate(() => window.__fakeVoice?.pendingRequests() ?? 0),
+        grant: () => page.evaluate(() => window.__fakeVoice?.grant()),
       });
     },
     { auto: true },

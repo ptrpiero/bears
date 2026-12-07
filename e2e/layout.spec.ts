@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
 import { en, templatePattern } from './helpers';
 import { home } from './pages/home';
@@ -5,6 +6,16 @@ import { singRound } from './pages/sing';
 
 /** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
 const OFF_PITCH = 61.5;
+
+/** The element at the centre of `locator` is the locator itself or inside it: nothing covers it. */
+async function expectNotCovered(locator: Locator): Promise<void> {
+  const onTop = await locator.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && el.contains(hit);
+  });
+  expect(onTop, 'covered by another element').toBe(true);
+}
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({
@@ -59,11 +70,15 @@ test.describe('narrow phone (320 px)', () => {
   });
 
   test('a singing round fits the width', async ({ page, seed, voice }) => {
-    await seed({ settings: { practice: 'sing' } });
+    // Unguided: all three hints, each with its visible label, share the row with the stars.
+    await seed({ settings: { practice: 'sing', singGuide: false } });
     await page.goto('/');
     await home(page).start();
     const round = singRound(page, voice);
     await expect(round.record).toBeInViewport();
+    for (const key of ['sing.aidScale', 'sing.aidGuide', 'sing.aidTarget'] as const) {
+      await expect(page.getByRole('button', { name: en[key] })).toBeInViewport({ ratio: 1 });
+    }
     await expectNoHorizontalOverflow(page);
     await round.attempt(OFF_PITCH);
     await expect(round.strip).toBeVisible();
@@ -88,6 +103,9 @@ test.describe('short landscape after an answer @landscape', () => {
     const round = singRound(page, voice);
     await round.attempt(OFF_PITCH);
     await expect(round.record).toBeInViewport();
+    // Regression (#60): Compare sat under the sticky record bar.
+    await expect(round.compare).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(round.compare);
     const { target } = await round.readStrip();
     await round.attempt(target);
     await expect(round.next).toBeInViewport();

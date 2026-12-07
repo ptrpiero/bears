@@ -157,6 +157,14 @@ export function guidePosition(sungMidi: number, targetMidi: number, range = GUID
   return clamp01(0.5 + cents / (2 * range));
 }
 
+/**
+ * Inverse of `guidePosition`: the octave-folded error (cents) a position in the guide lane stands
+ * for, clamped to ±range at the edges. Used to describe the guide dot without sight.
+ */
+export function guideCents(position: number, range = GUIDE_RANGE_CENTS): number {
+  return (position - 0.5) * 2 * range;
+}
+
 /** Ampiezza dell'indicatore dello scarto, in multipli della tolleranza per parte. */
 export const GAUGE_TOLERANCES = 4;
 

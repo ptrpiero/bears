@@ -3,6 +3,7 @@ import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { frequencyToMidi, noteName } from '../logic/singing';
 import {
+  ANNOUNCE_MS,
   EMPTY_TUNER,
   nearestNote,
   pushTrail,
@@ -38,8 +39,6 @@ const GHOST_PATH =
   'L60.1 50.4 L62 49.1 L63.9 48.8 L65.9 49.7 L67.8 50.8 L69.8 51.2 L71.7 50.5 L73.6 49.2 L75.6 48.2 L77.5 48.2 ' +
   'L79.4 49.2 L81.4 50.3 L83.3 50.7 L85.2 50 L87.2 48.7 L89.1 47.9 L91.1 48.2 L93 49.2';
 const GHOST_END = { x: 93, y: 49.2 };
-/** Screen readers: at most one announcement this often (ms). */
-const ANNOUNCE_MS = 1000;
 
 /** "La♯4" → ["La♯", "4"]. */
 function splitName(name: string): [string, string] {

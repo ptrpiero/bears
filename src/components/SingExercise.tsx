@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { PitchResult } from '../audio/pitch';
 import type { MicStatus } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
@@ -6,6 +6,7 @@ import { intervalName } from '../i18n/labels';
 import {
   evaluateAttempt,
   frequencyToSample,
+  guideCents,
   guidePosition,
   isAttemptOver,
   NO_VOICE_HINT_MS,
@@ -17,6 +18,7 @@ import {
 import type { LevelSuggestion } from '../logic/mastery';
 import { availablePoints, type RoundProgress } from '../logic/score';
 import { frequencyToMidi } from '../logic/singing';
+import { ANNOUNCE_MS, tuneStatus } from '../logic/tuner';
 import type { Settings } from '../storage';
 import type { Round } from './Exercise';
 import {
@@ -82,6 +84,8 @@ const QUIET_AFTER_START_MS = 250;
 const DOT_HIDE_MS = 200;
 /** Peso della nuova lettura nel livellamento del punto della guida. */
 const DOT_SMOOTHING = 0.45;
+/** Vibration when the voice enters the target band (ms); at most one every ANNOUNCE_MS. */
+const IN_BAND_VIBRATION_MS = 30;
 
 export default function SingExercise({
   round,
@@ -120,6 +124,9 @@ export default function SingExercise({
   const nextRef = useRef<HTMLButtonElement>(null);
   const referenceRef = useRef<HTMLButtonElement>(null);
   const waiting = !round.played && !settings.autoPlay;
+  const voiceLive = useRef<HTMLParagraphElement>(null);
+  const cue = useRef({ label: '', at: Number.NEGATIVE_INFINITY, inBand: false, buzzAt: Number.NEGATIVE_INFINITY });
+  const compareHint = useId();
 
   const recording = recordingId === round.id;
   const current = outcome?.id === round.id ? outcome : null;
@@ -142,6 +149,8 @@ export default function SingExercise({
     if (voiceRing.current) voiceRing.current.style.transform = '';
     if (dot.current) dot.current.style.opacity = '0';
     dotState.current = { pos: null, lastVoice: 0 };
+    cue.current = { label: '', at: Number.NEGATIVE_INFINITY, inBand: false, buzzAt: Number.NEGATIVE_INFINITY };
+    if (voiceLive.current) voiceLive.current.textContent = '';
   }
 
   function finish(items: readonly Sample[]): void {
@@ -173,6 +182,30 @@ export default function SingExercise({
     el.style.opacity = '1';
   }
 
+  /**
+   * The guide without sight: where the voice is against the target band, announced politely on a
+   * change and at most every ANNOUNCE_MS, plus a short vibration when the voice enters the band.
+   * Read from the smoothed dot, so it says what the lane shows.
+   */
+  function describeVoice(time: number): void {
+    const { pos, lastVoice } = dotState.current;
+    if (pos === null || lastVoice !== time) return;
+    const status = tuneStatus(guideCents(pos), tolerance);
+    const state = cue.current;
+    const inBand = status === 'in';
+    if (inBand && !state.inBand && time - state.buzzAt >= ANNOUNCE_MS) {
+      state.buzzAt = time;
+      navigator.vibrate?.(IN_BAND_VIBRATION_MS);
+    }
+    state.inBand = inBand;
+    const label = t(inBand ? 'sing.inTune' : status === 'flat' ? 'sing.higher' : 'sing.lower');
+    if (voiceLive.current && label !== state.label && time - state.at >= ANNOUNCE_MS) {
+      state.label = label;
+      state.at = time;
+      voiceLive.current.textContent = label;
+    }
+  }
+
   function handleFrame(pitch: PitchResult | null, time: number, level: number): void {
     if (recordingRef.current !== round.id || time < quietUntil.current) return;
     const items = samples.current;
@@ -182,6 +215,7 @@ export default function SingExercise({
     if (ring.current) ring.current.style.transform = `scale(${1 + 0.5 * volume})`;
     if (voiceRing.current) voiceRing.current.style.transform = `scale(${1 + 0.6 * volume})`;
     moveDot(pitch, time);
+    if (guide) describeVoice(time);
     const first = items[0];
     if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== round.id && segmentNotes(items).length === 0) {
       setQuietId(round.id);
@@ -193,6 +227,17 @@ export default function SingExercise({
     registerFrameHandler(handleFrame);
     return () => registerFrameHandler(null);
   });
+
+  // The microphone stopped during a recording (app in the background, device lost): no more frames
+  // will come, so the attempt is dropped without evaluating it and does not cost an attempt.
+  const micStatus = mic.status;
+  useEffect(() => {
+    if (micStatus === 'listening' || recordingRef.current === -1) return;
+    recordingRef.current = -1;
+    samples.current = [];
+    setRecordingId(-1);
+    resetMeters();
+  }, [micStatus]);
 
   async function toggleRecording(): Promise<void> {
     if (recording) {
@@ -236,11 +281,14 @@ export default function SingExercise({
             : null;
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
   const showLane = guide && (recording || !current);
-  const aidClass = (active = false) =>
-    `grid size-11 place-items-center rounded-full border text-xl transition-colors disabled:opacity-40 ${
+  // Icon and a short visible label (touch has no tooltip); the accessible name is the longer form.
+  const aidClass =
+    'group flex w-13 flex-col items-center gap-1 text-xs leading-none font-semibold text-muted disabled:opacity-40';
+  const aidIconClass = (active = false) =>
+    `grid size-11 place-items-center rounded-full border text-xl transition-colors ${
       active
         ? 'border-accent-strong bg-accent-soft text-accent-text'
-        : 'border-line bg-surface text-accent-text hover:border-accent'
+        : 'border-line bg-surface text-accent-text group-enabled:group-hover:border-accent'
     }`;
 
   return (
@@ -296,16 +344,18 @@ export default function SingExercise({
 
           <div className="flex items-center justify-between gap-3 border-t border-line pt-3 lg:w-full lg:max-w-xs lg:flex-col lg:gap-5 lg:border-t-0 lg:pt-0">
             <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
-            <div role="group" aria-label={t('sing.aids')} className="flex gap-2">
+            <div role="group" aria-label={t('sing.aids')} className="flex gap-1">
               <button
                 type="button"
                 onClick={() => takeAid('scale')}
                 disabled={recording}
                 aria-label={t('sing.aidScale')}
-                title={t('sing.aidScale')}
-                className={aidClass()}
+                className={aidClass}
               >
-                <StairsIcon />
+                <span className={aidIconClass()}>
+                  <StairsIcon />
+                </span>
+                {t('sing.aidScaleShort')}
               </button>
               {!settings.singGuide && (
                 <button
@@ -314,10 +364,12 @@ export default function SingExercise({
                   disabled={recording || guide}
                   aria-label={t('sing.aidGuide')}
                   aria-pressed={guide}
-                  title={t('sing.aidGuide')}
-                  className={aidClass(guide)}
+                  className={aidClass}
                 >
-                  <GuideIcon />
+                  <span className={aidIconClass(guide)}>
+                    <GuideIcon />
+                  </span>
+                  {t('sing.aidGuideShort')}
                 </button>
               )}
               <button
@@ -325,10 +377,12 @@ export default function SingExercise({
                 onClick={() => takeAid('target')}
                 disabled={recording}
                 aria-label={t('sing.aidTarget')}
-                title={t('sing.aidTarget')}
-                className={aidClass()}
+                className={aidClass}
               >
-                <FlagIcon />
+                <span className={aidIconClass()}>
+                  <FlagIcon />
+                </span>
+                {t('sing.aidTargetShort')}
               </button>
             </div>
           </div>
@@ -354,7 +408,12 @@ export default function SingExercise({
           )}
 
           {!recording && current && (
-            <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3">
+            <div
+              className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3 ${
+                // Short landscape: Compare beside the title, so the card clears the sticky record bar.
+                result ? 'short-landscape:grid short-landscape:grid-cols-[1fr_auto] short-landscape:content-center' : ''
+              }`}
+            >
               {result ? (
                 <>
                   <p
@@ -365,16 +424,21 @@ export default function SingExercise({
                     {result.hit && <CheckIcon aria-hidden="true" />}
                     {resultTitle}
                   </p>
-                  <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
-                  <KeyStrip start={question.startMidi} target={question.endMidi} sung={result.foldedMidi} />
+                  <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-2">
+                    <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
+                    <KeyStrip start={question.startMidi} target={question.endMidi} sung={result.foldedMidi} />
+                  </div>
                   <button
                     type="button"
                     onClick={() => onCompare(result.foldedMidi)}
-                    aria-label={t('sing.compareLabel')}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
+                    aria-describedby={compareHint}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20 short-landscape:col-start-2 short-landscape:row-start-1"
                   >
                     <PlayIcon /> {t('sing.compare')}
                   </button>
+                  <span id={compareHint} hidden>
+                    {t('sing.compareLabel')}
+                  </span>
                 </>
               ) : (
                 <>
@@ -385,10 +449,12 @@ export default function SingExercise({
             </div>
           )}
 
-          {/* Annuncio per gli screen reader, senza valori che cambiano di continuo. */}
+          {/* Screen readers: state and result, without values that change all the time. */}
           <p aria-live="polite" className="sr-only">
             {recording ? t('sing.listening') : current ? resultTitle : ''}
           </p>
+          {/* Screen readers, guided recording: the voice against the band (written by describeVoice). */}
+          <p ref={voiceLive} aria-live="polite" className="sr-only" />
 
           <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0">
             {(micMessage || noVoice) && (
