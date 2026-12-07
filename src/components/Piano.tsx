@@ -231,7 +231,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="h-[clamp(14rem,55dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
+        className="h-[clamp(14rem,55dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
       >
         <div className="relative h-full bg-line" style={{ width: `${whiteCount * WHITE_REM}rem` }}>
           <div className="flex h-full gap-px">
