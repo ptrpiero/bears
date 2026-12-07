@@ -43,6 +43,14 @@ describe('recentResults', () => {
     expect(r.days).toEqual(['2026-12-03', '2026-12-02']);
   });
 
+  it('keeps going back until the minimum number of days is covered too', () => {
+    let h = answer(emptyHistory(), 'M3', false, day(1), 3);
+    h = answer(h, 'M3', true, day(2), 12);
+    const r = recentResults(h, 'choose', 'M3', 10, 2);
+    expect(r.attempts).toBe(15);
+    expect(r.days).toEqual(['2026-12-02', '2026-12-01']);
+  });
+
   it('only counts the given practice and interval', () => {
     let h = answer(emptyHistory(), 'M3', true, day(1), 5);
     h = sing(h, 'M3', 3, day(1), 5);
@@ -61,6 +69,21 @@ describe('isMastered (listening)', () => {
 
   it('one long session on a single day is not enough', () => {
     expect(isMastered(practiceLevel(1, [1], 20, 0), 'choose', intervals)).toBe(false);
+  });
+
+  // Regression (#50): with enough results every day, only the latest day used to be counted.
+  it('several intensive days are enough', () => {
+    expect(isMastered(practiceLevel(1, [1, 2], 12, 0), 'choose', intervals)).toBe(true);
+    const month = Array.from({ length: 30 }, (_, i) => i + 1);
+    expect(isMastered(practiceLevel(1, month, 10, 0), 'choose', intervals)).toBe(true);
+  });
+
+  it('the days are counted per interval, not across intervals', () => {
+    let h = emptyHistory();
+    intervals.forEach((id, i) => {
+      h = answer(h, id, true, day(i + 1), 20);
+    });
+    expect(isMastered(h, 'choose', intervals)).toBe(false);
   });
 
   it('too few results are not enough', () => {

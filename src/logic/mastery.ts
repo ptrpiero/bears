@@ -4,9 +4,9 @@ import { dayTotals, type StatsHistory, type Totals } from './stats';
 import type { Practice } from '../storage';
 
 /**
- * When a level counts as mastered: every interval of the level has at least `minAttempts` recent
- * results with a score of at least `minScore` (listening: right answers; singing: stars out of 3),
- * and those results span at least `minDays` different days, so one lucky session is not enough.
+ * When a level counts as mastered: every interval of the level, over its most recent results (at least
+ * `minAttempts` of them, from at least `minDays` different days, so one lucky session is not enough),
+ * has a score of at least `minScore` (listening: right answers; singing: stars out of 3).
  */
 export interface MasteryRule {
   minAttempts: number;
@@ -33,19 +33,21 @@ export interface RecentResult extends Totals {
 }
 
 /**
- * Most recent results of one interval, going back day by day until at least `minAttempts`
- * results are collected (stats are aggregated per day, so the last day may add a few more).
+ * Most recent results of one interval, going back day by day until at least `minAttempts` results
+ * from at least `minDays` different days are collected (stats are aggregated per day, so the last
+ * day may add a few more).
  */
 export function recentResults(
   history: StatsHistory,
   practice: Practice,
   intervalId: IntervalId,
   minAttempts: number,
+  minDays = 1,
 ): RecentResult {
   const out: RecentResult = { attempts: 0, correct: 0, points: 0, maxPoints: 0, days: [] };
   const keys = Object.keys(history.days).sort().reverse();
   for (const key of keys) {
-    if (out.attempts >= minAttempts) break;
+    if (out.attempts >= minAttempts && out.days.length >= minDays) break;
     const t = dayTotals(history.days[key], practice, intervalId);
     if (t.attempts === 0) continue;
     out.attempts += t.attempts;
@@ -64,13 +66,10 @@ export function isMastered(
   rule: MasteryRule = MASTERY_RULES[practice],
 ): boolean {
   if (intervals.length === 0) return false;
-  const days = new Set<string>();
-  for (const id of intervals) {
-    const r = recentResults(history, practice, id, rule.minAttempts);
-    if (r.attempts < rule.minAttempts || r.points < rule.minScore * r.maxPoints) return false;
-    for (const d of r.days) days.add(d);
-  }
-  return days.size >= rule.minDays;
+  return intervals.every((id) => {
+    const r = recentResults(history, practice, id, rule.minAttempts, rule.minDays);
+    return r.attempts >= rule.minAttempts && r.days.length >= rule.minDays && r.points >= rule.minScore * r.maxPoints;
+  });
 }
 
 /** The next level to offer, or null (custom level, last level, or not mastered yet). */
