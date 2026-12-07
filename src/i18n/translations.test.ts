@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DICTIONARIES, resolveLanguage, translate } from './translations';
+import { DICTIONARIES, LANGUAGES, resolveLanguage, translate } from './translations';
 
 describe('translations', () => {
   it('le due lingue hanno le stesse chiavi', () => {
@@ -16,7 +16,7 @@ describe('translations', () => {
   it('English strings are translated: the same text in both languages only where it is meant to be', () => {
     // Names, units and words that are the same in both languages.
     const shared = new Set([
-      'app.title', 'app.name', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
+      'app.title', 'app.name', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
       'language.it', 'language.en', 'settings.voiceRange', 'settings.guide',
       'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink',
     ]);
@@ -24,6 +24,17 @@ describe('translations', () => {
       (key) => DICTIONARIES.en[key] === DICTIONARIES.it[key] && !shared.has(key),
     );
     expect(same).toEqual([]);
+  });
+
+  it('buttons for different actions start with different words', () => {
+    // Start the exercise, start the tuner, go home, the two practices, play the question, record.
+    const actions = [
+      'start.begin', 'tuner.start', 'exercise.home', 'practice.choose', 'practice.sing', 'exercise.play', 'sing.record',
+    ] as const;
+    for (const language of LANGUAGES) {
+      const firstWords = actions.map((key) => DICTIONARIES[language][key].toLowerCase().split(/\s+/)[0]);
+      expect(new Set(firstWords).size, language).toBe(actions.length);
+    }
   });
 
   it('risolve la lingua dal browser', () => {
