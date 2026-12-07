@@ -1,0 +1,40 @@
+import type { Round } from '../components/Exercise';
+import type { IntervalId } from '../logic/intervals';
+import type { Question } from '../logic/question';
+
+export interface RoundState {
+  /** The running round, or null on the home screen. */
+  round: Round | null;
+  /** Id of the latest round: every new round gets the next one. */
+  lastId: number;
+  /** Last question of the latest exercise: the Piano page can replay it. */
+  lastQuestion: Question | null;
+}
+
+export type RoundAction =
+  /** A new round; `played: false` when the question waits for the play button. */
+  | { type: 'new'; question: Question; played: boolean }
+  /** The listening answer (only the first one counts). */
+  | { type: 'answer'; answer: IntervalId }
+  /** The question was played (replay, or the first play with autoPlay off). */
+  | { type: 'played' }
+  /** Back to the home screen. */
+  | { type: 'home' };
+
+export const INITIAL_ROUND_STATE: RoundState = { round: null, lastId: 0, lastQuestion: null };
+
+export function roundReducer(state: RoundState, action: RoundAction): RoundState {
+  const { round } = state;
+  switch (action.type) {
+    case 'new': {
+      const id = state.lastId + 1;
+      return { ...state, lastId: id, round: { id, question: action.question, answer: null, played: action.played } };
+    }
+    case 'answer':
+      return round && !round.answer ? { ...state, round: { ...round, answer: action.answer } } : state;
+    case 'played':
+      return round ? { ...state, round: { ...round, played: true } } : state;
+    case 'home':
+      return { ...state, round: null, lastQuestion: round?.question ?? state.lastQuestion };
+  }
+}
