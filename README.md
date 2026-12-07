@@ -11,6 +11,13 @@ higher partials that die out faster so the tone darkens over time, a two-stage d
 that beat gently, and a short filtered-noise hammer strike. With many simultaneous notes the number of partials per
 note is reduced to keep the load low on mobile.
 
+## First run
+
+A short, skippable setup: what you want to train and, for singing, which voice you are. You can pick Soprano, Alto,
+Tenor or Bass, or let the app measure your voice: hold your lowest, then your highest comfortable note, and it
+suggests the voice that fits. The microphone is asked for only if you choose to measure. The setup can be run again
+from Settings.
+
 ## Modes
 
 - **Guess** / **Sing**: two cards at the top of the Training page switch between them.
@@ -91,7 +98,7 @@ src/
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
-  components/  Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
+  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
   storage.ts   versioned settings in localStorage
   theme.ts     light/dark theme (system + override)
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)

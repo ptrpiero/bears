@@ -124,6 +124,17 @@ describe('storage', () => {
     expect(ok.customIntervals).toEqual(['m2', 'TT']);
   });
 
+  it('onboarding: new users see it, people with saved settings do not', () => {
+    const wrap = (settings: unknown) =>
+      memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
+    expect(loadSettings(memoryStorage()).onboarded).toBe(false);
+    expect(loadSettings(wrap({ mode: 'harmonic' })).onboarded).toBe(true);
+    expect(loadSettings(wrap({ onboarded: false })).onboarded).toBe(false);
+    expect(loadSettings(wrap({ onboarded: 'yes' })).onboarded).toBe(true);
+    // Corrupted or unknown versions start over like a first run.
+    expect(loadSettings(memoryStorage({ [STORAGE_KEY]: '{oops' })).onboarded).toBe(false);
+  });
+
   it('i default non condividono gli array con DEFAULT_SETTINGS', () => {
     const a = loadSettings(null);
     a.singCustomIntervals.push('P8');

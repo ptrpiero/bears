@@ -44,3 +44,26 @@ export function rangeForVoices(voices: readonly Voice[]): NoteRange {
     high: Math.max(...ranges.map((r) => r.high)),
   };
 }
+
+/**
+ * Voice that best fits a measured range (lowest and highest comfortable note, MIDI): the one that
+ * covers most of it, and with a tie the one whose middle is closest to the middle of the range.
+ */
+export function voiceForRange(a: number, b: number): Voice {
+  const low = Math.min(a, b);
+  const high = Math.max(a, b);
+  const middle = (low + high) / 2;
+  let best: Voice = 'S';
+  let bestScore = Number.NEGATIVE_INFINITY;
+  for (const v of VOICES) {
+    const r = VOICE_RANGES[v];
+    const overlap = Math.max(0, Math.min(high, r.high) - Math.max(low, r.low));
+    // Overlap first; distance between the middles only breaks ties (it is always below 1 here).
+    const score = overlap - Math.abs(middle - (r.low + r.high) / 2) / 100;
+    if (score > bestScore) {
+      best = v;
+      bestScore = score;
+    }
+  }
+  return best;
+}

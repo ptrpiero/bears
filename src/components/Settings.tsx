@@ -22,7 +22,7 @@ import {
 } from '../storage';
 import { THEME_CHOICES, type EffectiveTheme } from '../theme';
 import { useInstallPrompt } from '../useInstallPrompt';
-import { CheckIcon, CrossIcon, DownloadIcon, PlayIcon } from './icons';
+import { CheckIcon, CrossIcon, DownloadIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 
 interface SettingsProps {
@@ -333,6 +333,19 @@ export default function Settings({ open, section = 'top', settings, theme, onCha
           </button>
         </Fieldset>
 
+
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              onChange({ onboarded: false });
+              onClose();
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-accent-soft"
+          >
+            <ReplayIcon /> {t('settings.setup')}
+          </button>
+        </div>
       </div>
     </dialog>
   );

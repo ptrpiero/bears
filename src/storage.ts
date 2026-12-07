@@ -35,6 +35,8 @@ export interface Settings {
   singCustomIntervals: IntervalId[];
   /** Guida dal vivo mentre si canta (fascia della nota d'arrivo e punto che segue la voce). */
   singGuide: boolean;
+  /** First-run onboarding done (or skipped). */
+  onboarded: boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   singLevel: 1,
   singCustomIntervals: ['P1', 'M2', 'M3'],
   singGuide: true,
+  onboarded: false,
 });
 
 interface StoredEnvelope {
@@ -130,6 +133,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
     singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
     singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
+    // Settings saved before onboarding existed belong to people who already use the app.
+    onboarded: typeof r.onboarded === 'boolean' ? r.onboarded : true,
   };
 }
 

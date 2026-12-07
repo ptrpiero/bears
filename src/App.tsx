@@ -9,6 +9,7 @@ import Stats from './components/Stats';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
 import Tuner from './components/Tuner';
+import Onboarding from './components/Onboarding';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
@@ -421,6 +422,9 @@ function AppContent({
     else setStreak({ level: settings.level, count: 0 });
   }
 
+  // First run: a short setup before the home screen (also re-run from Settings).
+  const onboarding = !settings.onboarded && round === null;
+
   function goHome(): void {
     if (round) setLastQuestion(round.question);
     leaveSingRound();
@@ -453,7 +457,7 @@ function AppContent({
             </span>
           )}
         </h1>
-        <div className="flex items-center">
+        <div className={`flex items-center ${onboarding ? 'invisible' : ''}`}>
           {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
           {dayStreak > 0 && (
             <span
@@ -512,6 +516,8 @@ function AppContent({
             onAcceptSuggestion={acceptSuggestion}
             onDismissSuggestion={dismissSuggestion}
           />
+        ) : onboarding ? (
+          <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
             pages={[

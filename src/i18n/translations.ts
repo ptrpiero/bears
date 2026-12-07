@@ -37,6 +37,15 @@ const it = {
   'tuner.lane': 'Intonazione della voce',
   'tuner.waiting': 'Nessuna nota',
 
+  'onboarding.practice': 'Cosa vuoi allenare?',
+  'onboarding.voice': 'Che voce hai?',
+  'onboarding.measure': 'Misura la mia voce',
+  'onboarding.low': 'La tua nota più grave',
+  'onboarding.high': 'La tua nota più acuta',
+  'onboarding.skip': 'Salta',
+  'onboarding.back': 'Indietro',
+  'onboarding.next': 'Avanti',
+
   'piano.keyboard': 'Tastiera del piano',
   'piano.plusOctaves': '+ {n} ott.',
   'piano.replayLast': 'Riascolta l’ultimo quesito: {name}',
@@ -118,6 +127,7 @@ const it = {
   'settings.appearance': 'Aspetto',
   'settings.install': 'Installa app',
   'settings.language': 'Lingua',
+  'settings.setup': 'Rifai la configurazione iniziale',
 
   'timbre.sine': 'Sinusoide',
   'timbre.triangle': 'Triangolare',
@@ -241,6 +251,15 @@ const en: Record<TranslationKey, string> = {
   'tuner.lane': 'Pitch of your voice',
   'tuner.waiting': 'No note',
 
+  'onboarding.practice': 'What do you want to train?',
+  'onboarding.voice': 'Which voice are you?',
+  'onboarding.measure': 'Measure my voice',
+  'onboarding.low': 'Your lowest note',
+  'onboarding.high': 'Your highest note',
+  'onboarding.skip': 'Skip',
+  'onboarding.back': 'Back',
+  'onboarding.next': 'Next',
+
   'piano.keyboard': 'Piano keyboard',
   'piano.plusOctaves': '+ {n} oct.',
   'piano.replayLast': 'Replay the last question: {name}',
@@ -322,6 +341,7 @@ const en: Record<TranslationKey, string> = {
   'settings.appearance': 'Aspetto',
   'settings.install': 'Install app',
   'settings.language': 'Language',
+  'settings.setup': 'Run the first setup again',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',
