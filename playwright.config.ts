@@ -1,0 +1,43 @@
+import { existsSync } from 'node:fs';
+import { defineConfig, devices } from '@playwright/test';
+
+const CI = !!process.env.CI;
+const PORT = 4173;
+const baseURL = `http://localhost:${PORT}`;
+const preview = `npm run preview -- --port ${PORT} --strictPort`;
+// In CI the `typecheck-build` job uploads dist/: serve it as it is instead of building again.
+const prebuilt = CI && existsSync('dist/index.html');
+
+/** Same phone as `phone`, turned sideways: short enough for the app's `short-landscape:` variant. */
+const phoneLandscape = { ...devices['Pixel 7'], viewport: { width: 915, height: 412 } };
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: CI,
+  retries: CI ? 1 : 0,
+  reporter: CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL,
+    locale: 'en-US',
+    trace: 'retain-on-failure',
+    launchOptions: {
+      // Audio plays (and the fake microphone's AudioContext runs) without a user gesture.
+      args: ['--autoplay-policy=no-user-gesture-required'],
+      // Optional: a Chromium that matches this Playwright version when the bundled one is missing.
+      executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+    },
+  },
+  // Tags: `@layout` runs on every project, `@landscape` only sideways; everything else only on `phone`.
+  projects: [
+    { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@landscape/ },
+    { name: 'phone-landscape', use: phoneLandscape, grep: /@layout|@landscape/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grep: /@layout/, grepInvert: /@landscape/ },
+  ],
+  webServer: {
+    command: prebuilt ? preview : `npm run build && ${preview}`,
+    url: baseURL,
+    reuseExistingServer: !CI,
+    timeout: 180_000,
+  },
+});

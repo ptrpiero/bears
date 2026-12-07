@@ -1,0 +1,202 @@
+import { test as base, expect, type Page } from '@playwright/test';
+import type { Attempt } from '../src/logic/stats';
+import { emptyHistory, recordAttempt } from '../src/logic/stats';
+import { sanitizeSettings, saveSettings, saveStats, type Settings } from '../src/storage';
+
+/** Defaults of every seeded test: past the onboarding, in English, one fixed voice. */
+export const SEED_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en', voices: ['S'] };
+
+export interface SeedOptions {
+  /** Merged over SEED_SETTINGS; `null` leaves the settings out (a first run). */
+  settings?: Partial<Settings> | null;
+  stats?: readonly Attempt[];
+}
+
+/** Test-side handle of the fake microphone installed by the `voice` fixture. */
+export interface FakeVoice {
+  /** A steady sine at `hz` from now on. */
+  sing(hz: number): Promise<void>;
+  silence(): Promise<void>;
+  /** The next getUserMedia call rejects with NotAllowedError. */
+  deny(): Promise<void>;
+  /** readyState of the track handed out by the last getUserMedia call. */
+  trackState(): Promise<MediaStreamTrackState | null>;
+}
+
+interface Fixtures {
+  /** Writes settings and stats into localStorage before the first navigation. */
+  seed: (options?: SeedOptions) => Promise<void>;
+  /** Seed of the PRNG that replaces Math.random (override with `test.use`). */
+  randomSeed: number;
+  seededRandom: void;
+  voice: FakeVoice;
+  cspViolations: string[];
+  pageErrors: Error[];
+}
+
+/** Builds the localStorage entries with the app's own storage functions (no hand-written JSON). */
+function storageEntries({ settings = {}, stats }: SeedOptions): Record<string, string> {
+  const map = new Map<string, string>();
+  const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value) };
+  if (settings !== null) saveSettings(sanitizeSettings({ ...SEED_SETTINGS, ...settings }), storage);
+  if (stats) saveStats(stats.reduce(recordAttempt, emptyHistory()), storage);
+  return Object.fromEntries(map);
+}
+
+declare global {
+  interface Window {
+    __fakeVoice?: {
+      sing(hz: number): void;
+      silence(): void;
+      deny(): void;
+      trackState(): MediaStreamTrackState | null;
+    };
+    __cspViolations?: string[];
+  }
+}
+
+/**
+ * Replaces getUserMedia with a stream from the page's own AudioContext: a sine oscillator through a
+ * gain (0 = silence) into a MediaStreamAudioDestinationNode. The app's real pipeline (useMicPitch,
+ * YIN, segmentation, evaluation) listens to it as to a voice.
+ */
+function installFakeVoice(): void {
+  let context: AudioContext | null = null;
+  let oscillator: OscillatorNode | null = null;
+  let gain: GainNode | null = null;
+  let lastTrack: MediaStreamTrack | null = null;
+  let denyNext = false;
+  const LEVEL = 0.3;
+
+  function ensure(): { context: AudioContext; oscillator: OscillatorNode; gain: GainNode } {
+    if (!context || !oscillator || !gain) {
+      context = new AudioContext();
+      oscillator = context.createOscillator();
+      oscillator.type = 'sine';
+      gain = context.createGain();
+      gain.gain.value = 0;
+      oscillator.connect(gain);
+      oscillator.start();
+    }
+    void context.resume();
+    return { context, oscillator, gain };
+  }
+
+  const mediaDevices = navigator.mediaDevices;
+  if (!mediaDevices) return;
+  mediaDevices.getUserMedia = async () => {
+    if (denyNext) {
+      denyNext = false;
+      throw new DOMException('denied', 'NotAllowedError');
+    }
+    const nodes = ensure();
+    // A destination per call: the app stops the tracks it was given when it releases the mic.
+    const destination = nodes.context.createMediaStreamDestination();
+    nodes.gain.connect(destination);
+    lastTrack = destination.stream.getAudioTracks()[0] ?? null;
+    return destination.stream;
+  };
+
+  window.__fakeVoice = {
+    sing(hz) {
+      const nodes = ensure();
+      nodes.oscillator.frequency.setValueAtTime(hz, nodes.context.currentTime);
+      nodes.gain.gain.setValueAtTime(LEVEL, nodes.context.currentTime);
+    },
+    silence() {
+      if (gain && context) gain.gain.setValueAtTime(0, context.currentTime);
+    },
+    deny() {
+      denyNext = true;
+    },
+    trackState() {
+      return lastTrack?.readyState ?? null;
+    },
+  };
+}
+
+/** mulberry32: a small seeded PRNG, so question sequences are the same on every run. */
+function installSeededRandom(seed: number): void {
+  let a = seed >>> 0;
+  Math.random = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function watchCsp(): void {
+  window.__cspViolations = [];
+  document.addEventListener('securitypolicyviolation', (e) => {
+    window.__cspViolations?.push(`${e.violatedDirective} ${e.blockedURI}`);
+  });
+}
+
+export const test = base.extend<Fixtures>({
+  seed: async ({ page }, use) => {
+    await use(async (options = {}) => {
+      const entries = storageEntries(options);
+      // Only once per tab: a reload must find what the app saved, not the seed again.
+      await page.addInitScript((items: Record<string, string>) => {
+        if (sessionStorage.getItem('e2e:seeded')) return;
+        sessionStorage.setItem('e2e:seeded', '1');
+        for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
+      }, entries);
+    });
+  },
+
+  randomSeed: [1, { option: true }],
+
+  seededRandom: [
+    async ({ page, randomSeed }, use) => {
+      await page.addInitScript(installSeededRandom, randomSeed);
+      await use();
+    },
+    { auto: true },
+  ],
+
+  voice: [
+    async ({ page }, use) => {
+      await page.addInitScript(installFakeVoice);
+      await use({
+        sing: (hz) => page.evaluate((f) => window.__fakeVoice?.sing(f), hz),
+        silence: () => page.evaluate(() => window.__fakeVoice?.silence()),
+        deny: () => page.evaluate(() => window.__fakeVoice?.deny()),
+        trackState: () => page.evaluate(() => window.__fakeVoice?.trackState() ?? null),
+      });
+    },
+    { auto: true },
+  ],
+
+  cspViolations: [
+    async ({ page }, use) => {
+      const seen: string[] = [];
+      page.on('console', (message) => {
+        if (message.text().includes('Content Security Policy')) seen.push(message.text());
+      });
+      await page.addInitScript(watchCsp);
+      await use(seen);
+      if (!page.isClosed()) {
+        const inPage = await page.evaluate(() => window.__cspViolations ?? []).catch(() => []);
+        seen.push(...inPage);
+      }
+      expect(seen, 'Content Security Policy violations').toEqual([]);
+    },
+    { auto: true },
+  ],
+
+  pageErrors: [
+    async ({ page }, use) => {
+      const errors: Error[] = [];
+      page.on('pageerror', (error) => errors.push(error));
+      await use(errors);
+      expect(errors.map((e) => e.message), 'uncaught page errors').toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+export type { Page };
