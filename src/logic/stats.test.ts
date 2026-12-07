@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
-  bestStreak,
+  bestDay,
+  dayPoints,
   cumulativePoints,
   currentStreak,
   dailySeries,
@@ -61,10 +62,21 @@ describe('stats', () => {
     expect(currentStreak(emptyHistory(), at('2026-12-05'))).toBe(0);
   });
 
-  it('record della serie', () => {
-    const h = withDays(['2026-11-01', '2026-11-02', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-09']);
-    expect(bestStreak(h)).toBe(3);
-    expect(bestStreak(emptyHistory())).toBe(0);
+  it('best day per practice: most points, the earliest day wins a tie', () => {
+    let h = withDays(['2026-11-01', '2026-11-02', '2026-11-02', '2026-11-05', '2026-11-05']);
+    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: false, date: at('2026-11-06') });
+    h = recordAttempt(h, { practice: 'sing', intervalId: 'M3', points: 3, date: at('2026-11-01') });
+    h = recordAttempt(h, { practice: 'sing', intervalId: 'M3', points: 1, date: at('2026-11-07') });
+    expect(bestDay(h, 'choose')).toEqual({ key: '2026-11-02', points: 2 });
+    expect(bestDay(h, 'sing')).toEqual({ key: '2026-11-01', points: 3 });
+    expect(bestDay(emptyHistory(), 'choose')).toBeNull();
+    expect(dayPoints(h, 'choose', at('2026-11-05'))).toBe(2);
+    expect(dayPoints(h, 'sing', at('2026-11-05'))).toBe(0);
+  });
+
+  it('a day with only wrong answers is not a record', () => {
+    const h = recordAttempt(emptyHistory(), { practice: 'choose', intervalId: 'M3', correct: false, date: at('2026-11-06') });
+    expect(bestDay(h, 'choose')).toBeNull();
   });
 
   it('serie giornaliera degli ultimi 30 giorni e cumulata', () => {

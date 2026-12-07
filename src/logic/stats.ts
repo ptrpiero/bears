@@ -156,19 +156,27 @@ export function currentStreak(history: StatsHistory, today: Date): number {
   return count;
 }
 
-export function bestStreak(history: StatsHistory): number {
-  const keys = Object.keys(history.days)
-    .filter((k) => isActive(history, k))
-    .sort();
-  let best = 0;
-  let run = 0;
-  let previous: string | null = null;
-  for (const key of keys) {
-    run = previous !== null && addDays(previous, 1) === key ? run + 1 : 1;
-    best = Math.max(best, run);
-    previous = key;
+export interface BestDay {
+  key: string;
+  points: number;
+}
+
+/**
+ * Record of a practice: the day with the most points (listening: right answers; singing: stars).
+ * With a tie the earliest day keeps the record, so matching it is not "beating" it. Null without points.
+ */
+export function bestDay(history: StatsHistory, practice: Practice): BestDay | null {
+  let best: BestDay | null = null;
+  for (const key of Object.keys(history.days).sort()) {
+    const { points } = dayTotal(history.days[key], [practice]);
+    if (points > 0 && (best === null || points > best.points)) best = { key, points };
   }
   return best;
+}
+
+/** Points of one day for a practice. */
+export function dayPoints(history: StatsHistory, practice: Practice, date: Date): number {
+  return dayTotal(history.days[dayKey(date)], [practice]).points;
 }
 
 /** Un punto per giorno, dal più vecchio a oggi compreso. */

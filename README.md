@@ -52,6 +52,10 @@ note is reduced to keep the load low on mobile.
   answered well (listening: 80% of the last 10 answers; singing: 2 stars on average over the last 6 rounds) on at
   least two different days, it offers the next one. Both can be ignored.
 
+- **Statistics** (chart button in the header): for each practice, exercises, accuracy or score, the best day (most
+  right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
+  consecutive days of practice and appears from the first day.
+
 ## Requirements
 
 Node.js 20+ and npm.

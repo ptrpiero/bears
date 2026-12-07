@@ -434,20 +434,21 @@ function AppContent({
           )}
         </h1>
         <div className="flex items-center">
-          <span
-            className="inline-flex h-12 items-center gap-1 px-3 text-base font-semibold tabular-nums text-muted"
-            role="img"
-            aria-label={t('app.dayStreak', { n: dayStreak })}
-          >
-            <FlameIcon
-              key={flamePops}
-              strokeWidth={2.25}
-              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'} ${
-                flamePops > 0 ? 'motion-safe:animate-flame' : ''
-              }`}
-            />
-            {dayStreak}
-          </span>
+          {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
+          {dayStreak > 0 && (
+            <span
+              className="inline-flex h-12 items-center gap-1 px-3 text-base font-semibold tabular-nums text-muted"
+              role="img"
+              aria-label={t(dayStreak === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n: dayStreak })}
+            >
+              <FlameIcon
+                key={flamePops}
+                strokeWidth={2.25}
+                className={`-translate-y-px text-xl text-secondary-text ${flamePops > 0 ? 'motion-safe:animate-flame' : ''}`}
+              />
+              {dayStreak}
+            </span>
+          )}
           <button
             type="button"
             onClick={() => setStatsOpenedAt(new Date())}
