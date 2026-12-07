@@ -48,8 +48,9 @@ from Settings.
     when the page goes to the background.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
-- **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
-  B E2–D4). "Free" keeps the generic range.
+- **Voice** (S/A/T/B): restricts both notes of every question, in both practices, to the range of the voice (S C4–G5,
+  A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Training
+  page; with more than one voice selected the questions use their combined range.
 
 - **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
   the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
@@ -137,14 +138,17 @@ and end-to-end tests as separate jobs on every pull request and on pushes to `ma
 
 ```
 src/
-  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR), piano.ts (piano model), midi.ts,
-               pitch.ts (YIN), useMicPitch.ts (microphone)
+  app/         App.tsx's state hooks: persisted state, round reducer, playback, sing round, level suggestion, day streak, mic
+  audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR),
+               piano.ts (piano model), midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
-               adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
-               palettes.ts (colour palettes and their logos)
-  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Privacy, Themes, icons
+               adaptive.ts (question weights), mastery.ts (level-up), pool.ts (question pool), session.ts (round results,
+               level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos)
+  components/  Header, HomePager, Onboarding, Start, Piano, Tuner, Exercise, SingExercise, SingFeedback, AnswerButtons,
+               SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog,
+               UpdateNotice, SaveNotice, icons
   storage.ts   versioned settings, statistics and adaptive scores in localStorage
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
