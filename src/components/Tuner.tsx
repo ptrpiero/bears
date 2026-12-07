@@ -27,6 +27,17 @@ const micSupported = isMicSupported();
 
 /** Distance of "now" (the voice dot) from the right edge of the chart, in CSS pixels. */
 const HEAD_PX = 28;
+/**
+ * At rest the chart plays a sample voice (viewBox 0–100, y down): it starts flat, slides into the
+ * band with a little vibrato and settles on the note, ending where the live voice dot will be.
+ */
+const GHOST_PATH =
+  'M0 82 L1.9 82.3 L3.9 80.7 L5.8 77 L7.8 72.7 L9.7 69.7 L11.6 68.8 L13.6 69.4 L15.5 69.6 L17.4 68.2 L19.4 65.3 ' +
+  'L21.3 62.1 L23.2 60.1 L25.2 59.9 L27.1 60.6 L29.1 60.9 L31 59.9 L32.9 57.6 L34.9 55.2 L36.8 54 L38.8 54.2 ' +
+  'L40.7 55.2 L42.6 55.6 L44.6 54.8 L46.5 52.9 L48.4 51.2 L50.4 50.5 L52.3 51.1 L54.2 52.2 L56.2 52.7 L58.1 51.9 ' +
+  'L60.1 50.4 L62 49.1 L63.9 48.8 L65.9 49.7 L67.8 50.8 L69.8 51.2 L71.7 50.5 L73.6 49.2 L75.6 48.2 L77.5 48.2 ' +
+  'L79.4 49.2 L81.4 50.3 L83.3 50.7 L85.2 50 L87.2 48.7 L89.1 47.9 L91.1 48.2 L93 49.2';
+const GHOST_END = { x: 93, y: 49.2 };
 /** Screen readers: at most one announcement this often (ms). */
 const ANNOUNCE_MS = 1000;
 
@@ -231,37 +242,61 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     >
       <p ref={live} aria-live="polite" className="sr-only" />
 
-      <div
-        aria-hidden="true"
-        className="flex flex-col items-center gap-2 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:self-end"
-      >
-        <p className="flex h-24 items-start font-display leading-none font-bold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted group-data-[status=stale]:opacity-60 short-landscape:h-20">
-          <span ref={nameEl} className="text-8xl tracking-tight short-landscape:text-7xl">
-            –
-          </span>
-          <span ref={octaveEl} className="mt-1 ml-1 text-3xl text-muted" />
-        </p>
-        <div className="flex h-8 items-center gap-2 text-sm font-semibold">
-          <span className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-muted group-data-[status=idle]:hidden group-data-[status=stale]:hidden group-data-[status=flat]:bg-surface-2 group-data-[status=in]:bg-accent-soft group-data-[status=in]:text-accent-text group-data-[status=sharp]:bg-surface-2">
-            <CheckIcon className="hidden group-data-[status=in]:inline" />
-            <span className="hidden group-data-[status=flat]:inline">{t('tuner.flat')}</span>
-            <span className="hidden group-data-[status=in]:inline">{t('tuner.in')}</span>
-            <span className="hidden group-data-[status=sharp]:inline">{t('tuner.sharp')}</span>
-          </span>
-          <span
-            ref={centsEl}
-            className="min-w-16 text-base tabular-nums text-muted group-data-[status=in]:text-accent-text"
-          >
-            {' '}
-          </span>
+      {listening ? (
+        <div
+          aria-hidden="true"
+          className="flex flex-col items-center gap-2 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:self-end"
+        >
+          <p className="flex h-24 items-start font-display leading-none font-bold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted group-data-[status=stale]:opacity-60 short-landscape:h-20">
+            <span ref={nameEl} className="text-8xl tracking-tight short-landscape:text-7xl">
+              –
+            </span>
+            <span ref={octaveEl} className="mt-1 ml-1 text-3xl text-muted" />
+          </p>
+          <div className="flex h-8 items-center gap-2 text-sm font-semibold">
+            <span className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-muted group-data-[status=idle]:hidden group-data-[status=stale]:hidden group-data-[status=flat]:bg-surface-2 group-data-[status=in]:bg-accent-soft group-data-[status=in]:text-accent-text group-data-[status=sharp]:bg-surface-2">
+              <CheckIcon className="hidden group-data-[status=in]:inline" />
+              <span className="hidden group-data-[status=flat]:inline">{t('tuner.flat')}</span>
+              <span className="hidden group-data-[status=in]:inline">{t('tuner.in')}</span>
+              <span className="hidden group-data-[status=sharp]:inline">{t('tuner.sharp')}</span>
+            </span>
+            <span
+              ref={centsEl}
+              className="min-w-16 text-base tabular-nums text-muted group-data-[status=in]:text-accent-text"
+            >
+              {' '}
+            </span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void mic.start()}
+          disabled={!micSupported || mic.status === 'requesting'}
+          className="group/start relative grid size-36 shrink-0 place-items-center rounded-full outline-offset-8 disabled:opacity-60 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:size-32 short-landscape:self-end"
+        >
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-accent/25 group-disabled/start:hidden motion-safe:animate-ring"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-accent/20 [animation-delay:1.2s] group-disabled/start:hidden motion-safe:animate-ring"
+          />
+          <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover/start:brightness-110 group-active/start:scale-95">
+            <span className="flex flex-col items-center gap-1">
+              <MicIcon className="text-4xl" />
+              <span className="font-display text-lg font-bold">{t('tuner.start')}</span>
+            </span>
+          </span>
+        </button>
+      )}
 
       <div
         role="img"
         aria-label={t('tuner.lane')}
         className={`relative h-56 w-full overflow-hidden rounded-3xl border border-line bg-surface transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:h-52 short-landscape:self-center ${
-          listening ? '' : 'opacity-60'
+          listening ? '' : 'opacity-80'
         }`}
       >
         <span
@@ -272,6 +307,37 @@ export default function Tuner({ tolerance, active }: TunerProps) {
         <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent" />
         <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-semibold text-muted" />
         <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-semibold text-muted" />
+        {!listening && (
+          <>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 size-full overflow-visible motion-safe:animate-ghost-trail"
+            >
+              <defs>
+                <linearGradient id="tuner-ghost" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" style={{ stopColor: 'var(--secondary)', stopOpacity: 0 }} />
+                  <stop offset="1" style={{ stopColor: 'var(--secondary)', stopOpacity: 1 }} />
+                </linearGradient>
+              </defs>
+              <path
+                d={GHOST_PATH}
+                fill="none"
+                stroke="url(#tuner-ghost)"
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <span
+              aria-hidden="true"
+              className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary shadow-md shadow-secondary/40 motion-safe:animate-ghost-dot"
+              style={{ left: `${GHOST_END.x}%`, top: `${GHOST_END.y}%` }}
+            />
+          </>
+        )}
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
         <span
           ref={dot}
@@ -281,20 +347,17 @@ export default function Tuner({ tolerance, active }: TunerProps) {
         />
       </div>
 
-      <div className="flex flex-col items-center gap-3 short-landscape:col-start-1 short-landscape:row-start-2 short-landscape:self-start">
-        <button
-          type="button"
-          onClick={listening ? stop : () => void mic.start()}
-          disabled={!micSupported || mic.status === 'requesting'}
-          className={`inline-flex min-h-14 items-center gap-2 rounded-full px-7 font-display text-lg font-bold transition active:scale-95 disabled:opacity-60 ${
-            listening
-              ? 'border border-line bg-surface text-ink hover:border-accent'
-              : 'bg-brand text-accent-ink shadow-lg shadow-accent/30 hover:brightness-110'
-          }`}
-        >
-          {listening ? <StopIcon className="text-xl" /> : <MicIcon className="text-2xl" />}
-          {listening ? t('tuner.stop') : t('tuner.start')}
-        </button>
+      <div className="flex min-h-14 flex-col items-center justify-center gap-3 short-landscape:col-start-1 short-landscape:row-start-2 short-landscape:self-start">
+        {listening && (
+          <button
+            type="button"
+            onClick={stop}
+            className="inline-flex min-h-14 items-center gap-2 rounded-full border border-line bg-surface px-7 font-display text-lg font-bold text-ink transition hover:border-accent active:scale-95"
+          >
+            <StopIcon className="text-xl" />
+            {t('tuner.stop')}
+          </button>
+        )}
         {(mic.status === 'requesting' || error) && (
           <p
             role={error ? 'alert' : undefined}

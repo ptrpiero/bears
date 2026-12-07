@@ -65,7 +65,7 @@ from Settings.
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
 
-- **Tuner**: page to the left of *Training* on the home screen. Tap to start the microphone; it shows the nearest note, the error in
+- **Tuner**: page to the left of *Training* on the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
   cents and a chart with the note as a line in the middle, the in-tune band around it (as wide as the singing
   tolerance) and the neighbouring notes at the edges, where your voice draws a trail over the last 4 seconds, so you
   see both the error and how steady you are. When you stop singing the last note stays, dimmed. Nothing is
