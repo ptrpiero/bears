@@ -3,7 +3,7 @@ import { useI18n } from '../i18n';
 import { CrossIcon } from './icons';
 
 /** Points of the privacy notice, in reading order (keys `privacy.<id>` in translations.ts). */
-const POINTS = ['none', 'storage', 'mic', 'hosting'] as const;
+const POINTS = ['none', 'storage', 'mic', 'hosting', 'analytics'] as const;
 
 /** Public repository of the app: the notice's last point, so readers know where it comes from. */
 export const SOURCE_URL = 'https://github.com/ptrpiero/bears';
