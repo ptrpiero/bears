@@ -151,7 +151,7 @@ const it = {
   'privacy.hosting':
     'Il fornitore dell’hosting (Vercel) tratta gli indirizzi IP e i log di accesso, come ogni server web.',
   'privacy.analytics':
-    'Vercel Web Analytics e Speed Insights servono solo a contare le visite e a misurare la velocità dell’app. Raccolgono dati anonimi (pagina, sito di provenienza, Paese, browser, sistema operativo, tipo di dispositivo, tempi di caricamento), senza cookie e senza nulla che ti identifichi.',
+    'Alcuni strumenti di analytics del fornitore dell’hosting (Vercel) contano le visite e a misurano la velocità dell’app. I dati raccolti sono anonimi (pagina, sito di provenienza, Paese, browser, sistema operativo, tipo di dispositivo, tempi di caricamento), senza cookie e senza nulla che ti identifichi.',
   'privacy.source': 'Il codice sorgente di Bears è pubblico:',
 
   'timbre.sine': 'Sinusoide',
