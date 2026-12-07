@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { DICTIONARIES, translate, type TranslationKey } from '../src/i18n/translations';
 import { MIN_NOTE_MS } from '../src/logic/attempt';
 import { noteName } from '../src/logic/singing';
@@ -46,3 +47,19 @@ export const QUIET_AFTER_START_MS = 250;
  * note even after the analysis window (4096 samples) fills with the new tone.
  */
 export const SING_MS = QUIET_AFTER_START_MS + 2 * MIN_NOTE_MS;
+
+/** Simulates the app going to the background (another app in front, screen locked). */
+export function sendToBackground(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+/** Brings the app back to the foreground after `sendToBackground`. */
+export function bringToForeground(page: Page): Promise<void> {
+  return page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}

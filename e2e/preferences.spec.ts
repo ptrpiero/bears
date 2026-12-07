@@ -1,4 +1,4 @@
-import { PALETTES } from '../src/logic/palettes';
+import { logoSrc, PALETTES } from '../src/logic/palettes';
 import type { Attempt } from '../src/logic/stats';
 import { STORAGE_KEY } from '../src/storage';
 import { test, expect } from './fixtures';
@@ -43,6 +43,42 @@ test('themes: dark and every palette apply, persist, and are set before the firs
   await expect(html).toHaveClass(/\bdark\b/);
   await expect(html).toHaveAttribute('data-palette', last ?? '');
   expect(await page.evaluate(() => window.__themeAtBody)).toEqual({ dark: true, palette: last });
+});
+
+test('themes: the favicon and the browser chrome colour follow the palette and the theme', async ({ page, seed }) => {
+  await seed({ settings: { theme: 'light', palette: 'sky' } });
+  await page.goto('/');
+  const icon = page.locator('link[rel="icon"]');
+  const themeColor = () => page.locator('meta[name="theme-color"]').getAttribute('content');
+  const background = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  await expect(icon).toHaveAttribute('href', logoSrc('sky'));
+  const lightSky = await background();
+  expect(await themeColor()).toBe(lightSky);
+
+  await home(page).headerButton(en['themes.open']).click();
+  const sheet = page.getByRole('dialog', { name: en['themes.title'] });
+  await sheet.getByText(en['palette.lime'], { exact: true }).click();
+  await expect(icon).toHaveAttribute('href', logoSrc('lime'));
+  await expect.poll(themeColor).not.toBe(lightSky);
+  expect(await themeColor()).toBe(await background());
+
+  const lightLime = await themeColor();
+  await sheet.getByText(en['theme.dark'], { exact: true }).click();
+  await expect.poll(themeColor).not.toBe(lightLime);
+  expect(await themeColor()).toBe(await background());
+});
+
+test('themes: "system" follows the device colour scheme', async ({ page, seed }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await seed({ settings: { theme: 'system' } });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  await home(page).headerButton(en['themes.open']).click();
+  // "System" is not an option: the effective theme is the one highlighted.
+  await expect(page.getByRole('dialog', { name: en['themes.title'] }).getByRole('radio', { name: en['theme.dark'] })).toBeChecked();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
 });
 
 test('settings: switching to Italian changes the UI and persists', async ({ page, seed }) => {
