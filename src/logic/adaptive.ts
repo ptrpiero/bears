@@ -63,7 +63,10 @@ export function scoreOf(scores: AdaptiveScores, practice: Practice, item: Item):
   return scores.items[itemKey(practice, item)] ?? PRIOR;
 }
 
-/** Records one result (`miss` in [0, 1]) for an item. */
+/**
+ * Records one result (`miss` in [0, 1]) for an item. Every score is first decayed for the time
+ * elapsed since the last update, so a session left open for days does not keep old mistakes.
+ */
 export function updateScore(
   scores: AdaptiveScores,
   practice: Practice,
@@ -71,10 +74,11 @@ export function updateScore(
   miss: number,
   now: Date,
 ): AdaptiveScores {
+  const decayed = decayScores(scores, now);
   const key = itemKey(practice, item);
-  const previous = scores.items[key] ?? PRIOR;
+  const previous = decayed.items[key] ?? PRIOR;
   const next = (1 - ALPHA) * previous + ALPHA * clamp01(miss);
-  return { updatedAt: now.getTime(), items: { ...scores.items, [key]: next } };
+  return { updatedAt: now.getTime(), items: { ...decayed.items, [key]: next } };
 }
 
 /** Moves every score towards PRIOR according to the time elapsed since the last update. */
