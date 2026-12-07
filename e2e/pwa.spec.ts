@@ -23,10 +23,17 @@ test('serves a valid manifest', async ({ page, seed }) => {
   expect(href).toBeTruthy();
   const response = await page.request.get(href ?? '');
   expect(response.ok()).toBe(true);
-  const manifest = (await response.json()) as { name?: string; start_url?: string; icons?: unknown[] };
+  const manifest = (await response.json()) as {
+    name?: string;
+    start_url?: string;
+    icons?: unknown[];
+    orientation?: string;
+  };
   expect(manifest.name).toBe(en['app.title']);
   expect(manifest.start_url).toBe('/');
   expect(manifest.icons?.length).toBeGreaterThan(0);
+  // The installed app turns with the phone (WCAG 1.3.4): no orientation lock.
+  expect(manifest.orientation ?? 'any').toBe('any');
 });
 
 test('hashed assets are cached for good, the service worker and the page are revalidated', async ({ page, seed }) => {
