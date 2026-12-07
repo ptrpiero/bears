@@ -28,3 +28,23 @@ test('serves a valid manifest', async ({ page, seed }) => {
   expect(manifest.start_url).toBe('/');
   expect(manifest.icons?.length).toBeGreaterThan(0);
 });
+
+test('hashed assets are cached for good, the service worker and the page are revalidated', async ({ page, seed }) => {
+  await seed();
+  const response = await page.goto('/');
+  expect(response?.headers()['cache-control'] ?? '').not.toContain('immutable');
+  expect(response?.headers()['content-security-policy']).toContain("img-src 'self';");
+  const script = await page.locator('script[type="module"][src^="/assets/"]').getAttribute('src');
+  expect(script).toBeTruthy();
+
+  const asset = await page.request.get(script ?? '');
+  expect(asset.ok()).toBe(true);
+  expect(asset.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
+  // The site-wide rule applies to assets too.
+  expect(asset.headers()['content-security-policy']).toContain("default-src 'self'");
+
+  const worker = await page.request.get('/sw.js');
+  expect(worker.ok()).toBe(true);
+  expect(worker.headers()['cache-control']).toBe('no-cache');
+  expect(worker.headers()['content-security-policy']).toContain("default-src 'self'");
+});
