@@ -14,7 +14,7 @@ import {
   type AttemptResult,
   type Sample,
 } from '../logic/attempt';
-import type { LevelNumber } from '../logic/levels';
+import type { LevelSuggestion } from '../logic/mastery';
 import { availablePoints, type RoundProgress } from '../logic/score';
 import { frequencyToMidi } from '../logic/singing';
 import type { Settings } from '../storage';
@@ -50,7 +50,7 @@ interface SingExerciseProps {
   stats: SessionStats;
   /** Tentativi, aiuti e punti del quesito in corso. */
   progress: RoundProgress;
-  suggestedLevel: LevelNumber | null;
+  suggestion: LevelSuggestion | null;
   mic: { status: MicStatus; start: () => Promise<boolean> };
   /** Registra la funzione che riceve le altezze rilevate dal microfono (null per scollegarla). */
   registerFrameHandler: (handler: FrameHandler | null) => void;
@@ -90,7 +90,7 @@ export default function SingExercise({
   audioError,
   stats,
   progress,
-  suggestedLevel,
+  suggestion,
   mic,
   registerFrameHandler,
   onPlayReference,
@@ -240,10 +240,11 @@ export default function SingExercise({
     <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
       <SessionBar stats={stats} stars onHome={onHome} />
 
-      {suggestedLevel !== null && (
+      {suggestion !== null && (
         <SuggestionBanner
-          level={suggestedLevel}
-          message={t('sing.suggestion', { n: suggestedLevel })}
+          key={`${suggestion.kind}${suggestion.level}`}
+          suggestion={suggestion}
+          message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'sing.suggestion', { n: suggestion.level })}
           onAccept={onAcceptSuggestion}
           onDismiss={onDismissSuggestion}
         />

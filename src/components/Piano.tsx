@@ -1,26 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
+import { playInterval, startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
 import { useI18n } from '../i18n';
-import { buildLayout, COMPUTER_KEYS, FIRST_KEY, LAST_KEY, MIDDLE_C } from '../logic/piano';
+import { intervalName, intervalShort } from '../i18n/labels';
+import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
+import type { Question } from '../logic/question';
 import { noteName } from '../logic/singing';
 import type { Settings } from '../storage';
+import { PlayIcon } from './icons';
+import { ModeIcon } from './ModeIcon';
 
 interface PianoProps {
   settings: Settings;
-  /** False quando la pagina è fuori vista: le note si fermano e la tastiera del computer è ignorata. */
+  /** False when the page is out of view: notes stop and the computer keyboard is ignored. */
   active: boolean;
+  /** Last question of the latest exercise, to replay and explore on the keyboard. */
+  lastQuestion: Question | null;
 }
 
 /** Larghezza di un tasto bianco (rem): la tastiera intera scorre in orizzontale. */
 const WHITE_REM = 2.75;
 const LAYOUT = buildLayout();
 
-export default function Piano({ settings, active }: PianoProps) {
+/** Centre of a key, as a fraction (0–1) of the keyboard width. */
+function keyCenter(midi: number): number {
+  const black = LAYOUT.blacks.find((k) => k.midi === midi);
+  if (black) return black.center;
+  const index = LAYOUT.whites.findIndex((k) => k.midi === midi);
+  return (Math.max(0, index) + 0.5) / LAYOUT.whites.length;
+}
+
+export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const { t, language } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const centered = useRef(false);
   const layout = LAYOUT;
   const [pressed, setPressed] = useState<ReadonlySet<number>>(new Set());
+  // Notes held at the latest key press: they stay in the readout after the keys are released.
+  const [shown, setShown] = useState<readonly number[]>([]);
+  // Keys of the last question while it is being replayed (start outlined, target filled).
+  const [marked, setMarked] = useState<{ start: number; end: number } | null>(null);
 
   const held = useRef(new Map<number, HeldNote>());
   const optionsRef = useRef({ volume: settings.volume, timbre: settings.timbre });
@@ -36,6 +54,8 @@ export default function Piano({ settings, active }: PianoProps) {
     if (!note) return;
     held.current.set(midi, note);
     setPressed((prev) => new Set(prev).add(midi));
+    setShown([...held.current.keys()].sort((a, b) => a - b));
+    setMarked(null);
   }, []);
 
   const release = useCallback((midi: number) => {
@@ -122,6 +142,41 @@ export default function Piano({ settings, active }: PianoProps) {
   const whiteCount = layout.whites.length;
   const blackWidth = (0.6 / whiteCount) * 100;
 
+  function replayLast(): void {
+    if (!lastQuestion) return;
+    releaseAll();
+    void unlockAudio();
+    const { startMidi, endMidi, direction } = lastQuestion;
+    void playInterval(startMidi, endMidi, direction, {
+      volume: settings.volume,
+      duration: settings.noteDuration,
+      timbre: settings.timbre,
+    }).catch(() => undefined);
+    setMarked({ start: startMidi, end: endMidi });
+    setShown([Math.min(startMidi, endMidi), Math.max(startMidi, endMidi)]);
+    const el = boardRef.current;
+    if (el) {
+      const center = ((keyCenter(startMidi) + keyCenter(endMidi)) / 2) * el.scrollWidth;
+      el.scrollTo({ left: center - el.clientWidth / 2, behavior: 'smooth' });
+    }
+  }
+
+  const names = shown.map((m) => noteName(m, language));
+  const heldInterval = shown.length === 2 ? intervalBetween(shown[0]!, shown[1]!) : null;
+
+  /**
+   * Fill of a key. While the last question is shown, only its keys stand out (start outlined, target
+   * filled) and middle C loses its colour, so it cannot be mistaken for the target.
+   */
+  const keyFill = (midi: number, black: boolean, on: boolean, middleC = false): string => {
+    // Pressed white key: a light tint of the accent (keys stay white and black in every theme).
+    if (on) return black ? 'bg-accent' : middleC && !marked ? 'bg-accent-hover' : 'bg-[color-mix(in_srgb,var(--accent)_40%,white)]';
+    if (marked?.end === midi) return 'bg-accent';
+    if (marked?.start === midi) return `${black ? 'bg-zinc-700' : 'bg-accent-soft'} ring-4 ring-inset ring-accent`;
+    if (middleC && !marked) return 'bg-accent';
+    return black ? 'bg-zinc-900' : 'bg-white';
+  };
+
   /** Eventi puntatore di un tasto: tocco multiplo e rilascio anche se il dito esce dal tasto. */
   const keyHandlers = (midi: number) => ({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -146,7 +201,32 @@ export default function Piano({ settings, active }: PianoProps) {
   });
 
   return (
-    <section aria-label={t('piano.keyboard')} className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center py-6 short-landscape:max-w-none short-landscape:py-1">
+    <section aria-label={t('piano.keyboard')} className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-3 py-6 short-landscape:max-w-none short-landscape:gap-1 short-landscape:py-1">
+      <div className="flex min-h-12 items-center justify-between gap-3 px-1">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 tabular-nums">
+          {names.length > 0 && (
+            <span className="font-display text-xl font-bold">{names.join(names.length === 2 ? ' – ' : ' · ')}</span>
+          )}
+          {heldInterval && (
+            <span className="truncate text-sm font-semibold text-accent-text">
+              {intervalName(t, heldInterval.intervalId)}
+              {heldInterval.octaves > 0 && ` ${t('piano.plusOctaves', { n: heldInterval.octaves })}`}
+            </span>
+          )}
+        </p>
+        {lastQuestion && (
+          <button
+            type="button"
+            onClick={replayLast}
+            aria-label={t('piano.replayLast', { name: intervalName(t, lastQuestion.intervalId) })}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
+          >
+            <PlayIcon className="text-accent-text" />
+            <ModeIcon mode={lastQuestion.direction} className="text-accent-text" />
+            {intervalShort(t, lastQuestion.intervalId)}
+          </button>
+        )}
+      </div>
       <div
         ref={boardRef}
         role="group"
@@ -164,15 +244,7 @@ export default function Piano({ settings, active }: PianoProps) {
                   aria-label={noteName(k.midi, language)}
                   aria-pressed={on}
                   {...keyHandlers(k.midi)}
-                  className={`flex min-w-0 flex-1 touch-pan-x rounded-b-md transition-colors ${
-                    k.isMiddleC
-                      ? on
-                        ? 'bg-accent-hover'
-                        : 'bg-accent'
-                      : on
-                        ? 'bg-sky-200'
-                        : 'bg-white'
-                  }`}
+                  className={`flex min-w-0 flex-1 touch-pan-x rounded-b-md transition-colors ${keyFill(k.midi, false, on, k.isMiddleC)}`}
                 />
               );
             })}
@@ -187,9 +259,7 @@ export default function Piano({ settings, active }: PianoProps) {
                 aria-pressed={on}
                 {...keyHandlers(k.midi)}
                 style={{ left: `${k.center * 100 - blackWidth / 2}%`, width: `${blackWidth}%` }}
-                className={`absolute top-0 z-10 h-3/5 touch-pan-x rounded-b-md border border-t-0 border-black/60 shadow-md transition-colors ${
-                  on ? 'bg-accent' : 'bg-slate-900'
-                }`}
+                className={`absolute top-0 z-10 h-3/5 touch-pan-x rounded-b-md border border-t-0 border-black/60 shadow-md transition-colors ${keyFill(k.midi, true, on)}`}
               />
             );
           })}

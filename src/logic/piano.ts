@@ -1,3 +1,5 @@
+import { INTERVALS, type IntervalId } from './intervals';
+
 /** Do centrale (MIDI). */
 export const MIDDLE_C = 60;
 
@@ -70,4 +72,22 @@ export function stripRange(notes: readonly number[], pad = 2, minWhites = 8): [f
     up = !up;
   }
   return [Math.max(FIRST_KEY, first), Math.min(LAST_KEY, last)];
+}
+
+export interface HeldInterval {
+  /** Interval within one octave (an octave is P8, never folded to the unison). */
+  intervalId: IntervalId;
+  /** Extra octaves for compound intervals (a tenth = M3 + 1). */
+  octaves: number;
+}
+
+/** Interval between two keys (any order), or null for the same key. */
+export function intervalBetween(a: number, b: number): HeldInterval | null {
+  const semitones = Math.abs(Math.round(b) - Math.round(a));
+  if (semitones === 0) return null;
+  const octaves = Math.floor((semitones - 1) / 12);
+  const simple = semitones - 12 * octaves;
+  const interval = INTERVALS.find((i) => i.semitones === simple);
+  if (!interval) throw new Error(`No interval of ${simple} semitones`);
+  return { intervalId: interval.id, octaves };
 }

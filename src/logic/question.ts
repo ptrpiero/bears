@@ -1,6 +1,8 @@
+import { pickItem, scoreOf, type AdaptiveScores, type Item } from './adaptive';
 import { getInterval, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction, type Mode } from './modes';
 import type { NoteRange } from './voices';
+import type { Practice } from '../storage';
 
 /** C3 e C5 in numerazione MIDI (C4 = 60). */
 export const START_MIN = 48;
@@ -28,7 +30,19 @@ export interface GenerateOptions {
   previousStart?: number | null;
   /** Estensione vocale: se presente, entrambe le note restano al suo interno. */
   range?: NoteRange;
+  /**
+   * Adaptive learning: interval and direction are picked with weights from the user's error scores
+   * (`logic/adaptive.ts`); `recent` holds the last items asked, oldest first. Without it the choice
+   * is uniform.
+   */
+  adaptive?: { practice: Practice; scores: AdaptiveScores; recent: readonly Item[] };
   rng?: Rng;
+}
+
+/** Every interval × direction pair the options allow (a single direction when the mode is fixed). */
+export function candidateItems(intervals: readonly IntervalId[], mode: Mode, directions: readonly Direction[] = DIRECTIONS): Item[] {
+  const dirs = mode === 'mixed' ? directions : [mode];
+  return intervals.flatMap((intervalId) => dirs.map((direction) => ({ intervalId, direction })));
 }
 
 function pick<T>(items: readonly T[], rng: Rng): T {
@@ -67,12 +81,21 @@ export function generateQuestion({
   directions,
   previousStart = null,
   range,
+  adaptive,
   rng = Math.random,
 }: GenerateOptions): Question {
-  if (intervals.length === 0) throw new Error('Nessun intervallo selezionato');
-  const intervalId = pick(intervals, rng);
+  if (intervals.length === 0) throw new Error('No intervals selected');
+  let intervalId: IntervalId;
+  let direction: Direction;
+  if (adaptive) {
+    const candidates = candidateItems(intervals, mode, directions);
+    const errors = candidates.map((c) => scoreOf(adaptive.scores, adaptive.practice, c));
+    ({ intervalId, direction } = pickItem(candidates, errors, adaptive.recent, rng));
+  } else {
+    intervalId = pick(intervals, rng);
+    direction = pickDirection(mode, rng, directions);
+  }
   const { semitones } = getInterval(intervalId);
-  const direction = pickDirection(mode, rng, directions);
 
   const all = startCandidates(direction, semitones, range);
   const candidates = all.filter((n) => n !== previousStart);

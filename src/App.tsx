@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playInterval, playNote, playSequence, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { ChartIcon, FlameIcon, GearIcon } from './components/icons';
+import { ChartIcon, FlameIcon, GearIcon, PaletteIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type Aid, type FrameHandler } from './components/SingExercise';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
+import Themes from './components/Themes';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
+import Tuner from './components/Tuner';
+import Onboarding from './components/Onboarding';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
@@ -28,9 +31,29 @@ import {
   type SingSession,
 } from './logic/score';
 import { rangeForVoices } from './logic/voices';
+import { levelUpFor, type LevelSuggestion } from './logic/mastery';
 import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
-import { loadSettings, loadStats, saveSettings, saveStats, type Settings as SettingsT } from './storage';
+import {
+  chooseMiss,
+  decayScores,
+  emptyScores,
+  MAX_REPEATS,
+  singMiss,
+  updateScore,
+  type AdaptiveScores,
+  type Item,
+} from './logic/adaptive';
+import {
+  loadAdaptive,
+  loadSettings,
+  loadStats,
+  saveAdaptive,
+  saveSettings,
+  saveStats,
+  type Settings as SettingsT,
+} from './storage';
 import { useTheme } from './theme';
+import { logoSrc, type Palette } from './logic/palettes';
 import { I18nProvider, useI18n } from './i18n';
 
 /** Errori consecutivi (ascolto) oltre i quali si suggerisce il livello precedente. */
@@ -56,18 +79,34 @@ function poolKey(s: SettingsT, session: SingSession): string {
   return `choose|${modeForPractice(s.mode, false)}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
-function Logo() {
+function Logo({ palette, crowded }: { palette: Palette; crowded: boolean }) {
   const { t } = useI18n();
   return (
     <>
-      <img src="/favicon.svg" alt="" aria-hidden="true" className="size-9 rounded-xl" />
-      <span className="flex flex-col">
-        <span className="font-display text-xl leading-none font-bold tracking-tight">{t('app.name')}</span>
-        <span className="mt-1 text-[10px] leading-none font-bold tracking-[0.22em] text-accent-text uppercase">
-          {t('app.subtitle')}
-        </span>
+      <img src={logoSrc(palette)} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-xl" />
+      {/* When the wordmark would collide with the header actions (below 360px, or below 400px when the
+          day streak takes room too) only the logo stays visible. */}
+      <span
+        className={`font-display text-2xl leading-none font-bold tracking-tight ${crowded ? 'max-[400px]:sr-only' : 'max-[359px]:sr-only'}`}
+      >
+        {t('app.name')}
       </span>
     </>
+  );
+}
+
+/** Header action: icon with a short label (under it on phones, beside it on wider screens). */
+function HeaderButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      className="inline-flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:flex-row sm:gap-2 sm:rounded-full sm:px-3"
+    >
+      <span className="text-xl leading-none">{icon}</span>
+      <span className="text-[11px] leading-none font-semibold sm:text-sm">{label}</span>
+    </button>
   );
 }
 
@@ -89,9 +128,16 @@ function AppContent({
 }) {
   const { t } = useI18n();
   const [round, setRound] = useState<Round | null>(null);
+  // Last question of the latest exercise: the Piano page can replay it.
+  const [lastQuestion, setLastQuestion] = useState<Question | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   const [history, setHistory] = useState<StatsHistory>(loadStats);
+  // Adaptive learning: error score per practice + interval + direction, decayed on load.
+  const [adaptive, setAdaptive] = useState<AdaptiveScores>(() => decayScores(loadAdaptive(), new Date()));
+  /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
+  const recentItems = useRef<Item[]>([]);
   const [audioError, setAudioError] = useState(false);
   // Solo in memoria: si azzera al ricaricamento della pagina.
   const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
@@ -99,6 +145,8 @@ function AppContent({
   const [playing, setPlaying] = useState(false);
   // Canto: andamento della sessione (sblocco delle discese, suggerimento) e del quesito in corso.
   const [singSession, setSingSession] = useState<SingSession>(() => newSingSession(settings.singLevel));
+  // Level-up proposals the user declined in this session ("practice:level").
+  const [levelUpDismissed, setLevelUpDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [progress, setProgress] = useState<{ id: number; value: RoundProgress }>({ id: -1, value: EMPTY_PROGRESS });
   const roundId = useRef(0);
   const playToken = useRef(0);
@@ -111,7 +159,7 @@ function AppContent({
     frameHandler.current = handler;
   }, []);
 
-  const theme = useTheme(settings.theme);
+  const theme = useTheme(settings.theme, settings.palette);
   const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
   // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
   const [streakSeen, setStreakSeen] = useState(dayStreak);
@@ -129,6 +177,10 @@ function AppContent({
   useEffect(() => {
     saveStats(history);
   }, [history]);
+
+  useEffect(() => {
+    saveAdaptive(adaptive);
+  }, [adaptive]);
 
   useEffect(
     () => () => {
@@ -196,16 +248,24 @@ function AppContent({
 
   function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = singSession): Question {
     const range = rangeForVoices(s.voices);
-    if (s.practice === 'sing') {
-      const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
-      return generateQuestion({ ...pool, range, previousStart });
-    }
-    return generateQuestion({
-      intervals: resolveIntervals(s.level, s.customIntervals),
-      mode: modeForPractice(s.mode, false),
-      range,
-      previousStart,
-    });
+    const weights = { practice: s.practice, scores: adaptive, recent: recentItems.current };
+    const question =
+      s.practice === 'sing'
+        ? generateQuestion({
+            ...singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s)),
+            range,
+            previousStart,
+            adaptive: weights,
+          })
+        : generateQuestion({
+            intervals: resolveIntervals(s.level, s.customIntervals),
+            mode: modeForPractice(s.mode, false),
+            range,
+            previousStart,
+            adaptive: weights,
+          });
+    recentItems.current = [...recentItems.current, question].slice(-MAX_REPEATS);
+    return question;
   }
 
   function handleStart(): void {
@@ -233,8 +293,10 @@ function AppContent({
     const next = recordSingRound(singSession, settings.singLevel, points, DESCENDING_UNLOCK_RUN);
     setSingSession(next);
     if (round) {
-      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date: new Date() };
+      const date = new Date();
+      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setAdaptive((prev) => updateScore(prev, 'sing', round.question, singMiss(points), date));
     }
     setStats((prev) => ({
       answered: prev.answered + 1,
@@ -283,13 +345,10 @@ function AppContent({
 
   function recordResult(correct: boolean): void {
     if (round) {
-      const attempt = {
-        practice: 'choose' as const,
-        intervalId: round.question.intervalId,
-        correct,
-        date: new Date(),
-      };
+      const date = new Date();
+      const attempt = { practice: 'choose' as const, intervalId: round.question.intervalId, correct, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setAdaptive((prev) => updateScore(prev, 'choose', round.question, chooseMiss(correct), date));
     }
     setStats((prev) => ({
       answered: prev.answered + 1,
@@ -335,33 +394,47 @@ function AppContent({
     streak.count >= ERROR_THRESHOLD
       ? ((currentLevel - 1) as LevelNumber)
       : null;
-  // Nel canto il suggerimento dipende dai punti degli ultimi quesiti, non dagli errori di fila.
+  // In singing the suggestion depends on the points of the last rounds, not on errors in a row.
   const singLevel = settings.singLevel;
   const singSuggestion: LevelNumber | null =
     typeof singLevel === 'number' && singLevel > 1 && isStruggling(singSession, singLevel)
       ? ((singLevel - 1) as LevelNumber)
       : null;
+  const singing = settings.practice === 'sing';
+  const practiceLevel = singing ? singLevel : currentLevel;
+  const levelKey = `${settings.practice}:${practiceLevel}`;
+  const levelUp = useMemo(
+    () => levelUpFor(history, settings.practice, practiceLevel),
+    [history, settings.practice, practiceLevel],
+  );
+  // The next level is offered only once the current round is over, never in the middle of it.
+  const roundDone = round !== null && (singing ? roundProgress.points !== null : round.answer !== null);
+  const lowerLevel = singing ? singSuggestion : chooseSuggestion;
+  const suggestion: LevelSuggestion | null =
+    lowerLevel !== null
+      ? { level: lowerLevel, kind: 'down' }
+      : levelUp !== null && roundDone && !levelUpDismissed.has(levelKey)
+        ? { level: levelUp, kind: 'up' }
+        : null;
 
   function acceptSuggestion(): void {
-    if (settings.practice === 'sing') {
-      if (singSuggestion === null) return;
-      const next = { ...settings, singLevel: singSuggestion };
-      setSettings(next);
-      handleNext(next);
-      return;
-    }
-    if (chooseSuggestion === null) return;
-    const next = { ...settings, level: chooseSuggestion };
+    if (suggestion === null) return;
+    const next = singing ? { ...settings, singLevel: suggestion.level } : { ...settings, level: suggestion.level };
     setSettings(next);
     handleNext(next);
   }
 
   function dismissSuggestion(): void {
-    if (settings.practice === 'sing') setSingSession(dismissStruggle(singSession));
+    if (suggestion?.kind === 'up') setLevelUpDismissed((prev) => new Set(prev).add(levelKey));
+    else if (singing) setSingSession(dismissStruggle(singSession));
     else setStreak({ level: settings.level, count: 0 });
   }
 
+  // First run: a short setup before the home screen (also re-run from Settings).
+  const onboarding = !settings.onboarded && round === null;
+
   function goHome(): void {
+    if (round) setLastQuestion(round.question);
     leaveSingRound();
     stopPlayback();
     mic.stop();
@@ -375,56 +448,42 @@ function AppContent({
         round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}
     >
-      <header className="flex items-center justify-between gap-2 py-2">
-        <h1>
+      <header className="flex items-center justify-between gap-1 py-2">
+        <h1 className="min-w-0">
           {round ? (
             <button
               type="button"
               onClick={goHome}
-              className="flex items-center gap-2.5 rounded-xl py-1 pr-2"
+              className="flex items-center gap-2.5 rounded-xl py-1 pr-1"
               aria-label={t('app.homeLabel')}
             >
-              <Logo />
+              <Logo palette={settings.palette} crowded={dayStreak > 0} />
             </button>
           ) : (
-            <span className="flex items-center gap-2.5 py-1 pr-2">
-              <Logo />
+            <span className="flex items-center gap-2.5 py-1 pr-1">
+              <Logo palette={settings.palette} crowded={dayStreak > 0} />
             </span>
           )}
         </h1>
-        <div className="flex items-center">
-          <span
-            className="inline-flex h-12 items-center gap-1 px-3 text-base font-semibold tabular-nums text-muted"
-            role="img"
-            aria-label={t('app.dayStreak', { n: dayStreak })}
-          >
-            <FlameIcon
-              key={flamePops}
-              strokeWidth={2.25}
-              className={`-translate-y-px text-xl ${dayStreak > 0 ? 'text-secondary-text' : 'text-muted'} ${
-                flamePops > 0 ? 'motion-safe:animate-flame' : ''
-              }`}
-            />
-            {dayStreak}
-          </span>
-          <button
-            type="button"
-            onClick={() => setStatsOpenedAt(new Date())}
-            className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-            aria-label={t('stats.open')}
-            aria-haspopup="dialog"
-          >
-            <ChartIcon />
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="grid size-12 place-items-center rounded-full text-xl text-muted transition-colors hover:bg-surface-2 hover:text-ink"
-            aria-label={t('app.settings')}
-            aria-haspopup="dialog"
-          >
-            <GearIcon />
-          </button>
+        <div className={`flex shrink-0 items-center ${onboarding ? 'invisible' : ''}`}>
+          {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
+          {dayStreak > 0 && (
+            <span
+              className="inline-flex h-12 items-center gap-1 px-1.5 text-base font-semibold tabular-nums text-muted sm:px-3"
+              role="img"
+              aria-label={t(dayStreak === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n: dayStreak })}
+            >
+              <FlameIcon
+                key={flamePops}
+                strokeWidth={2.25}
+                className={`-translate-y-px text-xl text-secondary-text ${flamePops > 0 ? 'motion-safe:animate-flame' : ''}`}
+              />
+              {dayStreak}
+            </span>
+          )}
+          <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={() => setStatsOpenedAt(new Date())} />
+          <HeaderButton icon={<PaletteIcon />} label={t('themes.open')} onClick={() => setThemesOpen(true)} />
+          <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen(true)} />
         </div>
       </header>
 
@@ -437,7 +496,7 @@ function AppContent({
             audioError={audioError}
             stats={stats}
             progress={roundProgress}
-            suggestedLevel={singSuggestion}
+            suggestion={suggestion}
             mic={mic}
             registerFrameHandler={registerFrameHandler}
             onPlayReference={handleReplay}
@@ -455,7 +514,7 @@ function AppContent({
             round={round}
             settings={settings}
             intervals={intervals}
-            suggestedLevel={chooseSuggestion}
+            suggestion={suggestion}
             audioError={audioError}
             playing={playing}
             stats={stats}
@@ -466,17 +525,34 @@ function AppContent({
             onAcceptSuggestion={acceptSuggestion}
             onDismissSuggestion={dismissSuggestion}
           />
+        ) : onboarding ? (
+          <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
-            train={
-              <Start
-                settings={settings}
-                onStart={handleStart}
-                onChange={updateSettings}
-                onOpenSettings={() => setSettingsOpen(true)}
-              />
-            }
-            renderPiano={(active) => <Piano settings={settings} active={active} />}
+            initialPage={1}
+            pages={[
+              {
+                label: t('pager.tuner'),
+                icon: <TunerIcon />,
+                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
+              },
+              {
+                label: t('pager.train'),
+                icon: <WaveIcon />,
+                render: () => (
+                  <Start
+                    settings={settings}
+                    onStart={handleStart}
+                    onChange={updateSettings}
+                  />
+                ),
+              },
+              {
+                label: t('pager.piano'),
+                icon: <PianoIcon />,
+                render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
+              },
+            ]}
           />
         )}
       </main>
@@ -484,16 +560,26 @@ function AppContent({
       <Settings
         open={settingsOpen}
         settings={settings}
-        theme={theme}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <Themes
+        open={themesOpen}
+        palette={settings.palette}
+        theme={theme}
+        onChange={updateSettings}
+        onClose={() => setThemesOpen(false)}
       />
 
       <Stats
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        onReset={() => setHistory(emptyHistory())}
+        onReset={() => {
+          setHistory(emptyHistory());
+          setAdaptive(emptyScores(Date.now()));
+        }}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>

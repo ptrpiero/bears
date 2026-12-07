@@ -1,4 +1,4 @@
-import type { IntervalId } from './intervals';
+import { sortIntervalIds, type IntervalId } from './intervals';
 import { modeForPractice, SING_DIRECTIONS, type Direction, type Mode } from './modes';
 
 export type LevelNumber = 1 | 2 | 3 | 4;
@@ -26,6 +26,16 @@ const SING_LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
 };
 
 export const MIN_CUSTOM_INTERVALS = 2;
+
+/**
+ * Adds or removes an interval from a custom list, keeping it sorted. Removing is refused (the list is
+ * returned unchanged) when it would leave fewer than `MIN_CUSTOM_INTERVALS` intervals.
+ */
+export function toggleCustomInterval(selected: readonly IntervalId[], id: IntervalId): IntervalId[] {
+  const has = selected.includes(id);
+  if (has && selected.length <= MIN_CUSTOM_INTERVALS) return [...selected];
+  return sortIntervalIds(has ? selected.filter((x) => x !== id) : [...selected, id]);
+}
 
 function cumulative(additions: Record<LevelNumber, readonly IntervalId[]>, level: LevelNumber): IntervalId[] {
   const result: IntervalId[] = [];
@@ -92,4 +102,24 @@ export function singPool(
   if (level === 'custom') return { intervals, mode: modeForPractice(mode, true), directions: SING_DIRECTIONS };
   const directions = singDirections(level, descendingUnlocked);
   return { intervals, mode: directions.length === 1 ? (directions[0] as Direction) : 'mixed', directions };
+}
+
+/** Self-assessed experience asked by the onboarding; 'unsure' starts from the beginning. */
+export type Experience = 'unsure' | 'beginner' | 'intermediate' | 'advanced';
+export const EXPERIENCES: readonly Experience[] = ['unsure', 'beginner', 'intermediate', 'advanced'];
+
+const EXPERIENCE_LEVEL: Record<Experience, LevelNumber> = {
+  unsure: 1,
+  beginner: 1,
+  intermediate: 2,
+  advanced: 3,
+};
+
+/**
+ * Starting levels for a self-assessed experience, the same for listening and singing. Level 4 is
+ * left to the mastery suggestions: an "advanced" guess still starts one step below everything.
+ */
+export function levelsForExperience(experience: Experience): { level: LevelNumber; singLevel: LevelNumber } {
+  const level = EXPERIENCE_LEVEL[experience];
+  return { level, singLevel: level };
 }

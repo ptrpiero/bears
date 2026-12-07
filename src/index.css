@@ -7,8 +7,13 @@
 /*
  * Design tokens. Components use only these semantic colours (bg-surface, text-muted, bg-accent…),
  * so light and dark share the same classes and only the variables below change.
+ * Palettes (`data-palette` on <html>, see `logic/palettes.ts`) override the whole set, light and dark.
+ * The selectors also match a nested `[data-palette]` element, so a preview can show another palette
+ * (the theme picker cards). `palettes.test.ts` checks that every block defines every token and the
+ * contrast of text tokens on their backgrounds.
  */
-:root {
+:root,
+[data-palette='sky'] {
   --bg: #f2f8fc;
   --surface: #ffffff;
   --surface-2: #e3f2fb;
@@ -35,7 +40,8 @@
   --danger-text: #881337;
 }
 
-.dark {
+.dark,
+.dark [data-palette='sky'] {
   --bg: #0a1118;
   --surface: #111b25;
   --surface-2: #1a2733;
@@ -60,6 +66,174 @@
   --danger: #fb7185;
   --danger-soft: #3b1520;
   --danger-text: #fecdd3;
+}
+
+/* Lime: acid green, orange for the user's progress and voice. */
+[data-palette='lime'] {
+  --bg: #f5faec;
+  --surface: #ffffff;
+  --surface-2: #e7f4d2;
+  --line: #d3e8b3;
+  --ink: #111a05;
+  --muted: #55663d;
+  --accent: #8cd600;
+  --accent-hover: #7bbf00;
+  --accent-2: #b5f03c;
+  --accent-ink: #1f3a00;
+  --accent-soft: #ecf9d2;
+  --accent-text: #3d6600;
+  --secondary: #f97316;
+  --secondary-hover: #ea580c;
+  --secondary-ink: #2a1000;
+  --secondary-soft: #ffedd5;
+  --secondary-text: #9a3412;
+  --success: #0f766e;
+  --success-ink: #ffffff;
+  --success-soft: #d5f5f0;
+  --success-text: #134e4a;
+  --danger: #be123c;
+  --danger-soft: #ffe4ea;
+  --danger-text: #881337;
+}
+
+.dark[data-palette='lime'],
+.dark [data-palette='lime'] {
+  --bg: #0b1206;
+  --surface: #131d0b;
+  --surface-2: #1c2913;
+  --line: #2b3b1e;
+  --ink: #f2f9e8;
+  --muted: #a2b18c;
+  --accent: #a3e635;
+  --accent-hover: #bef264;
+  --accent-2: #84cc16;
+  --accent-ink: #1a2e00;
+  --accent-soft: #1d2e0c;
+  --accent-text: #c5f57a;
+  --secondary: #fb923c;
+  --secondary-hover: #fdba74;
+  --secondary-ink: #2a1000;
+  --secondary-soft: #3a1d08;
+  --secondary-text: #fdba74;
+  --success: #2dd4bf;
+  --success-ink: #04201d;
+  --success-soft: #0f2f2c;
+  --success-text: #99f6e4;
+  --danger: #fb7185;
+  --danger-soft: #3b1520;
+  --danger-text: #fecdd3;
+}
+
+/* Lemon: lemon yellow, violet for the user's progress and voice. */
+[data-palette='lemon'] {
+  --bg: #fdfaea;
+  --surface: #ffffff;
+  --surface-2: #f8f0c8;
+  --line: #ebdfa4;
+  --ink: #1c1703;
+  --muted: #665e3a;
+  --accent: #ffcc00;
+  --accent-hover: #f0b800;
+  --accent-2: #ffe14d;
+  --accent-ink: #3a2c00;
+  --accent-soft: #fff6c7;
+  --accent-text: #7a5a00;
+  --secondary: #8b5cf6;
+  --secondary-hover: #7c3aed;
+  --secondary-ink: #ffffff;
+  --secondary-soft: #ede9fe;
+  --secondary-text: #6d28d9;
+  --success: #047857;
+  --success-ink: #ffffff;
+  --success-soft: #d1fae5;
+  --success-text: #065f46;
+  --danger: #be123c;
+  --danger-soft: #ffe4ea;
+  --danger-text: #881337;
+}
+
+.dark[data-palette='lemon'],
+.dark [data-palette='lemon'] {
+  --bg: #12100a;
+  --surface: #1b1810;
+  --surface-2: #262116;
+  --line: #3a3220;
+  --ink: #fbf6e4;
+  --muted: #b3aa8c;
+  --accent: #ffd60a;
+  --accent-hover: #ffe14d;
+  --accent-2: #ffc400;
+  --accent-ink: #3a2c00;
+  --accent-soft: #2e2808;
+  --accent-text: #ffe680;
+  --secondary: #a78bfa;
+  --secondary-hover: #c4b5fd;
+  --secondary-ink: #1a0b3d;
+  --secondary-soft: #241a3d;
+  --secondary-text: #c4b5fd;
+  --success: #34d399;
+  --success-ink: #022c1e;
+  --success-soft: #0c2e22;
+  --success-text: #a7f3d0;
+  --danger: #fb7185;
+  --danger-soft: #3b1520;
+  --danger-text: #fecdd3;
+}
+
+/* Pink: hot pink, amber for the user's progress and voice; red (not rose) for errors. */
+[data-palette='pink'] {
+  --bg: #fdf3f8;
+  --surface: #ffffff;
+  --surface-2: #fbe3ef;
+  --line: #f2cfe0;
+  --ink: #1f0a14;
+  --muted: #74505f;
+  --accent: #ff4fa3;
+  --accent-hover: #f03590;
+  --accent-2: #ff7fbf;
+  --accent-ink: #4a0026;
+  --accent-soft: #ffe3f1;
+  --accent-text: #b0136a;
+  --secondary: #f59e0b;
+  --secondary-hover: #d98a06;
+  --secondary-ink: #1f1300;
+  --secondary-soft: #fef3c7;
+  --secondary-text: #92400e;
+  --success: #0f766e;
+  --success-ink: #ffffff;
+  --success-soft: #d5f5f0;
+  --success-text: #134e4a;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --danger-text: #991b1b;
+}
+
+.dark[data-palette='pink'],
+.dark [data-palette='pink'] {
+  --bg: #140a10;
+  --surface: #1e1018;
+  --surface-2: #2a1722;
+  --line: #3d2232;
+  --ink: #fcecf4;
+  --muted: #bb98aa;
+  --accent: #ff6eb4;
+  --accent-hover: #ff94c8;
+  --accent-2: #ff4fa3;
+  --accent-ink: #4a0026;
+  --accent-soft: #3a1428;
+  --accent-text: #ffb3d9;
+  --secondary: #fbbf24;
+  --secondary-hover: #fcd34d;
+  --secondary-ink: #1f1300;
+  --secondary-soft: #33260a;
+  --secondary-text: #fcd34d;
+  --success: #2dd4bf;
+  --success-ink: #04201d;
+  --success-soft: #0f2f2c;
+  --success-text: #99f6e4;
+  --danger: #f87171;
+  --danger-soft: #3b1414;
+  --danger-text: #fecaca;
 }
 
 @theme inline {
@@ -101,6 +275,43 @@
   --animate-flame: flame 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-shake: shake 0.35s ease-in-out both;
   --animate-sheet: sheet 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  --animate-ghost-trail: ghost-trail 5s ease-in-out infinite;
+  --animate-ghost-dot: ghost-dot 5s ease-in-out infinite;
+
+  /* Tuner at rest: a sample voice slides into tune, then fades and starts again. */
+  @keyframes ghost-trail {
+    0% {
+      clip-path: inset(0 100% 0 0);
+      opacity: 1;
+    }
+    55%,
+    82% {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+    95%,
+    100% {
+      clip-path: inset(0 0 0 0);
+      opacity: 0;
+    }
+  }
+  @keyframes ghost-dot {
+    0%,
+    50% {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    58%,
+    82% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    95%,
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
 
   @keyframes ring {
     0% {

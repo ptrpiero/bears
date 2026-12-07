@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, sortIntervalIds } from './intervals';
 import {
   intervalsForLevel,
+  EXPERIENCES,
   intervalsForSingLevel,
+  levelsForExperience,
   resolveIntervals,
   resolveSingIntervals,
   singDirections,
   singPool,
+  toggleCustomInterval,
 } from './levels';
 
 const sorted = (level: 1 | 2 | 3 | 4) => sortIntervalIds(intervalsForLevel(level));
@@ -74,5 +77,30 @@ describe('livelli del canto', () => {
       intervals: ['m3', 'P5'],
     });
     expect(singPool('custom', ['m3', 'P5'], 'harmonic', false).mode).toBe('ascending');
+  });
+});
+
+describe('levelsForExperience', () => {
+  it('maps every experience to the same starting level for listening and singing', () => {
+    expect(EXPERIENCES.map(levelsForExperience)).toEqual([
+      { level: 1, singLevel: 1 },
+      { level: 1, singLevel: 1 },
+      { level: 2, singLevel: 2 },
+      { level: 3, singLevel: 3 },
+    ]);
+  });
+});
+
+describe('toggleCustomInterval', () => {
+  it('adds an interval keeping the list sorted', () => {
+    expect(toggleCustomInterval(['P5', 'M3'], 'm2')).toEqual(sortIntervalIds(['P5', 'M3', 'm2']));
+  });
+
+  it('removes an interval', () => {
+    expect(toggleCustomInterval(['M3', 'P5', 'P8'], 'P5')).toEqual(['M3', 'P8']);
+  });
+
+  it('never goes below the minimum number of intervals', () => {
+    expect(toggleCustomInterval(['M3', 'P5'], 'P5')).toEqual(['M3', 'P5']);
   });
 });

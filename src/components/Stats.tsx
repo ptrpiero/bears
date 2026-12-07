@@ -2,10 +2,11 @@ import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode }
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
 import {
-  bestStreak,
+  bestDay,
   cumulativePoints,
-  currentStreak,
   dailySeries,
+  dayKey,
+  dayPoints,
   intervalTotals,
   isEmptyHistory,
   keyToDate,
@@ -16,7 +17,7 @@ import {
 } from '../logic/stats';
 import type { Practice } from '../storage';
 import ConfirmDialog from './ConfirmDialog';
-import { CrossIcon, FlameIcon, MicIcon, SpeakerIcon } from './icons';
+import { CrossIcon, MicIcon, SpeakerIcon, StarIcon } from './icons';
 
 interface StatsProps {
   /** Momento di apertura (null = chiuso): fissa "oggi" per tutta la visualizzazione. */
@@ -47,7 +48,7 @@ function Tile({
   label: string;
   value: ReactNode;
   extra?: ReactNode;
-  /** Riconoscimento discreto (colore secondario), es. serie pari al record. */
+  /** Discreet recognition (secondary colour), e.g. today matches the record. */
   highlight?: boolean;
 }) {
   return (
@@ -69,7 +70,7 @@ function Empty() {
 }
 
 export default function Stats({ openedAt, history, practice: initialPractice, onReset, onClose }: StatsProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const nameBase = useId();
@@ -92,8 +93,15 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
 
   const practice = chosen ?? initialPractice;
   const today = openedAt ?? new Date(0);
-  const streak = currentStreak(history, today);
-  const best = bestStreak(history);
+  // Record of the practice: the day with the most points; highlighted when today matches it.
+  const best = bestDay(history, practice);
+  const todayPoints = dayPoints(history, practice, today);
+  const bestDate =
+    best === null
+      ? null
+      : best.key === dayKey(today)
+        ? t('stats.today')
+        : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(keyToDate(best.key));
   const totals = practiceTotals(history, practice);
   // Ascolto: risposte giuste; canto: stelle sul massimo (3 per quesito).
   const score = scorePercent(totals);
@@ -153,32 +161,36 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
             </div>
 
             <div className="grid grid-cols-3 gap-2">
-              <Tile
-                label={t('stats.streak')}
-                value={
-                  <span className="inline-flex items-center gap-1">
-                    <FlameIcon
-                      strokeWidth={2.25}
-                      className={`-translate-y-px text-[1.35rem] ${streak > 0 ? 'text-secondary-text' : 'text-muted'}`}
-                    />
-                    {streak}
-                  </span>
-                }
-                extra={
-                  best > 0 && (
-                    <span
-                      className={`truncate text-xs ${streak === best ? 'font-semibold text-secondary-text' : 'text-muted'}`}
-                    >
-                      {t('stats.best', { n: best })}
-                    </span>
-                  )
-                }
-                highlight={streak > 0 && streak === best}
-              />
               <Tile label={t('stats.answers')} value={totals.attempts} />
               <Tile
                 label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
                 value={score === null ? '–' : `${score}%`}
+              />
+              <Tile
+                label={t('stats.bestDay')}
+                value={
+                  best === null ? (
+                    '–'
+                  ) : (
+                    <span
+                      className="inline-flex items-center gap-1"
+                      aria-label={t(best.points === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, {
+                        n: best.points,
+                      })}
+                    >
+                      {best.points}
+                      {practice === 'sing' && <StarIcon filled aria-hidden="true" className="text-lg text-secondary" />}
+                    </span>
+                  )
+                }
+                extra={
+                  bestDate && (
+                    <span className={`truncate text-xs ${todayPoints === best?.points ? 'font-semibold text-secondary-text' : 'text-muted'}`}>
+                      {bestDate}
+                    </span>
+                  )
+                }
+                highlight={best !== null && todayPoints === best.points}
               />
             </div>
 

@@ -8,6 +8,9 @@ import {
   loadStats,
   saveStats,
   STATS_KEY,
+  ADAPTIVE_KEY,
+  loadAdaptive,
+  saveAdaptive,
   type Settings,
 } from './storage';
 import { emptyHistory, recordAttempt } from './logic/stats';
@@ -121,6 +124,17 @@ describe('storage', () => {
     expect(ok.customIntervals).toEqual(['m2', 'TT']);
   });
 
+  it('onboarding: new users see it, people with saved settings do not', () => {
+    const wrap = (settings: unknown) =>
+      memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
+    expect(loadSettings(memoryStorage()).onboarded).toBe(false);
+    expect(loadSettings(wrap({ mode: 'harmonic' })).onboarded).toBe(true);
+    expect(loadSettings(wrap({ onboarded: false })).onboarded).toBe(false);
+    expect(loadSettings(wrap({ onboarded: 'yes' })).onboarded).toBe(true);
+    // Corrupted or unknown versions start over like a first run.
+    expect(loadSettings(memoryStorage({ [STORAGE_KEY]: '{oops' })).onboarded).toBe(false);
+  });
+
   it('i default non condividono gli array con DEFAULT_SETTINGS', () => {
     const a = loadSettings(null);
     a.singCustomIntervals.push('P8');
@@ -150,5 +164,22 @@ describe('stats storage', () => {
     expect(loadStats(s)).toEqual(emptyHistory());
     s.setItem(STATS_KEY, '{oops');
     expect(loadStats(s)).toEqual(emptyHistory());
+  });
+});
+
+describe('adaptive storage', () => {
+  it('saves, reloads and drops unknown versions or invalid entries', () => {
+    const s = memoryStorage();
+    const scores = { updatedAt: 1000, items: { 'choose:m3:descending': 0.8, 'sing:P1:ascending': 0.1 } };
+    expect(saveAdaptive(scores, s)).toBe(true);
+    expect(loadAdaptive(s)).toEqual(scores);
+
+    s.data.set(ADAPTIVE_KEY, JSON.stringify({ version: 999, ...scores }));
+    expect(loadAdaptive(s).items).toEqual({});
+    s.data.set(ADAPTIVE_KEY, '{oops');
+    expect(loadAdaptive(s).items).toEqual({});
+    s.data.set(ADAPTIVE_KEY, JSON.stringify({ version: 1, updatedAt: 5, items: { 'choose:m3:up': 0.5 } }));
+    expect(loadAdaptive(s)).toEqual({ updatedAt: 5, items: {} });
+    expect(loadAdaptive(null).items).toEqual({});
   });
 });

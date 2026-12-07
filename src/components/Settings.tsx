@@ -1,17 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
-import { intervalName, intervalShort, modeLabel } from '../i18n/labels';
+import { modeLabel } from '../i18n/labels';
 import { LANGUAGES } from '../i18n/translations';
-import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, sortIntervalIds, type IntervalId } from '../logic/intervals';
-import {
-  intervalsForLevel,
-  intervalsForSingLevel,
-  LEVEL_NUMBERS,
-  MIN_CUSTOM_INTERVALS,
-  resolveIntervals,
-  resolveSingIntervals,
-} from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import {
@@ -20,16 +11,15 @@ import {
   type Settings as SettingsT,
   type Timbre,
 } from '../storage';
-import { THEME_CHOICES, type EffectiveTheme } from '../theme';
 import { useInstallPrompt } from '../useInstallPrompt';
-import { CheckIcon, CrossIcon, DownloadIcon, PlayIcon } from './icons';
+import { logoSrc } from '../logic/palettes';
+import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
+import Segmented from './Segmented';
 
 interface SettingsProps {
   open: boolean;
   settings: SettingsT;
-  /** Tema effettivo (risolto dal sistema se la preferenza è 'system'). */
-  theme: EffectiveTheme;
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
 }
@@ -47,42 +37,7 @@ function Fieldset({ legend, children }: { legend: string; children: ReactNode })
   );
 }
 
-interface SegmentedProps<T extends string | number> {
-  name: string;
-  value: T;
-  options: readonly { id: T; label: ReactNode; ariaLabel?: string }[];
-  onChange: (value: T) => void;
-}
-
-function Segmented<T extends string | number>({ name, value, options, onChange }: SegmentedProps<T>) {
-  return (
-    <div className="flex rounded-xl bg-surface-2 p-1">
-      {options.map((opt) => {
-        const checked = opt.id === value;
-        return (
-          <label
-            key={String(opt.id)}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
-              checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
-            }`}
-          >
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              checked={checked}
-              onChange={() => onChange(opt.id)}
-              aria-label={opt.ariaLabel}
-            />
-            {opt.label}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
-export default function Settings({ open, settings, theme, onChange, onClose }: SettingsProps) {
+export default function Settings({ open, settings, onChange, onClose }: SettingsProps) {
   const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -95,35 +50,18 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+    } else if (!open && dialog.open) dialog.close();
   }, [open]);
 
   const durationText = settings.noteDuration.toFixed(1).replace('.', language === 'it' ? ',' : '.');
   const singing = settings.practice === 'sing';
   const modes = singing ? SING_MODES : MODES;
   const activeMode = modeForPractice(settings.mode, singing);
-  // Canto: progressione e intervalli propri (unisono compreso); la direzione la decide il livello, tranne nel personalizzato.
+  // Singing: with the numbered levels the level decides the direction; only the custom level lets the user choose it.
   const showMode = !singing || settings.singLevel === 'custom';
-  const intervalIds = singing ? INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
-  const selected = singing
-    ? resolveSingIntervals(settings.singLevel, settings.singCustomIntervals)
-    : resolveIntervals(settings.level, settings.customIntervals);
-
-  function toggleInterval(id: IntervalId): void {
-    const has = selected.includes(id);
-    if (has && selected.length <= MIN_CUSTOM_INTERVALS) return;
-    const next = has ? selected.filter((x) => x !== id) : [...selected, id];
-    const sorted = sortIntervalIds(next);
-    // Se la selezione coincide con un livello, torna a quel livello.
-    const forLevel = singing ? intervalsForSingLevel : intervalsForLevel;
-    const matching = LEVEL_NUMBERS.find((n) => {
-      const lv = sortIntervalIds(forLevel(n));
-      return lv.length === sorted.length && lv.every((x, i) => x === sorted[i]);
-    });
-    if (singing) onChange(matching ? { singLevel: matching } : { singLevel: 'custom', singCustomIntervals: sorted });
-    else onChange(matching ? { level: matching } : { level: 'custom', customIntervals: sorted });
-  }
 
   function testSound(): void {
     void playNote(60, { volume: settings.volume, duration: settings.noteDuration, timbre: settings.timbre }).catch(
@@ -158,6 +96,29 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
       </div>
 
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
+        {canInstall && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
+            <img src={logoSrc(settings.palette)} alt="" aria-hidden="true" className="size-11 rounded-xl" />
+            <span className="min-w-0 flex-1 font-display text-lg font-bold">{t('app.name')}</span>
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+            >
+              <DownloadIcon /> {t('settings.install')}
+            </button>
+          </div>
+        )}
+
+        <Fieldset legend={t('settings.language')}>
+          <Segmented
+            name={`${nameBase}-language`}
+            value={language}
+            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
+            onChange={(next) => onChange({ language: next })}
+          />
+        </Fieldset>
+
         {showMode && (
           <Fieldset legend={t('settings.mode')}>
             <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
@@ -174,37 +135,6 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
             </div>
           </Fieldset>
         )}
-
-        <Fieldset legend={t('settings.included', { n: selected.length })}>
-          <div className="grid grid-cols-3 gap-2 [&>*:last-child:nth-child(3n+1)]:col-span-3">
-            {intervalIds.map((id) => {
-              const checked = selected.includes(id);
-              const locked = checked && selected.length <= MIN_CUSTOM_INTERVALS;
-              return (
-                <label
-                  key={id}
-                  title={intervalName(t, id)}
-                  className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
-                    checked
-                      ? 'border-accent bg-accent-soft text-accent-text'
-                      : 'border-line text-muted hover:border-accent/60 hover:text-ink'
-                  } ${locked ? 'cursor-not-allowed' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={checked}
-                    disabled={locked}
-                    aria-label={intervalName(t, id)}
-                    onChange={() => toggleInterval(id)}
-                  />
-                  {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
-                  {intervalShort(t, id)}
-                </label>
-              );
-            })}
-          </div>
-        </Fieldset>
 
         {singing && (
           <Fieldset legend={t('settings.singing')}>
@@ -294,35 +224,19 @@ export default function Settings({ open, settings, theme, onChange, onClose }: S
           </button>
         </Fieldset>
 
-        <Fieldset legend={t('settings.theme')}>
-          <Segmented
-            name={`${nameBase}-theme`}
-            value={theme}
-            options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
-            onChange={(next) => onChange({ theme: next })}
-          />
-        </Fieldset>
 
-        <Fieldset legend={t('settings.language')}>
-          <Segmented
-            name={`${nameBase}-language`}
-            value={language}
-            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
-            onChange={(next) => onChange({ language: next })}
-          />
-        </Fieldset>
-
-        {canInstall && (
-          <Fieldset legend={t('settings.app')}>
-            <button
-              type="button"
-              onClick={() => void install()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
-            >
-              <DownloadIcon /> {t('settings.install')}
-            </button>
-          </Fieldset>
-        )}
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => {
+              onChange({ onboarded: false });
+              onClose();
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-accent-soft"
+          >
+            <ReplayIcon /> {t('settings.setup')}
+          </button>
+        </div>
       </div>
     </dialog>
   );

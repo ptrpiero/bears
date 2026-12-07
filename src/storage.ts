@@ -5,6 +5,8 @@ import { isMode, type Mode } from './logic/modes';
 import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
 import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
+import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
+import { DEFAULT_PALETTE, isPalette, type Palette } from './logic/palettes';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
 /** 'choose': si risponde con i pulsanti; 'sing': si canta nel microfono. */
@@ -22,6 +24,8 @@ export interface Settings {
   noteDuration: number;
   timbre: Timbre;
   theme: ThemePreference;
+  /** Colour palette ("theme" in the UI), independent of light/dark. */
+  palette: Palette;
   language: LanguagePreference;
   practice: Practice;
   /** Estensione vocale usata per generare i quesiti. */
@@ -34,8 +38,15 @@ export interface Settings {
   singCustomIntervals: IntervalId[];
   /** Guida dal vivo mentre si canta (fascia della nota d'arrivo e punto che segue la voce). */
   singGuide: boolean;
+  /** First-run onboarding done (or skipped). */
+  onboarded: boolean;
 }
 
+/**
+ * The keys keep the app's old working name ("intervalli") on purpose: renaming them would lose saved
+ * settings and statistics, and users never see them. `public/theme-init.js` reads the same key
+ * (theme and palette).
+ */
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
 export const SCHEMA_VERSION = 1;
 
@@ -50,6 +61,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   noteDuration: 0.9,
   timbre: 'piano',
   theme: 'system',
+  palette: DEFAULT_PALETTE,
   language: 'system',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
@@ -57,6 +69,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   singLevel: 1,
   singCustomIntervals: ['P1', 'M2', 'M3'],
   singGuide: true,
+  onboarded: false,
 });
 
 interface StoredEnvelope {
@@ -114,6 +127,7 @@ export function sanitizeSettings(raw: unknown): Settings {
         : d.noteDuration,
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     theme: isTheme(r.theme) ? r.theme : d.theme,
+    palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (singola) è il formato precedente
@@ -125,6 +139,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
     singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
     singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
+    // Settings saved before onboarding existed belong to people who already use the app.
+    onboarded: typeof r.onboarded === 'boolean' ? r.onboarded : true,
   };
 }
 
@@ -188,6 +204,33 @@ export function saveStats(history: StatsHistory, storage: StorageLike | null = d
   if (!storage) return false;
   try {
     storage.setItem(STATS_KEY, JSON.stringify({ version: STATS_VERSION, history }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* Adaptive learning scores: their own key and version, cleared together with the statistics. */
+export const ADAPTIVE_KEY = 'ear-training-intervalli:adaptive';
+export const ADAPTIVE_VERSION = 1;
+
+export function loadAdaptive(storage: StorageLike | null = defaultStorage()): AdaptiveScores {
+  if (!storage) return emptyScores();
+  try {
+    const text = storage.getItem(ADAPTIVE_KEY);
+    if (!text) return emptyScores();
+    const parsed = JSON.parse(text) as { version?: unknown } | null;
+    if (!parsed || parsed.version !== ADAPTIVE_VERSION) return emptyScores();
+    return sanitizeScores(parsed);
+  } catch {
+    return emptyScores();
+  }
+}
+
+export function saveAdaptive(scores: AdaptiveScores, storage: StorageLike | null = defaultStorage()): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(ADAPTIVE_KEY, JSON.stringify({ version: ADAPTIVE_VERSION, ...scores }));
     return true;
   } catch {
     return false;

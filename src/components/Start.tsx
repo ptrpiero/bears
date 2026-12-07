@@ -7,7 +7,8 @@ import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSett
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
-import { CheckIcon, GearIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
+import { CheckIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
+import IntervalSheet from './IntervalSheet';
 import { ModeIcon } from './ModeIcon';
 import OptionSheet from './OptionSheet';
 
@@ -15,22 +16,23 @@ interface StartProps {
   settings: Settings;
   onStart: () => void;
   onChange: (patch: Partial<Settings>) => void;
-  onOpenSettings: () => void;
 }
 
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
-const chipClass =
-  'inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent';
+/** Chip layout without colours, so a variant can set its own without two conflicting utilities. */
+const chipBase = 'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors';
+const chipClass = `${chipBase} border-line bg-surface hover:border-accent`;
 
 const supported = isAudioSupported();
 const micSupported = isMicSupported();
 
-export default function Start({ settings, onStart, onChange, onOpenSettings }: StartProps) {
+export default function Start({ settings, onStart, onChange }: StartProps) {
   const { t } = useI18n();
-  const [sheet, setSheet] = useState<'mode' | 'level' | null>(null);
-  const closeSheet = () => setSheet(null);
+  const [sheet, setSheet] = useState<'mode' | 'level' | 'intervals' | null>(null);
+  // Only closes the given sheet: picking "Custom" in the level sheet opens the intervals sheet as it closes.
+  const closeSheet = (which: 'mode' | 'level' | 'intervals') => setSheet((s) => (s === which ? null : s));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
   // Nel canto la progressione è propria e, con i livelli numerati, ne decide anche la direzione.
@@ -43,13 +45,17 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
   return (
     <section
       aria-labelledby="start-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8 short-landscape:max-w-2xl short-landscape:flex-row short-landscape:gap-8 short-landscape:py-2"
     >
       <h2 id="start-title" className="sr-only">
         {t(sing ? 'start.title.sing' : 'start.title.choose')}
       </h2>
 
-      <div role="group" aria-label={t('start.practice')} className="grid w-full max-w-xs grid-cols-2 gap-2">
+      <div
+        role="group"
+        aria-label={t('start.practice')}
+        className="grid w-full max-w-xs grid-cols-2 gap-2 short-landscape:w-40 short-landscape:grid-cols-1"
+      >
         {PRACTICE_IDS.map((p) => {
           const active = settings.practice === p;
           return (
@@ -75,7 +81,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         <button
           type="button"
           onClick={onStart}
-          className="group relative grid size-44 place-items-center rounded-full outline-offset-8"
+          className="group relative grid size-44 shrink-0 place-items-center rounded-full outline-offset-8 short-landscape:size-36"
         >
           <span
             aria-hidden="true"
@@ -98,7 +104,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         </p>
       )}
 
-      <div className="flex w-full flex-col items-center gap-3">
+      <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
         <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {showMode && (
             <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
@@ -121,7 +127,11 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
                   aria-pressed={on}
                   aria-label={t(`voice.${v}.name`)}
                   onClick={() => onChange({ voices: toggleVoice(settings.voices, v) })}
-                  className={`${chipClass} min-w-11 justify-center ${on ? 'border-accent bg-accent text-accent-ink shadow-md shadow-accent/30' : 'border-dashed text-muted opacity-70'}`}
+                  className={`${chipBase} min-w-11 justify-center ${
+                    on
+                      ? 'border-accent bg-accent text-accent-ink shadow-md shadow-accent/30 hover:bg-accent-hover'
+                      : 'border-dashed border-muted/50 text-muted hover:border-accent hover:text-ink'
+                  }`}
                 >
                   {on && <CheckIcon className="text-base" />}
                   {t(`voice.${v}`)}
@@ -147,7 +157,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
           icon: <ModeIcon mode={m} />,
         }))}
         onSelect={(v) => onChange({ mode: v as Mode })}
-        onClose={closeSheet}
+        onClose={() => closeSheet('mode')}
       />
       <OptionSheet
         open={sheet === 'level'}
@@ -161,21 +171,16 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         onSelect={(v) => {
           const next: LevelSetting = v === 'custom' ? 'custom' : (Number(v) as LevelSetting);
           onChange(sing ? { singLevel: next } : { level: next });
+          if (next === 'custom') setSheet('intervals');
         }}
-        onClose={closeSheet}
-        footer={
-          <button
-            type="button"
-            onClick={() => {
-              closeSheet();
-              onOpenSettings();
-            }}
-            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-accent-text hover:border-accent"
-          >
-            <GearIcon />
-            {t('start.chooseIntervals')}
-          </button>
-        }
+        onClose={() => closeSheet('level')}
+      />
+      <IntervalSheet
+        open={sheet === 'intervals'}
+        singing={sing}
+        selected={sing ? settings.singCustomIntervals : settings.customIntervals}
+        onChange={(ids) => onChange(sing ? { singCustomIntervals: ids } : { customIntervals: ids })}
+        onClose={() => closeSheet('intervals')}
       />
     </section>
   );

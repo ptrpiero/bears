@@ -1,8 +1,8 @@
-# Intervals – Ear training
+# Bears – Ear training
 
-Web app (PWA) for training musical interval recognition. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
+Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
-settings are stored in `localStorage`.
+settings and statistics are stored in `localStorage`.
 
 The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
 fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
@@ -11,10 +11,18 @@ higher partials that die out faster so the tone darkens over time, a two-stage d
 that beat gently, and a short filtered-noise hammer strike. With many simultaneous notes the number of partials per
 note is reduced to keep the load low on mobile.
 
+## First run
+
+A short, skippable setup, the same for listening and singing. First your voice, which sets the notes of every
+exercise: pick Soprano, Alto, Tenor or Bass, or let the app measure it: hold your lowest, then your highest comfortable
+note, and it suggests the voice that fits. Then your level (not sure, beginner, intermediate, advanced), which sets the
+starting level of both practices. The microphone is asked for only if you choose to measure. The setup can be run again
+from Settings.
+
 ## Modes
 
-- **Guess** / **Sing**: two cards at the top of the Training page switch between them.
-- **Guess**: listen to the interval and choose the answer with the buttons.
+- **Listen** / **Sing**: two cards at the top of the Training page switch between them.
+- **Listen**: listen to the interval and choose the answer with the buttons.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
   button (before that you can listen again and hum freely) and ends after a moment of silence or with a second tap.
@@ -23,7 +31,8 @@ note is reduced to keep the load low on mobile.
   twice that.
   - **Levels** of their own, from close notes to leaps: 1 = unison and major second (ascending), 2 = + minor second
     and thirds (ascending, descending too after three good rounds in a row), 3 = + fourth, fifth and octave, 4 = all.
-    The custom level can include the unison and keeps the direction choice.
+    The custom level can include the unison and keeps the direction choice. Picking *Custom* in the level picker (of
+    either practice) opens a sheet with its intervals.
   - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice; *unguided*
     (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
     sung note, the error in cents against the tolerance, and a button that plays your note and then the right one.
@@ -37,11 +46,37 @@ note is reduced to keep the load low on mobile.
 - **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
   B E2–D4). "Free" keeps the generic range.
 
-- **Piano**: second page of the home screen, reachable with a horizontal swipe or from the tabs at the top
-  (*Training* / *Piano*). A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
-  middle C (the only label); notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
+- **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
+  the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+  middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
+  Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
+  chip replays its last question and highlights its keys.
   On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
   laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tabs are hidden during exercises.
+
+- **Adaptive questions**: intervals you get wrong come back more often, tracked separately for each practice and
+  direction (a descending minor third can be weak while the ascending one is not). The boost is bounded (at most 3×,
+  no item above 40% of the questions, never the same one more than twice in a row) and old mistakes fade quickly
+  (half of their weight is gone after a day), so every interval of the level keeps coming up.
+
+- **Levels**: after a few mistakes the app gently offers the previous level; once every interval of the level is
+  answered well (listening: 80% of the last 10 answers; singing: 2 stars on average over the last 6 rounds) on at
+  least two different days, it offers the next one. Both can be ignored.
+
+- **Statistics** (chart button in the header): for each practice, exercises, accuracy or score, the best day (most
+  right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
+  consecutive days of practice and appears from the first day.
+
+- **Themes** (palette button in the header): light or dark, and four colour palettes: Sky (sky blue, default), Kiwi
+  (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
+  progress, right and wrong answers) and has its own logo, with headphones in the palette's main colour.
+
+- **Tuner**: page to the left of *Training* on the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
+  cents and a chart with the note as a line in the middle, the in-tune band around it (as wide as the singing
+  tolerance) and the neighbouring notes at the edges, where your voice draws a trail over the last 4 seconds, so you
+  see both the error and how steady you are. When you stop singing the last note stays, dimmed. Nothing is
+  graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
+  (70–1200 Hz): low instruments such as the bass guitar are out of range.
 
 ## Requirements
 
@@ -69,10 +104,13 @@ src/
                pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
-               singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts
-  components/  Start, HomePager, Piano, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
+               singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
+               adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
+               palettes.ts (colour palettes and their logos)
+  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
   storage.ts   versioned settings in localStorage
-  theme.ts     light/dark theme (system + override)
+  theme.ts     light/dark theme (system + override) and palette applied to the page
+public/logo-*.svg            the logo recoloured for each palette (public/favicon.svg is the sky blue one)
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)
 ```
 
