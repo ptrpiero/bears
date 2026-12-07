@@ -33,4 +33,35 @@ test('tuner: note, flat / in tune / sharp, stale after silence, mic off when lea
 
   await h.tab(en['pager.train']).click();
   await expect.poll(() => voice.trackState()).toBe('ended');
+  // Leaving the page while listening puts the chart back to rest too.
+  await expect(tuner).toHaveAttribute('data-status', 'idle');
+});
+
+test('tuner: Stop turns the microphone off and the chart back to rest', async ({ page, seed, voice }) => {
+  await seed();
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.tuner']).click();
+  await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+  const tuner = page.getByRole('region', { name: en['pager.tuner'] });
+  await voice.sing(A4);
+  await expect(tuner).toHaveAttribute('data-status', 'in');
+
+  await h.tuner.getByRole('button', { name: en['tuner.stop'] }).click();
+  await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeVisible();
+  await expect(h.tuner.getByRole('button', { name: en['tuner.stop'] })).toHaveCount(0);
+  await expect(tuner).toHaveAttribute('data-status', 'idle');
+  await expect.poll(() => voice.trackState()).toBe('ended');
+});
+
+test('tuner: a denied microphone shows a message', async ({ page, seed, voice }) => {
+  await seed();
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.tuner']).click();
+  await voice.deny();
+  await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+  await expect(h.tuner.getByRole('alert')).toHaveText(en['sing.micDenied']);
+  await expect(page.getByRole('region', { name: en['pager.tuner'] })).toHaveAttribute('data-status', 'idle');
+  await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeEnabled();
 });
