@@ -23,7 +23,7 @@ npx playwright test e2e/singing.spec.ts --project phone   # single E2E file on o
 ```
 
 End-to-end tests need Chromium for the pinned `@playwright/test` version (`npx playwright install chromium`; in a
-Claude Code cloud container it is preinstalled, do not install it). `PW_CHROMIUM_PATH` overrides the executable.
+Claude Code cloud container it is preinstalled, do not install it). `PW_CHROMIUM_PATH` overrides the executable, `PW_PORT` the preview port (default 4173).
 CI (`.github/workflows/ci.yml`) runs lint, build, unit, component and E2E as separate jobs.
 
 The service worker is only registered in the production build (`npm run build && npm run preview`), not in `dev`. `scripts/generate-icons.mjs` regenerates the PNG icons from `public/favicon.svg` and requires Playwright.

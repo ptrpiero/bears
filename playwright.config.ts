@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
 const CI = !!process.env.CI;
-const PORT = 4173;
+// `PW_PORT` lets several checkouts run the suite side by side.
+const PORT = Number(process.env.PW_PORT) || 4173;
 const baseURL = `http://localhost:${PORT}`;
 const preview = `npm run preview -- --port ${PORT} --strictPort`;
 // In CI the `typecheck-build` job uploads dist/: serve it as it is instead of building again.
