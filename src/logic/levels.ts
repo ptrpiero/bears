@@ -1,4 +1,4 @@
-import type { IntervalId } from './intervals';
+import { sortIntervalIds, type IntervalId } from './intervals';
 import { modeForPractice, SING_DIRECTIONS, type Direction, type Mode } from './modes';
 
 export type LevelNumber = 1 | 2 | 3 | 4;
@@ -26,6 +26,16 @@ const SING_LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
 };
 
 export const MIN_CUSTOM_INTERVALS = 2;
+
+/**
+ * Adds or removes an interval from a custom list, keeping it sorted. Removing is refused (the list is
+ * returned unchanged) when it would leave fewer than `MIN_CUSTOM_INTERVALS` intervals.
+ */
+export function toggleCustomInterval(selected: readonly IntervalId[], id: IntervalId): IntervalId[] {
+  const has = selected.includes(id);
+  if (has && selected.length <= MIN_CUSTOM_INTERVALS) return [...selected];
+  return sortIntervalIds(has ? selected.filter((x) => x !== id) : [...selected, id]);
+}
 
 function cumulative(additions: Record<LevelNumber, readonly IntervalId[]>, level: LevelNumber): IntervalId[] {
   const result: IntervalId[] = [];

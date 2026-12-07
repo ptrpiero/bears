@@ -31,7 +31,8 @@ from Settings.
   twice that.
   - **Levels** of their own, from close notes to leaps: 1 = unison and major second (ascending), 2 = + minor second
     and thirds (ascending, descending too after three good rounds in a row), 3 = + fourth, fifth and octave, 4 = all.
-    The custom level can include the unison and keeps the direction choice.
+    The custom level can include the unison and keeps the direction choice. Picking *Custom* in the level picker (of
+    either practice) opens a sheet with its intervals.
   - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice; *unguided*
     (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
     sung note, the error in cents against the tolerance, and a button that plays your note and then the right one.
