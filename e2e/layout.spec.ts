@@ -27,8 +27,10 @@ test.describe('narrow phone (320 px)', () => {
       await expect(h.headerButton(label)).toBeInViewport({ ratio: 1 });
     }
     // Below 400 px with the streak shown, the wordmark is visually hidden (still read by screen readers).
-    const wordmark = h.header.getByText(en['app.name'], { exact: true });
-    expect((await wordmark.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+    // The name is rendered twice: the styled "B" + "ears" (hidden from screen readers) and the plain one.
+    const wordmark = await h.header.getByText(en['app.name'], { exact: true }).all();
+    expect(wordmark).toHaveLength(2);
+    for (const part of wordmark) expect((await part.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
 
     for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
       await h.tab(label).click();

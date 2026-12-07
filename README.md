@@ -1,5 +1,7 @@
 # Bears – Ear training
 
+**Train your ear and voice on musical intervals. No account, works offline.**
+
 Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
 settings and statistics are stored in `localStorage`.

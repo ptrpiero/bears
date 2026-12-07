@@ -81,16 +81,21 @@ function poolKey(s: SettingsT, session: SingSession): string {
 
 function Logo({ palette, crowded }: { palette: Palette; crowded: boolean }) {
   const { t } = useI18n();
+  const name = t('app.name');
   return (
     <>
       <img src={logoSrc(palette)} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-xl" />
-      {/* When the wordmark would collide with the header actions (below 360px, or below 400px when the
-          day streak takes room too) only the logo stays visible. */}
+      {/* "B" + "ears": the pun is only visual. Screen readers get the plain name below, so they do not read
+          the two styled parts as separate words. When the wordmark would collide with the header actions
+          (below 360px, or below 400px when the day streak takes room too) only the logo stays visible. */}
       <span
-        className={`font-display text-2xl leading-none font-bold tracking-tight ${crowded ? 'max-[400px]:sr-only' : 'max-[359px]:sr-only'}`}
+        aria-hidden="true"
+        className={`font-display text-2xl leading-none font-bold tracking-tight ${crowded ? 'max-[400px]:hidden' : 'max-[359px]:hidden'}`}
       >
-        {t('app.name')}
+        {name.slice(0, 1)}
+        <span className="text-accent-text">{name.slice(1)}</span>
       </span>
+      <span className="sr-only">{name}</span>
     </>
   );
 }

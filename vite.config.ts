@@ -44,7 +44,7 @@ export default defineConfig({
       manifest: {
         name: 'Bears – Ear training',
         short_name: 'Bears',
-        description: 'Train your ear: recognise and sing musical intervals.',
+        description: 'Train your ear and voice on musical intervals. No account, works offline.',
         lang: 'en',
         start_url: '/',
         scope: '/',

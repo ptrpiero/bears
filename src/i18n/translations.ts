@@ -6,7 +6,7 @@ export const LANGUAGES: readonly Language[] = ['it', 'en'];
 
 const it = {
   'app.title': 'Bears – Ear training',
-  'app.description': 'Allena l’orecchio: riconosci e canta gli intervalli musicali.',
+  'app.description': 'Allena orecchio e voce sugli intervalli musicali. Senza account, funziona offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – torna all’inizio',
   'app.settings': 'Impostazioni',
@@ -232,7 +232,7 @@ export type TranslationKey = keyof typeof it;
 
 const en: Record<TranslationKey, string> = {
   'app.title': 'Bears – Ear training',
-  'app.description': 'Train your ear: recognise and sing musical intervals.',
+  'app.description': 'Train your ear and voice on musical intervals. No account, works offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – back to start',
   'app.settings': 'Settings',
