@@ -1,0 +1,31 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import App from '../App';
+import { en } from './i18n';
+
+/** Renders the whole app (settings and stats must be seeded before). */
+export function renderApp() {
+  const user = userEvent.setup();
+  const view = render(<App />);
+  return { user, ...view };
+}
+
+/** A page of the home pager, by its tab label. */
+export function homePage(label: string): HTMLElement {
+  return screen.getByRole('tabpanel', { name: label });
+}
+
+/** The big Start button of the Training page. */
+export function trainingStart(): HTMLElement {
+  return within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] });
+}
+
+/** A header button (statistics, themes, settings). */
+export function headerButton(label: string): HTMLElement {
+  return within(screen.getByRole('banner')).getByRole('button', { name: label });
+}
+
+/** An open modal dialog, by its title. */
+export function dialog(title: string): HTMLElement {
+  return screen.getByRole('dialog', { name: title });
+}
