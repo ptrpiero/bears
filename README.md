@@ -80,6 +80,13 @@ from Settings.
   graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
   (70–1200 Hz): low instruments such as the bass guitar are out of range.
 
+## Privacy
+
+No account, no analytics, no cookies. Settings, statistics and progress stay in the browser's `localStorage`: the
+statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
+microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
+addresses and access logs, as any web server does. The same short notice is in the app, at the bottom of Settings.
+
 ## Requirements
 
 Node.js 20+ and npm.
@@ -124,7 +131,7 @@ src/
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
                palettes.ts (colour palettes and their logos)
-  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
+  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Privacy, Themes, icons
   storage.ts   versioned settings in localStorage
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)

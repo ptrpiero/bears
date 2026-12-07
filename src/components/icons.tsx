@@ -221,3 +221,9 @@ export const PaletteIcon = (p: IconProps) => (
     <circle cx="15" cy="7.2" r="1.2" fill="currentColor" />
   </Base>
 );
+
+export const ShieldIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z" />
+  </Base>
+);

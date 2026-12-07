@@ -140,6 +140,15 @@ const it = {
   'settings.install': 'Installa app',
   'settings.language': 'Lingua',
   'settings.setup': 'Rifai la configurazione iniziale',
+  'privacy.open': 'Privacy',
+  'privacy.title': 'Privacy',
+  'privacy.close': 'Chiudi privacy',
+  'privacy.none': 'Nessun account, nessun sistema di analisi o tracciamento, nessun cookie.',
+  'privacy.storage':
+    'Impostazioni, statistiche e progressi restano solo nella memoria di questo browser. Statistiche e progressi si azzerano con «{reset}»; cancellando i dati del sito dal browser si elimina tutto.',
+  'privacy.mic': 'L’audio del microfono viene analizzato su questo dispositivo: non viene mai registrato né inviato.',
+  'privacy.hosting':
+    'Il fornitore dell’hosting (Vercel) tratta gli indirizzi IP e i log di accesso, come ogni server web.',
 
   'timbre.sine': 'Sinusoide',
   'timbre.triangle': 'Triangolare',
@@ -366,6 +375,14 @@ const en: Record<TranslationKey, string> = {
   'settings.install': 'Install app',
   'settings.language': 'Language',
   'settings.setup': 'Run the first setup again',
+  'privacy.open': 'Privacy',
+  'privacy.title': 'Privacy',
+  'privacy.close': 'Close privacy',
+  'privacy.none': 'No account, no analytics, no cookies.',
+  'privacy.storage':
+    'Settings, statistics and progress stay only in this browser’s storage. Statistics and progress are cleared with “{reset}”; deleting this site’s data in the browser clears everything.',
+  'privacy.mic': 'Microphone audio is analysed on this device: it is never recorded or sent.',
+  'privacy.hosting': 'The hosting provider (Vercel) processes IP addresses and access logs, as any web server does.',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',

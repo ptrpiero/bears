@@ -121,3 +121,23 @@ test('statistics reset: cancel keeps the data, confirm clears it and leaves the 
   await expect(stats.getByText(en['stats.empty']).first()).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(settingsBefore);
 });
+
+test('privacy notice: opens over Settings; Escape and the backdrop close only the notice', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await home(page).headerButton(en['app.settings']).click();
+  const settings = page.getByRole('dialog', { name: en['settings.title'] });
+  const notice = page.getByRole('dialog', { name: en['privacy.title'] });
+
+  await settings.getByRole('button', { name: en['privacy.open'] }).click();
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(notice).toBeHidden();
+  await expect(settings).toBeVisible();
+
+  await settings.getByRole('button', { name: en['privacy.open'] }).click();
+  await expect(notice).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(notice).toBeHidden();
+  await expect(settings).toBeVisible();
+});
