@@ -9,6 +9,9 @@ type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;
 /** Same pace as the real hook (one analysis every 50 ms). */
 export const FRAME_MS = 50;
 
+/** `stop` of every hook instance, for `mic.interrupt()`. */
+const stops = new Map<RefObject<OnFrame>, () => void>();
+
 /**
  * Controller of the fake microphone. Time is an explicit clock: `performance.now()` returns `now`
  * (spied in `setup.ts`) and every frame carries it, so the silence and duration thresholds of the
@@ -45,6 +48,16 @@ export const mic = {
     });
   },
 
+  /**
+   * The microphone stops on its own, as the real hook does when the app goes to the background:
+   * every listening hook goes back to `idle`.
+   */
+  interrupt(): void {
+    act(() => {
+      for (const handler of [...mic.listening]) stops.get(handler)?.();
+    });
+  },
+
   /** Frames of `frequency` (null = silence) for `ms`, one every FRAME_MS, advancing the clock. */
   hold(frequency: number | null, ms: number): void {
     for (let elapsed = 0; elapsed <= ms; elapsed += FRAME_MS) {
@@ -78,7 +91,13 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
     setStatus((s) => (s === 'listening' || s === 'requesting' ? 'idle' : s));
   }, []);
 
-  useEffect(() => () => void mic.listening.delete(callback), []);
+  useEffect(() => {
+    stops.set(callback, stop);
+    return () => {
+      stops.delete(callback);
+      mic.listening.delete(callback);
+    };
+  }, [stop]);
 
   return { status, start, stop };
 }

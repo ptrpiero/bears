@@ -350,6 +350,28 @@ describe('singing flow', () => {
     expect(loadSettings().singLevel).toBe(1);
   });
 
+  it('the microphone stopping mid-attempt drops the attempt without costing a star', async () => {
+    const { user, q } = await startSinging();
+    await user.click(recordButton());
+    mic.advance(QUIET_AFTER_START_MS);
+    // A wrong note that would be a miss if the attempt were evaluated.
+    mic.hold(midiToFrequency(q.endMidi + 4), NOTE_MS);
+    mic.interrupt();
+
+    // Regression (#54): the round stayed in recording ("Done") and the partial attempt was scored.
+    expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
+    expect(recordButton()).toBeInTheDocument();
+    expect(screen.queryByText(en['sing.miss'], { selector: ':not([aria-live])' })).not.toBeInTheDocument();
+    expect(stars(3)).toBeInTheDocument();
+
+    // Back in the foreground the record button asks for the microphone again and the round goes on.
+    await attempt(user, q.endMidi);
+    expect(mic.starts).toBe(2);
+    expect(result(en['sing.hit'])).toBeInTheDocument();
+    expect(stars(3)).toBeInTheDocument();
+    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+  });
+
   it('a microphone error is shown, and the record button asks again', async () => {
     mic.fail = true;
     const { user, q } = await startSinging();

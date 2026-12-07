@@ -187,6 +187,17 @@ export default function SingExercise({
     return () => registerFrameHandler(null);
   });
 
+  // The microphone stopped during a recording (app in the background, device lost): no more frames
+  // will come, so the attempt is dropped without evaluating it and does not cost an attempt.
+  const micStatus = mic.status;
+  useEffect(() => {
+    if (micStatus === 'listening' || recordingRef.current === -1) return;
+    recordingRef.current = -1;
+    samples.current = [];
+    setRecordingId(-1);
+    resetMeters();
+  }, [micStatus]);
+
   async function toggleRecording(): Promise<void> {
     if (recording) {
       finish(samples.current);
