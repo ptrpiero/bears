@@ -1,0 +1,131 @@
+import { test, expect, type Page } from './fixtures';
+import { en, templatePattern } from './helpers';
+import { home } from './pages/home';
+import { singRound } from './pages/sing';
+
+/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
+const OFF_PITCH = 61.5;
+
+async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
+}
+
+test.describe('narrow phone (320 px)', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  test('home, header with the streak, exercises and sheets fit the width', async ({ page, seed }) => {
+    const now = new Date();
+    await seed({ settings: { practice: 'choose' }, stats: [{ practice: 'choose', intervalId: 'M3', correct: true, date: now }] });
+    await page.goto('/');
+    const h = home(page);
+    await expect(page.getByRole('img', { name: /streak/ })).toBeVisible();
+    for (const label of [en['stats.open'], en['themes.open'], en['app.settings']]) {
+      await expect(h.headerButton(label)).toBeInViewport({ ratio: 1 });
+    }
+    // Below 400 px with the streak shown, the wordmark is visually hidden (still read by screen readers).
+    const wordmark = h.header.getByText(en['app.name'], { exact: true });
+    expect((await wordmark.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+
+    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+      await h.tab(label).click();
+      await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
+      await expectNoHorizontalOverflow(page);
+    }
+
+    for (const [button, title] of [
+      [en['stats.open'], en['stats.title']],
+      [en['themes.open'], en['themes.title']],
+      [en['app.settings'], en['settings.title']],
+    ] as const) {
+      await h.headerButton(button).click();
+      const sheet = page.getByRole('dialog', { name: title });
+      await expect(sheet).toBeVisible();
+      const box = await sheet.boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= 320, `${title} sheet fits`).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+    }
+
+    await h.tab(en['pager.train']).click();
+    await h.start();
+    await expectNoHorizontalOverflow(page);
+    await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
+    await expect(page.getByRole('button', { name: en['exercise.next'] })).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('a singing round fits the width', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await home(page).start();
+    const round = singRound(page, voice);
+    await expect(round.record).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+    await round.attempt(OFF_PITCH);
+    await expect(round.strip).toBeVisible();
+    await expect(round.record).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+  });
+});
+
+test.describe('short landscape after an answer @landscape', () => {
+  test('listening: "Next" is visible without scrolling once answered', async ({ page, seed }) => {
+    await seed({ settings: { practice: 'choose', level: 2 } });
+    await page.goto('/');
+    await home(page).start();
+    await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
+    await expect(page.getByRole('button', { name: en['exercise.next'] })).toBeInViewport();
+  });
+
+  test('singing: after a miss the record button, after a hit "Next" are visible', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await home(page).start();
+    const round = singRound(page, voice);
+    await round.attempt(OFF_PITCH);
+    await expect(round.record).toBeInViewport();
+    const { target } = await round.readStrip();
+    await round.attempt(target);
+    await expect(round.next).toBeInViewport();
+  });
+
+  test('onboarding: the level answers are visible without scrolling', async ({ page, seed }) => {
+    await seed({ settings: { onboarded: false } });
+    await page.goto('/');
+    await page.getByRole('button', { name: en['onboarding.next'] }).click();
+    for (const key of ['beginner', 'intermediate', 'advanced'] as const) {
+      await expect(page.getByRole('button', { name: en[`experience.${key}`] })).toBeInViewport();
+    }
+  });
+
+  test('piano: the whole keyboard is visible without scrolling', async ({ page, seed }) => {
+    await seed();
+    await page.goto('/');
+    await home(page).tab(en['pager.piano']).click();
+    // Regression: the panel scrolled by 12 px and cut the bottom of the keys.
+    await expect(home(page).piano.getByRole('group', { name: en['piano.keyboard'] })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('no home page scrolls vertically, with or without the last-question chip', async ({ page, seed }) => {
+    await seed({ settings: { practice: 'choose' } });
+    await page.goto('/');
+    const h = home(page);
+    const check = async () => {
+      for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+        await h.tab(label).click();
+        await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
+        const overflow = await h.panel(label).evaluate((el) => el.scrollHeight - el.clientHeight);
+        expect(overflow, `${label} page scrolls vertically`).toBeLessThanOrEqual(0);
+      }
+    };
+    await check();
+    await h.start();
+    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await expect(h.piano.getByRole('button', { name: templatePattern('piano.replayLast') })).toBeAttached();
+    await check();
+  });
+});

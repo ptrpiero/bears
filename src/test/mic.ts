@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { act } from '@testing-library/react';
+import type { PitchResult } from '../audio/pitch';
+import type * as MicModule from '../audio/useMicPitch';
+import type { MicStatus } from '../audio/useMicPitch';
+
+type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;
+
+/** Same pace as the real hook (one analysis every 50 ms). */
+export const FRAME_MS = 50;
+
+/**
+ * Controller of the fake microphone. Time is an explicit clock: `performance.now()` returns `now`
+ * (spied in `setup.ts`) and every frame carries it, so the silence and duration thresholds of the
+ * attempt logic are crossed deterministically.
+ */
+export const mic = {
+  /** Clock in ms, shared by `performance.now()` and the frames. */
+  now: 1000,
+  /** Number of `start()` calls, across every hook instance. */
+  starts: 0,
+  /** When true, `start()` resolves false with status `denied`. */
+  deny: false,
+  /** When true, `start()` resolves false with status `error` (e.g. no input device). */
+  fail: false,
+  listening: new Set<RefObject<OnFrame>>(),
+
+  reset(): void {
+    mic.now = 1000;
+    mic.starts = 0;
+    mic.deny = false;
+    mic.fail = false;
+    mic.listening.clear();
+  },
+
+  advance(ms: number): void {
+    mic.now += ms;
+  },
+
+  /** One frame to every listening hook: a pitch (clarity 1) or null for silence. */
+  emit(frequency: number | null, level = frequency === null ? 0 : 0.1): void {
+    const pitch = frequency === null ? null : { frequency, clarity: 1 };
+    act(() => {
+      for (const handler of [...mic.listening]) handler.current(pitch, mic.now, level);
+    });
+  },
+
+  /** Frames of `frequency` (null = silence) for `ms`, one every FRAME_MS, advancing the clock. */
+  hold(frequency: number | null, ms: number): void {
+    for (let elapsed = 0; elapsed <= ms; elapsed += FRAME_MS) {
+      mic.emit(frequency);
+      mic.advance(FRAME_MS);
+    }
+  },
+};
+
+/** Fake `useMicPitch`: `start()` registers the hook as listening; frames come from `mic.emit`. */
+function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPitch> {
+  const [status, setStatus] = useState<MicStatus>('idle');
+  const callback = useRef(onFrame);
+  useEffect(() => {
+    callback.current = onFrame;
+  });
+
+  const start = useCallback((): Promise<boolean> => {
+    mic.starts += 1;
+    if (mic.deny || mic.fail) {
+      setStatus(mic.deny ? 'denied' : 'error');
+      return Promise.resolve(false);
+    }
+    mic.listening.add(callback);
+    setStatus('listening');
+    return Promise.resolve(true);
+  }, []);
+
+  const stop = useCallback((): void => {
+    mic.listening.delete(callback);
+    setStatus((s) => (s === 'listening' || s === 'requesting' ? 'idle' : s));
+  }, []);
+
+  useEffect(() => () => void mic.listening.delete(callback), []);
+
+  return { status, start, stop };
+}
+
+/** Module installed in place of `audio/useMicPitch.ts` by `setup.ts`. */
+export const micModule = {
+  useMicPitch: useFakeMicPitch,
+  isMicSupported: () => true,
+} satisfies typeof MicModule;

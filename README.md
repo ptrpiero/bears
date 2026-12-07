@@ -89,12 +89,27 @@ npm install        # install dependencies
 npm run dev        # development server (http://localhost:5173)
 npm run build      # type-check + production build in dist/
 npm run preview    # serve the dist/ build locally
-npm test           # Vitest tests (frequencies, levels, questions, storage, pitch detection)
+npm test           # unit + component tests (Vitest)
+npm run test:e2e   # end-to-end tests (Playwright, production build)
 npm run lint       # ESLint
 ```
 
 To try the app on a phone on the same network: `npm run dev -- --host` and open the address shown.
 Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`.
+
+## Tests
+
+| Suite | Command | Where | What |
+|---|---|---|---|
+| Unit | `npm run test:unit` | `src/**/*.test.ts` | pure logic (Vitest, Node) |
+| Component | `npm run test:component` | `src/**/*.test.tsx` | `App.tsx` flows and components in happy-dom (Testing Library), audio engine, microphone and question generation replaced by fakes (`src/test/`) |
+| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker |
+
+`npm test` runs unit and component tests. The end-to-end suite builds the app and serves it with `vite preview`, which
+sends the same security headers as `vercel.json`; the first time, install the browser with
+`npx playwright install chromium` (`PW_CHROMIUM_PATH` can point to another Chromium build of the same version).
+`npm run test:e2e:ui` opens Playwright's UI mode. CI (`.github/workflows/ci.yml`) runs lint, build, unit, component
+and end-to-end tests as separate jobs on every pull request and on pushes to `main`, `develop` and `preview`.
 
 ## Structure
 
@@ -110,6 +125,8 @@ src/
   components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
   storage.ts   versioned settings in localStorage
   theme.ts     light/dark theme (system + override) and palette applied to the page
+  test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
+e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/
 public/logo-*.svg            the logo recoloured for each palette (public/favicon.svg is the sky blue one)
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)
 ```

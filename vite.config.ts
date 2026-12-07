@@ -1,8 +1,37 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+interface VercelConfig {
+  headers: { source: string; headers: { key: string; value: string }[] }[];
+}
+
+/**
+ * Production security headers (vercel.json, rule `/(.*)`) applied to `vite preview` too, so the
+ * end-to-end tests run against the same CSP and policies as the deployed app. The preview is served
+ * over plain http://localhost: `upgrade-insecure-requests` and HSTS are dropped, as they would
+ * force https. The dev server is left without them.
+ */
+function productionHeaders(): Record<string, string> {
+  const config = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8')) as VercelConfig;
+  const rule = config.headers.find((h) => h.source === '/(.*)');
+  const headers: Record<string, string> = {};
+  for (const { key, value } of rule?.headers ?? []) {
+    if (key === 'Strict-Transport-Security') continue;
+    headers[key] =
+      key === 'Content-Security-Policy'
+        ? value
+            .split(';')
+            .map((d) => d.trim())
+            .filter((d) => d !== '' && d !== 'upgrade-insecure-requests')
+            .join('; ')
+        : value;
+  }
+  return headers;
+}
 
 export default defineConfig({
   plugins: [
@@ -34,8 +63,28 @@ export default defineConfig({
       },
     }),
   ],
+  preview: {
+    headers: productionHeaders(),
+  },
   test: {
-    environment: 'node',
-    include: ['src/**/*.test.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'node',
+          include: ['src/**/*.test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'component',
+          environment: 'happy-dom',
+          include: ['src/**/*.test.tsx'],
+          setupFiles: ['src/test/setup.ts'],
+        },
+      },
+    ],
   },
 });
