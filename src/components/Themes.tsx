@@ -114,8 +114,8 @@ function PaletteCard({
     // data-palette scopes the colour tokens: the card shows its own palette, in the current light/dark.
     <label
       data-palette={id}
-      className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-2 bg-surface px-2 py-4 text-ink short-landscape:gap-2 short-landscape:py-3 transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
-        checked ? 'border-accent shadow-md shadow-accent/20' : 'border-line hover:border-accent/60'
+      className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-2 bg-surface px-2 py-4 text-ink short-landscape:gap-2 short-landscape:py-3 transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-strong ${
+        checked ? 'border-accent-strong shadow-md shadow-accent/20' : 'border-line hover:border-accent/60'
       }`}
     >
       <input type="radio" name={`${name}-palette`} className="sr-only" checked={checked} onChange={onSelect} />

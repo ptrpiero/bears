@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, stripRange } from './piano';
+import { buildLayout, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, navigateKey, stripRange } from './piano';
 
 describe('piano layout', () => {
   it('88 tasti: 52 bianchi e 36 neri, da La0 a Do8', () => {
@@ -69,5 +69,28 @@ describe('intervalBetween', () => {
 
   it('the same key is no interval', () => {
     expect(intervalBetween(60, 60)).toBeNull();
+  });
+});
+
+describe('navigateKey', () => {
+  it('moves by semitone with Left/Right and by octave with PageUp/PageDown', () => {
+    expect(navigateKey(MIDDLE_C, 'ArrowRight')).toBe(MIDDLE_C + 1);
+    expect(navigateKey(MIDDLE_C, 'ArrowLeft')).toBe(MIDDLE_C - 1);
+    expect(navigateKey(MIDDLE_C, 'PageUp')).toBe(MIDDLE_C + 12);
+    expect(navigateKey(MIDDLE_C, 'PageDown')).toBe(MIDDLE_C - 12);
+  });
+
+  it('Home and End reach the ends; no move leaves the keyboard', () => {
+    expect(navigateKey(MIDDLE_C, 'Home')).toBe(FIRST_KEY);
+    expect(navigateKey(MIDDLE_C, 'End')).toBe(LAST_KEY);
+    expect(navigateKey(FIRST_KEY, 'ArrowLeft')).toBe(FIRST_KEY);
+    expect(navigateKey(FIRST_KEY + 3, 'PageDown')).toBe(FIRST_KEY);
+    expect(navigateKey(LAST_KEY, 'ArrowRight')).toBe(LAST_KEY);
+    expect(navigateKey(LAST_KEY - 3, 'PageUp')).toBe(LAST_KEY);
+  });
+
+  it('ignores other keys', () => {
+    expect(navigateKey(MIDDLE_C, 'ArrowUp')).toBeUndefined();
+    expect(navigateKey(MIDDLE_C, 'a')).toBeUndefined();
   });
 });

@@ -65,7 +65,7 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
           return (
             <label
               key={o.value}
-              className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+              className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
                 checked ? 'bg-accent-soft text-accent-text' : 'hover:bg-surface-2'
               }`}
             >

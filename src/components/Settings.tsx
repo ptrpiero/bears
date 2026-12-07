@@ -155,7 +155,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                 value={settings.tolerance}
                 aria-valuetext={t('settings.toleranceValue', { n: settings.tolerance })}
                 onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
-                className="h-11 w-full accent-accent"
+                className="h-11 w-full accent-accent-strong"
               />
             </div>
             <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>
@@ -201,7 +201,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               step={5}
               value={Math.round(settings.volume * 100)}
               onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
-              className="h-11 w-full accent-accent"
+              className="h-11 w-full accent-accent-strong"
             />
           </div>
           <div className="space-y-1">
@@ -220,7 +220,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               value={settings.noteDuration}
               aria-valuetext={t('settings.durationText', { value: durationText })}
               onChange={(e) => onChange({ noteDuration: Number(e.target.value) })}
-              className="h-11 w-full accent-accent"
+              className="h-11 w-full accent-accent-strong"
             />
           </div>
           <p className="pt-1 text-sm font-medium">{t('settings.timbre')}</p>
@@ -272,7 +272,7 @@ function ModeOption({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
         checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
       }`}
     >

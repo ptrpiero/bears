@@ -184,7 +184,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
       if (now - colour.current.readAt > 1000) {
         // Re-read now and then so a change of theme is picked up.
         colour.current = {
-          value: getComputedStyle(el).getPropertyValue('--secondary').trim() || '#f59e0b',
+          value: getComputedStyle(el).getPropertyValue('--secondary').trim() || '#d27004',
           readAt: now,
         };
       }
@@ -303,7 +303,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
           className="absolute inset-x-0 -translate-y-1/2 border-y border-accent/30 bg-accent/10 transition-colors duration-300 group-data-[status=in]:bg-accent/25"
           style={{ top: '50%', height: `${band * 2}%` }}
         />
-        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent-strong" />
         <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-semibold text-muted" />
         <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-semibold text-muted" />
         {!listening && (

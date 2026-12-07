@@ -2,12 +2,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, sanitizeSettings } from '../storage';
-import { DEFAULT_PALETTE, isPalette, LOGO_COLOURS, logoSrc, PALETTES, type Palette } from './palettes';
+import { DEFAULT_PALETTE, faviconSrc, isPalette, LOGO_COLOURS, logoSrc, PALETTES, type Palette } from './palettes';
 
 // Read from disk: Vitest turns CSS imports (even `?raw`) into empty modules.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const css = read('../index.css');
 const favicon = read('../../public/favicon.svg');
+const smallFavicon = read('../../public/favicon-small.svg');
+const indexHtml = read('../../index.html');
 const themeInit = read('../../public/theme-init.js');
 
 type Tokens = Record<string, string>;
@@ -67,9 +69,39 @@ const TEXT_PAIRS: readonly [string, string, number][] = [
   ['accent-text', 'accent-soft', 4.5],
   ['secondary-text', 'bg', 4.5],
   ['secondary-text', 'secondary-soft', 4.5],
+  // "Stay here" in the level suggestion banner.
+  ['muted', 'secondary-soft', 4.5],
   ['success-ink', 'success', 4.5],
   ['success-text', 'success-soft', 4.5],
   ['danger-text', 'danger-soft', 4.5],
+  // Outcome text and small mic errors.
+  ['success', 'bg', 4.5],
+  ['success', 'surface', 4.5],
+  ['danger', 'bg', 4.5],
+  ['danger', 'surface', 4.5],
+];
+
+/**
+ * Piano keys stay white and black in every theme (`bg-white`, `bg-zinc-900` in `Piano.tsx` and the
+ * result strip in `SingFeedback.tsx`): copied here as pseudo-tokens.
+ */
+const KEY_COLOURS: Tokens = { 'white-key': '#ffffff', 'black-key': '#18181b' };
+
+/** Graphics and their neighbouring colour, at 3:1 (WCAG 1.4.11 non-text contrast). */
+const GRAPHIC_PAIRS: readonly [string, string][] = [
+  // Focus outline, selection borders, guide band, tolerance zone, chart.
+  ['accent-strong', 'bg'],
+  ['accent-strong', 'surface'],
+  ['accent-strong', 'surface-2'],
+  ['accent-strong', 'accent-soft'],
+  // Target key (filled) and start key (outlined) on the keyboards; the start key on the piano is accent-soft.
+  ['accent-key', 'white-key'],
+  ['accent-key', 'black-key'],
+  ['accent-key', 'accent-soft'],
+  // Sing stars, voice dot, gauge dot, tuner dot and trail, sung-note marker on a black key.
+  ['secondary', 'bg'],
+  ['secondary', 'surface'],
+  ['secondary', 'black-key'],
 ];
 
 describe('palettes', () => {
@@ -109,6 +141,13 @@ describe('palettes', () => {
           expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(min);
         }
       });
+
+      it(`${p} ${mode}: graphics stand out from their neighbours (3:1)`, () => {
+        const t = { ...tokens(selector), ...KEY_COLOURS };
+        for (const [fg, bg] of GRAPHIC_PAIRS) {
+          expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
+        }
+      });
     }
   }
 
@@ -116,19 +155,36 @@ describe('palettes', () => {
     for (const p of PALETTES) expect(LOGO_COLOURS[p].main.toLowerCase()).toBe(tokens(LIGHT[p]).accent);
   });
 
-  it('each logo file is the default logo recoloured with its palette', () => {
+  /** The sky drawing with the palette's logo colours. */
+  function recoloured(svg: string, p: Palette): string {
     const sky = LOGO_COLOURS.sky;
-    for (const p of PALETTES) {
-      const c = LOGO_COLOURS[p];
-      const expected = favicon
-        .replaceAll(sky.main, c.main)
-        .replaceAll(sky.deep, c.deep)
-        .replaceAll(sky.shine, c.shine)
-        .replaceAll(sky.tile, c.tile);
-      expect(read(`../../public${logoSrc(p)}`), p).toBe(expected);
-    }
+    const c = LOGO_COLOURS[p];
+    return svg
+      .replaceAll(sky.main, c.main)
+      .replaceAll(sky.deep, c.deep)
+      .replaceAll(sky.shine, c.shine)
+      .replaceAll(sky.tile, c.tile);
+  }
+
+  it('each logo file is the default logo recoloured with its palette', () => {
+    for (const p of PALETTES) expect(read(`../../public${logoSrc(p)}`), p).toBe(recoloured(favicon, p));
     expect(logoSrc('sky')).toBe('/favicon.svg');
     expect(logoSrc('pink')).toBe('/logo-pink.svg');
+  });
+
+  it('each small favicon is the default one recoloured, in the palette colours', () => {
+    expect(smallFavicon).toContain(LOGO_COLOURS.sky.main);
+    expect(smallFavicon).toContain(LOGO_COLOURS.sky.tile);
+    for (const p of PALETTES) expect(read(`../../public${faviconSrc(p)}`), p).toBe(recoloured(smallFavicon, p));
+    expect(faviconSrc('sky')).toBe('/favicon-small.svg');
+    expect(faviconSrc('pink')).toBe('/favicon-small-pink.svg');
+  });
+
+  it('the page and the pre-render script point to the small favicons', () => {
+    expect(indexHtml).toContain(`rel="icon" type="image/svg+xml" href="${faviconSrc('sky')}"`);
+    // theme-init.js builds the path for every palette but sky (which keeps the one in index.html).
+    expect(themeInit).toContain("'/favicon-small-' + palette + '.svg'");
+    for (const p of PALETTES.filter((x) => x !== 'sky')) expect(faviconSrc(p)).toBe(`/favicon-small-${p}.svg`);
   });
 
   it('the pre-render script knows every palette', () => {

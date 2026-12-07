@@ -1,4 +1,4 @@
-import { logoSrc, PALETTES } from '../src/logic/palettes';
+import { faviconSrc, PALETTES } from '../src/logic/palettes';
 import type { Attempt } from '../src/logic/stats';
 import { STORAGE_KEY } from '../src/storage';
 import { test, expect } from './fixtures';
@@ -52,14 +52,14 @@ test('themes: the favicon and the browser chrome colour follow the palette and t
   const themeColor = () => page.locator('meta[name="theme-color"]').getAttribute('content');
   const background = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
-  await expect(icon).toHaveAttribute('href', logoSrc('sky'));
+  await expect(icon).toHaveAttribute('href', faviconSrc('sky'));
   const lightSky = await background();
   expect(await themeColor()).toBe(lightSky);
 
   await home(page).headerButton(en['themes.open']).click();
   const sheet = page.getByRole('dialog', { name: en['themes.title'] });
   await sheet.getByText(en['palette.lime'], { exact: true }).click();
-  await expect(icon).toHaveAttribute('href', logoSrc('lime'));
+  await expect(icon).toHaveAttribute('href', faviconSrc('lime'));
   await expect.poll(themeColor).not.toBe(lightSky);
   expect(await themeColor()).toBe(await background());
 

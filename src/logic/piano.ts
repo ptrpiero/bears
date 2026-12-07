@@ -91,3 +91,22 @@ export function intervalBetween(a: number, b: number): HeldInterval | null {
   if (!interval) throw new Error(`No interval of ${simple} semitones`);
   return { intervalId: interval.id, octaves };
 }
+
+/** Keys that move the focus on the piano keyboard: semitones away, or an absolute key. */
+const NAVIGATION: Readonly<Record<string, (midi: number) => number>> = {
+  ArrowRight: (m) => m + 1,
+  ArrowLeft: (m) => m - 1,
+  PageUp: (m) => m + 12,
+  PageDown: (m) => m - 12,
+  Home: () => FIRST_KEY,
+  End: () => LAST_KEY,
+};
+
+/**
+ * Key reached from `midi` with a navigation key (Left/Right by semitone, PageUp/PageDown by octave,
+ * Home/End to the ends), kept on the keyboard; undefined for any other key.
+ */
+export function navigateKey(midi: number, key: string): number | undefined {
+  const move = NAVIGATION[key];
+  return move ? Math.min(LAST_KEY, Math.max(FIRST_KEY, move(midi))) : undefined;
+}

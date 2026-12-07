@@ -28,7 +28,15 @@ export const LOGO_COLOURS: Readonly<Record<Palette, LogoColours>> = {
   pink: { main: '#FF4FA3', deep: '#D62F80', shine: '#FFC2E0', tile: '#FDF3F8' },
 };
 
-/** Served path of the palette's logo (the default one is also the favicon and the PWA icon source). */
+/** Served path of the palette's logo (the default one is also the PWA icon source). */
 export function logoSrc(palette: Palette): string {
   return palette === 'sky' ? '/favicon.svg' : `/logo-${palette}.svg`;
+}
+
+/**
+ * Served path of the palette's favicon: a simplified drawing of the logo (head and headphones, bigger
+ * and bolder) that stays legible at 16–32 px.
+ */
+export function faviconSrc(palette: Palette): string {
+  return palette === 'sky' ? '/favicon-small.svg' : `/favicon-small-${palette}.svg`;
 }

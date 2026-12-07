@@ -71,7 +71,7 @@ export function GuideLane({
       ))}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent bg-accent/25"
+        className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
         style={{ top: '50%', height: `${band * 2}%` }}
       />
       <span
@@ -99,10 +99,10 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
       >
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 rounded-full bg-accent/30 ring-1 ring-accent/60"
+          className="absolute inset-y-0 rounded-full bg-accent/30 ring-1 ring-accent-strong"
           style={{ left: `${50 - zone / 2}%`, width: `${zone}%` }}
         />
-        <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent" />
+        <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent-strong" />
         <span
           aria-hidden="true"
           className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-secondary"
@@ -132,8 +132,8 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
       {midi === sungKey && (
         <span
           aria-hidden="true"
-          className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 bg-secondary ${
-            black ? 'size-3.5 border-zinc-900' : 'size-4 border-white'
+          className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-900 bg-secondary ${
+            black ? 'size-3.5' : 'size-4'
           }`}
         />
       )}
@@ -141,8 +141,8 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
   );
 
   const fill = (midi: number, black: boolean): string => {
-    if (midi === target) return 'bg-accent';
-    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent' : 'bg-white ring-3 ring-inset ring-accent';
+    if (midi === target) return 'bg-accent-key';
+    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent-key' : 'bg-white ring-3 ring-inset ring-accent-key';
     return black ? 'bg-zinc-900' : 'bg-white';
   };
 

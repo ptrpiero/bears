@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ThemePreference } from './storage';
-import { logoSrc, type Palette } from './logic/palettes';
+import { faviconSrc, type Palette } from './logic/palettes';
 
 export type EffectiveTheme = 'light' | 'dark';
 
@@ -37,7 +37,7 @@ export function useTheme(preference: ThemePreference, palette: Palette): Effecti
     // The browser chrome takes the page background of the active palette and theme.
     const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
     if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
-    document.querySelector('link[rel="icon"]')?.setAttribute('href', logoSrc(palette));
+    document.querySelector('link[rel="icon"]')?.setAttribute('href', faviconSrc(palette));
   }, [effective, palette]);
 
   return effective;

@@ -138,6 +138,7 @@ src/
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
 e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/
 public/logo-*.svg            the logo recoloured for each palette (public/favicon.svg is the sky blue one)
+public/favicon-small*.svg    the favicon: a simplified logo (head and headphones) legible at 16–32 px, per palette
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)
 ```
 
