@@ -28,12 +28,19 @@ test('serves a valid manifest', async ({ page, seed }) => {
     start_url?: string;
     icons?: unknown[];
     orientation?: string;
+    theme_color?: string;
+    background_color?: string;
   };
   expect(manifest.name).toBe(en['app.title']);
   expect(manifest.start_url).toBe('/');
   expect(manifest.icons?.length).toBeGreaterThan(0);
   // The installed app turns with the phone (WCAG 1.3.4): no orientation lock.
   expect(manifest.orientation ?? 'any').toBe('any');
+  // Splash and browser bar in the colour of the (light, default) page: no jump at launch.
+  const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  expect(manifest.theme_color).toBe(bg);
+  expect(manifest.background_color).toBe(bg);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', bg);
 });
 
 test('hashed assets are cached for good, the service worker and the page are revalidated', async ({ page, seed }) => {

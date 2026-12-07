@@ -23,6 +23,8 @@ const it = {
   'start.voice': 'Voce',
   'start.direction': 'Direzione',
   'common.close': 'Chiudi',
+  'update.available': 'Nuova versione disponibile',
+  'update.reload': 'Ricarica',
 
   'pager.label': 'Sezioni',
   'pager.piano': 'Piano',
@@ -249,6 +251,8 @@ const en: Record<TranslationKey, string> = {
   'start.voice': 'Voice',
   'start.direction': 'Direction',
   'common.close': 'Close',
+  'update.available': 'New version available',
+  'update.reload': 'Reload',
 
   'pager.label': 'Sections',
   'pager.piano': 'Piano',

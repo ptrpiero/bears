@@ -95,7 +95,9 @@ npm run lint       # ESLint
 ```
 
 To try the app on a phone on the same network: `npm run dev -- --host` and open the address shown.
-Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`.
+Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`. After a deploy, an
+open app shows a small "New version available – Reload" notice (on the home screen, never during an exercise); the new
+version is used from that tap, or from the next launch once every window of the app is closed.
 
 ## Tests
 

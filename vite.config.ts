@@ -67,19 +67,23 @@ export default defineConfig({
     tailwindcss(),
     previewHeaders(),
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      // A new version waits for the user's tap on the update notice (components/UpdateNotice.tsx),
+      // which registers the service worker through `virtual:pwa-register/react`.
+      registerType: 'prompt',
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Bears – Ear training',
         short_name: 'Bears',
         description: 'Train your ear: recognise and sing musical intervals.',
+        // One static manifest cannot follow the UI language: its strings are English and say so.
         lang: 'en',
         start_url: '/',
         scope: '/',
         display: 'standalone',
+        // The light default `--bg` (index.css), also in index.html's theme-color: no colour jump at launch.
         background_color: '#f2f8fc',
-        theme_color: '#00aeff',
+        theme_color: '#f2f8fc',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
