@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import App from './App';
 // Display font, self-hosted (CSP `font-src 'self'`) and precached by the service worker: Nunito, latin
 // subset, the only weight used (bold). Text in `font-display` with another weight needs that weight's CSS here.
@@ -13,8 +14,10 @@ if (!root) throw new Error('Missing #root element');
 createRoot(root).render(
   <StrictMode>
     <App />
-    {/* Vercel Web Analytics: cookieless page-view counts, loaded from the same origin
-        (`/_vercel/insights/*`, within the CSP's 'self'). Outside App so the component tests never load it. */}
+    {/* Vercel Web Analytics and Speed Insights: cookieless page-view counts and Core Web Vitals, loaded from the
+        same origin (`/_vercel/insights/*`, `/_vercel/speed-insights/*`, within the CSP's 'self'). Outside App so the
+        component tests never load them. */}
     <Analytics />
+    <SpeedInsights />
   </StrictMode>,
 );

@@ -97,8 +97,9 @@ CSP keeps `font-src 'self'`. Nunito is © The Nunito Project Authors, licensed u
 No account, no cookies, no cross-site tracking. Settings, statistics and progress stay in the browser's `localStorage`: the
 statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
 microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
-addresses and access logs, as any web server does. Vercel Web Analytics counts visits without cookies (page,
-referrer, country, browser, OS, device type; nothing that identifies a visitor is kept beyond 24 hours). The source code is public on GitHub (`ptrpiero/bears`). The same
+addresses and access logs, as any web server does. Vercel Web Analytics counts visits and Vercel Speed Insights measures loading
+performance (Core Web Vitals), both without cookies (page, referrer, country, browser, OS, device type, loading times;
+nothing that identifies a visitor is kept beyond 24 hours). The source code is public on GitHub (`ptrpiero/bears`). The same
 short notice, with a link to the repository, is in the app, at the bottom of Settings.
 
 ## Requirements
@@ -172,6 +173,7 @@ scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (
    - **Install Command**: default (`npm install`)
 4. **Analytics** tab → **Enable** Web Analytics (the app loads its script from `/_vercel/insights/`; without it
    enabled the request fails silently).
-5. **Deploy**. Every push to the production branch triggers a new deployment; other branches generate previews.
+5. **Speed Insights** tab → **Enable** (script from `/_vercel/speed-insights/`; same silent failure when disabled).
+6. **Deploy**. Every push to the production branch triggers a new deployment; other branches generate previews.
 
 The free plan (Hobby) is sufficient: it is a static site. Security headers (CSP, Permissions-Policy, etc.) are defined in `vercel.json` and applied automatically.
