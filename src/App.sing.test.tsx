@@ -1,0 +1,219 @@
+import { screen } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { midiToFrequency } from './audio/midi';
+import { CLOSE_FACTOR, END_SILENCE_MS, MIN_NOTE_MS } from './logic/attempt';
+import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel } from './logic/levels';
+import { STRUGGLE_MAX_POINTS, STRUGGLE_WINDOW } from './logic/score';
+import { TOLERANCE_DEFAULT } from './logic/singing';
+import { dayKey } from './logic/stats';
+import { loadStats, type Settings } from './storage';
+import { renderApp, trainingStart } from './test/app';
+import { engine } from './test/audio';
+import { en, t } from './test/i18n';
+import { FRAME_MS, mic } from './test/mic';
+import { question, questions } from './test/questions';
+import { seedSettings, TEST_NOW } from './test/seed';
+
+/** SingExercise ignores the microphone for this long after the record tap (not exported). */
+const QUIET_AFTER_START_MS = 250;
+/** A sung note comfortably longer than MIN_NOTE_MS. */
+const NOTE_MS = MIN_NOTE_MS + 350;
+
+const recordButton = () => screen.getByRole('button', { name: en['sing.record'] });
+const stars = (n: number) => screen.getByRole('img', { name: t(n === 1 ? 'sing.stars.one' : 'sing.stars', { n }) });
+const nextButton = () => screen.getByRole('button', { name: new RegExp(en['exercise.next']) });
+/** The visible result title (the same text is also in the polite live region). */
+const result = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
+const singStats = () => loadStats().days[dayKey(TEST_NOW)]?.sing;
+
+/** Taps record, sings `midi` (fractional allowed) and lets the silence close the attempt. */
+async function attempt(user: UserEvent, midi: number): Promise<void> {
+  await user.click(screen.getByRole('button', { name: en['sing.record'] }));
+  mic.advance(QUIET_AFTER_START_MS);
+  mic.hold(midiToFrequency(midi), NOTE_MS);
+  mic.hold(null, END_SILENCE_MS + FRAME_MS);
+}
+
+/** Starts a singing session on a queued question (D4 → E4, a major second up, by default). */
+async function startSinging(patch: Partial<Settings> = {}, q = question('M2', 62)) {
+  seedSettings({ practice: 'sing', singLevel: 1, ...patch });
+  questions.push(q);
+  const view = renderApp();
+  await view.user.click(trainingStart());
+  return { ...view, q };
+}
+
+describe('singing flow', () => {
+  it('asks for the microphone on Start and plays only the start note', async () => {
+    await startSinging();
+    expect(mic.starts).toBe(1);
+    expect(engine.playNote).toHaveBeenCalledTimes(1);
+    expect(engine.playNote).toHaveBeenCalledWith(62, expect.anything());
+    expect(engine.playInterval).not.toHaveBeenCalled();
+    expect(stars(3)).toBeInTheDocument();
+  });
+
+  it('a hit at the first attempt without hints is worth 3 stars and focuses "Next"', async () => {
+    const { user, q } = await startSinging();
+    await attempt(user, q.endMidi);
+    expect(result(en['sing.hit'])).toBeInTheDocument();
+    expect(stars(3)).toBeInTheDocument();
+    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+    expect(nextButton()).toHaveFocus();
+    expect(mic.starts).toBe(1);
+  });
+
+  it('a miss then a hit is worth 2 stars', async () => {
+    const { user, q } = await startSinging();
+    await attempt(user, q.endMidi + 4);
+    expect(result(en['sing.miss'])).toBeInTheDocument();
+    expect(stars(2)).toBeInTheDocument();
+    expect(singStats()).toBeUndefined();
+
+    await attempt(user, q.endMidi);
+    expect(result(en['sing.hit'])).toBeInTheDocument();
+    expect(stars(2)).toBeInTheDocument();
+    expect(singStats()).toEqual({ M2: [1, 0, 1, 0] });
+  });
+
+  it('three misses leave 0 stars, recorded when the round is left', async () => {
+    const { user, q } = await startSinging();
+    for (let i = 0; i < 3; i++) await attempt(user, q.endMidi + 4);
+    expect(stars(0)).toBeInTheDocument();
+    // A hit now no longer scores.
+    await attempt(user, q.endMidi);
+    expect(stars(0)).toBeInTheDocument();
+    expect(singStats()).toEqual({ M2: [1, 0, 0, 0] });
+  });
+
+  it.each([
+    ['passing scale', en['sing.aidScale']],
+    ['target note', en['sing.aidTarget']],
+  ])('the %s hint caps the round at 1 star', async (_, label) => {
+    const { user, q } = await startSinging();
+    await user.click(screen.getByRole('button', { name: label }));
+    expect(stars(1)).toBeInTheDocument();
+    await attempt(user, q.endMidi);
+    expect(singStats()).toEqual({ M2: [1, 0, 0, 1] });
+  });
+
+  it('the hints play the passing scale and the target note', async () => {
+    const { user, q } = await startSinging();
+    await user.click(screen.getByRole('button', { name: en['sing.aidScale'] }));
+    expect(engine.playSequence).toHaveBeenLastCalledWith([62, 64], expect.anything());
+    await user.click(screen.getByRole('button', { name: en['sing.aidTarget'] }));
+    expect(engine.playNote).toHaveBeenLastCalledWith(q.endMidi, expect.anything());
+  });
+
+  it('the live guide is a hint when singing unguided', async () => {
+    const { user, q } = await startSinging({ singGuide: false });
+    await user.click(screen.getByRole('button', { name: en['sing.aidGuide'] }));
+    expect(stars(1)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: en['sing.guide'] })).toBeInTheDocument();
+    await attempt(user, q.endMidi);
+    expect(singStats()).toEqual({ M2: [1, 0, 0, 1] });
+  });
+
+  it('"compare" reveals the answer, so it counts as a hint', async () => {
+    const { user, q } = await startSinging();
+    await attempt(user, q.endMidi + 4);
+    await user.click(screen.getByRole('button', { name: en['sing.compareLabel'] }));
+    expect(engine.playSequence).toHaveBeenLastCalledWith([q.endMidi + 4, q.endMidi], expect.anything());
+    expect(stars(1)).toBeInTheDocument();
+    await attempt(user, q.endMidi);
+    expect(singStats()).toEqual({ M2: [1, 0, 0, 1] });
+  });
+
+  it('replaying the start note is free', async () => {
+    const { user, q } = await startSinging();
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${en['sing.listen']}`) }));
+    expect(engine.playNote).toHaveBeenCalledTimes(2);
+    expect(engine.playNote).toHaveBeenLastCalledWith(q.startMidi, expect.anything());
+    expect(stars(3)).toBeInTheDocument();
+    await attempt(user, q.endMidi);
+    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+  });
+
+  it('a note within CLOSE_FACTOR × tolerance is "close" and counts as a miss', async () => {
+    const { user, q } = await startSinging();
+    // Halfway between the tolerance and its CLOSE_FACTOR multiple, in semitones.
+    const cents = (TOLERANCE_DEFAULT * (1 + CLOSE_FACTOR)) / 2;
+    await attempt(user, q.endMidi + cents / 100);
+    expect(result(en['sing.close'])).toBeInTheDocument();
+    expect(stars(2)).toBeInTheDocument();
+  });
+
+  it('singing the target an octave lower is a hit', async () => {
+    const { user, q } = await startSinging();
+    await attempt(user, q.endMidi - 12);
+    expect(result(en['sing.hit'])).toBeInTheDocument();
+    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+  });
+
+  it('silence alone is not an attempt', async () => {
+    const { user } = await startSinging();
+    await user.click(recordButton());
+    mic.advance(QUIET_AFTER_START_MS);
+    mic.hold(null, END_SILENCE_MS * 2);
+    await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+    expect(result(en['sing.noVoice'])).toBeInTheDocument();
+    expect(stars(3)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    expect(loadStats().days).toEqual({});
+  });
+
+  it('leaving a round after a miss records 0 points', async () => {
+    const { user, q } = await startSinging();
+    await attempt(user, q.endMidi + 4);
+    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    expect(singStats()).toEqual({ M2: [1, 0, 0, 0] });
+  });
+
+  it('leaving a round without attempts records nothing', async () => {
+    const { user } = await startSinging();
+    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    expect(loadStats().days).toEqual({});
+  });
+
+  it(`unlocks descending questions at level 2 after ${DESCENDING_UNLOCK_RUN} rounds with 2+ stars`, async () => {
+    const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
+    expect(questions.lastCall()).toMatchObject({ intervals: intervalsForSingLevel(2), directions: ['ascending'] });
+    let target = q.endMidi;
+    for (let round = 1; round <= DESCENDING_UNLOCK_RUN; round++) {
+      await attempt(user, target);
+      const nextQuestion = question('m3', 60);
+      questions.push(nextQuestion);
+      await user.click(nextButton());
+      target = nextQuestion.endMidi;
+      const expected = round < DESCENDING_UNLOCK_RUN ? ['ascending'] : ['ascending', 'descending'];
+      expect(questions.lastCall().directions).toEqual(expected);
+    }
+    expect(questions.lastCall().mode).toBe('mixed');
+  });
+
+  it(`suggests the lower level when the last ${STRUGGLE_WINDOW} rounds total ${STRUGGLE_MAX_POINTS} points or less`, async () => {
+    const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
+    const suggestion = t('sing.suggestion', { n: 1 });
+    let target = q.endMidi;
+    for (let round = 1; round <= STRUGGLE_WINDOW; round++) {
+      expect(screen.queryByText(suggestion)).not.toBeInTheDocument();
+      await attempt(user, target + 4);
+      const nextQuestion = question('M3', 60);
+      questions.push(nextQuestion);
+      await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+      target = nextQuestion.endMidi;
+    }
+    expect(screen.getByText(suggestion)).toBeInTheDocument();
+  });
+
+  it('shows the denied message and does not record when the microphone is refused', async () => {
+    mic.deny = true;
+    const { user } = await startSinging();
+    expect(screen.getByText(en['sing.micDenied'])).toBeInTheDocument();
+    await user.click(recordButton());
+    expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
+    expect(recordButton()).toBeInTheDocument();
+  });
+});
