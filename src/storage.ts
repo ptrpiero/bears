@@ -4,7 +4,7 @@ import { isLanguagePreference, type LanguagePreference } from './i18n/translatio
 import { isMode, type Mode } from './logic/modes';
 import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
-import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
+import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
 import { DEFAULT_PALETTE, isPalette, type Palette } from './logic/palettes';
 
@@ -222,8 +222,11 @@ export function saveSettings(
 
 /* Statistiche: chiave separata dalle impostazioni, così un reset non tocca le preferenze. */
 export const STATS_KEY = 'ear-training-intervalli:stats';
-/** 2: singing tallies are [rounds, first, within3, helped]. */
-export const STATS_VERSION = 2;
+/**
+ * 2: singing tallies are [rounds, first, within3, helped].
+ * 3: tallies are kept per direction ({ interval: { direction: tally } }).
+ */
+export const STATS_VERSION = 3;
 
 /** Applies `fn` to every day record of a stored history, leaving anything unexpected to the validation. */
 function mapDays(history: unknown, fn: (day: Record<string, unknown>) => Record<string, unknown>): unknown {
@@ -233,10 +236,19 @@ function mapDays(history: unknown, fn: (day: Record<string, unknown>) => Record<
   return { ...history, days };
 }
 
+/** `{ interval: tally }` → `{ interval: { unknown: tally } }`. */
+function withUnknownDirection(tallies: unknown): unknown {
+  if (!isRecord(tallies)) return tallies;
+  return Object.fromEntries(Object.entries(tallies).map(([id, tally]) => [id, { [UNKNOWN_DIRECTION]: tally }]));
+}
+
 /** Statistics migrations, by the version they start from (they receive the stored `history`). */
 export const STATS_MIGRATIONS: Migrations = {
   // v1 singing tallies were [attempts, right]: they cannot be turned into points, so only listening is kept.
   1: (history) => mapDays(history, (day) => ({ choose: day.choose })),
+  // v2 tallies had no direction: they keep counting in the totals, but prove no specific direction.
+  2: (history) =>
+    mapDays(history, (day) => ({ choose: withUnknownDirection(day.choose), sing: withUnknownDirection(day.sing) })),
 };
 
 export function loadStats(storage: StorageLike | null = defaultStorage()): StatsHistory {

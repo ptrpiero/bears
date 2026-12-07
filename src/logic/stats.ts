@@ -1,4 +1,5 @@
 import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
+import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import type { Practice } from '../storage';
 
@@ -7,10 +8,19 @@ export type ChooseTally = [attempts: number, correct: number];
 /** Canto: [quesiti, giusti al primo tentativo, giusti entro tre tentativi, giusti con aiuti] */
 export type SingTally = [rounds: number, first: number, within3: number, helped: number];
 
-/** Risultati di un giorno, per tipo di esercizio e per intervallo. */
+/**
+ * Key of results recorded before directions were tracked (statistics v2): they count in every total
+ * but prove nothing about a specific direction.
+ */
+export const UNKNOWN_DIRECTION = 'unknown';
+export type DirectionKey = Direction | typeof UNKNOWN_DIRECTION;
+/** Tallies of one interval, per direction. */
+export type ByDirection<T> = Partial<Record<DirectionKey, T>>;
+
+/** Results of one day, per practice, interval and direction. */
 export interface DayRecord {
-  choose?: Partial<Record<IntervalId, ChooseTally>>;
-  sing?: Partial<Record<IntervalId, SingTally>>;
+  choose?: Partial<Record<IntervalId, ByDirection<ChooseTally>>>;
+  sing?: Partial<Record<IntervalId, ByDirection<SingTally>>>;
 }
 
 /** Storico aggregato per giorno (chiave: data locale YYYY-MM-DD). */
@@ -18,9 +28,10 @@ export interface StatsHistory {
   days: Record<string, DayRecord>;
 }
 
+/** One result. Without `direction` it is recorded as UNKNOWN_DIRECTION. */
 export type Attempt =
-  | { practice: 'choose'; intervalId: IntervalId; correct: boolean; date: Date }
-  | { practice: 'sing'; intervalId: IntervalId; points: Points; date: Date };
+  | { practice: 'choose'; intervalId: IntervalId; direction?: Direction; correct: boolean; date: Date }
+  | { practice: 'sing'; intervalId: IntervalId; direction?: Direction; points: Points; date: Date };
 
 /**
  * Totali di un insieme di risultati: `correct` conta i quesiti riusciti, `points` il punteggio
@@ -87,10 +98,17 @@ export function recordAttempt(history: StatsHistory, attempt: Attempt): StatsHis
   const key = dayKey(attempt.date);
   const day = history.days[key] ?? {};
   const { intervalId } = attempt;
-  const next: DayRecord =
-    attempt.practice === 'choose'
-      ? { ...day, choose: { ...day.choose, [intervalId]: addChoose(day.choose?.[intervalId] ?? [0, 0], attempt.correct) } }
-      : { ...day, sing: { ...day.sing, [intervalId]: addSing(day.sing?.[intervalId] ?? [0, 0, 0, 0], attempt.points) } };
+  const dir: DirectionKey = attempt.direction ?? UNKNOWN_DIRECTION;
+  let next: DayRecord;
+  if (attempt.practice === 'choose') {
+    const entry = day.choose?.[intervalId] ?? {};
+    const tally = addChoose(entry[dir] ?? [0, 0], attempt.correct);
+    next = { ...day, choose: { ...day.choose, [intervalId]: { ...entry, [dir]: tally } } };
+  } else {
+    const entry = day.sing?.[intervalId] ?? {};
+    const tally = addSing(entry[dir] ?? [0, 0, 0, 0], attempt.points);
+    next = { ...day, sing: { ...day.sing, [intervalId]: { ...entry, [dir]: tally } } };
+  }
   return { days: { ...history.days, [key]: next } };
 }
 
@@ -118,23 +136,35 @@ function sum(a: Totals, b: Totals): Totals {
   };
 }
 
-/** Totali di un giorno per intervallo, per un tipo di esercizio. */
-function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId, Totals][] {
-  if (!day) return [];
-  if (practice === 'choose') {
-    return (Object.entries(day.choose ?? {}) as [IntervalId, ChooseTally][]).map(([id, t]) => [id, chooseTotals(t)]);
+/** Totals of the tallies of one interval, over the given directions (all of them by default). */
+function entryTotals(
+  practice: Practice,
+  entry: ByDirection<ChooseTally | SingTally> | undefined,
+  directions?: readonly DirectionKey[],
+): Totals {
+  if (!entry) return ZERO;
+  let total: Totals = ZERO;
+  for (const [dir, tally] of Object.entries(entry) as [DirectionKey, ChooseTally | SingTally][]) {
+    if (directions && !directions.includes(dir)) continue;
+    total = sum(total, practice === 'choose' ? chooseTotals(tally as ChooseTally) : singTotals(tally as SingTally));
   }
-  return (Object.entries(day.sing ?? {}) as [IntervalId, SingTally][]).map(([id, t]) => [id, singTotals(t)]);
+  return total;
 }
 
-/** Totals of one interval in one day, for a practice. */
-export function dayTotals(day: DayRecord | undefined, practice: Practice, intervalId: IntervalId): Totals {
-  if (practice === 'choose') {
-    const t = day?.choose?.[intervalId];
-    return t ? chooseTotals(t) : ZERO;
-  }
-  const t = day?.sing?.[intervalId];
-  return t ? singTotals(t) : ZERO;
+/** Totals of one day per interval, for a practice (every direction). */
+function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId, Totals][] {
+  const entries = Object.entries(day?.[practice] ?? {}) as [IntervalId, ByDirection<ChooseTally | SingTally>][];
+  return entries.map(([id, entry]) => [id, entryTotals(practice, entry)]);
+}
+
+/** Totals of one interval in one day, for a practice, over the given directions (all of them by default). */
+export function dayTotals(
+  day: DayRecord | undefined,
+  practice: Practice,
+  intervalId: IntervalId,
+  directions?: readonly DirectionKey[],
+): Totals {
+  return entryTotals(practice, day?.[practice]?.[intervalId], directions);
 }
 
 function dayTotal(day: DayRecord | undefined, practices: readonly Practice[] = PRACTICES): Totals {
@@ -254,12 +284,21 @@ function isSingTally(t: unknown): t is SingTally {
   return rounds! > 0 && first! + within3! + helped! <= rounds!;
 }
 
-/** Tiene, di un oggetto { intervallo: conteggi }, solo le voci valide. */
+function isDirectionKey(v: string): v is DirectionKey {
+  return v === UNKNOWN_DIRECTION || DIRECTIONS.some((d) => d === v);
+}
+
+/** Keeps, of an object { interval: { direction: tally } }, only the valid entries. */
 function cleanTallies<T>(raw: unknown, isId: (id: unknown) => boolean, isTally: (t: unknown) => t is T) {
-  const clean: Partial<Record<IntervalId, T>> = {};
+  const clean: Partial<Record<IntervalId, ByDirection<T>>> = {};
   if (typeof raw !== 'object' || raw === null) return clean;
-  for (const [id, tally] of Object.entries(raw as Record<string, unknown>)) {
-    if (isId(id) && isTally(tally)) clean[id as IntervalId] = tally;
+  for (const [id, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isId(id) || typeof entry !== 'object' || entry === null) continue;
+    const byDir: ByDirection<T> = {};
+    for (const [dir, tally] of Object.entries(entry as Record<string, unknown>)) {
+      if (isDirectionKey(dir) && isTally(tally)) byDir[dir] = tally;
+    }
+    if (Object.keys(byDir).length > 0) clean[id as IntervalId] = byDir;
   }
   return clean;
 }

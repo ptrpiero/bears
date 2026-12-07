@@ -14,7 +14,7 @@ import {
   migrate,
   type Settings,
 } from './storage';
-import { emptyHistory, recordAttempt } from './logic/stats';
+import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));
@@ -183,6 +183,23 @@ describe('stats storage', () => {
       emptyHistory(),
     );
     expect(loadStats(s)).toEqual(expected);
+  });
+});
+
+describe('stats storage, version 2', () => {
+  it('migrates the tallies without a direction: they keep counting in the totals', () => {
+    const s = memoryStorage();
+    const v2 = { days: { '2026-12-01': { choose: { M3: [3, 2] }, sing: { P5: [2, 1, 0, 1] } } } };
+    s.setItem(STATS_KEY, JSON.stringify({ version: 2, history: v2 }));
+    const date = new Date(2026, 11, 1, 12);
+    const attempts: Attempt[] = [
+      ...[true, true, false].map((correct): Attempt => ({ practice: 'choose', intervalId: 'M3', correct, date })),
+      ...([3, 1] as const).map((points): Attempt => ({ practice: 'sing', intervalId: 'P5', points, date })),
+    ];
+    const loaded = loadStats(s);
+    expect(loaded).toEqual(attempts.reduce(recordAttempt, emptyHistory()));
+    expect(loaded.days['2026-12-01']?.choose?.M3).toEqual({ [UNKNOWN_DIRECTION]: [3, 2] });
+    expect(practiceTotals(loaded, 'sing')).toEqual({ attempts: 2, correct: 2, points: 4, maxPoints: 6 });
   });
 });
 

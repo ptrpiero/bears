@@ -8,6 +8,7 @@ import {
   msUntilNextDay,
   dailySeries,
   dayKey,
+  dayTotals,
   emptyHistory,
   intervalTotals,
   isEmptyHistory,
@@ -15,6 +16,7 @@ import {
   recordAttempt,
   sanitizeHistory,
   scorePercent,
+  UNKNOWN_DIRECTION,
   type StatsHistory,
 } from './stats';
 
@@ -38,14 +40,26 @@ describe('stats', () => {
     expect(addDays('2026-03-29', 1)).toBe('2026-03-30'); // cambio d'ora in Europa
   });
 
-  it('registra tentativi per giorno, esercizio e intervallo', () => {
+  it('records attempts per day, practice, interval and direction', () => {
     let h = emptyHistory();
-    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: true, date: at('2026-12-01') });
-    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: false, date: at('2026-12-01') });
-    h = recordAttempt(h, { practice: 'sing', intervalId: 'P5', points: 3, date: at('2026-12-01') });
-    expect(h.days['2026-12-01']).toEqual({ choose: { M3: [2, 1] }, sing: { P5: [1, 1, 0, 0] } });
-    expect(practiceTotals(h, 'choose')).toEqual({ attempts: 2, correct: 1, points: 1, maxPoints: 2 });
+    const date = at('2026-12-01');
+    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', direction: 'ascending', correct: true, date });
+    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', direction: 'ascending', correct: false, date });
+    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', direction: 'harmonic', correct: true, date });
+    h = recordAttempt(h, { practice: 'sing', intervalId: 'P5', direction: 'descending', points: 3, date });
+    // Without a direction (old callers, seeded data) the attempt goes under UNKNOWN_DIRECTION.
+    h = recordAttempt(h, { practice: 'choose', intervalId: 'M3', correct: false, date });
+    expect(h.days['2026-12-01']).toEqual({
+      choose: { M3: { ascending: [2, 1], harmonic: [1, 1], [UNKNOWN_DIRECTION]: [1, 0] } },
+      sing: { P5: { descending: [1, 1, 0, 0] } },
+    });
+    expect(practiceTotals(h, 'choose')).toEqual({ attempts: 4, correct: 2, points: 2, maxPoints: 4 });
     expect(practiceTotals(h, 'sing')).toEqual({ attempts: 1, correct: 1, points: 3, maxPoints: 3 });
+    const day = h.days['2026-12-01'];
+    expect(dayTotals(day, 'choose', 'M3')).toEqual({ attempts: 4, correct: 2, points: 2, maxPoints: 4 });
+    expect(dayTotals(day, 'choose', 'M3', ['ascending'])).toEqual({ attempts: 2, correct: 1, points: 1, maxPoints: 2 });
+    expect(dayTotals(day, 'choose', 'M3', ['descending']).attempts).toBe(0);
+    expect(dayTotals(day, 'sing', 'P5', ['descending']).points).toBe(3);
   });
 
   it('non modifica lo storico di partenza', () => {
@@ -107,7 +121,7 @@ describe('stats', () => {
     for (const [id, points] of [['P1', 3], ['P1', 2], ['P1', 1], ['P1', 0], ['M2', 2]] as const) {
       h = recordAttempt(h, { practice: 'sing', intervalId: id, points, date: at('2026-12-01') });
     }
-    expect(h.days['2026-12-01']?.sing).toEqual({ P1: [4, 1, 1, 1], M2: [1, 0, 1, 0] });
+    expect(h.days['2026-12-01']?.sing).toEqual({ P1: { [UNKNOWN_DIRECTION]: [4, 1, 1, 1] }, M2: { [UNKNOWN_DIRECTION]: [1, 0, 1, 0] } });
     const totals = practiceTotals(h, 'sing');
     expect(totals).toEqual({ attempts: 5, correct: 4, points: 8, maxPoints: 15 });
     expect(scorePercent(totals)).toBe(53);
@@ -119,33 +133,39 @@ describe('stats', () => {
     expect(currentStreak(zero, at('2026-12-01'))).toBe(1);
   });
 
-  it('scarta i dati non validi', () => {
+  it('drops invalid data', () => {
     expect(sanitizeHistory(null)).toEqual(emptyHistory());
     expect(sanitizeHistory({ days: 'x' })).toEqual(emptyHistory());
+    const up = (tally: number[]) => ({ ascending: tally });
     expect(
       sanitizeHistory({
         days: {
-          '2026-12-01': { choose: { M3: [3, 2], XX: [1, 1], P5: [1, 2], P4: [-1, 0] }, foo: { M3: [1, 1] } },
-          'ieri': { choose: { M3: [1, 1] } },
-          '2026-12-02': { sing: { P8: [0, 0, 0, 0] } },
-          '2026-12-03': { sing: { P8: [1, 1] }, choose: { P1: [1, 1] } },
-          '2026-12-04': { sing: { P1: [3, 1, 1, 1], M2: [2, 1, 1, 1], P5: [2, 0, -1, 0] } },
+          '2026-12-01': {
+            choose: { M3: { ...up([3, 2]), sideways: [1, 1], harmonic: [1, 2] }, XX: up([1, 1]), P5: up([1, 2]), P4: up([-1, 0]) },
+            foo: { M3: up([1, 1]) },
+          },
+          'ieri': { choose: { M3: up([1, 1]) } },
+          '2026-12-02': { sing: { P8: up([0, 0, 0, 0]) } },
+          '2026-12-03': { sing: { P8: up([1, 1]) }, choose: { P1: up([1, 1]), M2: [1, 1], m3: {} } },
+          '2026-12-04': { sing: { P1: { [UNKNOWN_DIRECTION]: [3, 1, 1, 1] }, M2: up([2, 1, 1, 1]), P5: up([2, 0, -1, 0]) } },
         },
       }),
-    ).toEqual({ days: { '2026-12-01': { choose: { M3: [3, 2] } }, '2026-12-04': { sing: { P1: [3, 1, 1, 1] } } } });
+    ).toEqual({
+      days: { '2026-12-01': { choose: { M3: up([3, 2]) } }, '2026-12-04': { sing: { P1: { [UNKNOWN_DIRECTION]: [3, 1, 1, 1] } } } },
+    });
   });
 
   it('scarta date inesistenti e conteggi non sicuri', () => {
     expect(
       sanitizeHistory({
         days: {
-          '2026-13-01': { choose: { M3: [1, 1] } },
-          '2026-02-30': { choose: { M3: [1, 1] } },
-          '0000-01-01': { choose: { M3: [1, 1] } },
-          '2024-02-29': { choose: { M3: [1, 1], P5: [1e300, 0], P4: [2 ** 53, 1] } },
+          '2026-13-01': { choose: { M3: { ascending: [1, 1] } } },
+          '2026-02-30': { choose: { M3: { ascending: [1, 1] } } },
+          '0000-01-01': { choose: { M3: { ascending: [1, 1] } } },
+          '2024-02-29': { choose: { M3: { ascending: [1, 1] }, P5: { ascending: [1e300, 0] }, P4: { ascending: [2 ** 53, 1] } } },
         },
       }),
-    ).toEqual({ days: { '2024-02-29': { choose: { M3: [1, 1] } } } });
+    ).toEqual({ days: { '2024-02-29': { choose: { M3: { ascending: [1, 1] } } } } });
   });
 });
 

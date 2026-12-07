@@ -16,7 +16,7 @@ import SaveNotice from './components/SaveNotice';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
-import { modeForPractice } from './logic/modes';
+import { modeForPractice, poolDirections, type Direction } from './logic/modes';
 import { passingScale } from './logic/scale';
 import {
   afterAttempt,
@@ -327,7 +327,8 @@ function AppContent({
     setSingSession(next);
     if (round) {
       const date = new Date();
-      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date };
+      const { intervalId, direction } = round.question;
+      const attempt = { practice: 'sing' as const, intervalId, direction, points, date };
       setHistory((prev) => recordAttempt(prev, attempt));
       setToday(dayKey(date));
       setAdaptive((prev) => updateScore(prev, 'sing', round.question, singMiss(points), date));
@@ -380,7 +381,8 @@ function AppContent({
   function recordResult(correct: boolean): void {
     if (round) {
       const date = new Date();
-      const attempt = { practice: 'choose' as const, intervalId: round.question.intervalId, correct, date };
+      const { intervalId, direction } = round.question;
+      const attempt = { practice: 'choose' as const, intervalId, direction, correct, date };
       setHistory((prev) => recordAttempt(prev, attempt));
       setToday(dayKey(date));
       setAdaptive((prev) => updateScore(prev, 'choose', round.question, chooseMiss(correct), date));
@@ -438,9 +440,14 @@ function AppContent({
   const singing = settings.practice === 'sing';
   const practiceLevel = singing ? singLevel : currentLevel;
   const levelKey = `${settings.practice}:${practiceLevel}`;
+  // Mastery also requires every direction of the current pool (e.g. descending once unlocked in singing).
+  const levelPool = singing
+    ? singPool(singLevel, settings.singCustomIntervals, settings.mode, unlockedFor(singSession, settings))
+    : { mode: modeForPractice(settings.mode, false), directions: undefined };
+  const levelDirections = poolDirections(levelPool.mode, levelPool.directions).join(',');
   const levelUp = useMemo(
-    () => levelUpFor(history, settings.practice, practiceLevel),
-    [history, settings.practice, practiceLevel],
+    () => levelUpFor(history, settings.practice, practiceLevel, levelDirections.split(',') as Direction[]),
+    [history, settings.practice, practiceLevel, levelDirections],
   );
   // The next level is offered only once the current round is over, never in the middle of it.
   const roundDone = round !== null && (singing ? roundProgress.points !== null : round.answer !== null);

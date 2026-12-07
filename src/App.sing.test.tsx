@@ -62,7 +62,7 @@ describe('singing flow', () => {
     await attempt(user, q.endMidi);
     expect(result(en['sing.hit'])).toBeInTheDocument();
     expect(stars(3)).toBeInTheDocument();
-    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
     expect(nextButton()).toHaveFocus();
     expect(mic.starts).toBe(1);
   });
@@ -77,7 +77,7 @@ describe('singing flow', () => {
     await attempt(user, q.endMidi);
     expect(result(en['sing.hit'])).toBeInTheDocument();
     expect(stars(2)).toBeInTheDocument();
-    expect(singStats()).toEqual({ M2: [1, 0, 1, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 1, 0] } });
   });
 
   it('three misses leave 0 stars, recorded when the round is left', async () => {
@@ -87,7 +87,7 @@ describe('singing flow', () => {
     // A hit now no longer scores.
     await attempt(user, q.endMidi);
     expect(stars(0)).toBeInTheDocument();
-    expect(singStats()).toEqual({ M2: [1, 0, 0, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 0] } });
   });
 
   it.each([
@@ -98,7 +98,7 @@ describe('singing flow', () => {
     await user.click(screen.getByRole('button', { name: label }));
     expect(stars(1)).toBeInTheDocument();
     await attempt(user, q.endMidi);
-    expect(singStats()).toEqual({ M2: [1, 0, 0, 1] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 1] } });
   });
 
   it('the hints play the passing scale and the target note', async () => {
@@ -115,7 +115,7 @@ describe('singing flow', () => {
     expect(stars(1)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: en['sing.guide'] })).toBeInTheDocument();
     await attempt(user, q.endMidi);
-    expect(singStats()).toEqual({ M2: [1, 0, 0, 1] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 1] } });
   });
 
   it('"compare" reveals the answer, so it counts as a hint', async () => {
@@ -125,7 +125,7 @@ describe('singing flow', () => {
     expect(engine.playSequence).toHaveBeenLastCalledWith([q.endMidi + 4, q.endMidi], expect.anything());
     expect(stars(1)).toBeInTheDocument();
     await attempt(user, q.endMidi);
-    expect(singStats()).toEqual({ M2: [1, 0, 0, 1] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 1] } });
   });
 
   it('replaying the start note is free', async () => {
@@ -135,7 +135,7 @@ describe('singing flow', () => {
     expect(engine.playNote).toHaveBeenLastCalledWith(q.startMidi, expect.anything());
     expect(stars(3)).toBeInTheDocument();
     await attempt(user, q.endMidi);
-    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
   });
 
   it('a note within CLOSE_FACTOR × tolerance is "close" and counts as a miss', async () => {
@@ -177,6 +177,8 @@ describe('singing flow', () => {
         Array.from({ length: minAttempts }, (_, i): Attempt => ({
           practice: 'sing',
           intervalId,
+          // Level 1 asks ascending intervals only.
+          direction: 'ascending',
           points: 3,
           date: i % 2 === 0 ? yesterday : TEST_NOW,
         })),
@@ -202,7 +204,7 @@ describe('singing flow', () => {
     const { user, q } = await startSinging();
     await attempt(user, q.endMidi - 12);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
   });
 
   it('silence alone is not an attempt', async () => {
@@ -221,7 +223,7 @@ describe('singing flow', () => {
     const { user, q } = await startSinging();
     await attempt(user, q.endMidi + 4);
     await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
-    expect(singStats()).toEqual({ M2: [1, 0, 0, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 0] } });
   });
 
   it('leaving a round without attempts records nothing', async () => {
@@ -294,7 +296,7 @@ describe('singing flow', () => {
     expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
     mic.hold(midiToFrequency(q.endMidi), 3 * FRAME_MS);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
+    expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
   });
 
   it('a silent attempt ends after MAX_ATTEMPT_MS without costing a star', async () => {
@@ -323,7 +325,7 @@ describe('singing flow', () => {
     expect(within(heading).getByRole('img', { name: en['sing.same'] })).toBeInTheDocument();
     await attempt(user, q.startMidi);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(singStats()).toEqual({ P1: [1, 1, 0, 0] });
+    expect(singStats()).toEqual({ P1: { ascending: [1, 1, 0, 0] } });
   });
 
   it('"Stay here" hides the lower-level suggestion and counts again from zero', async () => {

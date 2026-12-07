@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { IntervalId } from './logic/intervals';
 import { dayKey, practiceTotals, type Attempt } from './logic/stats';
 import { intervalsForLevel, type LevelNumber } from './logic/levels';
-import { MASTERY_RULES } from './logic/mastery';
+import { MASTERY_RULES, minPerDirection } from './logic/mastery';
+import { DIRECTIONS } from './logic/modes';
 import { emptyScores, updateScore } from './logic/adaptive';
 import { loadAdaptive, loadSettings, loadStats } from './storage';
 import { renderApp, trainingStart, headerButton, dialog } from './test/app';
@@ -27,20 +28,24 @@ const wrongFor = (id: IntervalId, level: LevelNumber): IntervalId =>
   intervalsForLevel(level).find((other) => other !== id) as IntervalId;
 
 /**
- * Stats in which a listening level is mastered: every interval has `minAttempts` right answers,
- * split between yesterday and today (`minDays` = 2).
+ * Stats in which a listening level is mastered in mixed mode: every interval has, in each direction,
+ * enough right answers for that direction and for the interval (`minAttempts`), split between
+ * yesterday and today (`minDays` = 2).
  */
 function masteredStats(level: LevelNumber): Attempt[] {
-  const { minAttempts } = MASTERY_RULES.choose;
+  const perDirection = minPerDirection(MASTERY_RULES.choose, DIRECTIONS.length);
   const yesterday = new Date(TEST_NOW);
   yesterday.setDate(yesterday.getDate() - 1);
   return intervalsForLevel(level).flatMap((intervalId) =>
-    Array.from({ length: minAttempts }, (_, i): Attempt => ({
-      practice: 'choose',
-      intervalId,
-      correct: true,
-      date: i % 2 === 0 ? yesterday : TEST_NOW,
-    })),
+    DIRECTIONS.flatMap((direction) =>
+      Array.from({ length: perDirection }, (_, i): Attempt => ({
+        practice: 'choose',
+        intervalId,
+        direction,
+        correct: true,
+        date: i % 2 === 0 ? yesterday : TEST_NOW,
+      })),
+    ),
   );
 }
 
@@ -64,7 +69,7 @@ describe('listening flow', () => {
       ),
     ).toBeInTheDocument();
     const stats = loadStats();
-    expect(stats.days[dayKey(TEST_NOW)]?.choose).toEqual({ P5: [1, 1] });
+    expect(stats.days[dayKey(TEST_NOW)]?.choose).toEqual({ P5: { ascending: [1, 1] } });
     expect(screen.getByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).toHaveTextContent('1');
   });
 
@@ -167,6 +172,23 @@ describe('listening flow', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     await answer(user, 'P5');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('the next level needs every direction of the pool', async () => {
+    seedSettings({ practice: 'choose', level: 1, mode: 'mixed' });
+    // Level 1 mastered, but only ascending.
+    seedStats(masteredStats(1).map((a) => ({ ...a, direction: 'ascending' })));
+    questions.push(question('M3', 60), question('P5', 60));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    await answer(user, 'M3');
+    expect(screen.queryByText(levelUpText(2))).not.toBeInTheDocument();
+
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['mode.ascending'] }));
+    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
+    await answer(user, 'P5');
+    expect(screen.getByRole('status')).toHaveTextContent(levelUpText(2));
   });
 
   it('accepting the next level switches to it', async () => {
