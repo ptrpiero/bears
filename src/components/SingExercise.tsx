@@ -232,7 +232,7 @@ export default function SingExercise({
   const aidClass = (active = false) =>
     `grid size-11 place-items-center rounded-full border text-xl transition-colors disabled:opacity-40 ${
       active
-        ? 'border-accent bg-accent-soft text-accent-text'
+        ? 'border-accent-strong bg-accent-soft text-accent-text'
         : 'border-line bg-surface text-accent-text hover:border-accent'
     }`;
 
@@ -435,7 +435,7 @@ export default function SingExercise({
                   <span
                     className={`relative grid size-full place-items-center rounded-full text-3xl shadow-lg transition group-active:scale-95 ${
                       recording
-                        ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent'
+                        ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent-strong'
                         : 'bg-brand text-accent-ink shadow-accent/30 group-hover:brightness-110'
                     }`}
                   >

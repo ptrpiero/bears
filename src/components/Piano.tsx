@@ -171,8 +171,8 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const keyFill = (midi: number, black: boolean, on: boolean, middleC = false): string => {
     // Pressed white key: a light tint of the accent (keys stay white and black in every theme).
     if (on) return black ? 'bg-accent' : middleC && !marked ? 'bg-accent-hover' : 'bg-[color-mix(in_srgb,var(--accent)_40%,white)]';
-    if (marked?.end === midi) return 'bg-accent';
-    if (marked?.start === midi) return `${black ? 'bg-zinc-700' : 'bg-accent-soft'} ring-4 ring-inset ring-accent`;
+    if (marked?.end === midi) return 'bg-accent-key';
+    if (marked?.start === midi) return `${black ? 'bg-zinc-900' : 'bg-accent-soft'} ring-4 ring-inset ring-accent-key`;
     if (middleC && !marked) return 'bg-accent';
     return black ? 'bg-zinc-900' : 'bg-white';
   };

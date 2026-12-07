@@ -72,6 +72,34 @@ const TEXT_PAIRS: readonly [string, string, number][] = [
   ['success-ink', 'success', 4.5],
   ['success-text', 'success-soft', 4.5],
   ['danger-text', 'danger-soft', 4.5],
+  // Outcome text and small mic errors.
+  ['success', 'bg', 4.5],
+  ['success', 'surface', 4.5],
+  ['danger', 'bg', 4.5],
+  ['danger', 'surface', 4.5],
+];
+
+/**
+ * Piano keys stay white and black in every theme (`bg-white`, `bg-zinc-900` in `Piano.tsx` and the
+ * result strip in `SingFeedback.tsx`): copied here as pseudo-tokens.
+ */
+const KEY_COLOURS: Tokens = { 'white-key': '#ffffff', 'black-key': '#18181b' };
+
+/** Graphics and their neighbouring colour, at 3:1 (WCAG 1.4.11 non-text contrast). */
+const GRAPHIC_PAIRS: readonly [string, string][] = [
+  // Focus outline, selection borders, guide band, tolerance zone, chart.
+  ['accent-strong', 'bg'],
+  ['accent-strong', 'surface'],
+  ['accent-strong', 'surface-2'],
+  ['accent-strong', 'accent-soft'],
+  // Target key (filled) and start key (outlined) on the keyboards; the start key on the piano is accent-soft.
+  ['accent-key', 'white-key'],
+  ['accent-key', 'black-key'],
+  ['accent-key', 'accent-soft'],
+  // Sing stars, voice dot, gauge dot, tuner dot and trail, sung-note marker on a black key.
+  ['secondary', 'bg'],
+  ['secondary', 'surface'],
+  ['secondary', 'black-key'],
 ];
 
 describe('palettes', () => {
@@ -109,6 +137,13 @@ describe('palettes', () => {
         const t = tokens(selector);
         for (const [fg, bg, min] of TEXT_PAIRS) {
           expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(min);
+        }
+      });
+
+      it(`${p} ${mode}: graphics stand out from their neighbours (3:1)`, () => {
+        const t = { ...tokens(selector), ...KEY_COLOURS };
+        for (const [fg, bg] of GRAPHIC_PAIRS) {
+          expect(contrast(t[fg], t[bg]), `${fg} on ${bg}`).toBeGreaterThanOrEqual(3);
         }
       });
     }

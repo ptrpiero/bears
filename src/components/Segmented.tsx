@@ -16,7 +16,7 @@ export default function Segmented<T extends string | number>({ name, value, opti
         return (
           <label
             key={String(opt.id)}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
               checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
             }`}
           >

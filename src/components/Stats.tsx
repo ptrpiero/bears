@@ -142,7 +142,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                 return (
                   <label
                     key={p}
-                    className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+                    className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
                       checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
                     }`}
                   >
@@ -229,7 +229,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                           </span>
                           <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
                             <span
-                              className="block h-full rounded-full bg-accent"
+                              className="block h-full rounded-full bg-accent-strong"
                               style={{ width: `${Math.max(pct, 2)}%` }}
                             />
                           </span>
@@ -340,7 +340,7 @@ function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practi
               <path
                 d={line}
                 fill="none"
-                stroke="var(--accent)"
+                stroke="var(--accent-strong)"
                 strokeWidth={2}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -351,7 +351,7 @@ function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practi
               <span className="absolute inset-y-0 w-px bg-line" style={{ left: `${xPct(shown)}%` }} />
             )}
             <span
-              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-surface"
+              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-strong ring-2 ring-surface"
               style={{ left: `${xPct(shown)}%`, top: `${yPct(values[shown] ?? 0)}%` }}
             />
           </div>

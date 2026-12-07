@@ -66,9 +66,9 @@ export default function IntervalSheet({ open, singing, selected, onChange, onClo
             <label
               key={id}
               title={intervalName(t, id)}
-              className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+              className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
                 checked
-                  ? 'border-accent bg-accent-soft text-accent-text'
+                  ? 'border-accent-strong bg-accent-soft text-accent-text'
                   : 'border-line text-muted hover:border-accent/60 hover:text-ink'
               } ${locked ? 'cursor-not-allowed' : ''}`}
             >
