@@ -36,6 +36,10 @@ export interface Settings {
   singGuide: boolean;
 }
 
+/**
+ * The keys keep the app's old working name ("intervalli") on purpose: renaming them would lose saved
+ * settings and statistics, and users never see them. `public/theme-init.js` reads the same key.
+ */
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
 export const SCHEMA_VERSION = 1;
 

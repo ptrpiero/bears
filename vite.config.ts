@@ -15,8 +15,8 @@ export default defineConfig({
       manifest: {
         name: 'Bears – Ear training',
         short_name: 'Bears',
-        description: 'Ear training per il riconoscimento degli intervalli musicali',
-        lang: 'it',
+        description: 'Train your ear: recognise and sing musical intervals.',
+        lang: 'en',
         start_url: '/',
         scope: '/',
         display: 'standalone',
