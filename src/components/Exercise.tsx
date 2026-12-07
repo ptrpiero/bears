@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useI18n } from '../i18n';
 import { directionLabel, intervalName, levelLabel, modeLabel } from '../i18n/labels';
 import type { IntervalId } from '../logic/intervals';
-import type { LevelNumber } from '../logic/levels';
+import type { LevelSuggestion } from '../logic/mastery';
 import type { Question } from '../logic/question';
 import type { Settings } from '../storage';
 import AnswerButtons from './AnswerButtons';
@@ -27,7 +27,7 @@ interface ExerciseProps {
   round: Round;
   settings: Settings;
   intervals: readonly IntervalId[];
-  suggestedLevel: LevelNumber | null;
+  suggestion: LevelSuggestion | null;
   audioError: boolean;
   playing: boolean;
   stats: SessionStats;
@@ -43,7 +43,7 @@ export default function Exercise({
   round,
   settings,
   intervals,
-  suggestedLevel,
+  suggestion,
   audioError,
   playing,
   stats,
@@ -70,10 +70,11 @@ export default function Exercise({
     <section aria-labelledby="exercise-title" className="flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6">
       <SessionBar stats={stats} onHome={onHome} />
 
-      {suggestedLevel !== null && (
+      {suggestion !== null && (
         <SuggestionBanner
-          level={suggestedLevel}
-          message={t('exercise.suggestion', { n: suggestedLevel })}
+          key={`${suggestion.kind}${suggestion.level}`}
+          suggestion={suggestion}
+          message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
           onAccept={onAcceptSuggestion}
           onDismiss={onDismissSuggestion}
         />

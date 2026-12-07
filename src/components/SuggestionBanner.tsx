@@ -1,21 +1,29 @@
 import { useI18n } from '../i18n';
-import type { LevelNumber } from '../logic/levels';
-import { LightbulbIcon } from './icons';
+import type { LevelSuggestion } from '../logic/mastery';
+import { LightbulbIcon, StarIcon } from './icons';
 
 interface SuggestionBannerProps {
-  level: LevelNumber;
+  suggestion: LevelSuggestion;
   message: string;
   onAccept: () => void;
   onDismiss: () => void;
 }
 
-/** Proposta gentile di tornare al livello precedente: si può accettare o ignorare. */
-export default function SuggestionBanner({ level, message, onAccept, onDismiss }: SuggestionBannerProps) {
+/**
+ * Gentle proposal to change level: back one level when struggling, up one when the level is
+ * mastered. It can be accepted or ignored, never forced.
+ */
+export default function SuggestionBanner({ suggestion, message, onAccept, onDismiss }: SuggestionBannerProps) {
   const { t } = useI18n();
+  const up = suggestion.kind === 'up';
   return (
-    <div role="status" className="rounded-2xl border border-secondary/40 bg-secondary-soft p-4">
+    <div role="status" className="rounded-2xl border border-secondary/40 bg-secondary-soft p-4 motion-safe:animate-rise">
       <p className="flex items-start gap-2 font-medium">
-        <LightbulbIcon className="mt-0.5 shrink-0 text-lg text-secondary-text" />
+        {up ? (
+          <StarIcon filled className="mt-0.5 shrink-0 text-lg text-secondary motion-safe:animate-flame" />
+        ) : (
+          <LightbulbIcon className="mt-0.5 shrink-0 text-lg text-secondary-text" />
+        )}
         <span>{message}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -24,7 +32,7 @@ export default function SuggestionBanner({ level, message, onAccept, onDismiss }
           onClick={onAccept}
           className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-hover"
         >
-          {t('exercise.suggestionAccept', { n: level })}
+          {t('exercise.suggestionAccept', { n: suggestion.level })}
         </button>
         <button
           type="button"

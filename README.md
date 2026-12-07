@@ -48,6 +48,10 @@ note is reduced to keep the load low on mobile.
   no item above 40% of the questions, never the same one more than twice in a row) and old mistakes fade within a
   few weeks, so every interval of the level keeps coming up.
 
+- **Levels**: after a few mistakes the app gently offers the previous level; once every interval of the level is
+  answered well (listening: 80% of the last 10 answers; singing: 2 stars on average over the last 6 rounds) on at
+  least two different days, it offers the next one. Both can be ignored.
+
 ## Requirements
 
 Node.js 20+ and npm.

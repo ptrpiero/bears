@@ -28,6 +28,7 @@ import {
   type SingSession,
 } from './logic/score';
 import { rangeForVoices } from './logic/voices';
+import { levelUpFor, type LevelSuggestion } from './logic/mastery';
 import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
 import {
   chooseMiss,
@@ -116,6 +117,8 @@ function AppContent({
   const [playing, setPlaying] = useState(false);
   // Canto: andamento della sessione (sblocco delle discese, suggerimento) e del quesito in corso.
   const [singSession, setSingSession] = useState<SingSession>(() => newSingSession(settings.singLevel));
+  // Level-up proposals the user declined in this session ("practice:level").
+  const [levelUpDismissed, setLevelUpDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [progress, setProgress] = useState<{ id: number; value: RoundProgress }>({ id: -1, value: EMPTY_PROGRESS });
   const roundId = useRef(0);
   const playToken = useRef(0);
@@ -363,29 +366,39 @@ function AppContent({
     streak.count >= ERROR_THRESHOLD
       ? ((currentLevel - 1) as LevelNumber)
       : null;
-  // Nel canto il suggerimento dipende dai punti degli ultimi quesiti, non dagli errori di fila.
+  // In singing the suggestion depends on the points of the last rounds, not on errors in a row.
   const singLevel = settings.singLevel;
   const singSuggestion: LevelNumber | null =
     typeof singLevel === 'number' && singLevel > 1 && isStruggling(singSession, singLevel)
       ? ((singLevel - 1) as LevelNumber)
       : null;
+  const singing = settings.practice === 'sing';
+  const practiceLevel = singing ? singLevel : currentLevel;
+  const levelKey = `${settings.practice}:${practiceLevel}`;
+  const levelUp = useMemo(
+    () => levelUpFor(history, settings.practice, practiceLevel),
+    [history, settings.practice, practiceLevel],
+  );
+  // The next level is offered only once the current round is over, never in the middle of it.
+  const roundDone = round !== null && (singing ? roundProgress.points !== null : round.answer !== null);
+  const lowerLevel = singing ? singSuggestion : chooseSuggestion;
+  const suggestion: LevelSuggestion | null =
+    lowerLevel !== null
+      ? { level: lowerLevel, kind: 'down' }
+      : levelUp !== null && roundDone && !levelUpDismissed.has(levelKey)
+        ? { level: levelUp, kind: 'up' }
+        : null;
 
   function acceptSuggestion(): void {
-    if (settings.practice === 'sing') {
-      if (singSuggestion === null) return;
-      const next = { ...settings, singLevel: singSuggestion };
-      setSettings(next);
-      handleNext(next);
-      return;
-    }
-    if (chooseSuggestion === null) return;
-    const next = { ...settings, level: chooseSuggestion };
+    if (suggestion === null) return;
+    const next = singing ? { ...settings, singLevel: suggestion.level } : { ...settings, level: suggestion.level };
     setSettings(next);
     handleNext(next);
   }
 
   function dismissSuggestion(): void {
-    if (settings.practice === 'sing') setSingSession(dismissStruggle(singSession));
+    if (suggestion?.kind === 'up') setLevelUpDismissed((prev) => new Set(prev).add(levelKey));
+    else if (singing) setSingSession(dismissStruggle(singSession));
     else setStreak({ level: settings.level, count: 0 });
   }
 
@@ -465,7 +478,7 @@ function AppContent({
             audioError={audioError}
             stats={stats}
             progress={roundProgress}
-            suggestedLevel={singSuggestion}
+            suggestion={suggestion}
             mic={mic}
             registerFrameHandler={registerFrameHandler}
             onPlayReference={handleReplay}
@@ -483,7 +496,7 @@ function AppContent({
             round={round}
             settings={settings}
             intervals={intervals}
-            suggestedLevel={chooseSuggestion}
+            suggestion={suggestion}
             audioError={audioError}
             playing={playing}
             stats={stats}

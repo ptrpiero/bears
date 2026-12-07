@@ -121,6 +121,16 @@ function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId
   return (Object.entries(day.sing ?? {}) as [IntervalId, SingTally][]).map(([id, t]) => [id, singTotals(t)]);
 }
 
+/** Totals of one interval in one day, for a practice. */
+export function dayTotals(day: DayRecord | undefined, practice: Practice, intervalId: IntervalId): Totals {
+  if (practice === 'choose') {
+    const t = day?.choose?.[intervalId];
+    return t ? chooseTotals(t) : ZERO;
+  }
+  const t = day?.sing?.[intervalId];
+  return t ? singTotals(t) : ZERO;
+}
+
 function dayTotal(day: DayRecord | undefined, practices: readonly Practice[] = PRACTICES): Totals {
   let total: Totals = ZERO;
   for (const p of practices) for (const [, t] of byInterval(day, p)) total = sum(total, t);
