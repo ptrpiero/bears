@@ -18,7 +18,8 @@ describe('translations', () => {
     const shared = new Set([
       'app.title', 'app.name', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
       'language.it', 'language.en', 'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide',
-      'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink',
+      'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open',
+      'privacy.title',
     ]);
     const same = (Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]).filter(
       (key) => DICTIONARIES.en[key] === DICTIONARIES.it[key] && !shared.has(key),

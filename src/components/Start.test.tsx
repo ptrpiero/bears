@@ -118,3 +118,10 @@ describe('training page', () => {
     expect(loadSettings().mode).toBe('mixed');
   });
 });
+
+describe('header wordmark', () => {
+  it('reads as the plain app name, without the styled "B" + "ears" parts', () => {
+    renderApp();
+    expect(within(screen.getByRole('banner')).getByRole('heading', { level: 1 })).toHaveAccessibleName(en['app.name']);
+  });
+});

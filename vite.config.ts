@@ -75,7 +75,7 @@ export default defineConfig({
       manifest: {
         name: 'Bears – Ear training',
         short_name: 'Bears',
-        description: 'Train your ear: recognise and sing musical intervals.',
+        description: 'Train your ear and voice on musical intervals. No account, works offline.',
         // One static manifest cannot follow the UI language: its strings are English and say so.
         lang: 'en',
         start_url: '/',
@@ -91,7 +91,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
       },
     }),
   ],

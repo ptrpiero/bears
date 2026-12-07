@@ -6,7 +6,7 @@ import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
 import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
 import { engine } from '../test/audio';
-import { en } from '../test/i18n';
+import { en, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
 
@@ -224,5 +224,26 @@ describe('exercise settings', () => {
     await user.click(trainingStart());
     expect(screen.getByRole('button', { name: en['sing.aidScale'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['sing.aidGuide'] })).not.toBeInTheDocument();
+  });
+});
+
+describe('privacy notice', () => {
+  it('opens from Settings and closes back to Settings', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['privacy.open'] }));
+
+    const notice = dialog(en['privacy.title']);
+    expect(within(notice).getByText(en['privacy.mic'])).toBeInTheDocument();
+    expect(within(notice).getByText(t('privacy.storage', { reset: en['stats.reset'] }))).toBeInTheDocument();
+
+    await user.click(within(notice).getByRole('button', { name: en['privacy.close'] }));
+    // Closed dialogs are not in the accessibility tree; Settings stays open underneath.
+    expect(screen.queryByRole('dialog', { name: en['privacy.title'] })).not.toBeInTheDocument();
+    expect(dialog(en['settings.title'])).toBeInTheDocument();
+
+    await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['privacy.open'] }));
+    expect(dialog(en['privacy.title'])).toBeInTheDocument();
   });
 });

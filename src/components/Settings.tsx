@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { modeLabel } from '../i18n/labels';
@@ -13,8 +13,9 @@ import {
 } from '../storage';
 import { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
-import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon } from './icons';
+import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
+import Privacy from './Privacy';
 import Segmented from './Segmented';
 
 interface SettingsProps {
@@ -47,6 +48,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const autoPlayId = useId();
   const nameBase = useId();
   const { canInstall, install } = useInstallPrompt();
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -74,7 +76,12 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(e) => {
+        // The privacy notice is a dialog inside this one: its close event reaches this handler too.
+        if (e.target !== e.currentTarget) return;
+        setPrivacyOpen(false);
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -240,7 +247,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         </Fieldset>
 
 
-        <div className="flex justify-center pt-2">
+        <div className="flex flex-wrap justify-center gap-x-1 pt-2">
           <button
             type="button"
             onClick={() => {
@@ -251,8 +258,17 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           >
             <ReplayIcon /> {t('settings.setup')}
           </button>
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            aria-haspopup="dialog"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-accent-soft"
+          >
+            <ShieldIcon /> {t('privacy.open')}
+          </button>
         </div>
       </div>
+      <Privacy open={open && privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </dialog>
   );
 }

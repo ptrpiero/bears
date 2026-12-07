@@ -1,14 +1,10 @@
 # Bears – Ear training
 
-<<<<<<< HEAD
-Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
+**Train your ear and voice on musical intervals. No account, works offline.**
+
+Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; *Auto*, the default, follows the browser language) and is mobile-first.
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
 settings, the statistics and the adaptive scores are stored in `localStorage`.
-=======
-Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; *Auto*, the default, follows the browser language) and is mobile-first.
-Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
-settings and statistics are stored in `localStorage`.
->>>>>>> worktree-agent-a583cda7ac1d73e49
 
 The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
 fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
@@ -87,6 +83,21 @@ from Settings.
   graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
   (70–1200 Hz): low instruments such as the bass guitar are out of range.
 
+## Font
+
+Headings and buttons use the system rounded face on Apple devices and, elsewhere, **Nunito** (latin subset, bold),
+self-hosted from the `@fontsource/nunito` package and precached for offline use: no external font service, so the
+CSP keeps `font-src 'self'`. Nunito is © The Nunito Project Authors, licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org) (the licence text ships in
+`node_modules/@fontsource/nunito/LICENSE`).
+
+## Privacy
+
+No account, no analytics, no cookies. Settings, statistics and progress stay in the browser's `localStorage`: the
+statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
+microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
+addresses and access logs, as any web server does. The same short notice is in the app, at the bottom of Settings.
+
 ## Requirements
 
 Node.js 20+ and npm.
@@ -133,7 +144,7 @@ src/
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
                palettes.ts (colour palettes and their logos)
-  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
+  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Privacy, Themes, icons
   storage.ts   versioned settings, statistics and adaptive scores in localStorage
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
