@@ -32,7 +32,7 @@ import {
 } from './logic/score';
 import { rangeForVoices } from './logic/voices';
 import { levelUpFor, type LevelSuggestion } from './logic/mastery';
-import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
+import { currentStreak, dayKey, emptyHistory, keyToDate, msUntilNextDay, recordAttempt, type StatsHistory } from './logic/stats';
 import {
   chooseMiss,
   decayScores,
@@ -160,7 +160,32 @@ function AppContent({
   }, []);
 
   const theme = useTheme(settings.theme, settings.palette);
-  const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
+  // The day the streak is counted for: refreshed with every result, when the app comes back to the
+  // foreground or gets the focus, and at the next local midnight, so an app left open is never stale.
+  const [today, setToday] = useState(() => dayKey(new Date()));
+  const dayStreak = useMemo(() => currentStreak(history, keyToDate(today)), [history, today]);
+  useEffect(() => {
+    const refresh = () => setToday(dayKey(new Date()));
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    let timer: number | undefined;
+    const schedule = () => {
+      // A second past midnight, then again for the following day.
+      timer = window.setTimeout(() => {
+        refresh();
+        schedule();
+      }, msUntilNextDay(new Date()) + 1000);
+    };
+    schedule();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', refresh);
+    };
+  }, []);
   // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
   const [streakSeen, setStreakSeen] = useState(dayStreak);
   const [flamePops, setFlamePops] = useState(0);
@@ -296,6 +321,7 @@ function AppContent({
       const date = new Date();
       const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setToday(dayKey(date));
       setAdaptive((prev) => updateScore(prev, 'sing', round.question, singMiss(points), date));
     }
     setStats((prev) => ({
@@ -348,6 +374,7 @@ function AppContent({
       const date = new Date();
       const attempt = { practice: 'choose' as const, intervalId: round.question.intervalId, correct, date };
       setHistory((prev) => recordAttempt(prev, attempt));
+      setToday(dayKey(date));
       setAdaptive((prev) => updateScore(prev, 'choose', round.question, chooseMiss(correct), date));
     }
     setStats((prev) => ({

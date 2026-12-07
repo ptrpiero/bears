@@ -63,6 +63,12 @@ export function keyToDate(key: string): Date {
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
 }
 
+/** Milliseconds from `now` to the next local midnight (DST-aware: days can be 23 or 25 hours long). */
+export function msUntilNextDay(now: Date): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return next.getTime() - now.getTime();
+}
+
 export function addDays(key: string, n: number): string {
   const date = keyToDate(key);
   date.setDate(date.getDate() + n);

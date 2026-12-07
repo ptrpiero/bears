@@ -5,6 +5,7 @@ import {
   dayPoints,
   cumulativePoints,
   currentStreak,
+  msUntilNextDay,
   dailySeries,
   dayKey,
   emptyHistory,
@@ -145,5 +146,14 @@ describe('stats', () => {
         },
       }),
     ).toEqual({ days: { '2024-02-29': { choose: { M3: [1, 1] } } } });
+  });
+});
+
+describe('msUntilNextDay', () => {
+  it('counts the time left to the next local midnight', () => {
+    expect(msUntilNextDay(new Date(2026, 11, 7, 12))).toBe(12 * 3_600_000);
+    expect(msUntilNextDay(new Date(2026, 11, 7, 23, 59, 59, 500))).toBe(500);
+    expect(msUntilNextDay(new Date(2026, 11, 31, 23))).toBe(3_600_000);
+    expect(msUntilNextDay(new Date(2026, 11, 7))).toBe(new Date(2026, 11, 8).getTime() - new Date(2026, 11, 7).getTime());
   });
 });
