@@ -28,6 +28,14 @@ const it = {
   'pager.label': 'Sezioni',
   'pager.piano': 'Piano',
   'pager.train': 'Allenamento',
+  'pager.tuner': 'Accordatore',
+
+  'tuner.start': 'Ascolta',
+  'tuner.flat': 'Calante',
+  'tuner.in': 'Intonato',
+  'tuner.sharp': 'Crescente',
+  'tuner.lane': 'Intonazione della voce',
+  'tuner.waiting': 'Nessuna nota',
 
   'piano.keyboard': 'Tastiera del piano',
 
@@ -222,6 +230,14 @@ const en: Record<TranslationKey, string> = {
   'pager.label': 'Sections',
   'pager.piano': 'Piano',
   'pager.train': 'Training',
+  'pager.tuner': 'Tuner',
+
+  'tuner.start': 'Listen',
+  'tuner.flat': 'Flat',
+  'tuner.in': 'In tune',
+  'tuner.sharp': 'Sharp',
+  'tuner.lane': 'Pitch of your voice',
+  'tuner.waiting': 'No note',
 
   'piano.keyboard': 'Piano keyboard',
 

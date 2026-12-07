@@ -38,7 +38,7 @@ note is reduced to keep the load low on mobile.
   B E2–D4). "Free" keeps the generic range.
 
 - **Piano**: second page of the home screen, reachable with a horizontal swipe or from the tabs at the top
-  (*Training* / *Piano*). A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+  (*Training* / *Piano* / *Tuner*). A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C (the only label); notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
   laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tabs are hidden during exercises.
@@ -55,6 +55,11 @@ note is reduced to keep the load low on mobile.
 - **Statistics** (chart button in the header): for each practice, exercises, accuracy or score, the best day (most
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
+
+- **Tuner**: third page of the home screen. Tap to start the microphone; it shows the nearest note, the error in
+  cents and a lane with the in-tune band (as wide as the singing tolerance) and a dot following your voice. Nothing is
+  graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
+  (70–1200 Hz): low instruments such as the bass guitar are out of range.
 
 ## Requirements
 
@@ -82,8 +87,9 @@ src/
                pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
-               singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts
-  components/  Start, HomePager, Piano, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
+               singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
+               adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
+  components/  Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
   storage.ts   versioned settings in localStorage
   theme.ts     light/dark theme (system + override)
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)

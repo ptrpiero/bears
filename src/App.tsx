@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playInterval, playNote, playSequence, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { ChartIcon, FlameIcon, GearIcon } from './components/icons';
+import { ChartIcon, FlameIcon, GearIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type Aid, type FrameHandler } from './components/SingExercise';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
+import Tuner from './components/Tuner';
 import Start from './components/Start';
 import type { IntervalId } from './logic/intervals';
 import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
@@ -510,15 +511,30 @@ function AppContent({
           />
         ) : (
           <HomePager
-            train={
-              <Start
-                settings={settings}
-                onStart={handleStart}
-                onChange={updateSettings}
-                onOpenSettings={() => setSettingsOpen('intervals')}
-              />
-            }
-            renderPiano={(active) => <Piano settings={settings} active={active} />}
+            pages={[
+              {
+                label: t('pager.train'),
+                icon: <WaveIcon />,
+                render: () => (
+                  <Start
+                    settings={settings}
+                    onStart={handleStart}
+                    onChange={updateSettings}
+                    onOpenSettings={() => setSettingsOpen('intervals')}
+                  />
+                ),
+              },
+              {
+                label: t('pager.piano'),
+                icon: <PianoIcon />,
+                render: (active) => <Piano settings={settings} active={active} />,
+              },
+              {
+                label: t('pager.tuner'),
+                icon: <TunerIcon />,
+                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
+              },
+            ]}
           />
         )}
       </main>

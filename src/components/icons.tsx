@@ -197,3 +197,11 @@ export const StopIcon = (p: IconProps) => (
     <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
   </Base>
 );
+
+export const TunerIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3.5 17a8.5 8.5 0 1 1 17 0" />
+    <path d="M12 17l3.5-5.5" />
+    <path d="M12 8.5V10M5.6 11.4l1.1.9M18.4 11.4l-1.1.9" />
+  </Base>
+);
