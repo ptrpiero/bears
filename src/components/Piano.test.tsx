@@ -66,4 +66,30 @@ describe('piano', () => {
       within(homePage(en['pager.piano'])).getByText(`${noteName(53, 'en')} – ${noteName(57, 'en')}`),
     ).toBeInTheDocument();
   });
+
+  it('releases the held keys when the window loses focus, keeping the readout', () => {
+    seedSettings();
+    renderApp();
+    pressTogether(60, 67);
+    const notes = engine.startHeldNote.mock.results.map((r) => r.value as ReturnType<typeof engine.startHeldNote>);
+    expect(notes).toHaveLength(2);
+    for (const note of notes) expect(note?.release).not.toHaveBeenCalled();
+
+    fireEvent.blur(window);
+    for (const note of notes) expect(note?.release).toHaveBeenCalledTimes(1);
+    expect(key(60)).toHaveAttribute('aria-pressed', 'false');
+    expect(key(67)).toHaveAttribute('aria-pressed', 'false');
+    expect(within(homePage(en['pager.piano'])).getByText(readout(60, 67))).toBeInTheDocument();
+  });
+
+  it('releasing a key stops only that note', () => {
+    seedSettings();
+    renderApp();
+    pressTogether(60, 64);
+    const [first, second] = engine.startHeldNote.mock.results.map((r) => r.value as ReturnType<typeof engine.startHeldNote>);
+    fireEvent.pointerUp(key(60), { pointerType: 'touch' });
+    expect(first?.release).toHaveBeenCalledTimes(1);
+    expect(second?.release).not.toHaveBeenCalled();
+    expect(key(64)).toHaveAttribute('aria-pressed', 'true');
+  });
 });

@@ -99,4 +99,47 @@ describe('onboarding', () => {
     expect(onboardingTitle('onboarding.voice')).toBeInTheDocument();
     expect(loadSettings().onboarded).toBe(false);
   });
+
+  it('"Back" returns to the voice step with the voice still chosen', async () => {
+    const { user } = firstRun();
+    await user.click(voiceCard(en['voice.A.name']));
+    await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
+    await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
+    expect(onboardingTitle('onboarding.voice')).toHaveFocus();
+    expect(voiceCard(en['voice.A.name'])).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
+    expect(loadSettings().onboarded).toBe(false);
+  });
+
+  it('"Back" from the range check stops the microphone', async () => {
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    expect(mic.listening.size).toBe(1);
+    await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
+    expect(onboardingTitle('onboarding.voice')).toHaveFocus();
+    expect(mic.listening.size).toBe(0);
+  });
+
+  it('"Try again" in the range check discards the held note and listens again', async () => {
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    mic.hold(midiToFrequency(50), HOLD_MS + FRAME_MS);
+    expect(screen.getByText(noteName(50, 'en'))).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: en['sing.retry'] }));
+    expect(screen.queryByText(noteName(50, 'en'))).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['onboarding.next'] })).not.toBeInTheDocument();
+    mic.hold(midiToFrequency(45), HOLD_MS + FRAME_MS);
+    expect(screen.getByText(noteName(45, 'en'))).toBeInTheDocument();
+    expect(onboardingTitle('onboarding.low')).toBeInTheDocument();
+  });
+
+  it('the range check says when the microphone is refused', async () => {
+    mic.deny = true;
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
+    await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
+    expect(loadSettings().onboarded).toBe(true);
+  });
 });

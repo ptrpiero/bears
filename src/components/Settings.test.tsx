@@ -1,6 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
 import { DICTIONARIES } from '../i18n/translations';
+import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
 import { dialog, headerButton, renderApp, trainingStart } from '../test/app';
 import { engine } from '../test/audio';
@@ -43,5 +45,99 @@ describe('sound settings', () => {
     await user.click(screen.getByRole('button', { name: en['settings.close'] }));
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expected);
+  });
+});
+
+/** Opens the settings sheet. */
+async function openSettings(user: ReturnType<typeof renderApp>['user']) {
+  await user.click(headerButton(en['app.settings']));
+  return within(dialog(en['settings.title']));
+}
+
+/** A `beforeinstallprompt` event as Chromium sends it. */
+function installPromptEvent() {
+  const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+    prompt: vi.fn(() => Promise.resolve()),
+    userChoice: Promise.resolve({ outcome: 'accepted' as const }),
+  });
+  return event;
+}
+
+describe('install card', () => {
+  it('appears when the browser offers the install, and installs once', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    let sheet = await openSettings(user);
+    expect(sheet.queryByRole('button', { name: en['settings.install'] })).not.toBeInTheDocument();
+
+    const event = installPromptEvent();
+    act(() => {
+      window.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    sheet = within(dialog(en['settings.title']));
+    await user.click(sheet.getByRole('button', { name: en['settings.install'] }));
+    expect(event.prompt).toHaveBeenCalledTimes(1);
+    expect(sheet.queryByRole('button', { name: en['settings.install'] })).not.toBeInTheDocument();
+  });
+
+  it('disappears once the app is installed', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    act(() => {
+      window.dispatchEvent(installPromptEvent());
+    });
+    const sheet = await openSettings(user);
+    expect(sheet.getByRole('button', { name: en['settings.install'] })).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+    expect(sheet.queryByRole('button', { name: en['settings.install'] })).not.toBeInTheDocument();
+  });
+});
+
+describe('exercise settings', () => {
+  const modeGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['settings.mode'] });
+  const modeOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
+
+  it('the mode is offered for listening, and for singing only at the custom level', async () => {
+    seedSettings({ practice: 'choose' });
+    const { user, unmount } = renderApp();
+    let group = modeGroup(await openSettings(user));
+    expect(group).not.toBeNull();
+    expect(modeOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
+    unmount();
+
+    seedSettings({ practice: 'sing', singLevel: 2 });
+    let view = renderApp();
+    expect(modeGroup(await openSettings(view.user))).toBeNull();
+    view.unmount();
+
+    seedSettings({ practice: 'sing', singLevel: 'custom' });
+    view = renderApp();
+    group = modeGroup(await openSettings(view.user));
+    expect(modeOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
+  });
+
+  it('singing unguided turns the live guide into a hint', async () => {
+    seedSettings({ practice: 'sing', singLevel: 1, singGuide: true });
+    questions.push(question('M2', 62));
+    const { user } = renderApp();
+    const sheet = await openSettings(user);
+    expect(sheet.getByRole('radio', { name: en['settings.guideOn'] })).toBeChecked();
+    await user.click(sheet.getByRole('radio', { name: en['settings.guideOff'] }));
+    expect(loadSettings().singGuide).toBe(false);
+    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
+    await user.click(trainingStart());
+    expect(screen.getByRole('button', { name: en['sing.aidGuide'] })).toBeInTheDocument();
+  });
+
+  it('singing guided offers no live guide hint', async () => {
+    seedSettings({ practice: 'sing', singLevel: 1, singGuide: true });
+    questions.push(question('M2', 62));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(screen.getByRole('button', { name: en['sing.aidScale'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['sing.aidGuide'] })).not.toBeInTheDocument();
   });
 });

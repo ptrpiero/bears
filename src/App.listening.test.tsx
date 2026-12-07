@@ -1,16 +1,17 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { IntervalId } from './logic/intervals';
 import { dayKey, practiceTotals, type Attempt } from './logic/stats';
 import { intervalsForLevel, type LevelNumber } from './logic/levels';
 import { MASTERY_RULES } from './logic/mastery';
-import { loadSettings, loadStats } from './storage';
+import { emptyScores, updateScore } from './logic/adaptive';
+import { loadAdaptive, loadSettings, loadStats } from './storage';
 import { renderApp, trainingStart, headerButton, dialog } from './test/app';
 import { engine } from './test/audio';
 import { en, t } from './test/i18n';
 import { question, questions } from './test/questions';
-import { seedSettings, seedStats, TEST_NOW } from './test/seed';
+import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from './test/seed';
 
 /** Wrong answers in a row (listening) after which App.tsx suggests the previous level. */
 const ERROR_THRESHOLD = 3;
@@ -220,5 +221,66 @@ describe('listening flow', () => {
 
     await user.click(screen.getByRole('button', { name: en['exercise.play'] }));
     expect(engine.playInterval).toHaveBeenLastCalledWith(55, 48, 'descending', expect.anything());
+  });
+
+  it('plays harmonic intervals in harmonic mode and asks a mixed pool in mixed mode', async () => {
+    seedSettings({ practice: 'choose', level: 1, mode: 'harmonic' });
+    questions.push(question('P5', 60, 'harmonic'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(questions.lastCall().mode).toBe('harmonic');
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 67, 'harmonic', expect.anything());
+    await answer(user, 'P5');
+    expect(
+      screen.getByText(t('exercise.was', { name: t('interval.P5.name'), direction: t('direction.harmonic') }), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('skipping a question records nothing and asks the next one', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60), question('P8', 55));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.skip']) }));
+    expect(engine.playInterval).toHaveBeenLastCalledWith(55, 67, 'ascending', expect.anything());
+    expect(loadStats().days).toEqual({});
+    expect(screen.queryByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).not.toBeInTheDocument();
+  });
+
+  it('says when audio cannot play, and the replay button recovers', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60));
+    engine.playInterval.mockRejectedValueOnce(new Error('NotAllowedError'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(t('exercise.audioError', { label: en['exercise.replay'] }));
+
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${en['exercise.replay']}`) }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+  });
+
+  it('weights the questions with the stored adaptive scores and updates them', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    const seeded = seedAdaptive('choose', [{ intervalId: 'M3', direction: 'ascending' }]);
+    const first = question('P5', 60);
+    questions.push(first, question('M3', 55));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    const weights = questions.lastCall().adaptive;
+    expect(weights?.practice).toBe('choose');
+    expect(weights?.scores.items['choose:M3:ascending']).toBeCloseTo(seeded.items['choose:M3:ascending'] ?? Number.NaN);
+    expect(weights?.recent).toEqual([]);
+
+    await answer(user, 'P5');
+    expect(loadAdaptive().items['choose:P5:ascending']).toBeCloseTo(
+      updateScore(emptyScores(), 'choose', first, 0, TEST_NOW).items['choose:P5:ascending'] ?? Number.NaN,
+    );
+    await next(user);
+    // The question just asked is passed on, so the same item is not repeated too often.
+    expect(questions.lastCall().adaptive?.recent).toEqual([first]);
   });
 });
