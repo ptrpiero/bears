@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 import { en, escapeRegExp, t, templatePattern } from './helpers';
 import { home } from './pages/home';
 
-test('listening: answer, feedback, next round, streak and statistics @webkit', async ({ page, seed }) => {
+test('listening: answer, feedback, next round, streak and statistics @engines', async ({ page, seed }) => {
   await seed({ settings: { practice: 'choose', level: 1 } });
   await page.goto('/');
   const h = home(page);

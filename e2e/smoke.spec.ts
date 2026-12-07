@@ -10,7 +10,7 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
 }
 
-test.describe('smoke @layout @webkit', () => {
+test.describe('smoke @layout @engines', () => {
   test('loads on the Training page and switches between the pages', async ({ page, seed }) => {
     await seed();
     await page.goto('/');
