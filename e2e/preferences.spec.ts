@@ -69,16 +69,30 @@ test('themes: the favicon and the browser chrome colour follow the palette and t
   expect(await themeColor()).toBe(await background());
 });
 
-test('themes: "system" follows the device colour scheme', async ({ page, seed }) => {
+test('themes: Auto follows the device colour scheme, also after picking light', async ({ page, seed }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await seed({ settings: { theme: 'system' } });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\bdark\b/);
   await home(page).headerButton(en['themes.open']).click();
-  // "System" is not an option: the effective theme is the one highlighted.
-  await expect(page.getByRole('dialog', { name: en['themes.title'] }).getByRole('radio', { name: en['theme.dark'] })).toBeChecked();
+  const sheet = page.getByRole('dialog', { name: en['themes.title'] });
+  await expect(sheet.getByRole('radio', { name: en['theme.system'] })).toBeChecked();
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  await sheet.getByText(en['theme.dark'], { exact: true }).click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await sheet.getByText(en['theme.system'], { exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: en['theme.system'] })).toBeChecked();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  // theme-init.js applies Auto before the first render too.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(recordThemeAtBody);
+  await page.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  expect(await page.evaluate(() => window.__themeAtBody?.dark)).toBe(true);
 });
 
 test('settings: switching to Italian changes the UI and persists', async ({ page, seed }) => {

@@ -135,6 +135,15 @@ describe('storage', () => {
     expect(loadSettings(memoryStorage({ [STORAGE_KEY]: '{oops' })).onboarded).toBe(false);
   });
 
+  it('autoPlay: on by default and for settings saved before it existed, off only when saved off', () => {
+    const wrap = (settings: unknown) =>
+      memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
+    expect(DEFAULT_SETTINGS.autoPlay).toBe(true);
+    expect(loadSettings(wrap({ mode: 'harmonic' })).autoPlay).toBe(true);
+    expect(loadSettings(wrap({ autoPlay: 'no' })).autoPlay).toBe(true);
+    expect(loadSettings(wrap({ autoPlay: false })).autoPlay).toBe(false);
+  });
+
   it('i default non condividono gli array con DEFAULT_SETTINGS', () => {
     const a = loadSettings(null);
     a.singCustomIntervals.push('P8');

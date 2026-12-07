@@ -24,6 +24,25 @@ describe('settings', () => {
     expect(document.documentElement.lang).toBe('it');
     expect(loadSettings().language).toBe('it');
   });
+
+  it('Auto follows the browser language again, also when it changes', async () => {
+    seedSettings({ language: 'it' });
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
+    const { user } = renderApp();
+    await user.click(headerButton(it_['app.settings']));
+    await user.click(within(dialog(it_['settings.title'])).getByRole('radio', { name: it_['language.system'] }));
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(loadSettings().language).toBe('system');
+    expect(within(dialog(en['settings.title'])).getByRole('radio', { name: en['language.system'] })).toBeChecked();
+
+    languages.mockReturnValue(['it-IT', 'en']);
+    act(() => {
+      window.dispatchEvent(new Event('languagechange'));
+    });
+    expect(dialog(it_['settings.title'])).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('it');
+  });
 });
 
 describe('sound settings', () => {
@@ -45,6 +64,72 @@ describe('sound settings', () => {
     await user.click(screen.getByRole('button', { name: en['settings.close'] }));
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expected);
+  });
+});
+
+/** Calls that make a sound: none of them may happen while a question waits for the play button. */
+const playCalls = () =>
+  engine.playInterval.mock.calls.length + engine.playNote.mock.calls.length + engine.playSequence.mock.calls.length;
+
+describe('play the question on tap (autoPlay off)', () => {
+  it('listening: Start and Next play nothing until the play button, which gets the focus', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60, 'ascending'), question('P5', 62, 'descending'));
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const sheet = within(dialog(en['settings.title']));
+    expect(sheet.getByRole('radio', { name: en['settings.autoPlayOn'] })).toBeChecked();
+    await user.click(sheet.getByRole('radio', { name: en['settings.autoPlayOff'] }));
+    expect(loadSettings().autoPlay).toBe(false);
+    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
+
+    await user.click(trainingStart());
+    expect(playCalls()).toBe(0);
+    const play = screen.getByRole('button', { name: en['exercise.play'] });
+    expect(play).toHaveFocus();
+    await user.click(play);
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
+
+    await user.click(screen.getByRole('button', { name: en['interval.M3.name'] }));
+    await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.next']) }));
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: en['exercise.play'] })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['exercise.play'] }));
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(62, 55, 'descending', expect.anything());
+  });
+
+  it('singing: Start and Skip play no start note until its button, which gets the focus', async () => {
+    seedSettings({ practice: 'sing', singLevel: 1, autoPlay: false });
+    questions.push(question('M2', 60, 'ascending'), question('M2', 64, 'ascending'));
+    const { user } = renderApp();
+
+    await user.click(trainingStart());
+    expect(playCalls()).toBe(0);
+    const listen = screen.getByRole('button', { name: en['sing.listen'] });
+    expect(listen).toHaveFocus();
+    await user.click(listen);
+    expect(engine.playNote).toHaveBeenCalledTimes(1);
+    expect(engine.playNote).toHaveBeenLastCalledWith(60, expect.anything());
+
+    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+    expect(engine.playNote).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: en['sing.listen'] })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['sing.listen'] }));
+    expect(engine.playNote).toHaveBeenLastCalledWith(64, expect.anything());
+  });
+
+  it('with autoPlay on (the default) Start and Next play at once', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60, 'ascending'), question('P5', 62, 'ascending'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: new RegExp(en['exercise.replay']) })).not.toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(62, 69, 'ascending', expect.anything());
   });
 });
 

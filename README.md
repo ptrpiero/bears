@@ -1,8 +1,14 @@
 # Bears – Ear training
 
+<<<<<<< HEAD
 Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
 settings, the statistics and the adaptive scores are stored in `localStorage`.
+=======
+Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; *Auto*, the default, follows the browser language) and is mobile-first.
+Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
+settings and statistics are stored in `localStorage`.
+>>>>>>> worktree-agent-a583cda7ac1d73e49
 
 The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
 fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
@@ -21,7 +27,9 @@ from Settings.
 
 ## Modes
 
-- **Listen** / **Sing**: two cards at the top of the Training page switch between them.
+- **Listen** / **Sing**: two cards at the top of the Training page switch between them. Each question plays as soon
+  as it appears; with *Play the question: On tap* (Settings, sound) it waits for the play button instead, e.g. so a
+  screen reader can finish speaking first.
 - **Listen**: listen to the interval and choose the answer with the buttons.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
@@ -67,8 +75,8 @@ from Settings.
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
 
-- **Themes** (palette button in the header): light or dark, and four colour palettes: Sky (sky blue, default), Kiwi
-  (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
+- **Themes** (palette button in the header): light, dark or *Auto* (the default, following the device), and four
+  colour palettes: Sky (sky blue, default), Kiwi (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
   progress, right and wrong answers) and has its own logo, with headphones in the palette's main colour.
 
 - **Tuner**: page to the left of *Training* on the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in

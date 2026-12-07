@@ -17,7 +17,7 @@ describe('translations', () => {
     // Names, units and words that are the same in both languages.
     const shared = new Set([
       'app.title', 'app.name', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
-      'language.it', 'language.en', 'settings.voiceRange', 'settings.guide',
+      'language.it', 'language.en', 'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide',
       'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink',
     ]);
     const same = (Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]).filter(

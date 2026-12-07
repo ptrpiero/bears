@@ -23,6 +23,8 @@ export interface Settings {
   /** Durata di ciascuna nota in secondi. */
   noteDuration: number;
   timbre: Timbre;
+  /** Start and Next play the question at once; when false it waits for the play button. */
+  autoPlay: boolean;
   theme: ThemePreference;
   /** Colour palette ("theme" in the UI), independent of light/dark. */
   palette: Palette;
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   volume: 0.7,
   noteDuration: 0.9,
   timbre: 'piano',
+  autoPlay: true,
   theme: 'system',
   palette: DEFAULT_PALETTE,
   language: 'system',
@@ -126,6 +129,7 @@ export function sanitizeSettings(raw: unknown): Settings {
         ? clamp(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX)
         : d.noteDuration,
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
+    autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
     theme: isTheme(r.theme) ? r.theme : d.theme,
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
