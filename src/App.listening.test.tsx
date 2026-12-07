@@ -297,4 +297,19 @@ describe('listening flow', () => {
     // The question just asked is passed on, so the same item is not repeated too often.
     expect(questions.lastCall().adaptive?.recent).toEqual([first]);
   });
+
+  it('keeps the app name as the h1 during an exercise, with the logo button home outside it', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    const { user } = renderApp();
+    expect(screen.getByRole('heading', { level: 1, name: en['app.name'] })).toBeInTheDocument();
+    await user.click(trainingStart());
+
+    const heading = screen.getByRole('heading', { level: 1, name: en['app.name'] });
+    expect(within(heading).queryByRole('button')).not.toBeInTheDocument();
+    // The session score is read with its context.
+    expect(screen.getByText(en['exercise.stats'])).toBeInTheDocument();
+
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: en['app.homeLabel'] }));
+    expect(trainingStart()).toBeInTheDocument();
+  });
 });

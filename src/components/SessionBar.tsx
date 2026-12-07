@@ -30,7 +30,9 @@ export default function SessionBar({ stats, stars = false, onHome }: SessionBarP
       >
         <ArrowLeftIcon /> {t('exercise.home')}
       </button>
-      <div className="flex items-center gap-2" aria-label={t('exercise.stats')}>
+      <div className="relative flex items-center gap-2">
+        {/* Read before the score, which alone ("2/3 · 67%") would have no context. */}
+        <span className="sr-only">{t('exercise.stats')}</span>
         {stars ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
             <StarIcon filled className="text-secondary" />

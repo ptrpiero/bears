@@ -53,7 +53,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
+      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
         highlight ? 'border-secondary/40 bg-secondary-soft' : 'border-line bg-surface'
       }`}
     >
@@ -172,15 +172,17 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                   best === null ? (
                     '–'
                   ) : (
-                    <span
-                      className="inline-flex items-center gap-1"
-                      aria-label={t(best.points === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, {
-                        n: best.points,
-                      })}
-                    >
-                      {best.points}
-                      {practice === 'sing' && <StarIcon filled aria-hidden="true" className="text-lg text-secondary" />}
-                    </span>
+                    <>
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        {best.points}
+                        {practice === 'sing' && <StarIcon filled className="text-lg text-secondary" />}
+                      </span>
+                      <span className="sr-only">
+                        {t(best.points === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, {
+                          n: best.points,
+                        })}
+                      </span>
+                    </>
                   )
                 }
                 extra={

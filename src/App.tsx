@@ -449,8 +449,11 @@ function AppContent({
       }`}
     >
       <header className="flex items-center justify-between gap-1 py-2">
-        <h1 className="min-w-0">
-          {round ? (
+        {/* During an exercise the logo is a way home: the button stays outside the h1, which keeps the
+            app name as its text. */}
+        {round ? (
+          <div className="relative min-w-0">
+            <h1 className="sr-only">{t('app.name')}</h1>
             <button
               type="button"
               onClick={goHome}
@@ -459,12 +462,14 @@ function AppContent({
             >
               <Logo palette={settings.palette} crowded={dayStreak > 0} />
             </button>
-          ) : (
+          </div>
+        ) : (
+          <h1 className="min-w-0">
             <span className="flex items-center gap-2.5 py-1 pr-1">
               <Logo palette={settings.palette} crowded={dayStreak > 0} />
             </span>
-          )}
-        </h1>
+          </h1>
+        )}
         <div className={`flex shrink-0 items-center ${onboarding ? 'invisible' : ''}`}>
           {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
           {dayStreak > 0 && (
