@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { playInterval, startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
@@ -109,8 +109,9 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     return () => observer.disconnect();
   }, [layout]);
 
-  // Tastiera del computer: A = Do centrale.
-  useEffect(() => {
+  // Computer keyboard: A = middle C. A layout effect, so the keys work from the same commit that shows the
+  // page as active: a passive effect runs later, and a key pressed in between (busy main thread) was lost.
+  useLayoutEffect(() => {
     if (!active) return;
     const midiFor = (e: KeyboardEvent): number | undefined => {
       if (e.ctrlKey || e.metaKey || e.altKey) return undefined;
