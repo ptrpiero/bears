@@ -151,7 +151,7 @@ const it = {
   'privacy.hosting':
     'Il fornitore dell’hosting (Vercel) tratta gli indirizzi IP e i log di accesso, come ogni server web.',
   'privacy.analytics':
-    'Per contare le visite e misurare la velocità dell’app, Vercel Web Analytics e Speed Insights registrano pagina, sito di provenienza, Paese, browser, sistema operativo, tipo di dispositivo e tempi di caricamento. Non usano cookie e non conservano dati che ti identificano per più di 24 ore.',
+    'Solo per sapere quante persone usano l’app e quanto velocemente si carica, Vercel Web Analytics e Speed Insights raccolgono dati anonimi: pagina, sito di provenienza, Paese, browser, sistema operativo, tipo di dispositivo e tempi di caricamento. Nessun cookie e nessun dato che ti identifichi: servono solo a queste statistiche.',
   'privacy.source': 'Il codice sorgente di Bears è pubblico:',
 
   'timbre.sine': 'Sinusoide',
@@ -400,7 +400,7 @@ const en: Record<TranslationKey, string> = {
   'privacy.mic': 'Microphone audio is analysed on this device: it is never recorded or sent.',
   'privacy.hosting': 'The hosting provider (Vercel) processes IP addresses and access logs, as any web server does.',
   'privacy.analytics':
-    'To count visits and measure how fast the app loads, Vercel Web Analytics and Speed Insights record the page, referring site, country, browser, operating system, device type and loading times. They use no cookies and keep nothing that identifies you for more than 24 hours.',
+    'Only to know how many people use the app and how fast it loads, Vercel Web Analytics and Speed Insights collect anonymous data: page, referring site, country, browser, operating system, device type and loading times. No cookies and nothing that identifies you: the data serve these statistics only.',
   'privacy.source': 'The source code of Bears is public:',
 
   'timbre.sine': 'Sine',

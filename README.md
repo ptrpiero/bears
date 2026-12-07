@@ -98,8 +98,8 @@ No account, no cookies, no cross-site tracking. Settings, statistics and progres
 statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
 microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
 addresses and access logs, as any web server does. Vercel Web Analytics counts visits and Vercel Speed Insights measures loading
-performance (Core Web Vitals), both without cookies (page, referrer, country, browser, OS, device type, loading times;
-nothing that identifies a visitor is kept beyond 24 hours). The source code is public on GitHub (`ptrpiero/bears`). The same
+performance (Core Web Vitals), for analytics only, anonymously and without cookies (page, referrer, country, browser, OS, device type,
+loading times; nothing that identifies a visitor is kept beyond 24 hours). The source code is public on GitHub (`ptrpiero/bears`). The same
 short notice, with a link to the repository, is in the app, at the bottom of Settings.
 
 ## Requirements
