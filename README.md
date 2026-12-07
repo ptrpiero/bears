@@ -66,9 +66,9 @@ from Settings.
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
 
-- **Themes** (palette button in the header): light or dark, and four colour palettes, sky blue (default), acid green,
-  lemon yellow and pink. Each palette recolours the whole interface (actions, progress, right and wrong answers) and
-  has its own logo, with headphones in the palette's main colour.
+- **Themes** (palette button in the header): light or dark, and four colour palettes: Sky (sky blue, default), Kiwi
+  (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
+  progress, right and wrong answers) and has its own logo, with headphones in the palette's main colour.
 
 - **Tuner**: page to the left of *Training* on the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
   cents and a chart with the note as a line in the middle, the in-tune band around it (as wide as the singing

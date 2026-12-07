@@ -17,7 +17,7 @@ interface ThemesProps {
 
 const THEME_ICONS = { light: SunIcon, dark: MoonIcon } as const;
 
-/** Header sheet: light/dark and the colour palette, each card previewed in its own palette. */
+/** Header sheet: light/dark and the colour palette, each card drawn in its own palette. */
 export default function Themes({ open, palette, theme, onChange, onClose }: ThemesProps) {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -114,7 +114,7 @@ function PaletteCard({
     // data-palette scopes the colour tokens: the card shows its own palette, in the current light/dark.
     <label
       data-palette={id}
-      className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-2 bg-surface px-2 pt-4 pb-3 text-ink short-landscape:gap-2 short-landscape:pt-3 transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
+      className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-2 bg-surface px-2 py-4 text-ink short-landscape:gap-2 short-landscape:py-3 transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${
         checked ? 'border-accent shadow-md shadow-accent/20' : 'border-line hover:border-accent/60'
       }`}
     >
@@ -126,12 +126,6 @@ function PaletteCard({
       )}
       <img src={logoSrc(id)} alt="" aria-hidden="true" className="size-14 rounded-2xl ring-1 ring-line short-landscape:size-11 short-landscape:rounded-xl" />
       <span className="text-center text-sm leading-tight font-semibold">{label}</span>
-      <span aria-hidden="true" className="flex gap-1.5">
-        <span className="size-3.5 rounded-full bg-accent" />
-        <span className="size-3.5 rounded-full bg-secondary" />
-        <span className="size-3.5 rounded-full bg-success" />
-        <span className="size-3.5 rounded-full bg-danger" />
-      </span>
     </label>
   );
 }
