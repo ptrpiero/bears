@@ -1,3 +1,10 @@
+/**
+ * Playback engine (Web Audio, no audio files): a single AudioContext created lazily, with a master gain
+ * and a compressor; every sounding note is a voice in the `voices` set, so `stopAll` can silence them
+ * all. `unlockAudio` must run inside a user gesture (mobile autoplay policy). Timbres are `sine`,
+ * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
+ * to stay light on mobile). Tested only end to end: component tests replace this module with a fake.
+ */
 import type { Timbre } from '../storage';
 import { ENVELOPES } from './envelope';
 import { midiToFrequency } from './midi';
@@ -6,7 +13,7 @@ import { MAX_PIANO_PARTIALS, pianoVoice, releaseTime } from './piano';
 export interface PlayOptions {
   /** 0–1 */
   volume: number;
-  /** Secondi. */
+  /** Seconds. */
   duration: number;
   timbre: Timbre;
 }
@@ -14,18 +21,18 @@ export interface PlayOptions {
 export type IntervalPlayback = 'ascending' | 'descending' | 'harmonic';
 
 interface Voice {
-  /** Sorgenti (oscillatori, rumore) da avviare e fermare insieme. */
+  /** Sources (oscillators, noise) started and stopped together. */
   sources: AudioScheduledSourceNode[];
-  /** Nodi intermedi da scollegare a fine nota. */
+  /** Intermediate nodes to disconnect when the note ends. */
   nodes: AudioNode[];
   gain: GainNode;
   endTime: number;
 }
 
 interface VoiceSources {
-  /** Da avviare con la nota. */
+  /** Started with the note. */
   sources: AudioScheduledSourceNode[];
-  /** Già avviate e fermate da sé (colpo di martelletto): contano solo per pulizia e stop. */
+  /** Already started and stopping by themselves (hammer knock): they count only for cleanup and stop. */
   oneShots: AudioScheduledSourceNode[];
   nodes: AudioNode[];
 }
@@ -59,8 +66,8 @@ export function isAudioSupported(): boolean {
 }
 
 /**
- * Safari 16.4+: con audioSession "playback" il Web Audio ignora l'interruttore
- * silenzioso di iOS. Su altri browser la proprietà non esiste.
+ * Safari 16.4+: with audioSession "playback" Web Audio ignores the iOS
+ * silent switch. Other browsers do not have the property.
  */
 function preferPlaybackSession(): void {
   try {
@@ -69,7 +76,7 @@ function preferPlaybackSession(): void {
       nav.audioSession.type = 'playback';
     }
   } catch {
-    // non supportato: nessuna azione
+    // not supported: nothing to do
   }
 }
 
@@ -82,14 +89,14 @@ function bindLifecycle(): void {
       stopAll();
       void ctx.suspend().catch(() => undefined);
     }
-    // Alla ripresa il contesto viene riattivato al primo playInterval().
+    // On resume the context is reactivated by the first playInterval().
   });
 }
 
 function getContext(): AudioContext {
   if (ctx) return ctx;
   const Ctor = getCtor();
-  if (!Ctor) throw new Error('Web Audio API non supportata');
+  if (!Ctor) throw new Error('Web Audio API not supported');
   preferPlaybackSession();
   ctx = new Ctor();
 
@@ -109,20 +116,20 @@ function getContext(): AudioContext {
   return ctx;
 }
 
-/** Riattiva il contesto se sospeso o interrotto (iOS: stato "interrupted"). */
+/** Resumes the context if suspended or interrupted (iOS: "interrupted" state). */
 async function ensureRunning(context: AudioContext): Promise<void> {
   if (context.state !== 'running') {
     try {
       await context.resume();
     } catch {
-      // resume può fallire senza gesto utente; il prossimo tocco riproverà
+      // resume can fail without a user gesture; the next tap will retry
     }
   }
 }
 
 /**
- * Da chiamare dentro un gestore di evento utente (tap/click): crea e sblocca
- * l'AudioContext. Su iOS riproduce anche un buffer muto per lo sblocco.
+ * To be called inside a user event handler (tap/click): creates and unlocks
+ * the AudioContext. On iOS it also plays a silent buffer to unlock it.
  */
 export async function unlockAudio(): Promise<boolean> {
   if (!isAudioSupported()) return false;
@@ -135,7 +142,7 @@ export async function unlockAudio(): Promise<boolean> {
     src.onended = () => src.disconnect();
     src.start(0);
   } catch {
-    // ignorato
+    // ignored
   }
   await ensureRunning(context);
   return context.state === 'running';
@@ -151,7 +158,7 @@ function releaseVoice(voice: Voice): void {
   voice.gain.disconnect();
 }
 
-/** Ferma subito tutte le note (con una breve rampa per evitare click). */
+/** Stops every note at once (with a short ramp to avoid clicks). */
 export function stopAll(): void {
   if (!ctx) return;
   const now = ctx.currentTime;
@@ -164,14 +171,14 @@ export function stopAll(): void {
       try {
         src.stop(now + 0.04);
       } catch {
-        // già fermato
+        // already stopped
       }
     }
     voice.endTime = now + 0.04;
   }
 }
 
-/** Rumore bianco condiviso per il colpo di martelletto (creato una sola volta). */
+/** Shared white noise for the hammer knock (created only once). */
 function getNoiseBuffer(context: AudioContext): AudioBuffer {
   if (noiseBuffer && noiseBuffer.sampleRate === context.sampleRate) return noiseBuffer;
   const length = Math.floor(context.sampleRate * 0.25);
@@ -182,7 +189,7 @@ function getNoiseBuffer(context: AudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Riduce le parziali quando suonano molte note insieme, per contenere il carico su mobile. */
+/** Reduces the partials when many notes sound together, to limit the load on mobile. */
 function partialBudget(): number {
   const active = voices.size;
   if (active >= 8) return 4;
@@ -191,9 +198,9 @@ function partialBudget(): number {
 }
 
 /**
- * Pianoforte: parziali inarmoniche con decadimento proprio (il timbro si scurisce nel tempo),
- * cori leggermente scordati sulle prime parziali e un breve colpo di martelletto.
- * L'inviluppo di `gain` gestisce solo attacco e smorzatori.
+ * Piano: inharmonic partials with their own decay (the timbre darkens over time),
+ * slightly detuned choirs on the first partials and a short hammer knock.
+ * The `gain` envelope handles only the attack and the dampers.
  */
 function buildPianoSources(
   context: AudioContext,
@@ -243,7 +250,7 @@ function buildPianoSources(
   noise.connect(filter);
   filter.connect(hg);
   hg.connect(gain);
-  // il rumore si ferma da solo dopo il colpo, senza attendere la fine della nota
+  // the noise stops by itself after the knock, without waiting for the end of the note
   noise.start(start);
   noise.stop(start + hammer.decay * 8);
   nodes.push(filter, hg);
@@ -251,7 +258,7 @@ function buildPianoSources(
   return { sources, oneShots: [noise], nodes };
 }
 
-/** Crea (senza avviarle) le sorgenti di una nota e le collega a `gain`. */
+/** Creates (without starting them) a note's sources and connects them to `gain`. */
 function buildSources(
   context: AudioContext,
   gain: GainNode,
@@ -267,14 +274,14 @@ function buildSources(
   return { sources: [osc], oneShots: [], nodes: [] };
 }
 
-/** Durata dello smorzamento finale di una nota. */
+/** Duration of a note's final release. */
 function releaseFor(timbre: Timbre, midi: number): number {
   return timbre === 'piano' ? releaseTime(midi) : ENVELOPES[timbre].release;
 }
 
 /**
- * Crea la voce, avvia le sorgenti e la libera quando tutte sono terminate.
- * Con `stopAt` null la nota resta attiva finché non viene fermata.
+ * Creates the voice, starts its sources and frees it when they have all ended.
+ * With `stopAt` null the note stays on until it is stopped.
  */
 function startVoice(
   { sources, oneShots, nodes }: VoiceSources,
@@ -319,7 +326,7 @@ function scheduleNote(
   g.setValueAtTime(MIN_GAIN, start);
   g.exponentialRampToValueAtTime(peak, attackEnd);
   if (timbre === 'piano') {
-    // il decadimento naturale è nelle parziali; qui solo il tasto tenuto e gli smorzatori
+    // the natural decay is in the partials; here only the held key and the dampers
     g.setValueAtTime(peak, releaseStart);
   } else if (decayEnd < releaseStart) {
     g.exponentialRampToValueAtTime(Math.max(peak * env.sustain, MIN_GAIN), decayEnd);
@@ -331,7 +338,7 @@ function scheduleNote(
   startVoice(buildSources(context, gain, midi, timbre, start), gain, start, end + 0.02);
 }
 
-/** Riproduce una singola nota. Restituisce la durata totale in secondi. */
+/** Plays a single note. Returns the total duration in seconds. */
 export async function playNote(midi: number, options: PlayOptions): Promise<number> {
   const context = getContext();
   await ensureRunning(context);
@@ -342,14 +349,14 @@ export async function playNote(midi: number, options: PlayOptions): Promise<numb
 }
 
 function peakGain(volume: number, simultaneous: number): number {
-  // curva percettiva semplice + riserva per note simultanee
+  // simple perceptual curve + headroom for simultaneous notes
   const v = Math.min(1, Math.max(0, volume));
   return Math.max(MIN_GAIN, (v * v * 0.9) / simultaneous);
 }
 
 /**
- * Riproduce un intervallo. Interrompe eventuali note in corso.
- * Restituisce la durata totale in secondi.
+ * Plays an interval. Stops any notes already playing.
+ * Returns the total duration in seconds.
  */
 export async function playInterval(
   firstMidi: number,
@@ -382,8 +389,8 @@ export async function playInterval(
 }
 
 /**
- * Riproduce una sequenza di note una dopo l'altra (scala di passaggio, confronto tra nota cantata e
- * nota giusta). Interrompe eventuali note in corso. Restituisce la durata totale in secondi.
+ * Plays a sequence of notes one after the other (passing scale, comparison between the sung note and
+ * the right one). Stops any notes already playing. Returns the total duration in seconds.
  */
 export async function playSequence(midis: readonly number[], options: PlayOptions): Promise<number> {
   const context = getContext();
@@ -401,21 +408,21 @@ export async function playSequence(midis: readonly number[], options: PlayOption
   return midis.length * (duration + GAP_BETWEEN_NOTES) - GAP_BETWEEN_NOTES + releaseFor(timbre, last);
 }
 
-/** Nota tenuta finché non viene rilasciata (tastiera del pianoforte). */
+/** A note held until it is released (piano keyboard). */
 export interface HeldNote {
-  /** Idempotente. */
+  /** Idempotent. */
   release(): void;
 }
 
-/** Margine di dinamica per accordi di più dita. */
+/** Dynamic headroom for multi-finger chords. */
 const HELD_HEADROOM = 2;
-/** Durata minima (s) dal tocco prima di rilasciare: un tap brevissimo suona comunque abbastanza a lungo. */
+/** Minimum duration (s) from the touch before releasing: a very short tap still sounds long enough. */
 const HELD_RELEASE = 0.35;
 const HELD_MIN_SOUND = 0.45;
 
 /**
- * Avvia una nota che suona finché non si chiama `release()`. Da usare da un gestore di evento utente.
- * Restituisce null se Web Audio non è disponibile.
+ * Starts a note that sounds until `release()` is called. To be used from a user event handler.
+ * Returns null if Web Audio is not available.
  */
 export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' | 'timbre'>): HeldNote | null {
   if (!isAudioSupported()) return null;
@@ -434,7 +441,7 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
   const g = gain.gain;
   g.setValueAtTime(MIN_GAIN, start);
   g.exponentialRampToValueAtTime(peak, attackEnd);
-  // pianoforte: il suono si smorza da solo nelle parziali anche a tasto premuto
+  // piano: the sound decays by itself in the partials even while the key is held
   if (timbre !== 'piano') g.exponentialRampToValueAtTime(Math.max(peak * env.sustain, MIN_GAIN), decayEnd);
   gain.connect(master);
 
@@ -451,7 +458,7 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
       try {
         src.stop(end + 0.02);
       } catch {
-        // già fermato
+        // already stopped
       }
     }
     voice.endTime = end;
@@ -461,7 +468,7 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
     release() {
       if (released) return;
       released = true;
-      // Un tocco brevissimo lascia comunque suonare la nota per un tempo minimo, altrimenti non si sentirebbe.
+      // A very short touch still lets the note sound for a minimum time, otherwise it would not be heard.
       const wait = (start + HELD_MIN_SOUND - context.currentTime) * 1000;
       if (wait > 0) window.setTimeout(doRelease, wait);
       else doRelease();

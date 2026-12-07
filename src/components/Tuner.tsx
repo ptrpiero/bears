@@ -3,6 +3,7 @@ import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { frequencyToMidi, noteName } from '../logic/singing';
 import {
+  ANNOUNCE_MS,
   EMPTY_TUNER,
   nearestNote,
   pushTrail,
@@ -38,8 +39,6 @@ const GHOST_PATH =
   'L60.1 50.4 L62 49.1 L63.9 48.8 L65.9 49.7 L67.8 50.8 L69.8 51.2 L71.7 50.5 L73.6 49.2 L75.6 48.2 L77.5 48.2 ' +
   'L79.4 49.2 L81.4 50.3 L83.3 50.7 L85.2 50 L87.2 48.7 L89.1 47.9 L91.1 48.2 L93 49.2';
 const GHOST_END = { x: 93, y: 49.2 };
-/** Screen readers: at most one announcement this often (ms). */
-const ANNOUNCE_MS = 1000;
 
 /** "La♯4" → ["La♯", "4"]. */
 function splitName(name: string): [string, string] {
@@ -184,7 +183,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
       if (now - colour.current.readAt > 1000) {
         // Re-read now and then so a change of theme is picked up.
         colour.current = {
-          value: getComputedStyle(el).getPropertyValue('--secondary').trim() || '#f59e0b',
+          value: getComputedStyle(el).getPropertyValue('--secondary').trim() || '#d27004',
           readAt: now,
         };
       }
@@ -236,6 +235,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     <section
       ref={root}
       aria-label={t('pager.tuner')}
+      // `idle | stale | flat | in | sharp`, written through the ref: `group-data-*` classes style the readout.
       data-status="idle"
       className="group mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 short-landscape:grid short-landscape:max-w-3xl short-landscape:grid-cols-[13rem_1fr] short-landscape:grid-rows-[auto_auto] short-landscape:content-center short-landscape:gap-x-8 short-landscape:gap-y-4 short-landscape:py-2"
     >
@@ -303,7 +303,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
           className="absolute inset-x-0 -translate-y-1/2 border-y border-accent/30 bg-accent/10 transition-colors duration-300 group-data-[status=in]:bg-accent/25"
           style={{ top: '50%', height: `${band * 2}%` }}
         />
-        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent-strong" />
         <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-semibold text-muted" />
         <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-semibold text-muted" />
         {!listening && (

@@ -1,72 +1,72 @@
 import type { LevelSetting } from './levels';
 
 /**
- * Punteggio a gradi del canto: 3 = giusto al primo tentativo senza aiuti, 2 = giusto entro tre
- * tentativi senza aiuti, 1 = giusto con aiuti, 0 = non riuscito, saltato o riuscito dopo il terzo
- * tentativo (si può continuare a provare, ma il punteggio non migliora più).
+ * Graded singing score: 3 = right at the first attempt without hints, 2 = right within three
+ * attempts without hints, 1 = right with hints, 0 = never right, skipped or right after the third
+ * attempt (the user can keep trying, but the score no longer improves).
  */
 export type Points = 0 | 1 | 2 | 3;
 
 export const MAX_POINTS = 3;
-/** Tentativi che possono ancora dare punti. */
+/** Attempts that can still earn points. */
 export const SCORED_ATTEMPTS = 3;
 
-/** Andamento del quesito in corso. */
+/** Progress of the current round. */
 export interface RoundProgress {
-  /** Tentativi valutati (con almeno una nota sentita). */
+  /** Evaluated attempts (with at least one note heard). */
   attempts: number;
-  /** È stato usato almeno un aiuto. */
+  /** At least one hint was used. */
   helped: boolean;
-  /** Punti assegnati alla prima riuscita, o null finché il quesito non è riuscito. */
+  /** Points awarded at the first hit, or null until the round is hit. */
   points: Points | null;
 }
 
 export const EMPTY_PROGRESS: Readonly<RoundProgress> = Object.freeze({ attempts: 0, helped: false, points: null });
 
-/** Punti di una riuscita al tentativo `attempt` (contato da 1). */
+/** Points for a hit at attempt `attempt` (counted from 1). */
 export function pointsFor(attempt: number, helped: boolean): Points {
   if (attempt > SCORED_ATTEMPTS) return 0;
   if (helped) return 1;
   return attempt === 1 ? 3 : 2;
 }
 
-/** Punti ancora ottenibili prima del prossimo tentativo. */
+/** Points still available before the next attempt. */
 export function availablePoints(progress: RoundProgress): Points {
   if (progress.points !== null) return progress.points;
   return pointsFor(progress.attempts + 1, progress.helped);
 }
 
-/** Registra un tentativo valutato. Dopo la prima riuscita i tentativi non cambiano più i punti. */
+/** Records an evaluated attempt. After the first hit, attempts no longer change the points. */
 export function afterAttempt(progress: RoundProgress, hit: boolean): RoundProgress {
   const attempts = progress.attempts + 1;
   if (progress.points !== null || !hit) return { ...progress, attempts };
   return { ...progress, attempts, points: pointsFor(attempts, progress.helped) };
 }
 
-/** Registra l'uso di un aiuto (ininfluente a quesito già riuscito). */
+/** Records the use of a hint (no effect once the round is hit). */
 export function afterHelp(progress: RoundProgress): RoundProgress {
   return progress.points !== null || progress.helped ? progress : { ...progress, helped: true };
 }
 
-/** Punti finali del quesito quando lo si lascia. */
+/** Final points of the round when it is left. */
 export function finalPoints(progress: RoundProgress): Points {
   return progress.points ?? 0;
 }
 
-/** Quesiti recenti considerati per il suggerimento di scendere di livello. */
+/** Recent rounds considered for the suggestion to go down a level. */
 export const STRUGGLE_WINDOW = 4;
-/** Punti massimi, sugli ultimi STRUGGLE_WINDOW quesiti, sotto cui si suggerisce il livello precedente. */
+/** Maximum points, over the last STRUGGLE_WINDOW rounds, at or below which the previous level is suggested. */
 export const STRUGGLE_MAX_POINTS = 3;
 
-/** Andamento della sessione di canto, solo in memoria. */
+/** Progress of the singing session, in memory only. */
 export interface SingSession {
-  /** Livello a cui si riferiscono i dati: cambiando livello si riparte da zero. */
+  /** Level the data refer to: changing level starts again from zero. */
   level: LevelSetting;
-  /** Punti degli ultimi quesiti, dal più vecchio. */
+  /** Points of the latest rounds, oldest first. */
   recent: Points[];
-  /** Quesiti di fila con almeno 2 punti. */
+  /** Rounds in a row with at least 2 points. */
   run: number;
-  /** Discese sbloccate (livello 2). */
+  /** Descending unlocked (level 2). */
   descendingUnlocked: boolean;
 }
 
@@ -74,7 +74,7 @@ export function newSingSession(level: LevelSetting): SingSession {
   return { level, recent: [], run: 0, descendingUnlocked: false };
 }
 
-/** Aggiorna la sessione con i punti di un quesito concluso; `unlockRun` riuscite di fila sbloccano le discese. */
+/** Updates the session with the points of a finished round; `unlockRun` successes in a row unlock descending. */
 export function recordSingRound(session: SingSession, level: LevelSetting, points: Points, unlockRun: number): SingSession {
   const base = session.level === level ? session : newSingSession(level);
   const run = points >= 2 ? base.run + 1 : 0;
@@ -86,13 +86,13 @@ export function recordSingRound(session: SingSession, level: LevelSetting, point
   };
 }
 
-/** Sugli ultimi quesiti del livello i punti sono pochi: si propone con garbo il livello precedente. */
+/** Few points over the level's latest rounds: the previous level is gently suggested. */
 export function isStruggling(session: SingSession, level: LevelSetting): boolean {
   if (session.level !== level || session.recent.length < STRUGGLE_WINDOW) return false;
   return session.recent.reduce<number>((sum, p) => sum + p, 0) <= STRUGGLE_MAX_POINTS;
 }
 
-/** "Resta qui": il suggerimento sparisce e si ricomincia a contare. */
+/** "Stay here": the suggestion disappears and counting starts again. */
 export function dismissStruggle(session: SingSession): SingSession {
   return { ...session, recent: [] };
 }

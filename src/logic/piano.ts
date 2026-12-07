@@ -1,9 +1,9 @@
 import { INTERVALS, type IntervalId } from './intervals';
 
-/** Do centrale (MIDI). */
+/** Middle C (MIDI). */
 export const MIDDLE_C = 60;
 
-/** Estremi della tastiera a 88 tasti: La0 e Do8 (MIDI). */
+/** Ends of the 88-key keyboard: A0 and C8 (MIDI). */
 export const FIRST_KEY = 21;
 export const LAST_KEY = 108;
 
@@ -11,13 +11,13 @@ const BLACK_PITCH_CLASSES = new Set([1, 3, 6, 8, 10]);
 
 export interface WhiteKey {
   midi: number;
-  /** True per il Do centrale: l'unico tasto con etichetta. */
+  /** True for middle C: the only labelled key. */
   isMiddleC: boolean;
 }
 
 export interface BlackKey {
   midi: number;
-  /** Posizione del centro, in frazione della larghezza totale (0-1). */
+  /** Position of the centre, as a fraction of the total width (0-1). */
   center: number;
 }
 
@@ -26,7 +26,7 @@ export interface KeyLayout {
   blacks: BlackKey[];
 }
 
-/** Tasti da `first` a `last` (inclusi); di default tutti gli 88 tasti. */
+/** Keys from `first` to `last` (inclusive); all 88 keys by default. */
 export function buildLayout(first: number = FIRST_KEY, last: number = LAST_KEY): KeyLayout {
   const keys: { midi: number; black: boolean }[] = [];
   for (let midi = first; midi <= last; midi++) keys.push({ midi, black: isBlack(midi) });
@@ -40,7 +40,7 @@ export function buildLayout(first: number = FIRST_KEY, last: number = LAST_KEY):
   return { whites, blacks };
 }
 
-/** Tastiera del computer (file centrale): semitoni sopra il Do di base. */
+/** Computer keyboard (home row): semitones above the base C. */
 export const COMPUTER_KEYS: Readonly<Record<string, number>> = {
   a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12,
 };
@@ -50,11 +50,11 @@ function isBlack(midi: number): boolean {
 }
 
 /**
- * Estremi (bianchi) di una porzione di tastiera che contiene le note date con `pad` semitoni di
- * margine per parte e almeno `minWhites` tasti bianchi, allargata alternando verso l'alto e il basso.
+ * Ends (white keys) of a stretch of keyboard that holds the given notes with `pad` semitones of
+ * margin on each side and at least `minWhites` white keys, widened alternately upwards and downwards.
  */
 export function stripRange(notes: readonly number[], pad = 2, minWhites = 8): [first: number, last: number] {
-  if (notes.length === 0) throw new Error('Nessuna nota');
+  if (notes.length === 0) throw new Error('No notes');
   let first = Math.round(Math.min(...notes)) - pad;
   let last = Math.round(Math.max(...notes)) + pad;
   while (isBlack(first)) first -= 1;
@@ -90,4 +90,23 @@ export function intervalBetween(a: number, b: number): HeldInterval | null {
   const interval = INTERVALS.find((i) => i.semitones === simple);
   if (!interval) throw new Error(`No interval of ${simple} semitones`);
   return { intervalId: interval.id, octaves };
+}
+
+/** Keys that move the focus on the piano keyboard: semitones away, or an absolute key. */
+const NAVIGATION: Readonly<Record<string, (midi: number) => number>> = {
+  ArrowRight: (m) => m + 1,
+  ArrowLeft: (m) => m - 1,
+  PageUp: (m) => m + 12,
+  PageDown: (m) => m - 12,
+  Home: () => FIRST_KEY,
+  End: () => LAST_KEY,
+};
+
+/**
+ * Key reached from `midi` with a navigation key (Left/Right by semitone, PageUp/PageDown by octave,
+ * Home/End to the ends), kept on the keyboard; undefined for any other key.
+ */
+export function navigateKey(midi: number, key: string): number | undefined {
+  const move = NAVIGATION[key];
+  return move ? Math.min(LAST_KEY, Math.max(FIRST_KEY, move(midi))) : undefined;
 }

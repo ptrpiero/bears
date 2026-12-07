@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # Actions are pinned to commit SHAs (version tag in a trailing comment): Dependabot bumps both.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Minor and patch updates in one PR; majors get a PR each.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned to the Chromium preinstalled in the cloud container (see CLAUDE.md): bump it by hand.
+      - dependency-name: '@playwright/test'

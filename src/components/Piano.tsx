@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { playInterval, startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
-import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
+import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, navigateKey } from '../logic/piano';
 import type { Question } from '../logic/question';
 import { noteName } from '../logic/singing';
 import type { Settings } from '../storage';
@@ -17,9 +17,21 @@ interface PianoProps {
   lastQuestion: Question | null;
 }
 
-/** Larghezza di un tasto bianco (rem): la tastiera intera scorre in orizzontale. */
+/** Width of a white key (rem): the whole keyboard scrolls horizontally. */
 const WHITE_REM = 2.75;
 const LAYOUT = buildLayout();
+const WHITE_COUNT = LAYOUT.whites.length;
+/** Black key width, in % of the keyboard. */
+const BLACK_WIDTH = (0.6 / WHITE_COUNT) * 100;
+
+/**
+ * Every key in pitch order, which is also the DOM order (screen readers read A0, A♯0, B0…), with its
+ * horizontal position in % of the keyboard: the layout stays that of a real keyboard.
+ */
+const KEYS = [
+  ...LAYOUT.whites.map((k, i) => ({ midi: k.midi, black: false, middleC: k.isMiddleC, left: (i / WHITE_COUNT) * 100 })),
+  ...LAYOUT.blacks.map((k) => ({ midi: k.midi, black: true, middleC: false, left: k.center * 100 - BLACK_WIDTH / 2 })),
+].sort((a, b) => a.midi - b.midi);
 
 /** Centre of a key, as a fraction (0–1) of the keyboard width. */
 function keyCenter(midi: number): number {
@@ -39,6 +51,9 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const [shown, setShown] = useState<readonly number[]>([]);
   // Keys of the last question while it is being replayed (start outlined, target filled).
   const [marked, setMarked] = useState<{ start: number; end: number } | null>(null);
+  // The keyboard is a single tab stop (roving tabindex): the arrow keys move between the keys.
+  const [focusKey, setFocusKey] = useState(MIDDLE_C);
+  const keyRefs = useRef(new Map<number, HTMLButtonElement>());
 
   const held = useRef(new Map<number, HeldNote>());
   const optionsRef = useRef({ volume: settings.volume, timbre: settings.timbre });
@@ -48,7 +63,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
 
   const press = useCallback((midi: number) => {
     if (held.current.has(midi)) return;
-    // Il primo tocco sblocca l'AudioContext (iOS richiede un gesto utente).
+    // The first touch unlocks the AudioContext (iOS requires a user gesture).
     void unlockAudio();
     const note = startHeldNote(midi, optionsRef.current);
     if (!note) return;
@@ -74,7 +89,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     for (const midi of [...held.current.keys()]) release(midi);
   }, [release]);
 
-  // Fuori vista, in background o allo smontaggio nessuna nota resta appesa.
+  // Out of view, in the background or on unmount no note is left hanging.
   useEffect(() => {
     if (!active) releaseAll();
   }, [active, releaseAll]);
@@ -86,7 +101,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     };
   }, [releaseAll]);
 
-  // All'apertura il Do centrale è al centro della vista.
+  // On opening, middle C is in the middle of the view.
   useEffect(() => {
     const el = boardRef.current;
     if (!el) return;
@@ -97,7 +112,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
       el.scrollLeft = (index + 0.5) * keyPx - el.clientWidth / 2;
     };
     center();
-    // Pagina non ancora misurata (larghezza 0): si centra alla prima misura valida.
+    // Page not measured yet (width 0): centre at the first valid measurement.
     const observer = new ResizeObserver(() => {
       if (!centered.current && el.clientWidth > 0) {
         centered.current = true;
@@ -109,8 +124,9 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     return () => observer.disconnect();
   }, [layout]);
 
-  // Tastiera del computer: A = Do centrale.
-  useEffect(() => {
+  // Computer keyboard: A = middle C. A layout effect, so the keys work from the same commit that shows the
+  // page as active: a passive effect runs later, and a key pressed in between (busy main thread) was lost.
+  useLayoutEffect(() => {
     if (!active) return;
     const midiFor = (e: KeyboardEvent): number | undefined => {
       if (e.ctrlKey || e.metaKey || e.altKey) return undefined;
@@ -138,9 +154,6 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
       window.removeEventListener('keyup', onUp);
     };
   }, [active, press, release]);
-
-  const whiteCount = layout.whites.length;
-  const blackWidth = (0.6 / whiteCount) * 100;
 
   function replayLast(): void {
     if (!lastQuestion) return;
@@ -171,17 +184,18 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const keyFill = (midi: number, black: boolean, on: boolean, middleC = false): string => {
     // Pressed white key: a light tint of the accent (keys stay white and black in every theme).
     if (on) return black ? 'bg-accent' : middleC && !marked ? 'bg-accent-hover' : 'bg-[color-mix(in_srgb,var(--accent)_40%,white)]';
-    if (marked?.end === midi) return 'bg-accent';
-    if (marked?.start === midi) return `${black ? 'bg-zinc-700' : 'bg-accent-soft'} ring-4 ring-inset ring-accent`;
+    if (marked?.end === midi) return 'bg-accent-key';
+    if (marked?.start === midi) return `${black ? 'bg-zinc-900' : 'bg-accent-soft'} ring-4 ring-inset ring-accent-key`;
     if (middleC && !marked) return 'bg-accent';
     return black ? 'bg-zinc-900' : 'bg-white';
   };
 
-  /** Eventi puntatore di un tasto: tocco multiplo e rilascio anche se il dito esce dal tasto. */
+  /** Pointer events of a key: multi-touch, and release even if the finger leaves the key. */
   const keyHandlers = (midi: number) => ({
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
+      setFocusKey(midi);
       press(midi);
     },
     onPointerUp: () => release(midi),
@@ -191,8 +205,15 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
       if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
         e.preventDefault();
         press(midi);
+        return;
       }
+      const next = navigateKey(midi, e.key);
+      if (next === undefined) return;
+      e.preventDefault();
+      setFocusKey(next);
+      keyRefs.current.get(next)?.focus();
     },
+    onFocus: () => setFocusKey(midi),
     onKeyUp: (e: React.KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Enter') release(midi);
     },
@@ -233,33 +254,32 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
         aria-label={t('piano.keyboard')}
         className="h-[clamp(14rem,55dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
       >
-        <div className="relative h-full bg-line" style={{ width: `${whiteCount * WHITE_REM}rem` }}>
-          <div className="flex h-full gap-px">
-            {layout.whites.map((k) => {
-              const on = pressed.has(k.midi);
-              return (
-                <button
-                  key={k.midi}
-                  type="button"
-                  aria-label={noteName(k.midi, language)}
-                  aria-pressed={on}
-                  {...keyHandlers(k.midi)}
-                  className={`flex min-w-0 flex-1 touch-pan-x rounded-b-md transition-colors ${keyFill(k.midi, false, on, k.isMiddleC)}`}
-                />
-              );
-            })}
-          </div>
-          {layout.blacks.map((k) => {
+        <div className="relative h-full bg-line" style={{ width: `${WHITE_COUNT * WHITE_REM}rem` }}>
+          {KEYS.map((k) => {
             const on = pressed.has(k.midi);
             return (
               <button
                 key={k.midi}
+                ref={(el) => {
+                  if (el) keyRefs.current.set(k.midi, el);
+                  else keyRefs.current.delete(k.midi);
+                }}
                 type="button"
+                tabIndex={k.midi === focusKey ? 0 : -1}
                 aria-label={noteName(k.midi, language)}
                 aria-pressed={on}
                 {...keyHandlers(k.midi)}
-                style={{ left: `${k.center * 100 - blackWidth / 2}%`, width: `${blackWidth}%` }}
-                className={`absolute top-0 z-10 h-3/5 touch-pan-x rounded-b-md border border-t-0 border-black/60 shadow-md transition-colors ${keyFill(k.midi, true, on)}`}
+                style={
+                  k.black
+                    ? { left: `${k.left}%`, width: `${BLACK_WIDTH}%` }
+                    : { left: `${k.left}%`, width: `calc(${100 / WHITE_COUNT}% - 1px)` }
+                }
+                // Focus ring inside the key (the board clips anything outside), neutral so it shows on every fill.
+                className={`absolute top-0 touch-pan-x rounded-b-md transition-colors focus-visible:-outline-offset-4 ${
+                  k.black
+                    ? 'z-10 h-3/5 border border-t-0 border-black/60 shadow-md focus-visible:outline-white'
+                    : 'h-full focus-visible:outline-zinc-900'
+                } ${keyFill(k.midi, k.black, on, k.middleC)}`}
               />
             );
           })}

@@ -1,30 +1,41 @@
 import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
+import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import type { Practice } from '../storage';
 
-/** Ascolto: [tentativi, riusciti] */
+/** Listening: [attempts, correct] */
 export type ChooseTally = [attempts: number, correct: number];
-/** Canto: [quesiti, giusti al primo tentativo, giusti entro tre tentativi, giusti con aiuti] */
+/** Singing: [rounds, right at the first attempt, right within three attempts, right with hints] */
 export type SingTally = [rounds: number, first: number, within3: number, helped: number];
 
-/** Risultati di un giorno, per tipo di esercizio e per intervallo. */
+/**
+ * Key of results recorded before directions were tracked (statistics v2): they count in every total
+ * but prove nothing about a specific direction.
+ */
+export const UNKNOWN_DIRECTION = 'unknown';
+export type DirectionKey = Direction | typeof UNKNOWN_DIRECTION;
+/** Tallies of one interval, per direction. */
+export type ByDirection<T> = Partial<Record<DirectionKey, T>>;
+
+/** Results of one day, per practice, interval and direction. */
 export interface DayRecord {
-  choose?: Partial<Record<IntervalId, ChooseTally>>;
-  sing?: Partial<Record<IntervalId, SingTally>>;
+  choose?: Partial<Record<IntervalId, ByDirection<ChooseTally>>>;
+  sing?: Partial<Record<IntervalId, ByDirection<SingTally>>>;
 }
 
-/** Storico aggregato per giorno (chiave: data locale YYYY-MM-DD). */
+/** History aggregated per day (key: local date YYYY-MM-DD). */
 export interface StatsHistory {
   days: Record<string, DayRecord>;
 }
 
+/** One result. Without `direction` it is recorded as UNKNOWN_DIRECTION. */
 export type Attempt =
-  | { practice: 'choose'; intervalId: IntervalId; correct: boolean; date: Date }
-  | { practice: 'sing'; intervalId: IntervalId; points: Points; date: Date };
+  | { practice: 'choose'; intervalId: IntervalId; direction?: Direction; correct: boolean; date: Date }
+  | { practice: 'sing'; intervalId: IntervalId; direction?: Direction; points: Points; date: Date };
 
 /**
- * Totali di un insieme di risultati: `correct` conta i quesiti riusciti, `points` il punteggio
- * (ascolto: 1 per risposta giusta; canto: 3/2/1 punti) su un massimo di `maxPoints`.
+ * Totals of a set of results: `correct` counts the rounds got right, `points` the score
+ * (listening: 1 per right answer; singing: 3/2/1 points) out of a maximum of `maxPoints`.
  */
 export interface Totals {
   attempts: number;
@@ -48,7 +59,7 @@ export function emptyHistory(): StatsHistory {
   return { days: {} };
 }
 
-/** Data locale in formato YYYY-MM-DD. */
+/** Local date in YYYY-MM-DD format. */
 export function dayKey(date: Date): string {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
@@ -56,11 +67,17 @@ export function dayKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-/** Data locale (a mezzogiorno, per non risentire dei cambi d'ora) di una chiave. */
+/** Local date of a key (at noon, so that DST changes do not affect it). */
 export function keyToDate(key: string): Date {
   const match = DAY_KEY.exec(key);
-  if (!match) throw new Error(`Data non valida: ${key}`);
+  if (!match) throw new Error(`Invalid date: ${key}`);
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
+}
+
+/** Milliseconds from `now` to the next local midnight (DST-aware: days can be 23 or 25 hours long). */
+export function msUntilNextDay(now: Date): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return next.getTime() - now.getTime();
 }
 
 export function addDays(key: string, n: number): string {
@@ -81,10 +98,17 @@ export function recordAttempt(history: StatsHistory, attempt: Attempt): StatsHis
   const key = dayKey(attempt.date);
   const day = history.days[key] ?? {};
   const { intervalId } = attempt;
-  const next: DayRecord =
-    attempt.practice === 'choose'
-      ? { ...day, choose: { ...day.choose, [intervalId]: addChoose(day.choose?.[intervalId] ?? [0, 0], attempt.correct) } }
-      : { ...day, sing: { ...day.sing, [intervalId]: addSing(day.sing?.[intervalId] ?? [0, 0, 0, 0], attempt.points) } };
+  const dir: DirectionKey = attempt.direction ?? UNKNOWN_DIRECTION;
+  let next: DayRecord;
+  if (attempt.practice === 'choose') {
+    const entry = day.choose?.[intervalId] ?? {};
+    const tally = addChoose(entry[dir] ?? [0, 0], attempt.correct);
+    next = { ...day, choose: { ...day.choose, [intervalId]: { ...entry, [dir]: tally } } };
+  } else {
+    const entry = day.sing?.[intervalId] ?? {};
+    const tally = addSing(entry[dir] ?? [0, 0, 0, 0], attempt.points);
+    next = { ...day, sing: { ...day.sing, [intervalId]: { ...entry, [dir]: tally } } };
+  }
   return { days: { ...history.days, [key]: next } };
 }
 
@@ -112,23 +136,35 @@ function sum(a: Totals, b: Totals): Totals {
   };
 }
 
-/** Totali di un giorno per intervallo, per un tipo di esercizio. */
-function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId, Totals][] {
-  if (!day) return [];
-  if (practice === 'choose') {
-    return (Object.entries(day.choose ?? {}) as [IntervalId, ChooseTally][]).map(([id, t]) => [id, chooseTotals(t)]);
+/** Totals of the tallies of one interval, over the given directions (all of them by default). */
+function entryTotals(
+  practice: Practice,
+  entry: ByDirection<ChooseTally | SingTally> | undefined,
+  directions?: readonly DirectionKey[],
+): Totals {
+  if (!entry) return ZERO;
+  let total: Totals = ZERO;
+  for (const [dir, tally] of Object.entries(entry) as [DirectionKey, ChooseTally | SingTally][]) {
+    if (directions && !directions.includes(dir)) continue;
+    total = sum(total, practice === 'choose' ? chooseTotals(tally as ChooseTally) : singTotals(tally as SingTally));
   }
-  return (Object.entries(day.sing ?? {}) as [IntervalId, SingTally][]).map(([id, t]) => [id, singTotals(t)]);
+  return total;
 }
 
-/** Totals of one interval in one day, for a practice. */
-export function dayTotals(day: DayRecord | undefined, practice: Practice, intervalId: IntervalId): Totals {
-  if (practice === 'choose') {
-    const t = day?.choose?.[intervalId];
-    return t ? chooseTotals(t) : ZERO;
-  }
-  const t = day?.sing?.[intervalId];
-  return t ? singTotals(t) : ZERO;
+/** Totals of one day per interval, for a practice (every direction). */
+function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId, Totals][] {
+  const entries = Object.entries(day?.[practice] ?? {}) as [IntervalId, ByDirection<ChooseTally | SingTally>][];
+  return entries.map(([id, entry]) => [id, entryTotals(practice, entry)]);
+}
+
+/** Totals of one interval in one day, for a practice, over the given directions (all of them by default). */
+export function dayTotals(
+  day: DayRecord | undefined,
+  practice: Practice,
+  intervalId: IntervalId,
+  directions?: readonly DirectionKey[],
+): Totals {
+  return entryTotals(practice, day?.[practice]?.[intervalId], directions);
 }
 
 function dayTotal(day: DayRecord | undefined, practices: readonly Practice[] = PRACTICES): Totals {
@@ -142,8 +178,8 @@ function isActive(history: StatsHistory, key: string): boolean {
 }
 
 /**
- * Giorni consecutivi di allenamento fino a oggi. Se oggi non ci si è ancora allenati
- * la serie resta valida fino a ieri.
+ * Consecutive practice days up to today. If the user has not practised yet today,
+ * the streak still holds up to yesterday.
  */
 export function currentStreak(history: StatsHistory, today: Date): number {
   let key = dayKey(today);
@@ -179,7 +215,7 @@ export function dayPoints(history: StatsHistory, practice: Practice, date: Date)
   return dayTotal(history.days[dayKey(date)], [practice]).points;
 }
 
-/** Un punto per giorno, dal più vecchio a oggi compreso. */
+/** One point per day, from the oldest up to and including today. */
 export function dailySeries(history: StatsHistory, practice: Practice, today: Date, days = 30): DayPoint[] {
   const end = dayKey(today);
   const out: DayPoint[] = [];
@@ -190,13 +226,13 @@ export function dailySeries(history: StatsHistory, practice: Practice, today: Da
   return out;
 }
 
-/** Punti accumulati giorno per giorno lungo la serie (ascolto: risposte giuste; canto: stelle). */
+/** Points accumulated day by day along the series (listening: right answers; singing: stars). */
 export function cumulativePoints(series: readonly DayPoint[]): number[] {
   let total = 0;
   return series.map((p) => (total += p.points));
 }
 
-/** Totali per intervallo su tutto lo storico, in ordine di ampiezza; solo gli intervalli provati. */
+/** Totals per interval over the whole history, in order of size; only the intervals tried. */
 export function intervalTotals(history: StatsHistory, practice: Practice): IntervalPoint[] {
   const sums = new Map<IntervalId, Totals>();
   for (const day of Object.values(history.days)) {
@@ -214,7 +250,7 @@ export function practiceTotals(history: StatsHistory, practice: Practice): Total
   return total;
 }
 
-/** Punteggio in percentuale del massimo, o null senza dati. */
+/** Score as a percentage of the maximum, or null without data. */
 export function scorePercent(totals: Pick<Totals, 'points' | 'maxPoints'>): number | null {
   return totals.maxPoints > 0 ? Math.round((totals.points / totals.maxPoints) * 100) : null;
 }
@@ -227,7 +263,7 @@ function isCount(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
-/** Chiave nel formato giusto e data realmente esistente (niente 2026-02-30). */
+/** Key in the right format and a date that really exists (no 2026-02-30). */
 function isValidDayKey(key: string): boolean {
   const match = DAY_KEY.exec(key);
   if (!match) return false;
@@ -248,17 +284,26 @@ function isSingTally(t: unknown): t is SingTally {
   return rounds! > 0 && first! + within3! + helped! <= rounds!;
 }
 
-/** Tiene, di un oggetto { intervallo: conteggi }, solo le voci valide. */
+function isDirectionKey(v: string): v is DirectionKey {
+  return v === UNKNOWN_DIRECTION || DIRECTIONS.some((d) => d === v);
+}
+
+/** Keeps, of an object { interval: { direction: tally } }, only the valid entries. */
 function cleanTallies<T>(raw: unknown, isId: (id: unknown) => boolean, isTally: (t: unknown) => t is T) {
-  const clean: Partial<Record<IntervalId, T>> = {};
+  const clean: Partial<Record<IntervalId, ByDirection<T>>> = {};
   if (typeof raw !== 'object' || raw === null) return clean;
-  for (const [id, tally] of Object.entries(raw as Record<string, unknown>)) {
-    if (isId(id) && isTally(tally)) clean[id as IntervalId] = tally;
+  for (const [id, entry] of Object.entries(raw as Record<string, unknown>)) {
+    if (!isId(id) || typeof entry !== 'object' || entry === null) continue;
+    const byDir: ByDirection<T> = {};
+    for (const [dir, tally] of Object.entries(entry as Record<string, unknown>)) {
+      if (isDirectionKey(dir) && isTally(tally)) byDir[dir] = tally;
+    }
+    if (Object.keys(byDir).length > 0) clean[id as IntervalId] = byDir;
   }
   return clean;
 }
 
-/** Valida lo storico letto da localStorage: ciò che non è valido viene scartato. */
+/** Validates the history read from localStorage: whatever is invalid is discarded. */
 export function sanitizeHistory(raw: unknown): StatsHistory {
   const out = emptyHistory();
   if (typeof raw !== 'object' || raw === null) return out;

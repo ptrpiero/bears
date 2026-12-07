@@ -4,22 +4,22 @@ import { directionLabel, intervalName, levelLabel, modeLabel } from '../i18n/lab
 import type { IntervalId } from '../logic/intervals';
 import type { LevelSuggestion } from '../logic/mastery';
 import type { Question } from '../logic/question';
+import type { SessionTotals } from '../logic/session';
 import type { Settings } from '../storage';
 import AnswerButtons from './AnswerButtons';
 import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
-import SessionBar, { type SessionStats } from './SessionBar';
+import SessionBar from './SessionBar';
 import SuggestionBanner from './SuggestionBanner';
 import Waveform from './Waveform';
 
-export type { SessionStats };
 
 export interface Round {
-  /** Identifica il quesito: cambia a ogni nuovo quesito. */
+  /** Identifies the question: changes with every new question. */
   id: number;
   question: Question;
   answer: IntervalId | null;
-  /** false se il quesito è stato generato ma non ancora suonato. */
+  /** false if the question was generated but not played yet. */
   played: boolean;
 }
 
@@ -30,7 +30,7 @@ interface ExerciseProps {
   suggestion: LevelSuggestion | null;
   audioError: boolean;
   playing: boolean;
-  stats: SessionStats;
+  stats: SessionTotals;
   onAnswer: (id: IntervalId) => void;
   onReplay: () => void;
   onNext: () => void;
@@ -57,14 +57,21 @@ export default function Exercise({
   const { t } = useI18n();
   const { question, answer, played } = round;
   const nextRef = useRef<HTMLButtonElement>(null);
+  const playRef = useRef<HTMLButtonElement>(null);
+  const waiting = !played && !settings.autoPlay;
   const answered = answer !== null;
   const correct = answer === question.intervalId;
   const replayLabel = played ? t('exercise.replay') : t('exercise.play');
 
-  // Dopo la risposta i pulsanti si disabilitano: spostiamo il focus su "Avanti".
+  // After the answer the buttons are disabled: move the focus to "Next".
   useEffect(() => {
     if (answered) nextRef.current?.focus();
   }, [answered]);
+
+  // Without autoplay a new question waits for the play button: it gets the focus.
+  useEffect(() => {
+    if (waiting) playRef.current?.focus();
+  }, [round.id, waiting]);
 
   return (
     <section aria-labelledby="exercise-title" className="flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6">
@@ -93,6 +100,7 @@ export default function Exercise({
           </div>
 
           <button
+            ref={playRef}
             type="button"
             onClick={onReplay}
             aria-label={playing ? t('exercise.playing', { label: replayLabel }) : replayLabel}

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
-/* Telefono in orizzontale: schermo largo ma basso. */
+/* Phone turned sideways: a wide but short screen. */
 @custom-variant short-landscape (@media (orientation: landscape) and (max-height: 32rem));
 
 /*
@@ -9,8 +9,11 @@
  * so light and dark share the same classes and only the variables below change.
  * Palettes (`data-palette` on <html>, see `logic/palettes.ts`) override the whole set, light and dark.
  * The selectors also match a nested `[data-palette]` element, so a preview can show another palette
- * (the theme picker cards). `palettes.test.ts` checks that every block defines every token and the
- * contrast of text tokens on their backgrounds.
+ * (the theme picker cards). `palettes.test.ts` checks that every block defines every token, the
+ * contrast of text tokens on their backgrounds and of graphics (WCAG 1.4.11, 3:1).
+ * `accent-strong`: accent for focus outlines, selection borders and meaningful graphics on the app's
+ * backgrounds (the light `accent` is too pale for 3:1). `accent-key`: accent on the piano keys, which
+ * stay white and black in every theme, so it is the same mid-tone in light and dark.
  */
 :root,
 [data-palette='sky'] {
@@ -26,8 +29,10 @@
   --accent-ink: #082f7a;
   --accent-soft: #dff3ff;
   --accent-text: #006ba8;
-  --secondary: #f59e0b;
-  --secondary-hover: #d98a06;
+  --accent-strong: #008fd2;
+  --accent-key: #008fd2;
+  --secondary: #d27004;
+  --secondary-hover: #b45309;
   --secondary-ink: #1f1300;
   --secondary-soft: #fef3c7;
   --secondary-text: #92400e;
@@ -54,6 +59,8 @@
   --accent-ink: #082f7a;
   --accent-soft: #12293a;
   --accent-text: #7fd2ff;
+  --accent-strong: #33bbff;
+  --accent-key: #008fd2;
   --secondary: #fbbf24;
   --secondary-hover: #fcd34d;
   --secondary-ink: #1f1300;
@@ -82,8 +89,10 @@
   --accent-ink: #1f3a00;
   --accent-soft: #ecf9d2;
   --accent-text: #3d6600;
-  --secondary: #f97316;
-  --secondary-hover: #ea580c;
+  --accent-strong: #629600;
+  --accent-key: #629600;
+  --secondary: #ea580c;
+  --secondary-hover: #c2410c;
   --secondary-ink: #2a1000;
   --secondary-soft: #ffedd5;
   --secondary-text: #9a3412;
@@ -110,6 +119,8 @@
   --accent-ink: #1a2e00;
   --accent-soft: #1d2e0c;
   --accent-text: #c5f57a;
+  --accent-strong: #a3e635;
+  --accent-key: #629600;
   --secondary: #fb923c;
   --secondary-hover: #fdba74;
   --secondary-ink: #2a1000;
@@ -138,6 +149,8 @@
   --accent-ink: #3a2c00;
   --accent-soft: #fff6c7;
   --accent-text: #7a5a00;
+  --accent-strong: #a48300;
+  --accent-key: #a48300;
   --secondary: #8b5cf6;
   --secondary-hover: #7c3aed;
   --secondary-ink: #ffffff;
@@ -166,6 +179,8 @@
   --accent-ink: #3a2c00;
   --accent-soft: #2e2808;
   --accent-text: #ffe680;
+  --accent-strong: #ffd60a;
+  --accent-key: #a48300;
   --secondary: #a78bfa;
   --secondary-hover: #c4b5fd;
   --secondary-ink: #1a0b3d;
@@ -194,8 +209,10 @@
   --accent-ink: #4a0026;
   --accent-soft: #ffe3f1;
   --accent-text: #b0136a;
-  --secondary: #f59e0b;
-  --secondary-hover: #d98a06;
+  --accent-strong: #ff087e;
+  --accent-key: #ff087e;
+  --secondary: #d27004;
+  --secondary-hover: #b45309;
   --secondary-ink: #1f1300;
   --secondary-soft: #fef3c7;
   --secondary-text: #92400e;
@@ -203,7 +220,7 @@
   --success-ink: #ffffff;
   --success-soft: #d5f5f0;
   --success-text: #134e4a;
-  --danger: #dc2626;
+  --danger: #d82323;
   --danger-soft: #fee2e2;
   --danger-text: #991b1b;
 }
@@ -222,6 +239,8 @@
   --accent-ink: #4a0026;
   --accent-soft: #3a1428;
   --accent-text: #ffb3d9;
+  --accent-strong: #ff6eb4;
+  --accent-key: #ff087e;
   --secondary: #fbbf24;
   --secondary-hover: #fcd34d;
   --secondary-ink: #1f1300;
@@ -249,6 +268,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-accent-text: var(--accent-text);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-key: var(--accent-key);
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
   --color-secondary-ink: var(--secondary-ink);
@@ -265,6 +286,8 @@
 
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Rounded everywhere: the system rounded face on Apple devices, Nunito elsewhere (self-hosted, latin subset,
+     bold only: imported in main.tsx; another weight with `font-display` needs its file imported too). */
   --font-display: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --animate-ring: ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
@@ -386,7 +409,7 @@
   }
 }
 
-/* Gradiente del brand per le azioni principali (logo, play, Avanti). */
+/* Brand gradient for the main actions (logo, play, Next). */
 @utility bg-brand {
   background-color: var(--accent);
   background-image: linear-gradient(135deg, var(--accent), var(--accent-2));
@@ -403,7 +426,7 @@
   input,
   a,
   [tabindex] {
-    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-strong;
   }
   button:not(:disabled) {
     cursor: pointer;

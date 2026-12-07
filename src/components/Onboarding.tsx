@@ -27,7 +27,7 @@ const micSupported = isMicSupported();
 const cardClass = (active: boolean) =>
   `flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-3 font-semibold transition-colors ${
     active
-      ? 'border-accent bg-accent-soft text-accent-text'
+      ? 'border-accent-strong bg-accent-soft text-accent-text'
       : 'border-line bg-surface text-ink hover:border-accent/60'
   }`;
 
@@ -299,7 +299,7 @@ function RangeCheck({
     <Panel title={t(edge === 'low' ? 'onboarding.low' : 'onboarding.high')} titleRef={titleRef}>
       <div
         className={`grid size-44 place-items-center rounded-full border-4 transition-colors short-landscape:size-28 ${
-          captured !== undefined ? 'border-accent bg-accent-soft' : 'border-secondary/60 bg-surface'
+          captured !== undefined ? 'border-accent-strong bg-accent-soft' : 'border-secondary/60 bg-surface'
         }`}
       >
         {captured !== undefined ? (

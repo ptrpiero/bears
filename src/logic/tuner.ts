@@ -18,6 +18,8 @@ export const TUNER_RANGE_CENTS = 50;
 export const TUNER_TRAIL_MS = 4000;
 /** Frames further apart than this (ms) are not joined in the trail. */
 export const TUNER_TRAIL_GAP_MS = 250;
+/** Screen readers: live pitch feedback (tuner, singing guide) is announced at most this often (ms). */
+export const ANNOUNCE_MS = 1000;
 
 export interface NearestNote {
   /** Nearest equal-tempered note (integer MIDI). */

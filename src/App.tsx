@@ -1,421 +1,162 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { playInterval, playNote, playSequence, stopAll, unlockAudio } from './audio/engine';
-import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { ChartIcon, FlameIcon, GearIcon, PaletteIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
-import { useMicPitch } from './audio/useMicPitch';
-import SingExercise, { type Aid, type FrameHandler } from './components/SingExercise';
+import { useReducer, useRef, useState } from 'react';
+import { unlockAudio } from './audio/engine';
+import Exercise from './components/Exercise';
+import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
+import SingExercise, { type Aid } from './components/SingExercise';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
 import Themes from './components/Themes';
+import Header from './components/Header';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
 import Start from './components/Start';
+import SaveNotice from './components/SaveNotice';
+import UpdateNotice from './components/UpdateNotice';
 import type { IntervalId } from './logic/intervals';
-import { DESCENDING_UNLOCK_RUN, resolveIntervals, singPool, type LevelNumber } from './logic/levels';
+import { resolveIntervals } from './logic/levels';
 import { generateQuestion, type Question } from './logic/question';
-import { modeForPractice } from './logic/modes';
-import { passingScale } from './logic/scale';
-import {
-  afterAttempt,
-  afterHelp,
-  dismissStruggle,
-  EMPTY_PROGRESS,
-  isStruggling,
-  MAX_POINTS,
-  newSingSession,
-  recordSingRound,
-  type Points,
-  type RoundProgress,
-  type SingSession,
-} from './logic/score';
+import { poolKey, questionPool } from './logic/pool';
+import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
+import type { SingSession } from './logic/score';
 import { rangeForVoices } from './logic/voices';
-import { levelUpFor, type LevelSuggestion } from './logic/mastery';
-import { currentStreak, emptyHistory, recordAttempt, type StatsHistory } from './logic/stats';
-import {
-  chooseMiss,
-  decayScores,
-  emptyScores,
-  MAX_REPEATS,
-  singMiss,
-  updateScore,
-  type AdaptiveScores,
-  type Item,
-} from './logic/adaptive';
-import {
-  loadAdaptive,
-  loadSettings,
-  loadStats,
-  saveAdaptive,
-  saveSettings,
-  saveStats,
-  type Settings as SettingsT,
-} from './storage';
+import { MAX_REPEATS, type Item } from './logic/adaptive';
+import type { Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
-import { logoSrc, type Palette } from './logic/palettes';
 import { I18nProvider, useI18n } from './i18n';
+import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
+import { useDayStreak } from './app/useDayStreak';
+import { useExerciseMic } from './app/useExerciseMic';
+import { useLevelSuggestion } from './app/useLevelSuggestion';
+import { usePersistentState, type PersistentState } from './app/usePersistentState';
+import { usePlayback } from './app/usePlayback';
+import { useSingRound } from './app/useSingRound';
 
-/** Errori consecutivi (ascolto) oltre i quali si suggerisce il livello precedente. */
-const ERROR_THRESHOLD = 3;
-
-const EMPTY_STATS: SessionStats = { answered: 0, correct: 0, points: 0, maxPoints: 0 };
-
-interface ErrorStreak {
-  level: SettingsT['level'];
-  count: number;
-}
-
-/** Discese del canto sbloccate nella sessione, per il livello indicato. */
-function unlockedFor(session: SingSession, s: SettingsT): boolean {
-  return session.level === s.singLevel && session.descendingUnlocked;
-}
-
-function poolKey(s: SettingsT, session: SingSession): string {
-  if (s.practice === 'sing') {
-    const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
-    return `sing|${pool.mode}|${pool.directions.join(',')}|${s.voices.join('')}|${pool.intervals.join(',')}`;
-  }
-  return `choose|${modeForPractice(s.mode, false)}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
-}
-
-function Logo({ palette, crowded }: { palette: Palette; crowded: boolean }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <img src={logoSrc(palette)} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-xl" />
-      {/* When the wordmark would collide with the header actions (below 360px, or below 400px when the
-          day streak takes room too) only the logo stays visible. */}
-      <span
-        className={`font-display text-2xl leading-none font-bold tracking-tight ${crowded ? 'max-[400px]:sr-only' : 'max-[359px]:sr-only'}`}
-      >
-        {t('app.name')}
-      </span>
-    </>
-  );
-}
-
-/** Header action: icon with a short label (under it on phones, beside it on wider screens). */
-function HeaderButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-haspopup="dialog"
-      className="inline-flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:flex-row sm:gap-2 sm:rounded-full sm:px-3"
-    >
-      <span className="text-xl leading-none">{icon}</span>
-      <span className="text-[11px] leading-none font-semibold sm:text-sm">{label}</span>
-    </button>
-  );
-}
-
+/**
+ * State lives here and in `src/app/*`. `App` holds what is persisted (`usePersistentState`: settings,
+ * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
+ * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
+ * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
+ */
 export default function App() {
-  const [settings, setSettings] = useState<SettingsT>(loadSettings);
+  const store = usePersistentState();
   return (
-    <I18nProvider preference={settings.language}>
-      <AppContent settings={settings} setSettings={setSettings} />
+    <I18nProvider preference={store.settings.language}>
+      <AppContent store={store} />
     </I18nProvider>
   );
 }
 
-function AppContent({
-  settings,
-  setSettings,
-}: {
-  settings: SettingsT;
-  setSettings: (s: SettingsT) => void;
-}) {
+function AppContent({ store }: { store: PersistentState }) {
+  const { settings, setSettings, history } = store;
   const { t } = useI18n();
-  const [round, setRound] = useState<Round | null>(null);
-  // Last question of the latest exercise: the Piano page can replay it.
-  const [lastQuestion, setLastQuestion] = useState<Question | null>(null);
+  const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
-  const [history, setHistory] = useState<StatsHistory>(loadStats);
-  // Adaptive learning: error score per practice + interval + direction, decayed on load.
-  const [adaptive, setAdaptive] = useState<AdaptiveScores>(() => decayScores(loadAdaptive(), new Date()));
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
-  const [audioError, setAudioError] = useState(false);
-  // Solo in memoria: si azzera al ricaricamento della pagina.
-  const [streak, setStreak] = useState<ErrorStreak>({ level: settings.level, count: 0 });
-  const [stats, setStats] = useState<SessionStats>(EMPTY_STATS);
-  const [playing, setPlaying] = useState(false);
-  // Canto: andamento della sessione (sblocco delle discese, suggerimento) e del quesito in corso.
-  const [singSession, setSingSession] = useState<SingSession>(() => newSingSession(settings.singLevel));
-  // Level-up proposals the user declined in this session ("practice:level").
-  const [levelUpDismissed, setLevelUpDismissed] = useState<ReadonlySet<string>>(() => new Set());
-  const [progress, setProgress] = useState<{ id: number; value: RoundProgress }>({ id: -1, value: EMPTY_PROGRESS });
-  const roundId = useRef(0);
-  const playToken = useRef(0);
-  const playTimer = useRef<number | undefined>(undefined);
+  // Totals of the exercise session, in memory only.
+  const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
+  const playback = usePlayback();
+  const { mic, registerFrameHandler } = useExerciseMic();
+  useTheme(settings.theme, settings.palette);
+  const { dayStreak, flamePops, markDay } = useDayStreak(history);
 
-  // Il microfono vive qui: parte al tocco di "Inizia" (gesto utente) e si spegne tornando all'inizio.
-  const frameHandler = useRef<FrameHandler | null>(null);
-  const mic = useMicPitch((pitch, time, level) => frameHandler.current?.(pitch, time, level));
-  const registerFrameHandler = useCallback((handler: FrameHandler | null) => {
-    frameHandler.current = handler;
-  }, []);
-
-  const theme = useTheme(settings.theme, settings.palette);
-  const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
-  // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
-  const [streakSeen, setStreakSeen] = useState(dayStreak);
-  const [flamePops, setFlamePops] = useState(0);
-  if (dayStreak !== streakSeen) {
-    if (dayStreak > streakSeen) setFlamePops((n) => n + 1);
-    setStreakSeen(dayStreak);
+  /** A finished round: statistics, adaptive scores, day streak and session totals. */
+  function recordResult(question: Question, result: RoundResult): void {
+    const date = new Date();
+    store.recordResult(question, result, date);
+    markDay(date);
+    setStats((prev) => addToSession(prev, result));
   }
+
+  const sing = useSingRound(round, settings, (question, points) => recordResult(question, { practice: 'sing', points }));
+  const singing = settings.practice === 'sing';
+  // The next level is offered only once the current round is over, never in the middle of it.
+  const roundDone = round !== null && (singing ? sing.progress.points !== null : round.answer !== null);
+  const { suggestion, noteAnswer, dismiss: dismissSuggestion } = useLevelSuggestion({
+    settings,
+    history,
+    session: sing.session,
+    roundDone,
+    onDismissStruggle: sing.dismissStruggle,
+  });
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
-  useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
-
-  useEffect(() => {
-    saveStats(history);
-  }, [history]);
-
-  useEffect(() => {
-    saveAdaptive(adaptive);
-  }, [adaptive]);
-
-  useEffect(
-    () => () => {
-      stopAll();
-      window.clearTimeout(playTimer.current);
-    },
-    [],
-  );
-
-  function stopPlayback(): void {
-    stopAll();
-    playToken.current += 1;
-    window.clearTimeout(playTimer.current);
-    setPlaying(false);
-  }
-
-  /** Avvia una riproduzione e tiene aggiornato `playing` fino alla sua fine. */
-  function startPlayback(start: () => Promise<number>): void {
-    const token = ++playToken.current;
-    window.clearTimeout(playTimer.current);
-    setPlaying(true);
-    start().then(
-      (seconds) => {
-        setAudioError(false);
-        if (token !== playToken.current) return;
-        playTimer.current = window.setTimeout(() => {
-          if (token === playToken.current) setPlaying(false);
-        }, seconds * 1000);
-      },
-      () => {
-        setAudioError(true);
-        if (token === playToken.current) setPlaying(false);
-      },
-    );
-  }
-
-  /**
-   * Suona il quesito: l'intervallo intero, la sola nota di partenza (si deve cantare), la sola nota
-   * d'arrivo (aiuto) o la scala di passaggio tra le due (aiuto).
-   */
-  function play(
-    question: Question,
-    s: SettingsT = settings,
-    part: 'interval' | 'reference' | 'target' | 'scale' = 'interval',
-  ): void {
-    const options = { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
-    const long = { ...options, duration: s.noteDuration * 1.6 };
-    startPlayback(() => {
-      if (part === 'reference' || part === 'target') {
-        stopAll();
-        return playNote(part === 'reference' ? question.startMidi : question.endMidi, long);
-      }
-      if (part === 'scale') {
-        const notes = passingScale(question.intervalId, question.startMidi, question.endMidi);
-        return playSequence(notes, { ...options, duration: Math.max(0.3, s.noteDuration * 0.6) });
-      }
-      return playInterval(question.startMidi, question.endMidi, question.direction, options);
+  function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = sing.session): Question {
+    const question = generateQuestion({
+      ...questionPool(s, session),
+      range: rangeForVoices(s.voices),
+      previousStart,
+      adaptive: { practice: s.practice, scores: store.adaptive, recent: recentItems.current },
     });
-  }
-
-  /** Suona all'inizio di un quesito ciò che serve al tipo di esercizio. */
-  function playOpening(question: Question, s: SettingsT): void {
-    play(question, s, s.practice === 'sing' ? 'reference' : 'interval');
-  }
-
-  function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = singSession): Question {
-    const range = rangeForVoices(s.voices);
-    const weights = { practice: s.practice, scores: adaptive, recent: recentItems.current };
-    const question =
-      s.practice === 'sing'
-        ? generateQuestion({
-            ...singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s)),
-            range,
-            previousStart,
-            adaptive: weights,
-          })
-        : generateQuestion({
-            intervals: resolveIntervals(s.level, s.customIntervals),
-            mode: modeForPractice(s.mode, false),
-            range,
-            previousStart,
-            adaptive: weights,
-          });
     recentItems.current = [...recentItems.current, question].slice(-MAX_REPEATS);
     return question;
   }
 
   function handleStart(): void {
     void unlockAudio();
-    // Il permesso del microfono si chiede qui (gesto dell'utente); la registrazione parte dal pulsante.
+    // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
-    const session = newSingSession(settings.singLevel);
-    setSingSession(session);
+    const session = sing.restart();
     const question = newQuestion(settings, null, session);
-    setStats(EMPTY_STATS);
-    setRound({ id: ++roundId.current, question, answer: null, played: true });
-    playOpening(question, settings);
+    setStats(EMPTY_SESSION);
+    dispatch({ type: 'new', question, played: settings.autoPlay });
+    if (settings.autoPlay) playback.playOpening(question, settings);
   }
 
   function handleReplay(): void {
     if (!round) return;
-    setRound({ ...round, played: true });
-    playOpening(round.question, settings);
-  }
-
-  const roundProgress = round && progress.id === round.id ? progress.value : EMPTY_PROGRESS;
-
-  /** Conclude il quesito di canto con i suoi punti: storico, sessione e sblocco delle discese. */
-  function finishSingRound(points: Points): SingSession {
-    const next = recordSingRound(singSession, settings.singLevel, points, DESCENDING_UNLOCK_RUN);
-    setSingSession(next);
-    if (round) {
-      const date = new Date();
-      const attempt = { practice: 'sing' as const, intervalId: round.question.intervalId, points, date };
-      setHistory((prev) => recordAttempt(prev, attempt));
-      setAdaptive((prev) => updateScore(prev, 'sing', round.question, singMiss(points), date));
-    }
-    setStats((prev) => ({
-      answered: prev.answered + 1,
-      correct: prev.correct + (points > 0 ? 1 : 0),
-      points: prev.points + points,
-      maxPoints: prev.maxPoints + MAX_POINTS,
-    }));
-    return next;
-  }
-
-  /** Lasciando un quesito di canto provato ma non riuscito si registrano 0 punti; senza tentativi non conta. */
-  function leaveSingRound(): SingSession {
-    if (round && settings.practice === 'sing' && roundProgress.attempts > 0 && roundProgress.points === null) {
-      return finishSingRound(0);
-    }
-    return singSession;
-  }
-
-  function handleAttempt(hit: boolean): void {
-    if (!round) return;
-    const next = afterAttempt(roundProgress, hit);
-    setProgress({ id: round.id, value: next });
-    if (roundProgress.points === null && next.points !== null) finishSingRound(next.points);
+    dispatch({ type: 'played' });
+    playback.playOpening(round.question, settings);
   }
 
   function handleAid(aid: Aid): void {
     if (!round) return;
-    setProgress({ id: round.id, value: afterHelp(roundProgress) });
-    if (aid === 'scale' || aid === 'target') play(round.question, settings, aid);
+    sing.help();
+    if (aid === 'scale' || aid === 'target') playback.play(round.question, settings, aid);
   }
 
-  /** Nota cantata e subito dopo quella giusta: svela la risposta, quindi conta come aiuto. */
+  /** The sung note and right after it the right one: it reveals the answer, so it counts as a hint. */
   function handleCompare(sungMidi: number): void {
     if (!round) return;
-    setProgress({ id: round.id, value: afterHelp(roundProgress) });
-    const options = { volume: settings.volume, duration: settings.noteDuration, timbre: settings.timbre };
-    startPlayback(() => playSequence([sungMidi, round.question.endMidi], options));
+    sing.help();
+    playback.playCompare(sungMidi, round.question, settings);
   }
 
   function handleNext(s: SettingsT = settings): void {
-    const session = leaveSingRound();
+    const session = sing.leave();
     const question = newQuestion(s, round?.question.startMidi ?? null, session);
-    setRound({ id: ++roundId.current, question, answer: null, played: true });
-    playOpening(question, s);
-  }
-
-  function recordResult(correct: boolean): void {
-    if (round) {
-      const date = new Date();
-      const attempt = { practice: 'choose' as const, intervalId: round.question.intervalId, correct, date };
-      setHistory((prev) => recordAttempt(prev, attempt));
-      setAdaptive((prev) => updateScore(prev, 'choose', round.question, chooseMiss(correct), date));
+    // With autoPlay off the question waits for the play button (no audio over the screen reader's speech).
+    dispatch({ type: 'new', question, played: s.autoPlay });
+    if (s.autoPlay) {
+      playback.playOpening(question, s);
+    } else {
+      playback.stop();
     }
-    setStats((prev) => ({
-      answered: prev.answered + 1,
-      correct: prev.correct + (correct ? 1 : 0),
-      points: prev.points + (correct ? 1 : 0),
-      maxPoints: prev.maxPoints + 1,
-    }));
-    setStreak((prev) => {
-      const base = prev.level === settings.level ? prev.count : 0;
-      return { level: settings.level, count: correct ? 0 : base + 1 };
-    });
   }
 
   function handleAnswer(id: IntervalId): void {
     if (!round || round.answer) return;
     const correct = id === round.question.intervalId;
-    setRound({ ...round, answer: id });
-    recordResult(correct);
+    dispatch({ type: 'answer', answer: id });
+    recordResult(round.question, { practice: 'choose', correct });
+    noteAnswer(correct);
   }
 
   function updateSettings(patch: Partial<SettingsT>): void {
     const next = { ...settings, ...patch };
     setSettings(next);
     if (next.practice !== 'sing') mic.stop();
-    if (round && poolKey(next, singSession) !== poolKey(settings, singSession)) {
-      // Nuovo quesito con il nuovo insieme; non lo suoniamo mentre il pannello è aperto.
-      const session = leaveSingRound();
-      stopPlayback();
-      setRound({
-        id: ++roundId.current,
-        question: newQuestion(next, round.question.startMidi, session),
-        answer: null,
-        played: false,
-      });
+    if (round && poolKey(next, sing.session) !== poolKey(settings, sing.session)) {
+      // A new question from the new pool; it does not play while the sheet is open.
+      const session = sing.leave();
+      playback.stop();
+      dispatch({ type: 'new', question: newQuestion(next, round.question.startMidi, session), played: false });
     }
   }
-
-  const currentLevel = settings.level;
-  const chooseSuggestion: LevelNumber | null =
-    typeof currentLevel === 'number' &&
-    currentLevel > 1 &&
-    streak.level === currentLevel &&
-    streak.count >= ERROR_THRESHOLD
-      ? ((currentLevel - 1) as LevelNumber)
-      : null;
-  // In singing the suggestion depends on the points of the last rounds, not on errors in a row.
-  const singLevel = settings.singLevel;
-  const singSuggestion: LevelNumber | null =
-    typeof singLevel === 'number' && singLevel > 1 && isStruggling(singSession, singLevel)
-      ? ((singLevel - 1) as LevelNumber)
-      : null;
-  const singing = settings.practice === 'sing';
-  const practiceLevel = singing ? singLevel : currentLevel;
-  const levelKey = `${settings.practice}:${practiceLevel}`;
-  const levelUp = useMemo(
-    () => levelUpFor(history, settings.practice, practiceLevel),
-    [history, settings.practice, practiceLevel],
-  );
-  // The next level is offered only once the current round is over, never in the middle of it.
-  const roundDone = round !== null && (singing ? roundProgress.points !== null : round.answer !== null);
-  const lowerLevel = singing ? singSuggestion : chooseSuggestion;
-  const suggestion: LevelSuggestion | null =
-    lowerLevel !== null
-      ? { level: lowerLevel, kind: 'down' }
-      : levelUp !== null && roundDone && !levelUpDismissed.has(levelKey)
-        ? { level: levelUp, kind: 'up' }
-        : null;
 
   function acceptSuggestion(): void {
     if (suggestion === null) return;
@@ -424,86 +165,53 @@ function AppContent({
     handleNext(next);
   }
 
-  function dismissSuggestion(): void {
-    if (suggestion?.kind === 'up') setLevelUpDismissed((prev) => new Set(prev).add(levelKey));
-    else if (singing) setSingSession(dismissStruggle(singSession));
-    else setStreak({ level: settings.level, count: 0 });
-  }
-
   // First run: a short setup before the home screen (also re-run from Settings).
   const onboarding = !settings.onboarded && round === null;
 
   function goHome(): void {
-    if (round) setLastQuestion(round.question);
-    leaveSingRound();
-    stopPlayback();
+    sing.leave();
+    playback.stop();
     mic.stop();
-    setRound(null);
+    dispatch({ type: 'home' });
   }
 
   return (
     <div
       className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 short-landscape:max-w-none short-landscape:pl-[max(env(safe-area-inset-left),1rem)] short-landscape:pr-[max(env(safe-area-inset-right),1rem)] short-landscape:pt-[max(env(safe-area-inset-top),0.25rem)] ${
-        // In esercizio la barra in basso è sticky e gestisce da sé la safe area.
+        // During an exercise the bottom bar is sticky and handles the safe area itself.
         round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}
     >
-      <header className="flex items-center justify-between gap-1 py-2">
-        <h1 className="min-w-0">
-          {round ? (
-            <button
-              type="button"
-              onClick={goHome}
-              className="flex items-center gap-2.5 rounded-xl py-1 pr-1"
-              aria-label={t('app.homeLabel')}
-            >
-              <Logo palette={settings.palette} crowded={dayStreak > 0} />
-            </button>
-          ) : (
-            <span className="flex items-center gap-2.5 py-1 pr-1">
-              <Logo palette={settings.palette} crowded={dayStreak > 0} />
-            </span>
-          )}
-        </h1>
-        <div className={`flex shrink-0 items-center ${onboarding ? 'invisible' : ''}`}>
-          {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
-          {dayStreak > 0 && (
-            <span
-              className="inline-flex h-12 items-center gap-1 px-1.5 text-base font-semibold tabular-nums text-muted sm:px-3"
-              role="img"
-              aria-label={t(dayStreak === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n: dayStreak })}
-            >
-              <FlameIcon
-                key={flamePops}
-                strokeWidth={2.25}
-                className={`-translate-y-px text-xl text-secondary-text ${flamePops > 0 ? 'motion-safe:animate-flame' : ''}`}
-              />
-              {dayStreak}
-            </span>
-          )}
-          <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={() => setStatsOpenedAt(new Date())} />
-          <HeaderButton icon={<PaletteIcon />} label={t('themes.open')} onClick={() => setThemesOpen(true)} />
-          <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen(true)} />
-        </div>
-      </header>
+      <Header
+        palette={settings.palette}
+        dayStreak={dayStreak}
+        flamePops={flamePops}
+        onHome={round ? goHome : null}
+        actionsHidden={onboarding}
+        onStats={() => setStatsOpenedAt(new Date())}
+        onThemes={() => setThemesOpen(true)}
+        onSettings={() => setSettingsOpen(true)}
+      />
+
+      {store.saveNoticeShown && <SaveNotice onDismiss={store.dismissSaveNotice} />}
 
       <main className="flex flex-1 flex-col">
-        {round && settings.practice === 'sing' ? (
+        {round && singing ? (
           <SingExercise
             round={round}
             settings={settings}
-            playing={playing}
-            audioError={audioError}
+            playing={playback.playing}
+            audioError={playback.audioError}
             stats={stats}
-            progress={roundProgress}
+            progress={sing.progress}
             suggestion={suggestion}
             mic={mic}
             registerFrameHandler={registerFrameHandler}
             onPlayReference={handleReplay}
             onAid={handleAid}
             onCompare={handleCompare}
-            onRecordStart={stopPlayback}
-            onAttempt={handleAttempt}
+            onRecordStart={playback.stop}
+            onAttempt={sing.attempt}
             onNext={() => handleNext()}
             onHome={goHome}
             onAcceptSuggestion={acceptSuggestion}
@@ -515,8 +223,8 @@ function AppContent({
             settings={settings}
             intervals={intervals}
             suggestion={suggestion}
-            audioError={audioError}
-            playing={playing}
+            audioError={playback.audioError}
+            playing={playback.playing}
             stats={stats}
             onAnswer={handleAnswer}
             onReplay={handleReplay}
@@ -529,6 +237,7 @@ function AppContent({
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
+            // Tuner, Training, Piano: it always opens on Training, also back from an exercise.
             initialPage={1}
             pages={[
               {
@@ -557,6 +266,8 @@ function AppContent({
         )}
       </main>
 
+      <UpdateNotice hidden={round !== null} />
+
       <Settings
         open={settingsOpen}
         settings={settings}
@@ -567,7 +278,7 @@ function AppContent({
       <Themes
         open={themesOpen}
         palette={settings.palette}
-        theme={theme}
+        theme={settings.theme}
         onChange={updateSettings}
         onClose={() => setThemesOpen(false)}
       />
@@ -576,10 +287,7 @@ function AppContent({
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        onReset={() => {
-          setHistory(emptyHistory());
-          setAdaptive(emptyScores(Date.now()));
-        }}
+        onReset={store.resetStats}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>

@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { DICTIONARIES } from '../i18n/translations';
 import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
-import { dialog, headerButton, renderApp, trainingStart } from '../test/app';
+import { SOURCE_URL } from './Privacy';
+import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
 import { engine } from '../test/audio';
-import { en } from '../test/i18n';
+import { en, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
 
@@ -23,6 +24,25 @@ describe('settings', () => {
     expect(screen.getByRole('tab', { name: it_['pager.train'] })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('it');
     expect(loadSettings().language).toBe('it');
+  });
+
+  it('Auto follows the browser language again, also when it changes', async () => {
+    seedSettings({ language: 'it' });
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
+    const { user } = renderApp();
+    await user.click(headerButton(it_['app.settings']));
+    await user.click(within(dialog(it_['settings.title'])).getByRole('radio', { name: it_['language.system'] }));
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(loadSettings().language).toBe('system');
+    expect(within(dialog(en['settings.title'])).getByRole('radio', { name: en['language.system'] })).toBeChecked();
+
+    languages.mockReturnValue(['it-IT', 'en']);
+    act(() => {
+      window.dispatchEvent(new Event('languagechange'));
+    });
+    expect(dialog(it_['settings.title'])).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('it');
   });
 });
 
@@ -45,6 +65,72 @@ describe('sound settings', () => {
     await user.click(screen.getByRole('button', { name: en['settings.close'] }));
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expected);
+  });
+});
+
+/** Calls that make a sound: none of them may happen while a question waits for the play button. */
+const playCalls = () =>
+  engine.playInterval.mock.calls.length + engine.playNote.mock.calls.length + engine.playSequence.mock.calls.length;
+
+describe('play the question on tap (autoPlay off)', () => {
+  it('listening: Start and Next play nothing until the play button, which gets the focus', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60, 'ascending'), question('P5', 62, 'descending'));
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const sheet = within(dialog(en['settings.title']));
+    expect(sheet.getByRole('radio', { name: en['settings.autoPlayOn'] })).toBeChecked();
+    await user.click(sheet.getByRole('radio', { name: en['settings.autoPlayOff'] }));
+    expect(loadSettings().autoPlay).toBe(false);
+    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
+
+    await user.click(trainingStart());
+    expect(playCalls()).toBe(0);
+    const play = screen.getByRole('button', { name: en['exercise.play'] });
+    expect(play).toHaveFocus();
+    await user.click(play);
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
+
+    await user.click(answerButton('M3'));
+    await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.next']) }));
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: en['exercise.play'] })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['exercise.play'] }));
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(62, 55, 'descending', expect.anything());
+  });
+
+  it('singing: Start and Skip play no start note until its button, which gets the focus', async () => {
+    seedSettings({ practice: 'sing', singLevel: 1, autoPlay: false });
+    questions.push(question('M2', 60, 'ascending'), question('M2', 64, 'ascending'));
+    const { user } = renderApp();
+
+    await user.click(trainingStart());
+    expect(playCalls()).toBe(0);
+    const listen = screen.getByRole('button', { name: en['sing.listen'] });
+    expect(listen).toHaveFocus();
+    await user.click(listen);
+    expect(engine.playNote).toHaveBeenCalledTimes(1);
+    expect(engine.playNote).toHaveBeenLastCalledWith(60, expect.anything());
+
+    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+    expect(engine.playNote).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: en['sing.listen'] })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['sing.listen'] }));
+    expect(engine.playNote).toHaveBeenLastCalledWith(64, expect.anything());
+  });
+
+  it('with autoPlay on (the default) Start and Next play at once', async () => {
+    seedSettings({ practice: 'choose', level: 1 });
+    questions.push(question('M3', 60, 'ascending'), question('P5', 62, 'ascending'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: new RegExp(en['exercise.replay']) })).not.toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(62, 69, 'ascending', expect.anything());
   });
 });
 
@@ -97,26 +183,26 @@ describe('install card', () => {
 });
 
 describe('exercise settings', () => {
-  const modeGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['settings.mode'] });
-  const modeOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
+  const directionGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['start.direction'] });
+  const directionOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
 
-  it('the mode is offered for listening, and for singing only at the custom level', async () => {
+  it('the direction is offered for listening, and for singing only at the custom level', async () => {
     seedSettings({ practice: 'choose' });
     const { user, unmount } = renderApp();
-    let group = modeGroup(await openSettings(user));
+    let group = directionGroup(await openSettings(user));
     expect(group).not.toBeNull();
-    expect(modeOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
+    expect(directionOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
     unmount();
 
     seedSettings({ practice: 'sing', singLevel: 2 });
     let view = renderApp();
-    expect(modeGroup(await openSettings(view.user))).toBeNull();
+    expect(directionGroup(await openSettings(view.user))).toBeNull();
     view.unmount();
 
     seedSettings({ practice: 'sing', singLevel: 'custom' });
     view = renderApp();
-    group = modeGroup(await openSettings(view.user));
-    expect(modeOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
+    group = directionGroup(await openSettings(view.user));
+    expect(directionOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
   });
 
   it('singing unguided turns the live guide into a hint', async () => {
@@ -139,5 +225,31 @@ describe('exercise settings', () => {
     await user.click(trainingStart());
     expect(screen.getByRole('button', { name: en['sing.aidScale'] })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['sing.aidGuide'] })).not.toBeInTheDocument();
+  });
+});
+
+describe('privacy notice', () => {
+  it('opens from Settings and closes back to Settings', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['privacy.open'] }));
+
+    const notice = dialog(en['privacy.title']);
+    expect(within(notice).getByText(en['privacy.mic'])).toBeInTheDocument();
+    expect(within(notice).getByText(t('privacy.storage', { reset: en['stats.reset'] }))).toBeInTheDocument();
+    // The public repository opens in a new tab, without passing the opener or the referrer on.
+    const source = within(notice).getByRole('link', { name: SOURCE_URL.replace('https://', '') });
+    expect(source).toHaveAttribute('href', SOURCE_URL);
+    expect(source).toHaveAttribute('target', '_blank');
+    expect(source).toHaveAttribute('rel', 'noopener noreferrer');
+
+    await user.click(within(notice).getByRole('button', { name: en['privacy.close'] }));
+    // Closed dialogs are not in the accessibility tree; Settings stays open underneath.
+    expect(screen.queryByRole('dialog', { name: en['privacy.title'] })).not.toBeInTheDocument();
+    expect(dialog(en['settings.title'])).toBeInTheDocument();
+
+    await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['privacy.open'] }));
+    expect(dialog(en['privacy.title'])).toBeInTheDocument();
   });
 });

@@ -67,14 +67,26 @@ describe('updateScore', () => {
   });
 
   it('recovers quickly: from 1, four right answers bring it below 0.25', () => {
-    let s = { updatedAt: 0, items: { [itemKey('choose', m3Down)]: 1 } };
+    let s = { updatedAt: NOW.getTime(), items: { [itemKey('choose', m3Down)]: 1 } };
     for (let i = 0; i < 4; i++) s = updateScore(s, 'choose', m3Down, 0, NOW);
     expect(scoreOf(s, 'choose', m3Down)).toBeLessThan(0.25);
   });
 
   it('one mistake on a known item changes it only a little', () => {
-    const s = updateScore({ updatedAt: 0, items: { [itemKey('choose', m3Down)]: 0 } }, 'choose', m3Down, 1, NOW);
+    const s = updateScore({ updatedAt: NOW.getTime(), items: { [itemKey('choose', m3Down)]: 0 } }, 'choose', m3Down, 1, NOW);
     expect(scoreOf(s, 'choose', m3Down)).toBeCloseTo(ALPHA);
+  });
+
+  // Regression (#63): the decay used to be applied only on load, so a session open for days kept old scores.
+  it('first decays every score for the time elapsed since the last update', () => {
+    const start = { updatedAt: NOW.getTime(), items: { [itemKey('choose', m3Down)]: 1, [itemKey('choose', m3Up)]: 0 } };
+    const later = new Date(NOW.getTime() + HALF_LIFE_DAYS * 86_400_000);
+    const s = updateScore(start, 'choose', m3Down, 0, later);
+    expect(scoreOf(s, 'choose', m3Up)).toBeCloseTo(0.25);
+    expect(scoreOf(s, 'choose', m3Down)).toBeCloseTo((1 - ALPHA) * 0.75);
+    expect(s.updatedAt).toBe(later.getTime());
+    // Without time elapsed nothing decays.
+    expect(scoreOf(updateScore(start, 'choose', m3Down, 0, NOW), 'choose', m3Up)).toBe(0);
   });
 });
 

@@ -1,12 +1,16 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { intervalBetween } from '../logic/piano';
+import { I18nProvider } from '../i18n';
+import { FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
 import { noteName } from '../logic/singing';
-import { homePage, renderApp } from '../test/app';
+import { answerButton, homePage, renderApp } from '../test/app';
 import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
+import { sanitizeSettings } from '../storage';
+import Piano from './Piano';
 
 const keyboard = () => within(within(homePage(en['pager.piano'])).getByRole('group', { name: en['piano.keyboard'] }));
 const key = (midi: number) => keyboard().getByRole('button', { name: noteName(midi, 'en') });
@@ -54,7 +58,7 @@ describe('piano', () => {
     expect(screen.queryByRole('button', { name: chipName })).not.toBeInTheDocument();
 
     await user.click(within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] }));
-    await user.click(screen.getByRole('button', { name: t('interval.M3.name') }));
+    await user.click(answerButton('M3'));
     await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
     await user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
 
@@ -91,5 +95,85 @@ describe('piano', () => {
     expect(first?.release).toHaveBeenCalledTimes(1);
     expect(second?.release).not.toHaveBeenCalled();
     expect(key(64)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('the keys are in pitch order and the keyboard is one tab stop', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
+    const keys = keyboard().getAllByRole('button');
+    expect(keys).toHaveLength(LAST_KEY - FIRST_KEY + 1);
+    expect(keys.map((k) => k.getAttribute('aria-label'))).toEqual(
+      Array.from({ length: keys.length }, (_, i) => noteName(FIRST_KEY + i, 'en')),
+    );
+    expect(keys.filter((k) => k.tabIndex === 0)).toEqual([key(MIDDLE_C)]);
+  });
+
+  it('the last key played is the tab stop', () => {
+    seedSettings();
+    renderApp();
+    fireEvent.pointerDown(key(67), { pointerType: 'touch' });
+    fireEvent.pointerUp(key(67), { pointerType: 'touch' });
+    expect(key(67).tabIndex).toBe(0);
+    expect(key(MIDDLE_C).tabIndex).toBe(-1);
+  });
+});
+
+/**
+ * Keyboard focus needs the piano page in view, which the pager decides from the scroll position:
+ * happy-dom has no layout, so these tests render the piano alone (the page is `inert` in the app).
+ */
+describe('piano keyboard navigation', () => {
+  function renderPiano() {
+    const user = userEvent.setup();
+    render(
+      <I18nProvider preference="en">
+        <button type="button">{en['stats.open']}</button>
+        <Piano settings={sanitizeSettings({})} active lastQuestion={null} />
+        <button type="button">{en['themes.open']}</button>
+      </I18nProvider>,
+    );
+    const group = within(screen.getByRole('group', { name: en['piano.keyboard'] }));
+    return {
+      user,
+      keys: () => group.getAllByRole('button'),
+      key: (midi: number) => group.getByRole('button', { name: noteName(midi, 'en') }),
+    };
+  }
+
+  it('Tab enters the keyboard on middle C and leaves it in one step', async () => {
+    const { user, key } = renderPiano();
+    await user.tab();
+    await user.tab();
+    expect(key(MIDDLE_C)).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: en['themes.open'] })).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(key(MIDDLE_C)).toHaveFocus();
+  });
+
+  it('arrows move by semitone, Page Up/Down by octave, Home/End to the ends', async () => {
+    const { user, key, keys } = renderPiano();
+    act(() => key(MIDDLE_C).focus());
+    const steps: [string, number][] = [
+      ['{ArrowRight}', MIDDLE_C + 1],
+      ['{ArrowLeft}{ArrowLeft}', MIDDLE_C - 1],
+      ['{PageUp}', MIDDLE_C + 11],
+      ['{PageDown}{PageDown}', MIDDLE_C - 13],
+      ['{Home}', FIRST_KEY],
+      ['{ArrowLeft}', FIRST_KEY],
+      ['{End}', LAST_KEY],
+      ['{ArrowRight}', LAST_KEY],
+    ];
+    for (const [typed, midi] of steps) {
+      await user.keyboard(typed);
+      expect(key(midi), typed).toHaveFocus();
+      expect(key(midi).tabIndex, typed).toBe(0);
+    }
+    expect(keys().filter((k) => k.tabIndex === 0)).toHaveLength(1);
+    expect(engine.startHeldNote).not.toHaveBeenCalled();
+
+    await user.keyboard('{ArrowLeft}{Enter}');
+    expect(engine.startHeldNote).toHaveBeenLastCalledWith(LAST_KEY - 1, expect.anything());
   });
 });

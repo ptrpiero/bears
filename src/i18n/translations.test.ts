@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DICTIONARIES, resolveLanguage, translate } from './translations';
+import { DICTIONARIES, LANGUAGES, resolveLanguage, translate } from './translations';
 
 describe('translations', () => {
-  it('le due lingue hanno le stesse chiavi', () => {
+  it('both languages have the same keys', () => {
     expect(Object.keys(DICTIONARIES.en).sort()).toEqual(Object.keys(DICTIONARIES.it).sort());
   });
 
-  it('i segnaposto coincidono tra le lingue', () => {
+  it('the placeholders match across languages', () => {
     const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
     for (const key of Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]) {
       expect(placeholders(DICTIONARIES.en[key]), key).toEqual(placeholders(DICTIONARIES.it[key]));
@@ -16,9 +16,10 @@ describe('translations', () => {
   it('English strings are translated: the same text in both languages only where it is meant to be', () => {
     // Names, units and words that are the same in both languages.
     const shared = new Set([
-      'app.title', 'app.name', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
-      'language.it', 'language.en', 'settings.voiceRange', 'settings.guide',
-      'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink',
+      'app.title', 'app.name', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
+      'language.it', 'language.en', 'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide',
+      'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open',
+      'privacy.title',
     ]);
     const same = (Object.keys(DICTIONARIES.it) as (keyof typeof DICTIONARIES.it)[]).filter(
       (key) => DICTIONARIES.en[key] === DICTIONARIES.it[key] && !shared.has(key),
@@ -26,7 +27,18 @@ describe('translations', () => {
     expect(same).toEqual([]);
   });
 
-  it('risolve la lingua dal browser', () => {
+  it('buttons for different actions start with different words', () => {
+    // Start the exercise, start the tuner, go home, the two practices, play the question, record.
+    const actions = [
+      'start.begin', 'tuner.start', 'exercise.home', 'practice.choose', 'practice.sing', 'exercise.play', 'sing.record',
+    ] as const;
+    for (const language of LANGUAGES) {
+      const firstWords = actions.map((key) => DICTIONARIES[language][key].toLowerCase().split(/\s+/)[0]);
+      expect(new Set(firstWords).size, language).toBe(actions.length);
+    }
+  });
+
+  it('resolves the language from the browser', () => {
     expect(resolveLanguage('system', ['it-IT', 'en'])).toBe('it');
     expect(resolveLanguage('system', ['en-US'])).toBe('en');
     expect(resolveLanguage('system', ['fr-FR'])).toBe('en');
@@ -35,7 +47,7 @@ describe('translations', () => {
     expect(resolveLanguage('en', ['it-IT'])).toBe('en');
   });
 
-  it('interpola i parametri', () => {
+  it('interpolates the parameters', () => {
     expect(translate('en', 'level.n', { n: 3 })).toBe('Level 3');
     expect(translate('it', 'level.n', { n: 3 })).toBe('Livello 3');
   });

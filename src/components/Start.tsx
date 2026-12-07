@@ -35,7 +35,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
   const closeSheet = (which: 'mode' | 'level' | 'intervals') => setSheet((s) => (s === which ? null : s));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
-  // Nel canto la progressione è propria e, con i livelli numerati, ne decide anche la direzione.
+  // Singing has its own progression and, with the numbered levels, it also decides the direction.
   const level = sing ? settings.singLevel : settings.level;
   const showMode = !sing || level === 'custom';
   const intervalCount = (l: LevelSetting): number => {
@@ -66,7 +66,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
               onClick={() => onChange({ practice: p })}
               className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 text-sm font-semibold transition-colors ${
                 active
-                  ? 'border-accent bg-accent-soft text-accent-text'
+                  ? 'border-accent-strong bg-accent-soft text-accent-text'
                   : 'border-line bg-surface text-muted hover:border-accent/60 hover:text-ink'
               }`}
             >
@@ -129,7 +129,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
                   onClick={() => onChange({ voices: toggleVoice(settings.voices, v) })}
                   className={`${chipBase} min-w-11 justify-center ${
                     on
-                      ? 'border-accent bg-accent text-accent-ink shadow-md shadow-accent/30 hover:bg-accent-hover'
+                      ? 'border-accent-strong bg-accent text-accent-ink shadow-md shadow-accent/30 hover:bg-accent-hover'
                       : 'border-dashed border-muted/50 text-muted hover:border-accent hover:text-ink'
                   }`}
                 >

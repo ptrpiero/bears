@@ -1,8 +1,8 @@
 import type { IntervalId } from './intervals';
 
 /**
- * Gradi (semitoni dalla nota più grave) della scala di passaggio per ciascun intervallo: maggiore
- * per gli intervalli maggiori e giusti, minore naturale per quelli minori, lidia per il tritono.
+ * Degrees (semitones from the lower note) of the passing scale for each interval: major for the
+ * major and perfect intervals, natural minor for the minor ones, Lydian for the tritone.
  */
 const STEPS: Record<IntervalId, readonly number[]> = {
   P1: [0],
@@ -21,8 +21,8 @@ const STEPS: Record<IntervalId, readonly number[]> = {
 };
 
 /**
- * Note (MIDI) della scala di passaggio dalla partenza all'arrivo, estremi compresi. La scala è
- * costruita sulla nota più grave e, per gli intervalli discendenti, percorsa dall'alto.
+ * Notes (MIDI) of the passing scale from the start to the target, both included. The scale is
+ * built on the lower note and, for descending intervals, run from the top.
  */
 export function passingScale(intervalId: IntervalId, startMidi: number, endMidi: number): number[] {
   const low = Math.min(startMidi, endMidi);

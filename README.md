@@ -1,8 +1,10 @@
 # Bears – Ear training
 
-Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; by default it follows the browser language) and is mobile-first.
-Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: only the
-settings and statistics are stored in `localStorage`.
+**Train your ear and voice on musical intervals. No account, works offline.**
+
+Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; *Auto*, the default, follows the browser language) and is mobile-first.
+Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
+settings, the statistics and the adaptive scores are stored in `localStorage`.
 
 The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
 fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
@@ -21,7 +23,9 @@ from Settings.
 
 ## Modes
 
-- **Listen** / **Sing**: two cards at the top of the Training page switch between them.
+- **Listen** / **Sing**: two cards at the top of the Training page switch between them. Each question plays as soon
+  as it appears; with *Play the question: On tap* (Settings, sound) it waits for the play button instead, e.g. so a
+  screen reader can finish speaking first.
 - **Listen**: listen to the interval and choose the answer with the buttons.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
@@ -33,18 +37,20 @@ from Settings.
     and thirds (ascending, descending too after three good rounds in a row), 3 = + fourth, fifth and octave, 4 = all.
     The custom level can include the unison and keeps the direction choice. Picking *Custom* in the level picker (of
     either practice) opens a sheet with its intervals.
-  - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice; *unguided*
-    (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
+  - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice, and also
+    announces "go higher / go lower / in tune" to screen readers (at most once a second) and vibrates briefly when the
+    voice enters the band; *unguided* (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
     sung note, the error in cents against the tolerance, and a button that plays your note and then the right one.
-  - **Hints** (icons): passing scale, live guide for this question (when unguided), target note.
+  - **Hints** (icons with a short label): passing scale, live guide for this question (when unguided), target note.
   - **Score**: 3 stars at the first attempt without hints, 2 within three attempts, 1 with hints, 0 after the third
     attempt or when skipped. Statistics keep these per interval.
   - Microphone audio never leaves the device; the microphone is turned off when you return to the start screen or
     when the page goes to the background.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
-- **Voice** (S/A/T/B): restricts both notes of the question to the range of the voice (S C4–G5, A G3–D5, T C3–G4,
-  B E2–D4). "Free" keeps the generic range.
+- **Voice** (S/A/T/B): restricts both notes of every question, in both practices, to the range of the voice (S C4–G5,
+  A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Training
+  page; with more than one voice selected the questions use their combined range.
 
 - **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
   the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
@@ -67,8 +73,8 @@ from Settings.
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
 
-- **Themes** (palette button in the header): light or dark, and four colour palettes: Sky (sky blue, default), Kiwi
-  (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
+- **Themes** (palette button in the header): light, dark or *Auto* (the default, following the device), and four
+  colour palettes: Sky (sky blue, default), Kiwi (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
   progress, right and wrong answers) and has its own logo, with headphones in the palette's main colour.
 
 - **Tuner**: page to the left of *Training* on the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
@@ -77,6 +83,22 @@ from Settings.
   see both the error and how steady you are. When you stop singing the last note stays, dimmed. Nothing is
   graded. The microphone stops when you leave the page or the app goes to the background. It is meant for the voice
   (70–1200 Hz): low instruments such as the bass guitar are out of range.
+
+## Font
+
+Headings and buttons use the system rounded face on Apple devices and, elsewhere, **Nunito** (latin subset, bold),
+self-hosted from the `@fontsource/nunito` package and precached for offline use: no external font service, so the
+CSP keeps `font-src 'self'`. Nunito is © The Nunito Project Authors, licensed under the
+[SIL Open Font License 1.1](https://openfontlicense.org) (the licence text ships in
+`node_modules/@fontsource/nunito/LICENSE`).
+
+## Privacy
+
+No account, no analytics, no cookies. Settings, statistics and progress stay in the browser's `localStorage`: the
+statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
+microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
+addresses and access logs, as any web server does. The source code is public on GitHub (`ptrpiero/bears`). The same
+short notice, with a link to the repository, is in the app, at the bottom of Settings.
 
 ## Requirements
 
@@ -95,7 +117,9 @@ npm run lint       # ESLint
 ```
 
 To try the app on a phone on the same network: `npm run dev -- --host` and open the address shown.
-Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`.
+Note: the service worker is registered only in the build (`npm run build && npm run preview`), not in `dev`. After a deploy, an
+open app shows a small "New version available – Reload" notice (on the home screen, never during an exercise); the new
+version is used from that tap, or from the next launch once every window of the app is closed.
 
 ## Tests
 
@@ -103,7 +127,7 @@ Note: the service worker is registered only in the build (`npm run build && npm 
 |---|---|---|---|
 | Unit | `npm run test:unit` | `src/**/*.test.ts` | pure logic (Vitest, Node) |
 | Component | `npm run test:component` | `src/**/*.test.tsx` | `App.tsx` flows and components in happy-dom (Testing Library), audio engine, microphone and question generation replaced by fakes (`src/test/`) |
-| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker |
+| End-to-end | `npm run test:e2e` | `e2e/**/*.spec.ts` | the production build in Chromium (Playwright): real audio engine, real pitch detection fed by a fake microphone, layout on phone / phone landscape / desktop, CSP, service worker; smoke and listening tests also on WebKit and Firefox (`PW_WEBKIT=1 npx playwright test --project webkit`, `PW_FIREFOX=1 … --project firefox`, separate CI jobs) |
 
 `npm test` runs unit and component tests. The end-to-end suite builds the app and serves it with `vite preview`, which
 sends the same security headers as `vercel.json`; the first time, install the browser with
@@ -115,19 +139,23 @@ and end-to-end tests as separate jobs on every pull request and on pushes to `ma
 
 ```
 src/
-  audio/       engine.ts (AudioContext, playNote, playInterval, stopAll), envelope.ts (ADSR), piano.ts (piano model), midi.ts,
-               pitch.ts (YIN), useMicPitch.ts (microphone)
+  app/         App.tsx's state hooks: persisted state, round reducer, playback, sing round, level suggestion, day streak, mic
+  audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR),
+               piano.ts (piano model), midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
-               adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
-               palettes.ts (colour palettes and their logos)
-  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
-  storage.ts   versioned settings in localStorage
+               adaptive.ts (question weights), mastery.ts (level-up), pool.ts (question pool), session.ts (round results,
+               level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos)
+  components/  Header, HomePager, Onboarding, Start, Piano, Tuner, Exercise, SingExercise, SingFeedback, AnswerButtons,
+               SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog,
+               UpdateNotice, SaveNotice, icons
+  storage.ts   versioned settings, statistics and adaptive scores in localStorage
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
 e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/
 public/logo-*.svg            the logo recoloured for each palette (public/favicon.svg is the sky blue one)
+public/favicon-small*.svg    the favicon: a simplified logo (head and headphones) legible at 16–32 px, per palette
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)
 ```
 

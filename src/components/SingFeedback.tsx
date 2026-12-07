@@ -7,15 +7,16 @@ import { noteName } from '../logic/singing';
 import { MicIcon, StarIcon } from './icons';
 
 /**
- * Stelle del quesito: prima della riuscita quelle ancora ottenibili (contorno), poi quelle
- * guadagnate (piene). Colore secondario: è un riconoscimento, non un giudizio.
+ * Stars of the round: before it is won those still available (outline), then those earned
+ * (filled); the label says which. Secondary colour: a reward, not a judgement.
  */
 export function Stars({ value, earned, className = '' }: { value: number; earned: boolean; className?: string }) {
   const { t } = useI18n();
+  const key = earned ? 'sing.starsEarned' : 'sing.stars';
   return (
     <span
       role="img"
-      aria-label={t(value === 1 ? 'sing.stars.one' : 'sing.stars', { n: value })}
+      aria-label={t(value === 1 ? `${key}.one` : key, { n: value })}
       className={`inline-flex items-center gap-0.5 ${className}`}
     >
       {Array.from({ length: MAX_POINTS }, (_, i) => {
@@ -36,13 +37,13 @@ export function Stars({ value, earned, className = '' }: { value: number; earned
   );
 }
 
-/** Linee dei semitoni dentro la corsia (in cent dalla nota d'arrivo). */
+/** Semitone lines inside the lane (in cents from the target note). */
 const GRID = [-200, -100, 100, 200];
 
 /**
- * Guida dal vivo: corsia verticale con la fascia della nota d'arrivo (ampia quanto la tolleranza)
- * al centro e un punto che segue la voce. Il punto è aggiornato da fuori tramite `dotRef`, senza
- * rendering a ogni fotogramma.
+ * Live guide: a vertical lane with the target note's band (as wide as the tolerance) in the middle
+ * and a dot that follows the voice. The dot is updated from outside through `dotRef`, without
+ * rendering on every frame.
  */
 export function GuideLane({
   tolerance,
@@ -71,7 +72,7 @@ export function GuideLane({
       ))}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent bg-accent/25"
+        className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
         style={{ top: '50%', height: `${band * 2}%` }}
       />
       <span
@@ -84,7 +85,7 @@ export function GuideLane({
   );
 }
 
-/** Scarto della nota cantata rispetto alla tolleranza: barra con la zona intonata e il punto della voce. */
+/** Error of the sung note against the tolerance: a bar with the in-tune zone and the voice's dot. */
 export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tolerance: number }) {
   const { t, language } = useI18n();
   const rounded = Math.round(errorCents);
@@ -99,10 +100,10 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
       >
         <span
           aria-hidden="true"
-          className="absolute inset-y-0 rounded-full bg-accent/30 ring-1 ring-accent/60"
+          className="absolute inset-y-0 rounded-full bg-accent/30 ring-1 ring-accent-strong"
           style={{ left: `${50 - zone / 2}%`, width: `${zone}%` }}
         />
-        <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent" />
+        <span aria-hidden="true" className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-accent-strong" />
         <span
           aria-hidden="true"
           className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-secondary"
@@ -117,8 +118,8 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
 }
 
 /**
- * Striscia di tastiera del risultato: nota di partenza (contorno), nota d'arrivo (piena, colore
- * delle azioni e della riproduzione) e nota cantata (punto del colore della voce).
+ * Keyboard strip of the result: start note (outline), target note (filled, in the colour of
+ * actions and playback) and sung note (a dot in the voice's colour).
  */
 export function KeyStrip({ start, target, sung }: { start: number; target: number; sung: number }) {
   const { t, language } = useI18n();
@@ -132,8 +133,8 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
       {midi === sungKey && (
         <span
           aria-hidden="true"
-          className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 bg-secondary ${
-            black ? 'size-3.5 border-zinc-900' : 'size-4 border-white'
+          className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-900 bg-secondary ${
+            black ? 'size-3.5' : 'size-4'
           }`}
         />
       )}
@@ -141,8 +142,8 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
   );
 
   const fill = (midi: number, black: boolean): string => {
-    if (midi === target) return 'bg-accent';
-    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent' : 'bg-white ring-3 ring-inset ring-accent';
+    if (midi === target) return 'bg-accent-key';
+    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent-key' : 'bg-white ring-3 ring-inset ring-accent-key';
     return black ? 'bg-zinc-900' : 'bg-white';
   };
 
@@ -176,7 +177,7 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
   );
 }
 
-/** Senza guida: durante il tentativo si vede solo che il microfono sente la voce (anello che pulsa con il volume). */
+/** Without the guide: during the attempt only shows that the microphone hears the voice (a ring pulsing with the volume). */
 export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | null> }) {
   const { t } = useI18n();
   return (

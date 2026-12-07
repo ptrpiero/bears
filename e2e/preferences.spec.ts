@@ -1,4 +1,4 @@
-import { logoSrc, PALETTES } from '../src/logic/palettes';
+import { faviconSrc, PALETTES } from '../src/logic/palettes';
 import type { Attempt } from '../src/logic/stats';
 import { STORAGE_KEY } from '../src/storage';
 import { test, expect } from './fixtures';
@@ -52,14 +52,14 @@ test('themes: the favicon and the browser chrome colour follow the palette and t
   const themeColor = () => page.locator('meta[name="theme-color"]').getAttribute('content');
   const background = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
-  await expect(icon).toHaveAttribute('href', logoSrc('sky'));
+  await expect(icon).toHaveAttribute('href', faviconSrc('sky'));
   const lightSky = await background();
   expect(await themeColor()).toBe(lightSky);
 
   await home(page).headerButton(en['themes.open']).click();
   const sheet = page.getByRole('dialog', { name: en['themes.title'] });
   await sheet.getByText(en['palette.lime'], { exact: true }).click();
-  await expect(icon).toHaveAttribute('href', logoSrc('lime'));
+  await expect(icon).toHaveAttribute('href', faviconSrc('lime'));
   await expect.poll(themeColor).not.toBe(lightSky);
   expect(await themeColor()).toBe(await background());
 
@@ -69,16 +69,30 @@ test('themes: the favicon and the browser chrome colour follow the palette and t
   expect(await themeColor()).toBe(await background());
 });
 
-test('themes: "system" follows the device colour scheme', async ({ page, seed }) => {
+test('themes: Auto follows the device colour scheme, also after picking light', async ({ page, seed }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await seed({ settings: { theme: 'system' } });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\bdark\b/);
   await home(page).headerButton(en['themes.open']).click();
-  // "System" is not an option: the effective theme is the one highlighted.
-  await expect(page.getByRole('dialog', { name: en['themes.title'] }).getByRole('radio', { name: en['theme.dark'] })).toBeChecked();
+  const sheet = page.getByRole('dialog', { name: en['themes.title'] });
+  await expect(sheet.getByRole('radio', { name: en['theme.system'] })).toBeChecked();
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  await sheet.getByText(en['theme.dark'], { exact: true }).click();
+  await expect(html).toHaveClass(/\bdark\b/);
+  await sheet.getByText(en['theme.system'], { exact: true }).click();
+  await expect(sheet.getByRole('radio', { name: en['theme.system'] })).toBeChecked();
+  await expect(html).not.toHaveClass(/\bdark\b/);
+
+  // theme-init.js applies Auto before the first render too.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(recordThemeAtBody);
+  await page.reload();
+  await expect(html).toHaveClass(/\bdark\b/);
+  expect(await page.evaluate(() => window.__themeAtBody?.dark)).toBe(true);
 });
 
 test('settings: switching to Italian changes the UI and persists', async ({ page, seed }) => {
@@ -120,4 +134,24 @@ test('statistics reset: cancel keeps the data, confirm clears it and leaves the 
   await expect(stats.getByRole('listitem')).toHaveCount(0);
   await expect(stats.getByText(en['stats.empty']).first()).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe(settingsBefore);
+});
+
+test('privacy notice: opens over Settings; Escape and the backdrop close only the notice', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await home(page).headerButton(en['app.settings']).click();
+  const settings = page.getByRole('dialog', { name: en['settings.title'] });
+  const notice = page.getByRole('dialog', { name: en['privacy.title'] });
+
+  await settings.getByRole('button', { name: en['privacy.open'] }).click();
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await expect(notice).toBeHidden();
+  await expect(settings).toBeVisible();
+
+  await settings.getByRole('button', { name: en['privacy.open'] }).click();
+  await expect(notice).toBeVisible();
+  await page.mouse.click(5, 5);
+  await expect(notice).toBeHidden();
+  await expect(settings).toBeVisible();
 });

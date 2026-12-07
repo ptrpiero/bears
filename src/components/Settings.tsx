@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { modeLabel } from '../i18n/labels';
-import { LANGUAGES } from '../i18n/translations';
+import { LANGUAGE_CHOICES } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import {
@@ -13,8 +13,9 @@ import {
 } from '../storage';
 import { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
-import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon } from './icons';
+import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
+import Privacy from './Privacy';
 import Segmented from './Segmented';
 
 interface SettingsProps {
@@ -44,8 +45,10 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const volumeId = useId();
   const durationId = useId();
   const toleranceId = useId();
+  const autoPlayId = useId();
   const nameBase = useId();
   const { canInstall, install } = useInstallPrompt();
+  const [privacyOpen, setPrivacyOpen] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -73,7 +76,12 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(e) => {
+        // The privacy notice is a dialog inside this one: its close event reaches this handler too.
+        if (e.target !== e.currentTarget) return;
+        setPrivacyOpen(false);
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -113,14 +121,14 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         <Fieldset legend={t('settings.language')}>
           <Segmented
             name={`${nameBase}-language`}
-            value={language}
-            options={LANGUAGES.map((id) => ({ id, label: t(`language.${id}`) }))}
+            value={settings.language}
+            options={LANGUAGE_CHOICES.map((id) => ({ id, label: t(`language.${id}`) }))}
             onChange={(next) => onChange({ language: next })}
           />
         </Fieldset>
 
         {showMode && (
-          <Fieldset legend={t('settings.mode')}>
+          <Fieldset legend={t('start.direction')}>
             <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
               {modes.map((m) => (
                 <ModeOption
@@ -154,7 +162,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                 value={settings.tolerance}
                 aria-valuetext={t('settings.toleranceValue', { n: settings.tolerance })}
                 onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
-                className="h-11 w-full accent-accent"
+                className="h-11 w-full accent-accent-strong"
               />
             </div>
             <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>
@@ -171,6 +179,20 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         )}
 
         <Fieldset legend={t('settings.sound')}>
+          <p id={autoPlayId} className="text-sm font-medium">
+            {t('settings.autoPlay')}
+          </p>
+          <div role="radiogroup" aria-labelledby={autoPlayId}>
+            <Segmented
+              name={`${nameBase}-autoplay`}
+              value={settings.autoPlay ? 'on' : 'off'}
+              options={[
+                { id: 'on', label: t('settings.autoPlayOn') },
+                { id: 'off', label: t('settings.autoPlayOff') },
+              ]}
+              onChange={(v) => onChange({ autoPlay: v === 'on' })}
+            />
+          </div>
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
               <label htmlFor={volumeId} className="font-medium">
@@ -186,7 +208,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               step={5}
               value={Math.round(settings.volume * 100)}
               onChange={(e) => onChange({ volume: Number(e.target.value) / 100 })}
-              className="h-11 w-full accent-accent"
+              className="h-11 w-full accent-accent-strong"
             />
           </div>
           <div className="space-y-1">
@@ -205,7 +227,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
               value={settings.noteDuration}
               aria-valuetext={t('settings.durationText', { value: durationText })}
               onChange={(e) => onChange({ noteDuration: Number(e.target.value) })}
-              className="h-11 w-full accent-accent"
+              className="h-11 w-full accent-accent-strong"
             />
           </div>
           <p className="pt-1 text-sm font-medium">{t('settings.timbre')}</p>
@@ -225,7 +247,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         </Fieldset>
 
 
-        <div className="flex justify-center pt-2">
+        <div className="flex flex-wrap justify-center gap-x-1 pt-2">
           <button
             type="button"
             onClick={() => {
@@ -236,8 +258,17 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           >
             <ReplayIcon /> {t('settings.setup')}
           </button>
+          <button
+            type="button"
+            onClick={() => setPrivacyOpen(true)}
+            aria-haspopup="dialog"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-accent-soft"
+          >
+            <ShieldIcon /> {t('privacy.open')}
+          </button>
         </div>
       </div>
+      <Privacy open={open && privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </dialog>
   );
 }
@@ -257,7 +288,7 @@ function ModeOption({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
         checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
       }`}
     >

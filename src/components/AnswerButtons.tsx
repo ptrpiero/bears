@@ -19,7 +19,7 @@ const STYLES: Record<State, string> = {
   muted: 'border-line bg-surface opacity-45',
 };
 
-/** Colonne in base al numero di risposte, per evitare pulsanti orfani. */
+/** Columns based on the number of answers, to avoid orphan buttons. */
 function gridColumns(count: number): string {
   const spanOddLast = '[&>*:last-child:nth-child(odd)]:col-span-2';
   if (count <= 3) return 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-1';
@@ -44,6 +44,8 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
         }
         const suffix =
           state === 'correct' ? t('answers.correctSuffix') : state === 'wrong' ? t('answers.wrongSuffix') : '';
+        const short = intervalShort(t, id);
+        const name = intervalName(t, id);
 
         return (
           <button
@@ -51,15 +53,18 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
             type="button"
             disabled={answered}
             onClick={() => onAnswer(id)}
-            aria-label={`${intervalName(t, id)}${suffix}`}
             className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 transition ${STYLES[state]}`}
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg text-success" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg text-danger" />}
-            <span className="font-display text-lg leading-tight font-bold">{intervalShort(t, id)}</span>
+            {/* The name is the visible text (WCAG 2.5.3: voice control users say what they see), then the
+                full interval name for screen readers when the short one is an abbreviation. */}
+            <span className="font-display text-lg leading-tight font-bold">{short}</span>
             <span className={`text-xs ${state === 'idle' || state === 'correct' || state === 'wrong' ? 'text-muted' : 'opacity-80'}`}>
               {semitoneLabel(t, interval.semitones)}
             </span>
+            {name !== short && <span className="sr-only">, {name}</span>}
+            {suffix && <span className="sr-only">{suffix}</span>}
           </button>
         );
       })}

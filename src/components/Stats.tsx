@@ -20,7 +20,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { CrossIcon, MicIcon, SpeakerIcon, StarIcon } from './icons';
 
 interface StatsProps {
-  /** Momento di apertura (null = chiuso): fissa "oggi" per tutta la visualizzazione. */
+  /** When it was opened (null = closed): fixes "today" for the whole view. */
   openedAt: Date | null;
   history: StatsHistory;
   practice: Practice;
@@ -53,7 +53,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
+      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
         highlight ? 'border-secondary/40 bg-secondary-soft' : 'border-line bg-surface'
       }`}
     >
@@ -69,6 +69,11 @@ function Empty() {
   return <p className="py-6 text-center text-sm text-muted">{t('stats.empty')}</p>;
 }
 
+/**
+ * Statistics sheet (header button), per practice: totals, the best day, a 30-day cumulative chart of
+ * points (hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
+ * sits behind `ConfirmDialog` and clears statistics and adaptive scores, never the settings.
+ */
 export default function Stats({ openedAt, history, practice: initialPractice, onReset, onClose }: StatsProps) {
   const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -103,7 +108,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
         ? t('stats.today')
         : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(keyToDate(best.key));
   const totals = practiceTotals(history, practice);
-  // Ascolto: risposte giuste; canto: stelle sul massimo (3 per quesito).
+  // Listening: right answers; singing: stars out of the maximum (3 per round).
   const score = scorePercent(totals);
   const series = dailySeries(history, practice, today);
   const byInterval = intervalTotals(history, practice);
@@ -142,7 +147,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                 return (
                   <label
                     key={p}
-                    className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
+                    className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
                       checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
                     }`}
                   >
@@ -172,15 +177,17 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                   best === null ? (
                     '–'
                   ) : (
-                    <span
-                      className="inline-flex items-center gap-1"
-                      aria-label={t(best.points === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, {
-                        n: best.points,
-                      })}
-                    >
-                      {best.points}
-                      {practice === 'sing' && <StarIcon filled aria-hidden="true" className="text-lg text-secondary" />}
-                    </span>
+                    <>
+                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                        {best.points}
+                        {practice === 'sing' && <StarIcon filled className="text-lg text-secondary" />}
+                      </span>
+                      <span className="sr-only">
+                        {t(best.points === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, {
+                          n: best.points,
+                        })}
+                      </span>
+                    </>
                   )
                 }
                 extra={
@@ -229,7 +236,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                           </span>
                           <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
                             <span
-                              className="block h-full rounded-full bg-accent"
+                              className="block h-full rounded-full bg-accent-strong"
                               style={{ width: `${Math.max(pct, 2)}%` }}
                             />
                           </span>
@@ -275,7 +282,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
   );
 }
 
-/* Dimensioni interne del grafico: l'SVG si stira in larghezza, i tratti restano di 2px. */
+/* Internal size of the chart: the SVG stretches in width, the strokes stay 2px. */
 const W = 300;
 const H = 100;
 const PAD_TOP = 6;
@@ -340,7 +347,7 @@ function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practi
               <path
                 d={line}
                 fill="none"
-                stroke="var(--accent)"
+                stroke="var(--accent-strong)"
                 strokeWidth={2}
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -351,7 +358,7 @@ function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practi
               <span className="absolute inset-y-0 w-px bg-line" style={{ left: `${xPct(shown)}%` }} />
             )}
             <span
-              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-surface"
+              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-strong ring-2 ring-surface"
               style={{ left: `${xPct(shown)}%`, top: `${yPct(values[shown] ?? 0)}%` }}
             />
           </div>

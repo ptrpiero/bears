@@ -4,39 +4,41 @@ import { isLanguagePreference, type LanguagePreference } from './i18n/translatio
 import { isMode, type Mode } from './logic/modes';
 import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
-import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
+import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
 import { DEFAULT_PALETTE, isPalette, type Palette } from './logic/palettes';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
-/** 'choose': si risponde con i pulsanti; 'sing': si canta nel microfono. */
+/** 'choose': answer with the buttons; 'sing': sing into the microphone. */
 export type Practice = 'choose' | 'sing';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface Settings {
   mode: Mode;
   level: LevelSetting;
-  /** Intervalli usati quando level === 'custom'. */
+  /** Intervals used when level === 'custom'. */
   customIntervals: IntervalId[];
   /** 0–1 */
   volume: number;
-  /** Durata di ciascuna nota in secondi. */
+  /** Duration of each note in seconds. */
   noteDuration: number;
   timbre: Timbre;
+  /** Start and Next play the question at once; when false it waits for the play button. */
+  autoPlay: boolean;
   theme: ThemePreference;
   /** Colour palette ("theme" in the UI), independent of light/dark. */
   palette: Palette;
   language: LanguagePreference;
   practice: Practice;
-  /** Estensione vocale usata per generare i quesiti. */
+  /** Vocal range used to generate the questions. */
   voices: Voice[];
-  /** Scarto massimo in cent per considerare intonata una nota cantata. */
+  /** Maximum error in cents for a sung note to count as in tune. */
   tolerance: number;
-  /** Livello del canto (progressione propria, diversa da quella dell'ascolto). */
+  /** Singing level (its own progression, separate from listening's). */
   singLevel: LevelSetting;
-  /** Intervalli del canto quando singLevel === 'custom' (può includere l'unisono). */
+  /** Singing intervals when singLevel === 'custom' (may include unison). */
   singCustomIntervals: IntervalId[];
-  /** Guida dal vivo mentre si canta (fascia della nota d'arrivo e punto che segue la voce). */
+  /** Live guide while singing (target note band and a dot following the voice). */
   singGuide: boolean;
   /** First-run onboarding done (or skipped). */
   onboarded: boolean;
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   volume: 0.7,
   noteDuration: 0.9,
   timbre: 'piano',
+  autoPlay: true,
   theme: 'system',
   palette: DEFAULT_PALETTE,
   language: 'system',
@@ -95,7 +98,7 @@ function isTheme(v: unknown): v is ThemePreference {
   return v === 'system' || v === 'light' || v === 'dark';
 }
 
-/** Valida campo per campo; ciò che non è valido torna al default. */
+/** Validates field by field; whatever is invalid falls back to the default. */
 export function sanitizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   if (typeof raw !== 'object' || raw === null) {
@@ -126,11 +129,12 @@ export function sanitizeSettings(raw: unknown): Settings {
         ? clamp(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX)
         : d.noteDuration,
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
+    autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
     theme: isTheme(r.theme) ? r.theme : d.theme,
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     practice: isPractice(r.practice) ? r.practice : d.practice,
-    // `voice` (singola) è il formato precedente
+    // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
     tolerance:
       typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
@@ -144,6 +148,36 @@ export function sanitizeSettings(raw: unknown): Settings {
   };
 }
 
+/** Turns stored data of version N into the shape of version N + 1. */
+export type Migration = (data: unknown) => unknown;
+/** Migrations by the version they start from: `{ 1: v1ToV2, 2: v2ToV3 }`. */
+export type Migrations = Readonly<Record<number, Migration>>;
+
+/**
+ * Brings data saved with `version` up to `current`, one step at a time. Null when the version is
+ * unknown: not a whole number ≥ 1, newer than `current` (saved by a later version of the app) or with
+ * a missing step. The result still goes through the usual validation.
+ */
+export function migrate(
+  data: unknown,
+  version: unknown,
+  current: number,
+  migrations: Migrations,
+): { data: unknown } | null {
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1 || version > current) return null;
+  let out = data;
+  for (let v = version; v < current; v++) {
+    const step = migrations[v];
+    if (!step) return null;
+    out = step(out);
+  }
+  return { data: out };
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 function defaultStorage(): StorageLike | null {
   try {
     return typeof window !== 'undefined' ? window.localStorage : null;
@@ -152,22 +186,34 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
+/**
+ * Settings migrations, by the version they start from. Add one whenever `SCHEMA_VERSION` is bumped
+ * for an incompatible change (a renamed or reshaped field); new fields need none, `sanitizeSettings`
+ * fills them with their defaults.
+ */
+export const SETTINGS_MIGRATIONS: Migrations = {};
+
 export function loadSettings(storage: StorageLike | null = defaultStorage()): Settings {
   if (!storage) return sanitizeSettings(null);
   try {
     const text = storage.getItem(STORAGE_KEY);
     if (!text) return sanitizeSettings(null);
     const parsed = JSON.parse(text) as Partial<StoredEnvelope> | null;
-    if (!parsed || parsed.version !== SCHEMA_VERSION) {
-      // Versioni sconosciute o future: si riparte dai default.
-      return sanitizeSettings(null);
-    }
-    return sanitizeSettings(parsed.settings);
+    if (!isRecord(parsed)) return sanitizeSettings(null);
+    const migrated = migrate(parsed.settings, parsed.version, SCHEMA_VERSION, SETTINGS_MIGRATIONS);
+    if (migrated) return sanitizeSettings(migrated.data);
+    // Unknown or future version: defaults, but whoever was past the first setup is not sent back to it.
+    const stored = parsed.settings;
+    return { ...sanitizeSettings(null), onboarded: isRecord(stored) && stored.onboarded !== false };
   } catch {
     return sanitizeSettings(null);
   }
 }
 
+/**
+ * Saves the settings. Like `saveStats` and `saveAdaptive`, returns false when the storage is missing,
+ * full or blocked: `usePersistentState` then shows `SaveNotice`.
+ */
 export function saveSettings(
   settings: Settings,
   storage: StorageLike | null = defaultStorage(),
@@ -182,10 +228,36 @@ export function saveSettings(
   }
 }
 
-/* Statistiche: chiave separata dalle impostazioni, così un reset non tocca le preferenze. */
+/* Statistics: a key separate from the settings, so a reset does not touch the preferences. */
 export const STATS_KEY = 'ear-training-intervalli:stats';
-/** 2: il canto salva [quesiti, primo, entro3, conAiuto] (nessuna migrazione: lo storico precedente si scarta). */
-export const STATS_VERSION = 2;
+/**
+ * 2: singing tallies are [rounds, first, within3, helped].
+ * 3: tallies are kept per direction ({ interval: { direction: tally } }).
+ */
+export const STATS_VERSION = 3;
+
+/** Applies `fn` to every day record of a stored history, leaving anything unexpected to the validation. */
+function mapDays(history: unknown, fn: (day: Record<string, unknown>) => Record<string, unknown>): unknown {
+  if (!isRecord(history) || !isRecord(history.days)) return history;
+  const days: Record<string, unknown> = {};
+  for (const [key, day] of Object.entries(history.days)) days[key] = isRecord(day) ? fn(day) : day;
+  return { ...history, days };
+}
+
+/** `{ interval: tally }` → `{ interval: { unknown: tally } }`. */
+function withUnknownDirection(tallies: unknown): unknown {
+  if (!isRecord(tallies)) return tallies;
+  return Object.fromEntries(Object.entries(tallies).map(([id, tally]) => [id, { [UNKNOWN_DIRECTION]: tally }]));
+}
+
+/** Statistics migrations, by the version they start from (they receive the stored `history`). */
+export const STATS_MIGRATIONS: Migrations = {
+  // v1 singing tallies were [attempts, right]: they cannot be turned into points, so only listening is kept.
+  1: (history) => mapDays(history, (day) => ({ choose: day.choose })),
+  // v2 tallies had no direction: they keep counting in the totals, but prove no specific direction.
+  2: (history) =>
+    mapDays(history, (day) => ({ choose: withUnknownDirection(day.choose), sing: withUnknownDirection(day.sing) })),
+};
 
 export function loadStats(storage: StorageLike | null = defaultStorage()): StatsHistory {
   if (!storage) return emptyHistory();
@@ -193,8 +265,9 @@ export function loadStats(storage: StorageLike | null = defaultStorage()): Stats
     const text = storage.getItem(STATS_KEY);
     if (!text) return emptyHistory();
     const parsed = JSON.parse(text) as { version?: unknown; history?: unknown } | null;
-    if (!parsed || parsed.version !== STATS_VERSION) return emptyHistory();
-    return sanitizeHistory(parsed.history);
+    if (!isRecord(parsed)) return emptyHistory();
+    const migrated = migrate(parsed.history, parsed.version, STATS_VERSION, STATS_MIGRATIONS);
+    return migrated ? sanitizeHistory(migrated.data) : emptyHistory();
   } catch {
     return emptyHistory();
   }
@@ -214,14 +287,19 @@ export function saveStats(history: StatsHistory, storage: StorageLike | null = d
 export const ADAPTIVE_KEY = 'ear-training-intervalli:adaptive';
 export const ADAPTIVE_VERSION = 1;
 
+/** Adaptive scores migrations, by the version they start from (they receive the whole stored object). */
+export const ADAPTIVE_MIGRATIONS: Migrations = {};
+
 export function loadAdaptive(storage: StorageLike | null = defaultStorage()): AdaptiveScores {
   if (!storage) return emptyScores();
   try {
     const text = storage.getItem(ADAPTIVE_KEY);
     if (!text) return emptyScores();
     const parsed = JSON.parse(text) as { version?: unknown } | null;
-    if (!parsed || parsed.version !== ADAPTIVE_VERSION) return emptyScores();
-    return sanitizeScores(parsed);
+    if (!isRecord(parsed)) return emptyScores();
+    const migrated = migrate(parsed, parsed.version, ADAPTIVE_VERSION, ADAPTIVE_MIGRATIONS);
+    // Unknown versions start from scratch: the scores only tune how often items are asked.
+    return migrated ? sanitizeScores(migrated.data) : emptyScores();
   } catch {
     return emptyScores();
   }

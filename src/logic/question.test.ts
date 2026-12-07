@@ -5,7 +5,7 @@ import { DIRECTIONS, modeForPractice, SING_DIRECTIONS } from './modes';
 import { VOICE_RANGES, VOICES } from './voices';
 import { generateQuestion, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
 
-/** RNG deterministico (mulberry32). */
+/** Deterministic RNG (mulberry32). */
 function seeded(seed: number): Rng {
   let a = seed >>> 0;
   return () => {
@@ -18,7 +18,7 @@ function seeded(seed: number): Rng {
 }
 
 describe('generateQuestion', () => {
-  it('rispetta intervalli, direzione e distanza in semitoni', () => {
+  it('respects intervals, direction and distance in semitones', () => {
     const rng = seeded(1);
     const intervals = intervalsForLevel(4);
     for (const mode of [...DIRECTIONS, 'mixed'] as const) {
@@ -34,7 +34,7 @@ describe('generateQuestion', () => {
     }
   });
 
-  it('nota di partenza tra C3 e C5 e mai sotto LOWEST_NOTE', () => {
+  it('start note between C3 and C5 and never below LOWEST_NOTE', () => {
     const rng = seeded(2);
     const intervals = [...CHOOSE_INTERVAL_IDS];
     for (let i = 0; i < 2000; i++) {
@@ -45,7 +45,7 @@ describe('generateQuestion', () => {
     }
   });
 
-  it('non ripete mai la stessa nota di partenza due volte di fila', () => {
+  it('never repeats the same start note twice in a row', () => {
     const rng = seeded(3);
     let previous: number | null = null;
     for (let i = 0; i < 3000; i++) {
@@ -55,7 +55,7 @@ describe('generateQuestion', () => {
     }
   });
 
-  it('evita la nota precedente anche con RNG che restituisce sempre lo stesso valore', () => {
+  it('avoids the previous note even with an RNG that always returns the same value', () => {
     const q = generateQuestion({
       intervals: ['M3'],
       mode: 'ascending',
@@ -65,13 +65,13 @@ describe('generateQuestion', () => {
     expect(q.startMidi).toBe(START_MIN + 1);
   });
 
-  it('gestisce rng() vicino a 1 senza uscire dai limiti', () => {
+  it('handles rng() close to 1 without going out of bounds', () => {
     const q = generateQuestion({ intervals: ['M3', 'P5'], mode: 'mixed', rng: () => 0.9999999999 });
     expect(q.intervalId).toBe('P5');
     expect(q.direction).toBe('harmonic');
   });
 
-  it('distribuisce tutti gli intervalli selezionati', () => {
+  it('spreads over all the selected intervals', () => {
     const rng = seeded(4);
     const intervals = intervalsForLevel(2);
     const seen = new Set<string>();
@@ -79,21 +79,21 @@ describe('generateQuestion', () => {
     expect(seen.size).toBe(intervals.length);
   });
 
-  it('lancia un errore senza intervalli', () => {
+  it('throws without intervals', () => {
     expect(() => generateQuestion({ intervals: [], mode: 'ascending' })).toThrow();
   });
 });
 
 describe('startCandidates', () => {
-  it('per i discendenti esclude le partenze troppo gravi', () => {
+  it('excludes start notes that are too low for descending', () => {
     const c = startCandidates('descending', 12);
     expect(c[0]).toBe(LOWEST_NOTE + 12);
     expect(c.at(-1)).toBe(START_MAX);
   });
 });
 
-describe('generateQuestion con estensione vocale', () => {
-  it('mantiene entrambe le note dentro l’estensione di ogni voce', () => {
+describe('generateQuestion with a vocal range', () => {
+  it('keeps both notes within the range of every voice', () => {
     const rng = seeded(11);
     const intervals = [...INTERVAL_IDS];
     for (const voice of VOICES) {
@@ -108,7 +108,7 @@ describe('generateQuestion con estensione vocale', () => {
     }
   });
 
-  it('ogni voce ha candidati per ogni intervallo e direzione', () => {
+  it('every voice has candidates for every interval and direction', () => {
     for (const voice of VOICES) {
       for (const id of INTERVAL_IDS) {
         for (const direction of DIRECTIONS) {
@@ -120,8 +120,8 @@ describe('generateQuestion con estensione vocale', () => {
   });
 });
 
-describe('generateQuestion cantando', () => {
-  it('in modalità mista usa solo le direzioni indicate', () => {
+describe('generateQuestion when singing', () => {
+  it('in mixed mode uses only the given directions', () => {
     const rng = seeded(21);
     const seen = new Set<string>();
     for (let i = 0; i < 400; i++) {
@@ -132,7 +132,7 @@ describe('generateQuestion cantando', () => {
 });
 
 describe('modeForPractice', () => {
-  it('cantando "armonico" diventa "ascendente"; il resto non cambia', () => {
+  it('when singing "harmonic" becomes "ascending"; the rest is unchanged', () => {
     expect(modeForPractice('harmonic', true)).toBe('ascending');
     expect(modeForPractice('harmonic', false)).toBe('harmonic');
     expect(modeForPractice('mixed', true)).toBe('mixed');
@@ -140,8 +140,8 @@ describe('modeForPractice', () => {
   });
 });
 
-describe('unisono', () => {
-  it('partenza e arrivo coincidono, dentro l’estensione', () => {
+describe('unison', () => {
+  it('start and target are the same note, within the range', () => {
     const rng = seeded(31);
     for (let i = 0; i < 200; i++) {
       const q = generateQuestion({ intervals: ['P1'], mode: 'mixed', directions: SING_DIRECTIONS, range: VOICE_RANGES.B, rng });

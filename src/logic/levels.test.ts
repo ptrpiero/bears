@@ -14,39 +14,39 @@ import {
 
 const sorted = (level: 1 | 2 | 3 | 4) => sortIntervalIds(intervalsForLevel(level));
 
-describe('livelli', () => {
-  it('livello 1: 3a magg, 5a giusta, ottava', () => {
+describe('levels', () => {
+  it('level 1: major 3rd, perfect 5th, octave', () => {
     expect(sorted(1)).toEqual(['M3', 'P5', 'P8']);
   });
 
-  it('livello 2 aggiunge 2a magg, 4a giusta, 6a magg', () => {
+  it('level 2 adds major 2nd, perfect 4th, major 6th', () => {
     expect(sorted(2)).toEqual(['M2', 'M3', 'P4', 'P5', 'M6', 'P8']);
   });
 
-  it('livello 3 aggiunge gli intervalli minori e la 7a magg', () => {
+  it('level 3 adds the minor intervals and the major 7th', () => {
     expect(sorted(3)).toEqual(['m2', 'M2', 'm3', 'M3', 'P4', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8']);
   });
 
-  it('livello 4 contiene tutti i 12 intervalli, senza l’unisono', () => {
+  it('level 4 holds all 12 intervals, without unison', () => {
     expect(sorted(4)).toEqual([...CHOOSE_INTERVAL_IDS]);
     expect(sorted(4)).not.toContain('P1');
   });
 
-  it('nessun duplicato', () => {
+  it('no duplicates', () => {
     const l4 = intervalsForLevel(4);
     expect(new Set(l4).size).toBe(l4.length);
   });
 
-  it('resolveIntervals usa la selezione manuale in modalità personalizzata', () => {
+  it('resolveIntervals uses the manual selection in custom mode', () => {
     expect(resolveIntervals('custom', ['m2', 'TT'])).toEqual(['m2', 'TT']);
     expect(resolveIntervals(1, ['m2', 'TT'])).toEqual(['M3', 'P5', 'P8']);
   });
 });
 
-describe('livelli del canto', () => {
+describe('singing levels', () => {
   const sortedSing = (level: 1 | 2 | 3 | 4) => sortIntervalIds(intervalsForSingLevel(level));
 
-  it('dalle note vicine ai salti', () => {
+  it('from near notes to leaps', () => {
     expect(sortedSing(1)).toEqual(['P1', 'M2']);
     expect(sortedSing(2)).toEqual(['P1', 'm2', 'M2', 'm3', 'M3']);
     expect(sortedSing(3)).toEqual(['P1', 'm2', 'M2', 'm3', 'M3', 'P4', 'P5', 'P8']);
@@ -55,12 +55,12 @@ describe('livelli del canto', () => {
     expect(new Set(l4).size).toBe(l4.length);
   });
 
-  it('personalizzato: la selezione manuale, unisono compreso', () => {
+  it('custom: the manual selection, unison included', () => {
     expect(resolveSingIntervals('custom', ['P1', 'P5'])).toEqual(['P1', 'P5']);
     expect(resolveSingIntervals(1, ['P5'])).toEqual(['P1', 'M2']);
   });
 
-  it('direzioni: prima solo in salita, poi anche in discesa', () => {
+  it('directions: first only ascending, then descending too', () => {
     expect(singDirections(1, false)).toEqual(['ascending']);
     expect(singDirections(1, true)).toEqual(['ascending']);
     expect(singDirections(2, false)).toEqual(['ascending']);
@@ -69,7 +69,7 @@ describe('livelli del canto', () => {
     expect(singDirections(4, false)).toEqual(['ascending', 'descending']);
   });
 
-  it('con i livelli decide il livello, con il personalizzato la direzione scelta', () => {
+  it('with levels the level decides, with custom the chosen direction', () => {
     expect(singPool(1, [], 'descending', false)).toMatchObject({ mode: 'ascending', intervals: ['P1', 'M2'] });
     expect(singPool(3, [], 'ascending', false).mode).toBe('mixed');
     expect(singPool('custom', ['m3', 'P5'], 'descending', false)).toMatchObject({

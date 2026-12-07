@@ -1,4 +1,4 @@
-import { COMPUTER_KEYS, intervalBetween, MIDDLE_C } from '../src/logic/piano';
+import { COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../src/logic/piano';
 import { noteName } from '../src/logic/singing';
 import { test, expect, type Page } from './fixtures';
 import { en, t, templatePattern } from './helpers';
@@ -72,4 +72,28 @@ test('piano: the computer keyboard plays the keys while the page is in view @lay
   await page.keyboard.down(computerKey(high));
   await expect(key(page, high)).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.up(computerKey(high));
+});
+
+test('piano: the keyboard is one tab stop and the arrows scroll to the key they reach @layout', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.piano']).click();
+  await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+  const board = h.piano.getByRole('group', { name: en['piano.keyboard'] });
+
+  await key(page, MIDDLE_C).focus();
+  await page.keyboard.press('End');
+  await expect(key(page, LAST_KEY)).toBeFocused();
+  await expect(key(page, LAST_KEY)).toBeInViewport();
+  await page.keyboard.press('Home');
+  await expect(key(page, FIRST_KEY)).toBeFocused();
+  await expect(key(page, FIRST_KEY)).toBeInViewport();
+  await page.keyboard.press('ArrowRight');
+  await expect(key(page, FIRST_KEY + 1)).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(board.locator(':focus')).toHaveCount(0);
+  await page.keyboard.press('Shift+Tab');
+  await expect(key(page, FIRST_KEY + 1)).toBeFocused();
 });

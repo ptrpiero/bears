@@ -1,6 +1,6 @@
 const BARS = [0.55, 0.85, 1, 0.7, 0.9, 0.6, 0.8];
 
-/** Barre animate che indicano un suono in riproduzione. */
+/** Animated bars showing that a sound is playing. */
 export default function Waveform() {
   return (
     <span aria-hidden="true" className="flex h-9 items-center gap-1 lg:h-12 lg:gap-1.5">

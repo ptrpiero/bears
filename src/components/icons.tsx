@@ -97,14 +97,14 @@ export const ArrowDownIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Due note sovrapposte: intervallo armonico; nel canto, unisono (stessa nota). */
+/** Two stacked notes: harmonic interval; in singing, unison (same note). */
 export const StackIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 9h14M5 15h14" />
   </Base>
 );
 
-/** Due frecce opposte: modalità mista. */
+/** Two opposite arrows: mixed mode. */
 export const ShuffleIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4" />
@@ -168,14 +168,14 @@ export const StarIcon = ({ filled = false, ...p }: IconProps & { filled?: boolea
   </Base>
 );
 
-/** Gradini: scala di passaggio. */
+/** Steps: passing scale. */
 export const StairsIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M3 20h5v-5h5v-5h5V5h3" />
   </Base>
 );
 
-/** Corsia con la fascia della nota d'arrivo: guida dal vivo. */
+/** Lane with the target note's band: live guide. */
 export const GuideIcon = (p: IconProps) => (
   <Base {...p}>
     <rect x="7" y="3" width="10" height="18" rx="3" />
@@ -184,14 +184,14 @@ export const GuideIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Bandierina: nota d'arrivo. */
+/** Little flag: target note. */
 export const FlagIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
   </Base>
 );
 
-/** Quadrato pieno: fine registrazione. */
+/** Filled square: stop recording. */
 export const StopIcon = (p: IconProps) => (
   <Base {...p}>
     <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
@@ -213,11 +213,25 @@ export const SunIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Half-filled circle: light or dark, following the device. */
+export const AutoThemeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+  </Base>
+);
+
 export const PaletteIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" />
     <circle cx="7.5" cy="11" r="1.2" fill="currentColor" />
     <circle cx="10" cy="7" r="1.2" fill="currentColor" />
     <circle cx="15" cy="7.2" r="1.2" fill="currentColor" />
+  </Base>
+);
+
+export const ShieldIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z" />
   </Base>
 );

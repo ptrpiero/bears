@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './storage';
-import { LANGUAGES, resolveLanguage } from './i18n/translations';
+import { LANGUAGE_CHOICES, resolveLanguage } from './i18n/translations';
 import { resolveTheme, THEME_CHOICES } from './theme';
 
 function memoryStorage() {
@@ -8,20 +8,20 @@ function memoryStorage() {
   return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
 }
 
-describe('tema', () => {
-  it('"sistema" è il default e non è tra le scelte', () => {
+describe('theme', () => {
+  it('"system" is the default and one of the choices', () => {
     expect(DEFAULT_SETTINGS.theme).toBe('system');
-    expect(THEME_CHOICES).toEqual(['light', 'dark']);
+    expect(THEME_CHOICES).toEqual(['light', 'dark', 'system']);
   });
 
-  it('il default segue il sistema, la scelta esplicita lo sovrascrive', () => {
+  it('the default follows the system, an explicit choice overrides it', () => {
     expect(resolveTheme('system', true)).toBe('dark');
     expect(resolveTheme('system', false)).toBe('light');
     expect(resolveTheme('light', true)).toBe('light');
     expect(resolveTheme('dark', false)).toBe('dark');
   });
 
-  it('ogni scelta del menu viene salvata e riletta', () => {
+  it('every choice is saved and read back', () => {
     for (const theme of THEME_CHOICES) {
       const store = memoryStorage();
       saveSettings({ ...DEFAULT_SETTINGS, theme }, store);
@@ -30,19 +30,19 @@ describe('tema', () => {
   });
 });
 
-describe('lingua', () => {
-  it('"sistema" è il default e non è tra le scelte', () => {
+describe('language', () => {
+  it('"system" is the default and one of the choices', () => {
     expect(DEFAULT_SETTINGS.language).toBe('system');
-    expect(LANGUAGES).toEqual(['it', 'en']);
+    expect(LANGUAGE_CHOICES).toEqual(['it', 'en', 'system']);
   });
 
-  it('ogni scelta viene salvata, riletta e risolta', () => {
-    for (const language of LANGUAGES) {
+  it('every choice is saved, read back and resolved', () => {
+    for (const language of LANGUAGE_CHOICES) {
       const store = memoryStorage();
       saveSettings({ ...DEFAULT_SETTINGS, language }, store);
       const loaded = loadSettings(store).language;
       expect(loaded).toBe(language);
-      expect(resolveLanguage(loaded, ['it-IT', 'en'])).toBe(language);
+      expect(resolveLanguage(loaded, ['en-GB', 'it'])).toBe(language === 'system' ? 'en' : language);
     }
   });
 });
