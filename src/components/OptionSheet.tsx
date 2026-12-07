@@ -16,14 +16,13 @@ interface OptionSheetProps {
   options: readonly SheetOption[];
   onSelect: (value: string) => void;
   onClose: () => void;
-  footer?: ReactNode;
 }
 
 /**
  * A single-choice list in a modal sheet: it rises from the bottom on phones and is centred on wider
  * screens. Picking an option applies it and closes the sheet.
  */
-export default function OptionSheet({ open, title, value, options, onSelect, onClose, footer }: OptionSheetProps) {
+export default function OptionSheet({ open, title, value, options, onSelect, onClose }: OptionSheetProps) {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -80,8 +79,11 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
                   onClose();
                 }}
                 onClick={() => {
-                  // Re-tapping the current option also closes the sheet.
-                  if (checked) onClose();
+                  // Re-tapping the current option selects it again (e.g. to reopen what it leads to) and closes the sheet.
+                  if (checked) {
+                    onSelect(o.value);
+                    onClose();
+                  }
                 }}
               />
               {o.icon && <span className="shrink-0 text-lg">{o.icon}</span>}
@@ -93,7 +95,6 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
             </label>
           );
         })}
-        {footer}
       </div>
     </dialog>
   );

@@ -130,8 +130,7 @@ function AppContent({
   const [round, setRound] = useState<Round | null>(null);
   // Last question of the latest exercise: the Piano page can replay it.
   const [lastQuestion, setLastQuestion] = useState<Question | null>(null);
-  // Settings modal: closed, or open scrolled to the top or to the intervals.
-  const [settingsOpen, setSettingsOpen] = useState<false | 'top' | 'intervals'>(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   const [history, setHistory] = useState<StatsHistory>(loadStats);
@@ -484,7 +483,7 @@ function AppContent({
           )}
           <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={() => setStatsOpenedAt(new Date())} />
           <HeaderButton icon={<PaletteIcon />} label={t('themes.open')} onClick={() => setThemesOpen(true)} />
-          <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen('top')} />
+          <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen(true)} />
         </div>
       </header>
 
@@ -545,7 +544,6 @@ function AppContent({
                     settings={settings}
                     onStart={handleStart}
                     onChange={updateSettings}
-                    onOpenSettings={() => setSettingsOpen('intervals')}
                   />
                 ),
               },
@@ -560,8 +558,7 @@ function AppContent({
       </main>
 
       <Settings
-        open={settingsOpen !== false}
-        section={settingsOpen === 'intervals' ? 'intervals' : 'top'}
+        open={settingsOpen}
         settings={settings}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}

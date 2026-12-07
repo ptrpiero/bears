@@ -7,7 +7,8 @@ import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSett
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import type { Practice, Settings } from '../storage';
-import { CheckIcon, GearIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
+import { CheckIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
+import IntervalSheet from './IntervalSheet';
 import { ModeIcon } from './ModeIcon';
 import OptionSheet from './OptionSheet';
 
@@ -15,7 +16,6 @@ interface StartProps {
   settings: Settings;
   onStart: () => void;
   onChange: (patch: Partial<Settings>) => void;
-  onOpenSettings: () => void;
 }
 
 const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
@@ -27,10 +27,11 @@ const chipClass =
 const supported = isAudioSupported();
 const micSupported = isMicSupported();
 
-export default function Start({ settings, onStart, onChange, onOpenSettings }: StartProps) {
+export default function Start({ settings, onStart, onChange }: StartProps) {
   const { t } = useI18n();
-  const [sheet, setSheet] = useState<'mode' | 'level' | null>(null);
-  const closeSheet = () => setSheet(null);
+  const [sheet, setSheet] = useState<'mode' | 'level' | 'intervals' | null>(null);
+  // Only closes the given sheet: picking "Custom" in the level sheet opens the intervals sheet as it closes.
+  const closeSheet = (which: 'mode' | 'level' | 'intervals') => setSheet((s) => (s === which ? null : s));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
   // Nel canto la progressione è propria e, con i livelli numerati, ne decide anche la direzione.
@@ -151,7 +152,7 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
           icon: <ModeIcon mode={m} />,
         }))}
         onSelect={(v) => onChange({ mode: v as Mode })}
-        onClose={closeSheet}
+        onClose={() => closeSheet('mode')}
       />
       <OptionSheet
         open={sheet === 'level'}
@@ -165,21 +166,16 @@ export default function Start({ settings, onStart, onChange, onOpenSettings }: S
         onSelect={(v) => {
           const next: LevelSetting = v === 'custom' ? 'custom' : (Number(v) as LevelSetting);
           onChange(sing ? { singLevel: next } : { level: next });
+          if (next === 'custom') setSheet('intervals');
         }}
-        onClose={closeSheet}
-        footer={
-          <button
-            type="button"
-            onClick={() => {
-              closeSheet();
-              onOpenSettings();
-            }}
-            className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-accent-text hover:border-accent"
-          >
-            <GearIcon />
-            {t('start.chooseIntervals')}
-          </button>
-        }
+        onClose={() => closeSheet('level')}
+      />
+      <IntervalSheet
+        open={sheet === 'intervals'}
+        singing={sing}
+        selected={sing ? settings.singCustomIntervals : settings.customIntervals}
+        onChange={(ids) => onChange(sing ? { singCustomIntervals: ids } : { customIntervals: ids })}
+        onClose={() => closeSheet('intervals')}
       />
     </section>
   );

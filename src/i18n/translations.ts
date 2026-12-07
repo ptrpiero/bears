@@ -22,7 +22,6 @@ const it = {
   'start.level': 'Livello',
   'start.voice': 'Voce',
   'start.direction': 'Direzione',
-  'start.chooseIntervals': 'Scegli gli intervalli',
   'common.close': 'Chiudi',
 
   'pager.label': 'Sezioni',
@@ -121,7 +120,7 @@ const it = {
   'stats.resetCancel': 'Annulla',
   'stats.resetAccept': 'Azzera',
   'settings.mode': 'Modalità',
-  'settings.included': 'Intervalli inclusi ({n})',
+  'intervals.title': 'Intervalli inclusi ({n})',
   'settings.sound': 'Suono',
   'settings.volume': 'Volume',
   'settings.duration': 'Durata note',
@@ -249,7 +248,6 @@ const en: Record<TranslationKey, string> = {
   'start.level': 'Level',
   'start.voice': 'Voice',
   'start.direction': 'Direction',
-  'start.chooseIntervals': 'Choose intervals',
   'common.close': 'Close',
 
   'pager.label': 'Sections',
@@ -348,7 +346,7 @@ const en: Record<TranslationKey, string> = {
   'stats.resetCancel': 'Cancel',
   'stats.resetAccept': 'Reset',
   'settings.mode': 'Mode',
-  'settings.included': 'Included intervals ({n})',
+  'intervals.title': 'Included intervals ({n})',
   'settings.sound': 'Sound',
   'settings.volume': 'Volume',
   'settings.duration': 'Note length',
