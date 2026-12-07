@@ -66,6 +66,10 @@ from Settings.
   right answers or stars in a day), a 30-day chart and the score per interval. The flame in the header counts the
   consecutive days of practice and appears from the first day.
 
+- **Themes** (palette button in the header): light or dark, and four colour palettes, sky blue (default), acid green,
+  lemon yellow and pink. Each palette recolours the whole interface (actions, progress, right and wrong answers) and
+  has its own logo, with headphones in the palette's main colour.
+
 - **Tuner**: page to the left of *Training* on the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
   cents and a chart with the note as a line in the middle, the in-tune band around it (as wide as the singing
   tolerance) and the neighbouring notes at the edges, where your voice draws a trail over the last 4 seconds, so you
@@ -101,9 +105,11 @@ src/
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), tuner.ts
-  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, icons
+               palettes.ts (colour palettes and their logos)
+  components/  Onboarding, Start, HomePager, Piano, Tuner, Exercise, SingExercise, SingFeedback, SuggestionBanner, SessionBar, AnswerButtons, Settings, Themes, icons
   storage.ts   versioned settings in localStorage
-  theme.ts     light/dark theme (system + override)
+  theme.ts     light/dark theme (system + override) and palette applied to the page
+public/logo-*.svg            the logo recoloured for each palette (public/favicon.svg is the sky blue one)
 scripts/generate-icons.mjs   regenerates the PNG icons from public/favicon.svg (requires Playwright)
 ```
 

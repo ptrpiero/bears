@@ -6,6 +6,7 @@ import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
 import { emptyHistory, sanitizeHistory, type StatsHistory } from './logic/stats';
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
+import { DEFAULT_PALETTE, isPalette, type Palette } from './logic/palettes';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
 /** 'choose': si risponde con i pulsanti; 'sing': si canta nel microfono. */
@@ -23,6 +24,8 @@ export interface Settings {
   noteDuration: number;
   timbre: Timbre;
   theme: ThemePreference;
+  /** Colour palette ("theme" in the UI), independent of light/dark. */
+  palette: Palette;
   language: LanguagePreference;
   practice: Practice;
   /** Estensione vocale usata per generare i quesiti. */
@@ -41,7 +44,8 @@ export interface Settings {
 
 /**
  * The keys keep the app's old working name ("intervalli") on purpose: renaming them would lose saved
- * settings and statistics, and users never see them. `public/theme-init.js` reads the same key.
+ * settings and statistics, and users never see them. `public/theme-init.js` reads the same key
+ * (theme and palette).
  */
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
 export const SCHEMA_VERSION = 1;
@@ -57,6 +61,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   noteDuration: 0.9,
   timbre: 'piano',
   theme: 'system',
+  palette: DEFAULT_PALETTE,
   language: 'system',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
@@ -122,6 +127,7 @@ export function sanitizeSettings(raw: unknown): Settings {
         : d.noteDuration,
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     theme: isTheme(r.theme) ? r.theme : d.theme,
+    palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (singola) è il formato precedente

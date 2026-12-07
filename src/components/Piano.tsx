@@ -169,11 +169,12 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
    * filled) and middle C loses its colour, so it cannot be mistaken for the target.
    */
   const keyFill = (midi: number, black: boolean, on: boolean, middleC = false): string => {
-    if (on) return black ? 'bg-accent' : middleC && !marked ? 'bg-accent-hover' : 'bg-sky-200';
+    // Pressed white key: a light tint of the accent (keys stay white and black in every theme).
+    if (on) return black ? 'bg-accent' : middleC && !marked ? 'bg-accent-hover' : 'bg-[color-mix(in_srgb,var(--accent)_40%,white)]';
     if (marked?.end === midi) return 'bg-accent';
-    if (marked?.start === midi) return `${black ? 'bg-slate-700' : 'bg-accent-soft'} ring-4 ring-inset ring-accent`;
+    if (marked?.start === midi) return `${black ? 'bg-zinc-700' : 'bg-accent-soft'} ring-4 ring-inset ring-accent`;
     if (middleC && !marked) return 'bg-accent';
-    return black ? 'bg-slate-900' : 'bg-white';
+    return black ? 'bg-zinc-900' : 'bg-white';
   };
 
   /** Eventi puntatore di un tasto: tocco multiplo e rilascio anche se il dito esce dal tasto. */

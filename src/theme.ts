@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { ThemePreference } from './storage';
+import { logoSrc, type Palette } from './logic/palettes';
 
 export type EffectiveTheme = 'light' | 'dark';
 
@@ -11,7 +12,6 @@ export function resolveTheme(preference: ThemePreference, systemDark: boolean): 
 }
 
 const QUERY = '(prefers-color-scheme: dark)';
-const THEME_COLORS: Record<EffectiveTheme, string> = { light: '#f2f8fc', dark: '#0a1118' };
 
 function subscribe(callback: () => void): () => void {
   if (typeof window === 'undefined' || !window.matchMedia) return () => undefined;
@@ -24,16 +24,21 @@ function getSystemDark(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(QUERY).matches;
 }
 
-export function useTheme(preference: ThemePreference): EffectiveTheme {
+/** Applies light/dark and the palette to <html>, the browser chrome colour and the favicon. */
+export function useTheme(preference: ThemePreference, palette: Palette): EffectiveTheme {
   const systemDark = useSyncExternalStore(subscribe, getSystemDark, () => false);
   const effective = resolveTheme(preference, systemDark);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', effective === 'dark');
+    root.dataset.palette = palette;
     root.style.colorScheme = effective;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[effective]);
-  }, [effective]);
+    // The browser chrome takes the page background of the active palette and theme.
+    const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg);
+    document.querySelector('link[rel="icon"]')?.setAttribute('href', logoSrc(palette));
+  }, [effective, palette]);
 
   return effective;
 }

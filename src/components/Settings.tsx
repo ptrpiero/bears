@@ -20,18 +20,17 @@ import {
   type Settings as SettingsT,
   type Timbre,
 } from '../storage';
-import { THEME_CHOICES, type EffectiveTheme } from '../theme';
 import { useInstallPrompt } from '../useInstallPrompt';
+import { logoSrc } from '../logic/palettes';
 import { CheckIcon, CrossIcon, DownloadIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
+import Segmented from './Segmented';
 
 interface SettingsProps {
   open: boolean;
   /** Where the modal opens: at the top, or scrolled to the intervals (from the level picker). */
   section?: 'top' | 'intervals';
   settings: SettingsT;
-  /** Tema effettivo (risolto dal sistema se la preferenza è 'system'). */
-  theme: EffectiveTheme;
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
 }
@@ -49,42 +48,7 @@ function Fieldset({ legend, children }: { legend: string; children: ReactNode })
   );
 }
 
-interface SegmentedProps<T extends string | number> {
-  name: string;
-  value: T;
-  options: readonly { id: T; label: ReactNode; ariaLabel?: string }[];
-  onChange: (value: T) => void;
-}
-
-function Segmented<T extends string | number>({ name, value, options, onChange }: SegmentedProps<T>) {
-  return (
-    <div className="flex rounded-xl bg-surface-2 p-1">
-      {options.map((opt) => {
-        const checked = opt.id === value;
-        return (
-          <label
-            key={String(opt.id)}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent ${
-              checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
-            }`}
-          >
-            <input
-              type="radio"
-              name={name}
-              className="sr-only"
-              checked={checked}
-              onChange={() => onChange(opt.id)}
-              aria-label={opt.ariaLabel}
-            />
-            {opt.label}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
-export default function Settings({ open, section = 'top', settings, theme, onChange, onClose }: SettingsProps) {
+export default function Settings({ open, section = 'top', settings, onChange, onClose }: SettingsProps) {
   const { t, language } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const intervalsRef = useRef<HTMLDivElement>(null);
@@ -166,7 +130,7 @@ export default function Settings({ open, section = 'top', settings, theme, onCha
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
         {canInstall && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
-            <img src="/favicon.svg" alt="" aria-hidden="true" className="size-11 rounded-xl" />
+            <img src={logoSrc(settings.palette)} alt="" aria-hidden="true" className="size-11 rounded-xl" />
             <span className="min-w-0 flex-1 font-display text-lg font-bold">{t('app.name')}</span>
             <button
               type="button"
@@ -178,15 +142,7 @@ export default function Settings({ open, section = 'top', settings, theme, onCha
           </div>
         )}
 
-        <Fieldset legend={t('settings.appearance')}>
-          <p className="text-sm font-medium">{t('settings.theme')}</p>
-          <Segmented
-            name={`${nameBase}-theme`}
-            value={theme}
-            options={THEME_CHOICES.map((id) => ({ id, label: t(`theme.${id}`) }))}
-            onChange={(next) => onChange({ theme: next })}
-          />
-          <p className="pt-1 text-sm font-medium">{t('settings.language')}</p>
+        <Fieldset legend={t('settings.language')}>
           <Segmented
             name={`${nameBase}-language`}
             value={language}

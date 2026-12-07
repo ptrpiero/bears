@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { playInterval, playNote, playSequence, stopAll, unlockAudio } from './audio/engine';
 import Exercise, { type Round, type SessionStats } from './components/Exercise';
-import { ChartIcon, FlameIcon, GearIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
+import { ChartIcon, FlameIcon, GearIcon, PaletteIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import { useMicPitch } from './audio/useMicPitch';
 import SingExercise, { type Aid, type FrameHandler } from './components/SingExercise';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
+import Themes from './components/Themes';
 import HomePager from './components/HomePager';
 import Piano from './components/Piano';
 import Tuner from './components/Tuner';
@@ -52,6 +53,7 @@ import {
   type Settings as SettingsT,
 } from './storage';
 import { useTheme } from './theme';
+import { logoSrc, type Palette } from './logic/palettes';
 import { I18nProvider, useI18n } from './i18n';
 
 /** Errori consecutivi (ascolto) oltre i quali si suggerisce il livello precedente. */
@@ -77,13 +79,16 @@ function poolKey(s: SettingsT, session: SingSession): string {
   return `choose|${modeForPractice(s.mode, false)}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
 }
 
-function Logo() {
+function Logo({ palette, crowded }: { palette: Palette; crowded: boolean }) {
   const { t } = useI18n();
   return (
     <>
-      <img src="/favicon.svg" alt="" aria-hidden="true" className="size-9 rounded-xl" />
-      {/* Below 360px the wordmark would collide with the header actions: the logo alone stays visible. */}
-      <span className="font-display text-2xl leading-none font-bold tracking-tight max-[359px]:sr-only">
+      <img src={logoSrc(palette)} alt="" aria-hidden="true" className="size-9 shrink-0 rounded-xl" />
+      {/* When the wordmark would collide with the header actions (below 360px, or below 400px when the
+          day streak takes room too) only the logo stays visible. */}
+      <span
+        className={`font-display text-2xl leading-none font-bold tracking-tight ${crowded ? 'max-[400px]:sr-only' : 'max-[359px]:sr-only'}`}
+      >
         {t('app.name')}
       </span>
     </>
@@ -97,7 +102,7 @@ function HeaderButton({ icon, label, onClick }: { icon: ReactNode; label: string
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className="inline-flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:flex-row sm:gap-2 sm:rounded-full sm:px-3"
+      className="inline-flex min-h-12 min-w-12 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-muted transition-colors hover:bg-surface-2 hover:text-ink sm:flex-row sm:gap-2 sm:rounded-full sm:px-3"
     >
       <span className="text-xl leading-none">{icon}</span>
       <span className="text-[11px] leading-none font-semibold sm:text-sm">{label}</span>
@@ -127,6 +132,7 @@ function AppContent({
   const [lastQuestion, setLastQuestion] = useState<Question | null>(null);
   // Settings modal: closed, or open scrolled to the top or to the intervals.
   const [settingsOpen, setSettingsOpen] = useState<false | 'top' | 'intervals'>(false);
+  const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   const [history, setHistory] = useState<StatsHistory>(loadStats);
   // Adaptive learning: error score per practice + interval + direction, decayed on load.
@@ -154,7 +160,7 @@ function AppContent({
     frameHandler.current = handler;
   }, []);
 
-  const theme = useTheme(settings.theme);
+  const theme = useTheme(settings.theme, settings.palette);
   const dayStreak = useMemo(() => currentStreak(history, new Date()), [history]);
   // La fiamma "salta" solo quando la serie cresce durante l'uso, non al caricamento né dopo un azzeramento.
   const [streakSeen, setStreakSeen] = useState(dayStreak);
@@ -443,20 +449,20 @@ function AppContent({
         round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}
     >
-      <header className="flex items-center justify-between gap-2 py-2">
+      <header className="flex items-center justify-between gap-1 py-2">
         <h1 className="min-w-0">
           {round ? (
             <button
               type="button"
               onClick={goHome}
-              className="flex items-center gap-2.5 rounded-xl py-1 pr-2"
+              className="flex items-center gap-2.5 rounded-xl py-1 pr-1"
               aria-label={t('app.homeLabel')}
             >
-              <Logo />
+              <Logo palette={settings.palette} crowded={dayStreak > 0} />
             </button>
           ) : (
-            <span className="flex items-center gap-2.5 py-1 pr-2">
-              <Logo />
+            <span className="flex items-center gap-2.5 py-1 pr-1">
+              <Logo palette={settings.palette} crowded={dayStreak > 0} />
             </span>
           )}
         </h1>
@@ -464,7 +470,7 @@ function AppContent({
           {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
           {dayStreak > 0 && (
             <span
-              className="inline-flex h-12 items-center gap-1 px-2 text-base font-semibold tabular-nums text-muted sm:px-3"
+              className="inline-flex h-12 items-center gap-1 px-1.5 text-base font-semibold tabular-nums text-muted sm:px-3"
               role="img"
               aria-label={t(dayStreak === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n: dayStreak })}
             >
@@ -477,6 +483,7 @@ function AppContent({
             </span>
           )}
           <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={() => setStatsOpenedAt(new Date())} />
+          <HeaderButton icon={<PaletteIcon />} label={t('themes.open')} onClick={() => setThemesOpen(true)} />
           <HeaderButton icon={<GearIcon />} label={t('app.settings')} onClick={() => setSettingsOpen('top')} />
         </div>
       </header>
@@ -556,9 +563,16 @@ function AppContent({
         open={settingsOpen !== false}
         section={settingsOpen === 'intervals' ? 'intervals' : 'top'}
         settings={settings}
-        theme={theme}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
+      />
+
+      <Themes
+        open={themesOpen}
+        palette={settings.palette}
+        theme={theme}
+        onChange={updateSettings}
+        onClose={() => setThemesOpen(false)}
       />
 
       <Stats

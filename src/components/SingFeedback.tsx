@@ -133,7 +133,7 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
         <span
           aria-hidden="true"
           className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 bg-secondary ${
-            black ? 'size-3.5 border-slate-900' : 'size-4 border-white'
+            black ? 'size-3.5 border-zinc-900' : 'size-4 border-white'
           }`}
         />
       )}
@@ -142,8 +142,8 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
 
   const fill = (midi: number, black: boolean): string => {
     if (midi === target) return 'bg-accent';
-    if (midi === start) return black ? 'bg-slate-900 ring-3 ring-inset ring-accent' : 'bg-white ring-3 ring-inset ring-accent';
-    return black ? 'bg-slate-900' : 'bg-white';
+    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent' : 'bg-white ring-3 ring-inset ring-accent';
+    return black ? 'bg-zinc-900' : 'bg-white';
   };
 
   return (
