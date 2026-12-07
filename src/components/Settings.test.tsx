@@ -237,6 +237,7 @@ describe('privacy notice', () => {
 
     const notice = dialog(en['privacy.title']);
     expect(within(notice).getByText(en['privacy.mic'])).toBeInTheDocument();
+    expect(within(notice).getByText(en['privacy.analytics'])).toBeInTheDocument();
     expect(within(notice).getByText(t('privacy.storage', { reset: en['stats.reset'] }))).toBeInTheDocument();
     // The public repository opens in a new tab, without passing the opener or the referrer on.
     const source = within(notice).getByRole('link', { name: SOURCE_URL.replace('https://', '') });

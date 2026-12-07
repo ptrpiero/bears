@@ -144,12 +144,14 @@ const it = {
   'privacy.open': 'Privacy',
   'privacy.title': 'Privacy',
   'privacy.close': 'Chiudi privacy',
-  'privacy.none': 'Nessun account, nessun sistema di analisi o tracciamento, nessun cookie.',
+  'privacy.none': 'Nessun account, nessun cookie, nessun tracciamento tra siti.',
   'privacy.storage':
     'Impostazioni, statistiche e progressi restano solo nella memoria di questo browser. Statistiche e progressi si azzerano con «{reset}»; cancellando i dati del sito dal browser si elimina tutto.',
   'privacy.mic': 'L’audio del microfono viene analizzato su questo dispositivo: non viene mai registrato né inviato.',
   'privacy.hosting':
     'Il fornitore dell’hosting (Vercel) tratta gli indirizzi IP e i log di accesso, come ogni server web.',
+  'privacy.analytics':
+    'Per contare le visite, Vercel Web Analytics registra pagina, sito di provenienza, Paese, browser, sistema operativo e tipo di dispositivo. Non usa cookie e non conserva dati che ti identificano per più di 24 ore.',
   'privacy.source': 'Il codice sorgente di Bears è pubblico:',
 
   'timbre.sine': 'Sinusoide',
@@ -392,11 +394,13 @@ const en: Record<TranslationKey, string> = {
   'privacy.open': 'Privacy',
   'privacy.title': 'Privacy',
   'privacy.close': 'Close privacy',
-  'privacy.none': 'No account, no analytics, no cookies.',
+  'privacy.none': 'No account, no cookies, no cross-site tracking.',
   'privacy.storage':
     'Settings, statistics and progress stay only in this browser’s storage. Statistics and progress are cleared with “{reset}”; deleting this site’s data in the browser clears everything.',
   'privacy.mic': 'Microphone audio is analysed on this device: it is never recorded or sent.',
   'privacy.hosting': 'The hosting provider (Vercel) processes IP addresses and access logs, as any web server does.',
+  'privacy.analytics':
+    'To count visits, Vercel Web Analytics records the page, referring site, country, browser, operating system and device type. It uses no cookies and keeps nothing that identifies you for more than 24 hours.',
   'privacy.source': 'The source code of Bears is public:',
 
   'timbre.sine': 'Sine',
