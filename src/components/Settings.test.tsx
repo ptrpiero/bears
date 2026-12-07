@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DICTIONARIES } from '../i18n/translations';
 import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
-import { dialog, headerButton, renderApp, trainingStart } from '../test/app';
+import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
 import { engine } from '../test/audio';
 import { en } from '../test/i18n';
 import { question, questions } from '../test/questions';
@@ -91,7 +91,7 @@ describe('play the question on tap (autoPlay off)', () => {
     expect(engine.playInterval).toHaveBeenCalledTimes(1);
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
 
-    await user.click(screen.getByRole('button', { name: en['interval.M3.name'] }));
+    await user.click(answerButton('M3'));
     await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.next']) }));
     expect(engine.playInterval).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: en['exercise.play'] })).toHaveFocus();
