@@ -17,5 +17,5 @@
   root.style.colorScheme = dark ? 'dark' : 'light';
   root.setAttribute('data-palette', palette);
   var icon = document.querySelector('link[rel="icon"]');
-  if (icon && palette !== 'sky') icon.setAttribute('href', '/logo-' + palette + '.svg');
+  if (icon && palette !== 'sky') icon.setAttribute('href', '/favicon-small-' + palette + '.svg');
 })();

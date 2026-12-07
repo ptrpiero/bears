@@ -10,8 +10,10 @@
     <g clip-path="url(#hc)"><path d="M448 232C408 275 405 335 428 380C440 402 458 400 470 392L620 360L620 250Z" fill="#FFF"/></g>
     <path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z" fill="none" stroke="#0B0B0C" stroke-width="12" stroke-linejoin="round"/>
     <path d="M520 280C545 272 575 285 572 305C568 322 540 326 522 312C514 300 514 288 520 280Z" fill="#0B0B0C"/>
-    <path d="M360 226L428 214C428 244 402 252 384 246C368 242 360 236 360 226Z" fill="#FFF"/>
-    <circle cx="404" cy="230" r="9" fill="#0B0B0C"/>
+    <path d="M484 340C496 354 518 356 532 344" fill="none" stroke="#0B0B0C" stroke-width="9" stroke-linecap="round"/>
+    <ellipse cx="394" cy="226" rx="23" ry="26" fill="#FFF"/>
+    <circle cx="400" cy="230" r="13" fill="#0B0B0C"/>
+    <circle cx="404" cy="224" r="4.5" fill="#FFF"/>
     <g clip-path="url(#hc)"><path d="M240 300C232 225 255 150 318 92" fill="none" stroke="#FFCC00" stroke-width="34"/></g>
     <rect x="180" y="285" width="120" height="170" rx="48" fill="#FFCC00" stroke="#0B0B0C" stroke-width="10"/>
     <rect x="203" y="312" width="74" height="116" rx="30" fill="#D9A200"/>
