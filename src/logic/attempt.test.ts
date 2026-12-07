@@ -5,6 +5,7 @@ import {
   GAUGE_TOLERANCES,
   gaugePosition,
   GUIDE_RANGE_CENTS,
+  guideCents,
   guidePosition,
   isAttemptOver,
   MAX_ATTEMPT_MS,
@@ -134,6 +135,20 @@ describe('guidePosition', () => {
   it('oltre la corsia resta al bordo', () => {
     expect(guidePosition(69, 64)).toBe(1);
     expect(guidePosition(59.5, 64)).toBe(0);
+  });
+});
+
+describe('guideCents', () => {
+  it('gives back the folded error of a position inside the lane', () => {
+    for (const sung of [61.5, 63.8, 64, 64.25, 66.9, 52.3, 76.6]) {
+      const folded = ((((sung - 64) * 100 + 600) % 1200) + 1200) % 1200 - 600;
+      expect(guideCents(guidePosition(sung, 64))).toBeCloseTo(folded, 6);
+    }
+  });
+
+  it('is clamped to the range at the edges', () => {
+    expect(guideCents(guidePosition(69, 64))).toBe(GUIDE_RANGE_CENTS);
+    expect(guideCents(guidePosition(59.5, 64))).toBe(-GUIDE_RANGE_CENTS);
   });
 });
 

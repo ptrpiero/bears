@@ -13,7 +13,12 @@ export function singRound(page: Page, voice: FakeVoice) {
     stop: page.getByRole('button', { name: en['sing.stop'], exact: true }),
     next: page.getByRole('button', { name: en['exercise.next'] }),
     strip,
-    stars: (n: number) => page.getByRole('img', { name: t(n === 1 ? 'sing.stars.one' : 'sing.stars', { n }) }),
+    /** The round's stars: still available, or earned once the round is over. */
+    stars: (n: number, earned = false) => {
+      const key = earned ? 'sing.starsEarned' : 'sing.stars';
+      return page.getByRole('img', { name: t(n === 1 ? `${key}.one` : key, { n }) });
+    },
+    compare: page.getByRole('button', { name: en['sing.compare'], exact: true }),
     /** Visible result title (the same text is also in a polite live region). */
     result: (key: 'sing.hit' | 'sing.close' | 'sing.miss' | 'sing.noVoice') =>
       page.getByText(en[key], { exact: true }).and(page.locator(':not([aria-live])')),

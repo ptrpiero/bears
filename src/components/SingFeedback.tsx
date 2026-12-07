@@ -7,15 +7,16 @@ import { noteName } from '../logic/singing';
 import { MicIcon, StarIcon } from './icons';
 
 /**
- * Stelle del quesito: prima della riuscita quelle ancora ottenibili (contorno), poi quelle
- * guadagnate (piene). Colore secondario: è un riconoscimento, non un giudizio.
+ * Stars of the round: before it is won those still available (outline), then those earned
+ * (filled); the label says which. Secondary colour: a reward, not a judgement.
  */
 export function Stars({ value, earned, className = '' }: { value: number; earned: boolean; className?: string }) {
   const { t } = useI18n();
+  const key = earned ? 'sing.starsEarned' : 'sing.stars';
   return (
     <span
       role="img"
-      aria-label={t(value === 1 ? 'sing.stars.one' : 'sing.stars', { n: value })}
+      aria-label={t(value === 1 ? `${key}.one` : key, { n: value })}
       className={`inline-flex items-center gap-0.5 ${className}`}
     >
       {Array.from({ length: MAX_POINTS }, (_, i) => {

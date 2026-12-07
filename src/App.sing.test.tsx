@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from './audio/midi';
 import { CLOSE_FACTOR, END_SILENCE_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS } from './logic/attempt';
 import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel, singPool } from './logic/levels';
@@ -8,6 +8,7 @@ import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
 import { STRUGGLE_MAX_POINTS, STRUGGLE_WINDOW } from './logic/score';
 import { TOLERANCE_DEFAULT } from './logic/singing';
+import { ANNOUNCE_MS } from './logic/tuner';
 import { MASTERY_RULES } from './logic/mastery';
 import { dayKey, type Attempt } from './logic/stats';
 import { loadSettings, loadStats, type Settings } from './storage';
@@ -24,7 +25,11 @@ const QUIET_AFTER_START_MS = 250;
 const NOTE_MS = MIN_NOTE_MS + 350;
 
 const recordButton = () => screen.getByRole('button', { name: en['sing.record'] });
-const stars = (n: number) => screen.getByRole('img', { name: t(n === 1 ? 'sing.stars.one' : 'sing.stars', { n }) });
+/** The round's stars: still available, or earned once the round is over. */
+const stars = (n: number, earned = false) => {
+  const key = earned ? 'sing.starsEarned' : 'sing.stars';
+  return screen.getByRole('img', { name: t(n === 1 ? `${key}.one` : key, { n }) });
+};
 const nextButton = () => screen.getByRole('button', { name: new RegExp(en['exercise.next']) });
 /** The visible result title (the same text is also in the polite live region). */
 const result = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
@@ -61,7 +66,7 @@ describe('singing flow', () => {
     const { user, q } = await startSinging();
     await attempt(user, q.endMidi);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(stars(3)).toBeInTheDocument();
+    expect(stars(3, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
     expect(nextButton()).toHaveFocus();
     expect(mic.starts).toBe(1);
@@ -76,7 +81,7 @@ describe('singing flow', () => {
 
     await attempt(user, q.endMidi);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(stars(2)).toBeInTheDocument();
+    expect(stars(2, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: [1, 0, 1, 0] });
   });
 
@@ -86,7 +91,7 @@ describe('singing flow', () => {
     expect(stars(0)).toBeInTheDocument();
     // A hit now no longer scores.
     await attempt(user, q.endMidi);
-    expect(stars(0)).toBeInTheDocument();
+    expect(stars(0, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: [1, 0, 0, 0] });
   });
 
@@ -121,7 +126,10 @@ describe('singing flow', () => {
   it('"compare" reveals the answer, so it counts as a hint', async () => {
     const { user, q } = await startSinging();
     await attempt(user, q.endMidi + 4);
-    await user.click(screen.getByRole('button', { name: en['sing.compareLabel'] }));
+    const compare = screen.getByRole('button', { name: en['sing.compare'] });
+    // WCAG 2.5.3: the name is the visible label, the longer form is the description.
+    expect(compare).toHaveAccessibleDescription(en['sing.compareLabel']);
+    await user.click(compare);
     expect(engine.playSequence).toHaveBeenLastCalledWith([q.endMidi + 4, q.endMidi], expect.anything());
     expect(stars(1)).toBeInTheDocument();
     await attempt(user, q.endMidi);
@@ -368,7 +376,7 @@ describe('singing flow', () => {
     await attempt(user, q.endMidi);
     expect(mic.starts).toBe(2);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(stars(3)).toBeInTheDocument();
+    expect(stars(3, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: [1, 1, 0, 0] });
   });
 
@@ -381,5 +389,80 @@ describe('singing flow', () => {
     expect(mic.starts).toBe(2);
     expect(result(en['sing.hit'])).toBeInTheDocument();
     expect(screen.queryByText(en['sing.micError'])).not.toBeInTheDocument();
+  });
+});
+
+describe('singing without sight', () => {
+  /** Text of the polite live region that follows the voice (not the visible UI). */
+  const voiceCue = (text: string) => screen.queryByText(text, { selector: '[aria-live]' });
+
+  function fakeVibrate() {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'vibrate'));
+    return vibrate;
+  }
+
+  it('with the guide, says higher / lower / in tune on a change, at most once per ANNOUNCE_MS', async () => {
+    const { user, q } = await startSinging();
+    await user.click(recordButton());
+    mic.advance(QUIET_AFTER_START_MS);
+
+    // A semitone low: well outside the band.
+    mic.hold(midiToFrequency(q.endMidi - 1), 4 * FRAME_MS);
+    expect(voiceCue(en['sing.higher'])).toBeInTheDocument();
+
+    // In tune now, but the last announcement is too recent: nothing new yet.
+    mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS / 2);
+    expect(voiceCue(en['sing.higher'])).toBeInTheDocument();
+    mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS / 2);
+    expect(voiceCue(en['sing.inTune'])).toBeInTheDocument();
+
+    mic.hold(midiToFrequency(q.endMidi + 1), ANNOUNCE_MS);
+    expect(voiceCue(en['sing.lower'])).toBeInTheDocument();
+
+    // The result replaces the cue.
+    mic.hold(null, END_SILENCE_MS + FRAME_MS);
+    expect(screen.queryByText(en['sing.lower'])).not.toBeInTheDocument();
+  });
+
+  it('with the guide, vibrates briefly when the voice enters the band', async () => {
+    const vibrate = fakeVibrate();
+    const { user, q } = await startSinging();
+    await user.click(recordButton());
+    vibrate.mockClear(); // the record tap vibrates too
+    mic.advance(QUIET_AFTER_START_MS);
+
+    mic.hold(midiToFrequency(q.endMidi - 1), 4 * FRAME_MS);
+    expect(vibrate).not.toHaveBeenCalled();
+    mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    // Staying in the band does not vibrate again.
+    mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('unguided, nothing is announced and nothing vibrates: the live guide is a hint', async () => {
+    const vibrate = fakeVibrate();
+    const { user, q } = await startSinging({ singGuide: false });
+    await user.click(recordButton());
+    vibrate.mockClear();
+    mic.advance(QUIET_AFTER_START_MS);
+    mic.hold(midiToFrequency(q.endMidi - 1), ANNOUNCE_MS);
+    mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS);
+    for (const key of ['sing.higher', 'sing.lower', 'sing.inTune'] as const) {
+      expect(screen.queryByText(en[key])).not.toBeInTheDocument();
+    }
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('the hint buttons show a short visible label inside a longer name', async () => {
+    await startSinging({ singGuide: false });
+    for (const key of ['Scale', 'Guide', 'Target'] as const) {
+      const button = screen.getByRole('button', { name: en[`sing.aid${key}`] });
+      expect(button).toHaveTextContent(en[`sing.aid${key}Short`]);
+      // WCAG 2.5.3: the accessible name contains the visible label.
+      expect(en[`sing.aid${key}`].toLowerCase()).toContain(en[`sing.aid${key}Short`].toLowerCase());
+    }
   });
 });

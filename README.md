@@ -33,10 +33,11 @@ from Settings.
     and thirds (ascending, descending too after three good rounds in a row), 3 = + fourth, fifth and octave, 4 = all.
     The custom level can include the unison and keeps the direction choice. Picking *Custom* in the level picker (of
     either practice) opens a sheet with its intervals.
-  - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice; *unguided*
-    (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
+  - **Feedback**: *guided* (default) shows a lane with the target band and a dot that follows your voice, and also
+    announces "go higher / go lower / in tune" to screen readers (at most once a second) and vibrates briefly when the
+    voice enters the band; *unguided* (in Settings) shows only that the microphone hears you. The result shows a keyboard strip with start, target and
     sung note, the error in cents against the tolerance, and a button that plays your note and then the right one.
-  - **Hints** (icons): passing scale, live guide for this question (when unguided), target note.
+  - **Hints** (icons with a short label): passing scale, live guide for this question (when unguided), target note.
   - **Score**: 3 stars at the first attempt without hints, 2 within three attempts, 1 with hints, 0 after the third
     attempt or when skipped. Statistics keep these per interval.
   - Microphone audio never leaves the device; the microphone is turned off when you return to the start screen or
