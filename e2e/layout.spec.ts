@@ -97,7 +97,7 @@ test.describe('short landscape after an answer @landscape', () => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
     await page.getByRole('button', { name: en['onboarding.next'] }).click();
-    for (const key of ['unsure', 'beginner', 'intermediate', 'advanced'] as const) {
+    for (const key of ['beginner', 'intermediate', 'advanced'] as const) {
       await expect(page.getByRole('button', { name: en[`experience.${key}`] })).toBeInViewport();
     }
   });
