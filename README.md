@@ -13,9 +13,10 @@ note is reduced to keep the load low on mobile.
 
 ## First run
 
-A short, skippable setup: what you want to train and, for singing, which voice you are. You can pick Soprano, Alto,
-Tenor or Bass, or let the app measure your voice: hold your lowest, then your highest comfortable note, and it
-suggests the voice that fits. The microphone is asked for only if you choose to measure. The setup can be run again
+A short, skippable setup, the same for listening and singing. First your voice, which sets the notes of every
+exercise: pick Soprano, Alto, Tenor or Bass, or let the app measure it: hold your lowest, then your highest comfortable
+note, and it suggests the voice that fits. Then your level (not sure, beginner, intermediate, advanced), which sets the
+starting level of both practices. The microphone is asked for only if you choose to measure. The setup can be run again
 from Settings.
 
 ## Modes

@@ -93,3 +93,23 @@ export function singPool(
   const directions = singDirections(level, descendingUnlocked);
   return { intervals, mode: directions.length === 1 ? (directions[0] as Direction) : 'mixed', directions };
 }
+
+/** Self-assessed experience asked by the onboarding; 'unsure' starts from the beginning. */
+export type Experience = 'unsure' | 'beginner' | 'intermediate' | 'advanced';
+export const EXPERIENCES: readonly Experience[] = ['unsure', 'beginner', 'intermediate', 'advanced'];
+
+const EXPERIENCE_LEVEL: Record<Experience, LevelNumber> = {
+  unsure: 1,
+  beginner: 1,
+  intermediate: 2,
+  advanced: 3,
+};
+
+/**
+ * Starting levels for a self-assessed experience, the same for listening and singing. Level 4 is
+ * left to the mastery suggestions: an "advanced" guess still starts one step below everything.
+ */
+export function levelsForExperience(experience: Experience): { level: LevelNumber; singLevel: LevelNumber } {
+  const level = EXPERIENCE_LEVEL[experience];
+  return { level, singLevel: level };
+}

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, sortIntervalIds } from './intervals';
 import {
   intervalsForLevel,
+  EXPERIENCES,
   intervalsForSingLevel,
+  levelsForExperience,
   resolveIntervals,
   resolveSingIntervals,
   singDirections,
@@ -74,5 +76,16 @@ describe('livelli del canto', () => {
       intervals: ['m3', 'P5'],
     });
     expect(singPool('custom', ['m3', 'P5'], 'harmonic', false).mode).toBe('ascending');
+  });
+});
+
+describe('levelsForExperience', () => {
+  it('maps every experience to the same starting level for listening and singing', () => {
+    expect(EXPERIENCES.map(levelsForExperience)).toEqual([
+      { level: 1, singLevel: 1 },
+      { level: 1, singLevel: 1 },
+      { level: 2, singLevel: 2 },
+      { level: 3, singLevel: 3 },
+    ]);
   });
 });
