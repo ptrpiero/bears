@@ -249,7 +249,7 @@ describe('singing flow', () => {
 
   it(`suggests the lower level when the last ${STRUGGLE_WINDOW} rounds total ${STRUGGLE_MAX_POINTS} points or less`, async () => {
     const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
-    const suggestion = t('sing.suggestion', { n: 1 });
+    const suggestion = t('exercise.suggestion', { n: 1 });
     let target = q.endMidi;
     for (let round = 1; round <= STRUGGLE_WINDOW; round++) {
       expect(screen.queryByText(suggestion)).not.toBeInTheDocument();
@@ -328,7 +328,7 @@ describe('singing flow', () => {
 
   it('"Stay here" hides the lower-level suggestion and counts again from zero', async () => {
     const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
-    const suggestion = t('sing.suggestion', { n: 1 });
+    const suggestion = t('exercise.suggestion', { n: 1 });
     const missRound = async (target: number) => {
       await attempt(user, target + 4);
       const nextQuestion = question('M3', 60);

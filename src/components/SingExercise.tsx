@@ -244,7 +244,7 @@ export default function SingExercise({
         <SuggestionBanner
           key={`${suggestion.kind}${suggestion.level}`}
           suggestion={suggestion}
-          message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'sing.suggestion', { n: suggestion.level })}
+          message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
           onAccept={onAcceptSuggestion}
           onDismiss={onDismissSuggestion}
         />

@@ -120,7 +120,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         </Fieldset>
 
         {showMode && (
-          <Fieldset legend={t('settings.mode')}>
+          <Fieldset legend={t('start.direction')}>
             <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
               {modes.map((m) => (
                 <ModeOption

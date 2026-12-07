@@ -97,26 +97,26 @@ describe('install card', () => {
 });
 
 describe('exercise settings', () => {
-  const modeGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['settings.mode'] });
-  const modeOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
+  const directionGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['start.direction'] });
+  const directionOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
 
-  it('the mode is offered for listening, and for singing only at the custom level', async () => {
+  it('the direction is offered for listening, and for singing only at the custom level', async () => {
     seedSettings({ practice: 'choose' });
     const { user, unmount } = renderApp();
-    let group = modeGroup(await openSettings(user));
+    let group = directionGroup(await openSettings(user));
     expect(group).not.toBeNull();
-    expect(modeOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
+    expect(directionOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
     unmount();
 
     seedSettings({ practice: 'sing', singLevel: 2 });
     let view = renderApp();
-    expect(modeGroup(await openSettings(view.user))).toBeNull();
+    expect(directionGroup(await openSettings(view.user))).toBeNull();
     view.unmount();
 
     seedSettings({ practice: 'sing', singLevel: 'custom' });
     view = renderApp();
-    group = modeGroup(await openSettings(view.user));
-    expect(modeOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
+    group = directionGroup(await openSettings(view.user));
+    expect(directionOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
   });
 
   it('singing unguided turns the live guide into a hint', async () => {
