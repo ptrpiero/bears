@@ -144,15 +144,18 @@ const it = {
   'privacy.open': 'Privacy',
   'privacy.title': 'Privacy',
   'privacy.close': 'Chiudi privacy',
-  'privacy.none': 'Nessun account, nessun cookie, nessun tracciamento tra siti.',
+  'privacy.none':
+    'Nessun account, nessun cookie, nessun tracciamento tra siti.',
   'privacy.storage':
-    'Impostazioni, statistiche e progressi restano solo nella memoria di questo browser. Statistiche e progressi si azzerano con «{reset}»; cancellando i dati del sito dal browser si elimina tutto.',
-  'privacy.mic': 'L’audio del microfono viene analizzato su questo dispositivo: non viene mai registrato né inviato.',
+    'Impostazioni, statistiche e progressi sono salvati solo in questo browser. «{reset}» azzera statistiche e progressi; cancellare i dati del sito dal browser elimina tutto.',
+  'privacy.mic':
+    'L’audio del microfono è analizzato su questo dispositivo e non viene mai registrato né inviato.',
   'privacy.hosting':
-    'Il fornitore dell’hosting (Vercel) tratta gli indirizzi IP e i log di accesso, come ogni server web.',
+    'L’hosting (Vercel) vede indirizzi IP e log di accesso, come ogni server web.',
   'privacy.analytics':
-    'Alcuni strumenti di analytics del fornitore dell’hosting (Vercel) contano le visite e a misurano la velocità dell’app. I dati raccolti sono anonimi (pagina, sito di provenienza, Paese, browser, sistema operativo, tipo di dispositivo, tempi di caricamento), senza cookie e senza nulla che ti identifichi.',
-  'privacy.source': 'Il codice sorgente di Bears è pubblico:',
+    'Vercel Web Analytics e Speed Insights contano le visite e misurano la velocità di caricamento. I dati sono anonimi (pagina, sito di provenienza, Paese, browser, sistema, tipo di dispositivo, tempi di caricamento), senza cookie e senza nulla che ti identifichi.',
+  'privacy.source':
+    'Il codice sorgente è pubblico:',
 
   'timbre.sine': 'Sinusoide',
   'timbre.triangle': 'Triangolare',
@@ -394,14 +397,18 @@ const en: Record<TranslationKey, string> = {
   'privacy.open': 'Privacy',
   'privacy.title': 'Privacy',
   'privacy.close': 'Close privacy',
-  'privacy.none': 'No account, no cookies, no cross-site tracking.',
+  'privacy.none':
+    'No account, no cookies, no cross-site tracking.',
   'privacy.storage':
-    'Settings, statistics and progress stay only in this browser’s storage. Statistics and progress are cleared with “{reset}”; deleting this site’s data in the browser clears everything.',
-  'privacy.mic': 'Microphone audio is analysed on this device: it is never recorded or sent.',
-  'privacy.hosting': 'The hosting provider (Vercel) processes IP addresses and access logs, as any web server does.',
+    'Settings, statistics and progress are saved only in this browser. “{reset}” clears statistics and progress; clearing the site’s data in the browser clears everything.',
+  'privacy.mic':
+    'Microphone audio is analysed on this device and is never recorded or sent.',
+  'privacy.hosting':
+    'The hosting (Vercel) sees IP addresses and access logs, like any web server.',
   'privacy.analytics':
-    'Only to know how many people use the app and how fast it loads, Vercel Web Analytics and Speed Insights collect anonymous data: page, referring site, country, browser, operating system, device type and loading times. No cookies and nothing that identifies you: the data serve these statistics only.',
-  'privacy.source': 'The source code of Bears is public:',
+    'Vercel Web Analytics and Speed Insights count visits and measure loading speed. The data is anonymous (page, referring site, country, browser, system, device type, loading times), with no cookies and nothing that identifies you.',
+  'privacy.source':
+    'The source code is public:',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',
