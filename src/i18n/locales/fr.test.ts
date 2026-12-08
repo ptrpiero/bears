@@ -42,7 +42,7 @@ describe('French (fr)', () => {
   });
 
   it('keeps a narrow no-break space before high punctuation', () => {
-    expect(translate('fr', 'exercise.correct')).toBe('Correct\u202f!');
+    expect(translate('fr', 'exercise.correct')).toBe('Bonne réponse\u202f!');
     expect(translate('fr', 'exercise.question')).toBe('Quel est cet intervalle\u202f?');
     expect(translate('fr', 'level.n', { n: 3 })).toBe('Niveau 3');
   });

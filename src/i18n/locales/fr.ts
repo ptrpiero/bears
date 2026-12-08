@@ -8,7 +8,7 @@ import type { Dictionary, Locale } from '../types';
 const dictionary: Dictionary = {
   'app.title': 'Bears – Entraîne ton oreille aux intervalles musicaux',
   'app.description':
-    'Entraînement auditif gratuit aux intervalles musicaux\u202f: reconnais-les à l’oreille et chante-les avec un retour de justesse en direct, avec piano et accordeur. Sans compte, fonctionne hors ligne.',
+    'Entraînement auditif gratuit aux intervalles musicaux\u202f: reconnais-les à l’oreille et chante-les avec un retour de justesse en direct. Piano et accordeur inclus. Sans compte, fonctionne hors ligne.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – retour à l’accueil',
   'app.settings': 'Réglages',
@@ -41,7 +41,7 @@ const dictionary: Dictionary = {
   'tuner.sharp': 'Trop haut',
   'tuner.lane': 'Hauteur de ta voix',
 
-  'onboarding.voice': 'Quelle est ta voix\u202f?',
+  'onboarding.voice': 'Quelle voix as-tu\u202f?',
   'onboarding.level': 'Tu reconnais les intervalles à l’oreille\u202f?',
   'onboarding.progress': 'Étape {n} sur {total}',
   'experience.beginner': 'Pas encore',
@@ -68,10 +68,10 @@ const dictionary: Dictionary = {
   'exercise.play': 'Écouter',
   'exercise.replay': 'Réécouter',
   'exercise.playing': '{label} (lecture en cours)',
-  'exercise.audioError': 'Impossible de lire le son. Touche «\u202f{label}\u202f» pour réessayer.',
-  'exercise.correct': 'Correct\u202f!',
+  'exercise.audioError': 'Impossible de lire le son. Appuie sur «\u202f{label}\u202f» pour réessayer.',
+  'exercise.correct': 'Bonne réponse\u202f!',
   'exercise.wrong': 'Pas tout à fait.',
-  'exercise.was': 'C’était {name} ({direction})',
+  'exercise.was': 'C’était\u202f: {name} ({direction})',
   'exercise.chosen': 'Tu as choisi\u202f: {name}',
   'exercise.next': 'Suivant',
   'exercise.skip': 'Passer cette question',
@@ -86,8 +86,8 @@ const dictionary: Dictionary = {
   'mode.descending': 'Descendant',
   'mode.harmonic': 'Harmonique',
   'mode.mixed': 'Mixte',
-  'direction.ascending': 'ascendant',
-  'direction.descending': 'descendant',
+  'direction.ascending': 'en montant',
+  'direction.descending': 'en descendant',
   'direction.harmonic': 'harmonique',
 
   'level.n': 'Niveau {n}',
@@ -136,14 +136,14 @@ const dictionary: Dictionary = {
   'themes.colours': 'Couleurs',
   'palette.sky': 'Ciel',
   'palette.lime': 'Kiwi',
-  'palette.lemon': 'Limonade',
+  'palette.lemon': 'Citron',
   'palette.pink': 'Barbe à papa',
   'settings.install': 'Installer l’app',
   'settings.language': 'Langue',
   'settings.setup': 'Refaire la configuration initiale',
   'privacy.open': 'Confidentialité',
   'privacy.title': 'Confidentialité',
-  'privacy.close': 'Fermer la confidentialité',
+  'privacy.close': 'Fermer la politique de confidentialité',
   'privacy.none':
     'Aucun compte, aucun cookie, aucun pistage entre sites.',
   'privacy.storage':
@@ -153,12 +153,12 @@ const dictionary: Dictionary = {
   'privacy.hosting':
     'L’hébergeur (Vercel) voit les adresses IP et les journaux d’accès, comme tout serveur web.',
   'privacy.analytics':
-    'Vercel Web Analytics et Speed Insights comptent les visites et mesurent la vitesse de chargement. Les données sont anonymes (page, site de provenance, pays, navigateur, système, type d’appareil, temps de chargement), sans cookies et sans rien qui t’identifie.',
+    'Vercel Web Analytics et Speed Insights comptent les visites et mesurent la vitesse de chargement. Les données sont anonymes (page, site de provenance, pays, navigateur, système d’exploitation, type d’appareil, temps de chargement), sans cookies et sans rien qui t’identifie.',
   'privacy.source':
     'Le code source est public\u202f:',
 
   'timbre.sine': 'Sinusoïde',
-  'timbre.triangle': 'Triangulaire',
+  'timbre.triangle': 'Triangle',
   'timbre.piano': 'Piano',
   'theme.light': 'Clair',
   'theme.dark': 'Sombre',
@@ -195,7 +195,7 @@ const dictionary: Dictionary = {
   'sing.micDenied': 'Accès au micro refusé. Autorise-le dans les réglages du navigateur et réessaie.',
   'sing.micUnsupported': 'Ce navigateur ne permet pas d’utiliser le micro.',
   'sing.micError': 'Impossible d’utiliser le micro. Réessaie.',
-  'sing.record': 'Enregistrer',
+  'sing.record': 'Chanter',
   'sing.stop': 'Terminer',
   'sing.listening': 'Je t’écoute',
   'sing.noVoice': 'Je n’ai rien entendu',
@@ -224,7 +224,7 @@ const dictionary: Dictionary = {
   'sing.cents': '{value} cents',
   'sing.centsLabel': 'Écart de {value} cents, tolérance ±{n}',
   'sing.guide': 'Guide\u202f: zone de la note cible et ta voix',
-  'sing.keys': 'Clavier\u202f: départ {start}, cible {target}, chantée {sung}',
+  'sing.keys': 'Clavier\u202f: départ {start}, cible {target}, ta note {sung}',
 
   'interval.P1.name': 'Unisson',
   'interval.P1.short': 'Unisson',
