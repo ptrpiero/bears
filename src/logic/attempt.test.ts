@@ -7,6 +7,7 @@ import {
   GUIDE_RANGE_CENTS,
   guideCents,
   guidePosition,
+  HIT_HOLD_MS,
   isAttemptOver,
   MAX_ATTEMPT_MS,
   segmentNotes,
@@ -181,23 +182,50 @@ describe('voiceLevel', () => {
 });
 
 describe('isAttemptOver', () => {
+  const over = (samples: Sample[], now: number) => isAttemptOver(samples, now, TARGET, TOL);
+  /** Samples held for `ms`, with `now` at the last one. */
+  const held = (ms: number, midi: number, jitter = 0) => {
+    const samples = hold(0, ms + STEP, midi, jitter);
+    return over(samples, (samples[samples.length - 1] as Sample).time);
+  };
+
   it('does not end without samples or without notes', () => {
-    expect(isAttemptOver([], 5000)).toBe(false);
-    expect(isAttemptOver(hold(0, 3000, null), 3000)).toBe(false);
+    expect(over([], 5000)).toBe(false);
+    expect(over(hold(0, 3000, null), 3000)).toBe(false);
   });
 
   it('ends after a note and some silence', () => {
     const sung = hold(0, 700, 64);
     const after = (ms: number) => [...sung, ...hold(700, ms, null)];
-    expect(isAttemptOver(after(END_SILENCE_MS - 100), 700 + END_SILENCE_MS - 100)).toBe(false);
-    expect(isAttemptOver(after(END_SILENCE_MS + 100), 700 + END_SILENCE_MS + 100)).toBe(true);
+    expect(over(after(END_SILENCE_MS - 100), 700 + END_SILENCE_MS - 100)).toBe(false);
+    expect(over(after(END_SILENCE_MS + 100), 700 + END_SILENCE_MS + 100)).toBe(true);
   });
 
   it('does not end while singing', () => {
-    expect(isAttemptOver([...hold(0, 700, 60), ...hold(700, 700, 64)], 1400)).toBe(false);
+    expect(over([...hold(0, 700, 60), ...hold(700, 700, 64)], 1400)).toBe(false);
+  });
+
+  it('ends while singing once the target note has been held for HIT_HOLD_MS', () => {
+    expect(held(HIT_HOLD_MS - STEP, TARGET, 10)).toBe(false);
+    expect(held(HIT_HOLD_MS, TARGET, 10)).toBe(true);
+    // In another octave too: the comparison is octave-folded.
+    expect(held(HIT_HOLD_MS, TARGET - 12)).toBe(true);
+  });
+
+  it('does not end on a held note outside the tolerance', () => {
+    expect(held(3 * HIT_HOLD_MS, TARGET + (TOL + 10) / 100)).toBe(false);
+    expect(held(3 * HIT_HOLD_MS, TARGET + 1)).toBe(false);
+  });
+
+  it('counts the hold from the start of the target note, not of the attempt', () => {
+    const samples = [...hold(0, 1000, TARGET - 1), ...hold(1000, HIT_HOLD_MS, TARGET)];
+    expect(over(samples, 1000 + HIT_HOLD_MS - STEP)).toBe(false);
+    const longer = [...samples, ...hold(1000 + HIT_HOLD_MS, STEP, TARGET)];
+    expect(over(longer, 1000 + HIT_HOLD_MS)).toBe(true);
+    expect(evaluateAttempt(longer, TARGET, TOL)?.hit).toBe(true);
   });
 
   it('times out after the maximum time', () => {
-    expect(isAttemptOver(hold(0, 500, null), MAX_ATTEMPT_MS + 1)).toBe(true);
+    expect(over(hold(0, 500, null), MAX_ATTEMPT_MS + 1)).toBe(true);
   });
 });

@@ -29,7 +29,7 @@ from Settings.
 - **Listen**: listen to the interval and choose the answer with the buttons.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
-  button (before that you can listen again and hum freely) and ends after a moment of silence or with a second tap.
+  button (before that you can listen again and hum freely) and ends after a moment of silence, with a second tap, or as soon as the right note has been held for a moment.
   The microphone detects the pitch (YIN algorithm, in `src/audio/pitch.ts`); the last stable note is compared with
   the target regardless of octave: it is right within the tolerance setting (default ±25 cents) and "almost" up to
   twice that.
