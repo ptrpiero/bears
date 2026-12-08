@@ -2,7 +2,7 @@
 
 **Train your ear and voice on musical intervals. No account, works offline.**
 
-Web app (PWA) for training musical intervals by ear and by voice. The interface is available in English and Italian (selectable in settings; *Auto*, the default, follows the browser languages, with English for any other) and is mobile-first.
+Web app (PWA) for training musical intervals by ear and by voice. The interface is available in English, Italian, Spanish, Brazilian Portuguese, French and German (selectable in settings; *Auto*, the default, follows the browser languages, with English for any other) and is mobile-first.
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
 settings, the statistics and the adaptive scores are stored in `localStorage`.
 
