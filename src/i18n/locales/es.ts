@@ -8,7 +8,7 @@ import type { Dictionary, Locale } from '../types';
 const dictionary: Dictionary = {
   'app.title': 'Bears – Entrenamiento auditivo de intervalos musicales',
   'app.description':
-    'Entrenamiento auditivo gratuito de intervalos musicales: reconócelos de oído y cántalos con una guía de afinación en tiempo real, con piano y afinador. Sin cuenta, funciona sin conexión.',
+    'Entrenamiento auditivo gratuito de intervalos musicales: reconócelos de oído y cántalos con una guía de afinación en tiempo real. Incluye piano y afinador. Sin cuenta, funciona sin conexión.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – volver al inicio',
   'app.settings': 'Ajustes',
@@ -71,7 +71,7 @@ const dictionary: Dictionary = {
   'exercise.audioError': 'No se puede reproducir el audio. Toca «{label}» para intentarlo de nuevo.',
   'exercise.correct': '¡Correcto!',
   'exercise.wrong': 'No del todo.',
-  'exercise.was': 'Era {name} ({direction})',
+  'exercise.was': 'Intervalo: {name} ({direction})',
   'exercise.chosen': 'Tu respuesta: {name}',
   'exercise.next': 'Siguiente',
   'exercise.skip': 'Omitir esta pregunta',
@@ -105,8 +105,8 @@ const dictionary: Dictionary = {
   'stats.answers': 'Preguntas',
   'stats.accuracy': 'Precisión',
   'stats.month': 'Últimos 30 días',
-  'stats.correct.choose.one': '{n} correcta',
-  'stats.correct.choose.other': '{n} correctas',
+  'stats.correct.choose.one': '{n} acierto',
+  'stats.correct.choose.other': '{n} aciertos',
   'stats.correct.sing.one': '{n} estrella',
   'stats.correct.sing.other': '{n} estrellas',
   'stats.score': 'Puntuación',
@@ -151,9 +151,9 @@ const dictionary: Dictionary = {
   'privacy.mic':
     'El audio del micrófono se analiza en este dispositivo y nunca se graba ni se envía.',
   'privacy.hosting':
-    'El alojamiento (Vercel) ve las direcciones IP y los registros de acceso, como cualquier servidor web.',
+    'El proveedor de alojamiento (Vercel) ve las direcciones IP y los registros de acceso, como cualquier servidor web.',
   'privacy.analytics':
-    'Vercel Web Analytics y Speed Insights cuentan las visitas y miden la velocidad de carga. Los datos son anónimos (página, sitio de procedencia, país, navegador, sistema, tipo de dispositivo, tiempos de carga), sin cookies y sin nada que te identifique.',
+    'Vercel Web Analytics y Speed Insights cuentan las visitas y miden la velocidad de carga. Los datos son anónimos (página, sitio de procedencia, país, navegador, sistema operativo, tipo de dispositivo, tiempos de carga), sin cookies y sin nada que te identifique.',
   'privacy.source':
     'El código fuente es público:',
 
@@ -196,11 +196,11 @@ const dictionary: Dictionary = {
   'sing.micUnsupported': 'Este navegador no permite usar el micrófono.',
   'sing.micError': 'No se puede usar el micrófono. Vuelve a intentarlo.',
   'sing.record': 'Grabar',
-  'sing.stop': 'Listo',
+  'sing.stop': 'Terminar',
   'sing.listening': 'Te escucho',
   'sing.noVoice': 'No te oí',
   'sing.compare': 'Comparar',
-  'sing.compareLabel': 'Escucha tu nota y luego la correcta',
+  'sing.compareLabel': 'Escuchar tu nota y luego la correcta',
   'sing.retry': 'Reintentar',
   'sing.skip': 'Omitir',
   'sing.hit': '¡Exacto!',
@@ -224,7 +224,7 @@ const dictionary: Dictionary = {
   'sing.cents': '{value} cents',
   'sing.centsLabel': 'Desviación de {value} cents, tolerancia ±{n}',
   'sing.guide': 'Guía: franja de la nota de llegada y tu voz',
-  'sing.keys': 'Teclado: partida {start}, llegada {target}, cantada {sung}',
+  'sing.keys': 'Teclado: nota de partida {start}, de llegada {target}, cantada {sung}',
 
   'interval.P1.name': 'Unísono',
   'interval.P1.short': 'Unísono',
