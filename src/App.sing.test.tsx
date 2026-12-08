@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from './audio/midi';
-import { CLOSE_FACTOR, END_SILENCE_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS } from './logic/attempt';
+import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS } from './logic/attempt';
 import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel, singPool } from './logic/levels';
 import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
@@ -296,15 +296,28 @@ describe('singing flow', () => {
     expect(screen.queryByText(en['sing.quiet'])).not.toBeInTheDocument();
   });
 
-  it('an attempt sung without pause ends after MAX_ATTEMPT_MS', async () => {
+  it('the target note held for HIT_HOLD_MS finishes the round without waiting for silence', async () => {
     const { user, q } = await startSinging();
     await user.click(recordButton());
     mic.advance(QUIET_AFTER_START_MS);
-    mic.hold(midiToFrequency(q.endMidi), MAX_ATTEMPT_MS - 2 * FRAME_MS);
+    mic.hold(midiToFrequency(q.endMidi), HIT_HOLD_MS - FRAME_MS);
     expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
-    mic.hold(midiToFrequency(q.endMidi), 3 * FRAME_MS);
+    mic.hold(midiToFrequency(q.endMidi), 2 * FRAME_MS);
     expect(result(en['sing.hit'])).toBeInTheDocument();
+    expect(stars(3, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
+    expect(nextButton()).toHaveFocus();
+  });
+
+  it('a wrong note sung without pause ends after MAX_ATTEMPT_MS', async () => {
+    const { user, q } = await startSinging();
+    await user.click(recordButton());
+    mic.advance(QUIET_AFTER_START_MS);
+    mic.hold(midiToFrequency(q.endMidi + 4), MAX_ATTEMPT_MS - 2 * FRAME_MS);
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
+    mic.hold(midiToFrequency(q.endMidi + 4), 3 * FRAME_MS);
+    expect(result(en['sing.miss'])).toBeInTheDocument();
+    expect(stars(2)).toBeInTheDocument();
   });
 
   it('a silent attempt ends after MAX_ATTEMPT_MS without costing a star', async () => {
@@ -439,8 +452,9 @@ describe('singing without sight', () => {
     expect(vibrate).not.toHaveBeenCalled();
     mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS);
     expect(vibrate).toHaveBeenCalledTimes(1);
-    // Staying in the band does not vibrate again.
-    mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS);
+    // Staying in the band does not vibrate again (short of HIT_HOLD_MS, which ends the attempt).
+    mic.hold(midiToFrequency(q.endMidi), HIT_HOLD_MS - ANNOUNCE_MS - 2 * FRAME_MS);
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
     expect(vibrate).toHaveBeenCalledTimes(1);
   });
 

@@ -1,3 +1,4 @@
+import { midiToFrequency } from '../src/audio/midi';
 import { test, expect } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';
@@ -26,6 +27,22 @@ test.describe('singing', () => {
     await expect(round.result('sing.hit')).toBeVisible();
     await expect(round.stars(2, true)).toBeVisible();
     await expect(round.next).toBeFocused();
+  });
+
+  test('holding the target note finishes the round while the voice goes on', async ({ page, voice }) => {
+    await home(page).start();
+    const round = singRound(page, voice);
+    await round.attempt(OFF_PITCH);
+    const { target } = await round.readStrip();
+
+    await round.record.click();
+    await expect(round.stop).toBeVisible();
+    // No silence: only the held hit (HIT_HOLD_MS, well under MAX_ATTEMPT_MS) can end this attempt.
+    await voice.sing(midiToFrequency(target));
+    await expect(round.result('sing.hit')).toBeVisible();
+    await expect(round.stars(2, true)).toBeVisible();
+    await expect(round.next).toBeFocused();
+    await voice.silence();
   });
 
   test('three wrong attempts end the round with 0 stars', async ({ page, voice }) => {

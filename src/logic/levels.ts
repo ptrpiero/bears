@@ -104,12 +104,11 @@ export function singPool(
   return { intervals, mode: directions.length === 1 ? (directions[0] as Direction) : 'mixed', directions };
 }
 
-/** Self-assessed experience asked by the onboarding; 'unsure' starts from the beginning. */
-export type Experience = 'unsure' | 'beginner' | 'intermediate' | 'advanced';
-export const EXPERIENCES: readonly Experience[] = ['unsure', 'beginner', 'intermediate', 'advanced'];
+/** Self-assessed experience asked by the onboarding; 'beginner' (also for the unsure) starts from the beginning. */
+export type Experience = 'beginner' | 'intermediate' | 'advanced';
+export const EXPERIENCES: readonly Experience[] = ['beginner', 'intermediate', 'advanced'];
 
 const EXPERIENCE_LEVEL: Record<Experience, LevelNumber> = {
-  unsure: 1,
   beginner: 1,
   intermediate: 2,
   advanced: 3,

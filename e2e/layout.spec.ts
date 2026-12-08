@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { EXPERIENCES } from '../src/logic/levels';
 import { test, expect, type Page } from './fixtures';
 import { en, templatePattern } from './helpers';
 import { home } from './pages/home';
@@ -117,7 +118,7 @@ test.describe('short landscape after an answer @landscape', () => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
     await page.getByRole('button', { name: en['onboarding.next'] }).click();
-    for (const key of ['unsure', 'beginner', 'intermediate', 'advanced'] as const) {
+    for (const key of EXPERIENCES) {
       await expect(page.getByRole('button', { name: en[`experience.${key}`] })).toBeInViewport();
     }
   });
