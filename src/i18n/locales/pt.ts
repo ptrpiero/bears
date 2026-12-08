@@ -2,13 +2,13 @@ import type { Dictionary, Locale } from '../types';
 
 /**
  * Portuguese, Brazilian variant (`pt-BR`, informal *você*); it also serves every other `pt-*`
- * browser. In Portuguese 0 takes the singular (`Intl.PluralRules`): plurals that can show 0 are
- * worded to read well with it.
+ * browser. CLDR gives 0 the singular, but Brazilian UIs write "0 estrelas":
+ * `zeroIsOther` makes 0 use `.other`.
  */
 const dictionary: Dictionary = {
   'app.title': 'Bears – Treino auditivo de intervalos musicais',
   'app.description':
-    'Treino auditivo gratuito de intervalos musicais: reconheça-os de ouvido e cante-os com retorno de afinação em tempo real, com piano e afinador. Sem conta, funciona offline.',
+    'Treino auditivo gratuito de intervalos musicais: reconheça-os de ouvido e cante-os com feedback de afinação em tempo real, com piano e afinador. Sem cadastro, funciona offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – voltar ao início',
   'app.settings': 'Ajustes',
@@ -25,7 +25,7 @@ const dictionary: Dictionary = {
   'start.voice': 'Voz',
   'start.direction': 'Direção',
   'common.close': 'Fechar',
-  'app.saveFailed': 'Por enquanto, seu progresso não pode ser salvo neste dispositivo.',
+  'app.saveFailed': 'No momento, não é possível salvar seu progresso neste dispositivo.',
   'update.available': 'Nova versão disponível',
   'update.reload': 'Recarregar',
 
@@ -36,9 +36,9 @@ const dictionary: Dictionary = {
 
   'tuner.start': 'Ligar',
   'tuner.stop': 'Desligar',
-  'tuner.flat': 'Abaixo',
+  'tuner.flat': 'Baixo',
   'tuner.in': 'Afinado',
-  'tuner.sharp': 'Acima',
+  'tuner.sharp': 'Alto',
   'tuner.lane': 'Altura da sua voz',
 
   'onboarding.voice': 'Qual é a sua voz?',
@@ -68,7 +68,7 @@ const dictionary: Dictionary = {
   'exercise.play': 'Tocar',
   'exercise.replay': 'Repetir',
   'exercise.playing': '{label} (tocando)',
-  'exercise.audioError': 'Não foi possível tocar o áudio. Toque em “{label}” para tentar de novo.',
+  'exercise.audioError': 'Não foi possível reproduzir o áudio. Toque em “{label}” para tentar de novo.',
   'exercise.correct': 'Certo!',
   'exercise.wrong': 'Não foi dessa vez.',
   'exercise.was': 'Era {name} ({direction})',
@@ -144,20 +144,19 @@ const dictionary: Dictionary = {
   'privacy.open': 'Privacidade',
   'privacy.title': 'Privacidade',
   'privacy.close': 'Fechar privacidade',
-  'privacy.none':
-    'Sem conta, sem cookies, sem rastreamento entre sites.',
+  'privacy.none': 'Sem cadastro, sem cookies, sem rastreamento entre sites.',
   'privacy.storage':
-    'Ajustes, estatísticas e progresso ficam salvos apenas neste navegador. “{reset}” apaga as estatísticas e o progresso; apagar os dados do site no navegador apaga tudo.',
+    'Ajustes, estatísticas e progresso ficam salvos apenas neste navegador. “{reset}” apaga as estatísticas e o progresso; limpar os dados do site no navegador apaga tudo.',
   'privacy.mic':
     'O áudio do microfone é analisado neste dispositivo e nunca é gravado nem enviado.',
   'privacy.hosting':
-    'A hospedagem (Vercel) vê endereços IP e registros de acesso, como qualquer servidor web.',
+    'O provedor de hospedagem (Vercel) vê endereços IP e registros de acesso, como qualquer servidor web.',
   'privacy.analytics':
-    'O Vercel Web Analytics e o Speed Insights contam as visitas e medem a velocidade de carregamento. Os dados são anônimos (página, site de origem, país, navegador, sistema, tipo de dispositivo, tempos de carregamento), sem cookies e sem nada que identifique você.',
+    'O Vercel Web Analytics e o Speed Insights contam as visitas e medem a velocidade de carregamento. Os dados são anônimos (página, site de origem, país, navegador, sistema operacional, tipo de dispositivo, tempos de carregamento), sem cookies e sem nada que identifique você.',
   'privacy.source':
     'O código-fonte é público:',
 
-  'timbre.sine': 'Senoide',
+  'timbre.sine': 'Senoidal',
   'timbre.triangle': 'Triangular',
   'timbre.piano': 'Piano',
   'theme.light': 'Claro',
@@ -192,7 +191,7 @@ const dictionary: Dictionary = {
   'sing.same': 'Mesma nota',
   'sing.listen': 'Ouvir a nota',
   'sing.micRequesting': 'Pedindo acesso ao microfone…',
-  'sing.micDenied': 'Acesso ao microfone negado. Permita nos ajustes do navegador e tente de novo.',
+  'sing.micDenied': 'Acesso ao microfone negado. Permita o acesso nas configurações do navegador e tente de novo.',
   'sing.micUnsupported': 'Este navegador não permite usar o microfone.',
   'sing.micError': 'Não foi possível usar o microfone. Tente de novo.',
   'sing.record': 'Gravar',
@@ -205,7 +204,7 @@ const dictionary: Dictionary = {
   'sing.skip': 'Pular',
   'sing.hit': 'Acertou!',
   'sing.close': 'Quase!',
-  'sing.miss': 'Mais uma vez!',
+  'sing.miss': 'Vamos de novo!',
   'sing.quiet': 'Não estou ouvindo você',
   'sing.aids': 'Dicas',
   'sing.aidScale': 'Escala de passagem',
@@ -219,13 +218,13 @@ const dictionary: Dictionary = {
   'sing.stars.other': 'Estrelas disponíveis: {n} de 3',
   'sing.starsEarned.one': 'Estrelas ganhas: {n} de 3',
   'sing.starsEarned.other': 'Estrelas ganhas: {n} de 3',
-  'sing.higher': 'Mais agudo',
-  'sing.lower': 'Mais grave',
+  'sing.higher': 'Suba',
+  'sing.lower': 'Desça',
   'sing.inTune': 'Afinado',
   'sing.cents': '{value} cents',
   'sing.centsLabel': 'Desvio de {value} cents, tolerância ±{n}',
   'sing.guide': 'Guia: faixa da nota-alvo e sua voz',
-  'sing.keys': 'Teclado: partida {start}, alvo {target}, cantada {sung}',
+  'sing.keys': 'Teclado: nota inicial {start}, nota-alvo {target}, nota cantada {sung}',
 
   'interval.P1.name': 'Uníssono',
   'interval.P1.short': 'Uníssono',
@@ -260,6 +259,7 @@ const pt: Locale<'pt'> = {
   name: 'Português',
   tag: 'pt-BR',
   browserTags: ['pt'],
+  zeroIsOther: true,
   noteNames: ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Lá♯', 'Si'],
   dictionary,
 };

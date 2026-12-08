@@ -91,8 +91,9 @@ export function translate(language: Language, key: TranslationKey, params?: Para
 
 const pluralRules = new Map<Language, Intl.PluralRules>();
 
-/** CLDR plural category of `n` in the language (`Intl.PluralRules`). */
+/** CLDR plural category of `n` in the language (`Intl.PluralRules`; `other` for 0 with `zeroIsOther`). */
 export function pluralCategory(language: Language, n: number): PluralCategory {
+  if (n === 0 && localeOf(language).zeroIsOther) return 'other';
   let rules = pluralRules.get(language);
   if (!rules) {
     rules = new Intl.PluralRules(localeOf(language).tag);

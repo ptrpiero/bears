@@ -42,5 +42,10 @@ export interface Locale<Id extends string = string> {
   browserTags: readonly string[];
   /** The 12 pitch-class names from C, sharps written with ♯ (octave numbers are added by `noteName`). */
   noteNames: NoteNames;
+  /**
+   * Plurals of 0 use `.other` even where `Intl.PluralRules` says `one` (Brazilian Portuguese:
+   * "0 estrelas", where CLDR gives the singular).
+   */
+  zeroIsOther?: boolean;
   dictionary: Dictionary;
 }

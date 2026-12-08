@@ -33,12 +33,12 @@ describe('Portuguese (pt)', () => {
   });
 
   it('takes the singular for 0 and 1, the plural from 2', () => {
-    expect(pluralCategory('pt', 0)).toBe('one');
+    expect(pluralCategory('pt', 0)).toBe('other'); // zeroIsOther: "0 estrelas", not CLDR's singular
     expect(pluralCategory('pt', 1)).toBe('one');
     expect(pluralCategory('pt', 2)).toBe('other');
     expect(translatePlural('pt', 'answers.semitone', 1)).toBe('1 semitom');
     expect(translatePlural('pt', 'answers.semitone', 2)).toBe('2 semitons');
-    expect(translatePlural('pt', 'stats.correct.sing', 0)).toBe('0 estrela');
+    expect(translatePlural('pt', 'stats.correct.sing', 0)).toBe('0 estrelas');
     expect(translatePlural('pt', 'stats.correct.sing', 5)).toBe('5 estrelas');
     expect(createT('pt').plural('app.dayStreak', 1)).toBe('Sequência de 1 dia');
     expect(createT('pt').plural('app.dayStreak', 3)).toBe('Sequência de 3 dias');
