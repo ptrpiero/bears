@@ -178,7 +178,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
 
       {step === 'level' && (
         <Panel title={t('onboarding.level')} titleRef={titleRef}>
-          <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-4">
+          <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-3">
             {EXPERIENCES.map((e) => (
               <button
                 key={e}
