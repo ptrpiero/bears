@@ -148,7 +148,7 @@ export const dictionary = {
   'privacy.storage':
     'Settings, statistics and progress are saved only in this browser. “{reset}” clears statistics and progress; clearing the site’s data in the browser clears everything.',
   'privacy.mic':
-    'Microphone audio is analysed on this device and is never recorded or sent.',
+    'Microphone audio is analysed on this device and is never saved or sent.',
   'privacy.hosting':
     'The hosting (Vercel) sees IP addresses and access logs, like any web server.',
   'privacy.analytics':

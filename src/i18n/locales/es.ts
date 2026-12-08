@@ -149,7 +149,7 @@ const dictionary: Dictionary = {
   'privacy.storage':
     'Los ajustes, las estadísticas y el progreso se guardan solo en este navegador. «{reset}» borra las estadísticas y el progreso; borrar los datos del sitio en el navegador lo borra todo.',
   'privacy.mic':
-    'El audio del micrófono se analiza en este dispositivo y nunca se graba ni se envía.',
+    'El audio del micrófono se analiza en este dispositivo y nunca se guarda ni se envía.',
   'privacy.hosting':
     'El proveedor de alojamiento (Vercel) ve las direcciones IP y los registros de acceso, como cualquier servidor web.',
   'privacy.analytics':

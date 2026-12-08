@@ -148,7 +148,7 @@ const dictionary: Dictionary = {
   'privacy.storage':
     'Ajustes, estatísticas e progresso ficam salvos apenas neste navegador. “{reset}” apaga as estatísticas e o progresso; limpar os dados do site no navegador apaga tudo.',
   'privacy.mic':
-    'O áudio do microfone é analisado neste dispositivo e nunca é gravado nem enviado.',
+    'O áudio do microfone é analisado neste dispositivo e nunca é salvo nem enviado.',
   'privacy.hosting':
     'O provedor de hospedagem (Vercel) vê endereços IP e registros de acesso, como qualquer servidor web.',
   'privacy.analytics':

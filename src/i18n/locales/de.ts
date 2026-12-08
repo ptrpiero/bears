@@ -148,7 +148,7 @@ const dictionary: Dictionary = {
   'privacy.storage':
     'Einstellungen, Statistik und Fortschritt werden nur in diesem Browser gespeichert. „{reset}“ löscht Statistik und Fortschritt; das Löschen der Websitedaten im Browser löscht alles.',
   'privacy.mic':
-    'Das Audiosignal des Mikrofons wird auf diesem Gerät analysiert und niemals aufgenommen oder übertragen.',
+    'Das Audiosignal des Mikrofons wird auf diesem Gerät analysiert und niemals gespeichert oder übertragen.',
   'privacy.hosting': 'Der Hosting-Anbieter (Vercel) sieht IP-Adressen und Zugriffsprotokolle, wie bei jedem Webserver.',
   'privacy.analytics':
     'Vercel Web Analytics und Speed Insights zählen Besuche und messen die Ladegeschwindigkeit. Die Daten sind anonym (Seite, verweisende Website, Land, Browser, Betriebssystem, Gerätetyp, Ladezeiten) und werden ohne Cookies und ohne Angaben erhoben, die dich identifizieren.',
