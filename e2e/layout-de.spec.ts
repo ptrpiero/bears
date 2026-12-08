@@ -2,25 +2,10 @@ import type { Locator } from '@playwright/test';
 import { DICTIONARIES } from '../src/i18n/translations';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
+import { waitForAppFont } from './helpers';
 
 /** German: usually the longest UI language (compound words), so the one most likely to overflow. */
 const de = DICTIONARIES.de;
-
-/**
- * Waits for the self-hosted Nunito face: until it loads, text is set in the system fallback font,
- * whose metrics differ between machines (wider on CI's runners), so widths measured then are not
- * the app's.
- */
-async function waitForAppFont(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        await document.fonts.ready;
-        return [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Nunito' && f.status === 'loaded');
-      }),
-    )
-    .toBe(true);
-}
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({

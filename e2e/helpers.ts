@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { createT, DICTIONARIES, type TranslationKey } from '../src/i18n/translations';
 import { MIN_NOTE_MS } from '../src/logic/attempt';
 import { noteName } from '../src/i18n/format';
@@ -9,6 +9,21 @@ export const it = DICTIONARIES.it;
 
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
+
+/**
+ * Waits for the self-hosted Nunito face, so that widths measured afterwards are the app's and not
+ * the system fallback font's.
+ */
+export async function waitForAppFont(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Nunito' && f.status === 'loaded');
+      }),
+    )
+    .toBe(true);
+}
 
 /** Escapes a string for use inside a RegExp. */
 export function escapeRegExp(text: string): string {

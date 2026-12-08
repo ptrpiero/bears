@@ -1,0 +1,26 @@
+import { DICTIONARIES, LANGUAGES } from '../src/i18n/translations';
+import { test, expect } from './fixtures';
+import { waitForAppFont } from './helpers';
+
+test.describe('home tabs in every language on a narrow phone (320 px)', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const language of LANGUAGES) {
+    test(`${language}: every tab label fits without being truncated`, async ({ page, seed }) => {
+      await seed({ settings: { language } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const tabs = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] }).getByRole('tab');
+      await expect(tabs).toHaveCount(3);
+      // The label is `truncate`d: wider text would end in an ellipsis.
+      const overflows = await tabs.evaluateAll((els) =>
+        els.flatMap((el) =>
+          [...el.querySelectorAll('span')]
+            .filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth)
+            .map((span) => span.textContent),
+        ),
+      );
+      expect(overflows).toEqual([]);
+    });
+  }
+});
