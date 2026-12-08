@@ -191,3 +191,7 @@ en/, it/                     static presentation pages for search engines (src/l
 7. **Deploy**. Every push to the production branch triggers a new deployment; other branches generate previews.
 
 The free plan (Hobby) is sufficient: it is a static site. Security headers (CSP, Permissions-Policy, etc.) are defined in `vercel.json` and applied automatically.
+
+## License
+
+[MIT](LICENSE) © 2026 Piero Petri. The license covers the source code; the Nunito font keeps its own license (see **Font**).
