@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bears-ear-training.vercel.app/sitemap.xml
+Sitemap: https://getbears.app/sitemap.xml

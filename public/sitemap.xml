@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://bears-ear-training.vercel.app/</loc>
+    <loc>https://getbears.app/</loc>
   </url>
   <url>
-    <loc>https://bears-ear-training.vercel.app/en/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bears-ear-training.vercel.app/en/" />
-    <xhtml:link rel="alternate" hreflang="it" href="https://bears-ear-training.vercel.app/it/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bears-ear-training.vercel.app/en/" />
+    <loc>https://getbears.app/en/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://getbears.app/en/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://getbears.app/it/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getbears.app/en/" />
   </url>
   <url>
-    <loc>https://bears-ear-training.vercel.app/it/</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bears-ear-training.vercel.app/en/" />
-    <xhtml:link rel="alternate" hreflang="it" href="https://bears-ear-training.vercel.app/it/" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bears-ear-training.vercel.app/en/" />
+    <loc>https://getbears.app/it/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://getbears.app/en/" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://getbears.app/it/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://getbears.app/en/" />
   </url>
 </urlset>

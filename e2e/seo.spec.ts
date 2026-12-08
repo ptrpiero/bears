@@ -6,7 +6,7 @@ import { home } from './pages/home';
  * Production origin, written out in index.html, en/index.html, it/index.html, public/sitemap.xml and
  * public/robots.txt: these tests check that they all agree with it.
  */
-const SITE_URL = 'https://bears-ear-training.vercel.app';
+const SITE_URL = 'https://getbears.app';
 
 /** The indexable pages: the app and the presentation pages, one per language. */
 const PAGES = ['/', '/en/', '/it/'] as const;
