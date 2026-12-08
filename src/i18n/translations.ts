@@ -12,11 +12,12 @@
  * 2. Import it below and add it to `LOCALES` (the order does not matter: the picker sorts by name).
  * 3. Add its entry to `SHARED` in `translations.test.ts`: the keys allowed to equal English.
  */
+import de from './locales/de';
 import en from './locales/en';
 import it from './locales/it';
 import type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
 
-export const LOCALES = [en, it] as const;
+export const LOCALES = [en, it, de] as const;
 
 export type Language = (typeof LOCALES)[number]['id'];
 export type LanguagePreference = 'system' | Language;
