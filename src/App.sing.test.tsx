@@ -9,6 +9,7 @@ import { SING_DIRECTIONS } from './logic/modes';
 import { STRUGGLE_MAX_POINTS, STRUGGLE_WINDOW } from './logic/score';
 import { TOLERANCE_DEFAULT } from './logic/singing';
 import { ANNOUNCE_MS } from './logic/tuner';
+import { rangeForVoices } from './logic/voices';
 import { MASTERY_RULES } from './logic/mastery';
 import { dayKey, type Attempt } from './logic/stats';
 import { loadSettings, loadStats, type Settings } from './storage';
@@ -327,6 +328,11 @@ describe('singing flow', () => {
     mic.hold(null, MAX_ATTEMPT_MS + FRAME_MS);
     expect(result(en['sing.noVoice'])).toBeInTheDocument();
     expect(stars(3)).toBeInTheDocument();
+  });
+
+  it('keeps the notes in the range of the selected voices', async () => {
+    await startSinging({ voices: ['A', 'T'] });
+    expect(questions.lastCall().range).toEqual(rangeForVoices(['A', 'T']));
   });
 
   it('with the custom sing level the chosen intervals and direction apply', async () => {

@@ -4,6 +4,7 @@ import { DESCENDING_UNLOCK_RUN, intervalsForLevel, intervalsForSingLevel } from 
 import { DIRECTIONS, SING_DIRECTIONS } from './modes';
 import { poolKey, questionDirections, questionPool, unlockedFor } from './pool';
 import { newSingSession, recordSingRound, type SingSession } from './score';
+import { rangeForVoices } from './voices';
 
 const settings = (patch: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS, ...patch });
 
@@ -42,6 +43,16 @@ describe('questionPool', () => {
   it('singing custom: the user direction, harmonic played as ascending', () => {
     const s = settings({ practice: 'sing', singLevel: 'custom', mode: 'harmonic', singCustomIntervals: ['P1', 'P5'] });
     expect(questionPool(s, newSingSession('custom'))).toMatchObject({ intervals: ['P1', 'P5'], mode: 'ascending', directions: SING_DIRECTIONS });
+  });
+
+  it('singing: the notes stay in the range of the selected voices', () => {
+    const s = settings({ practice: 'sing', voices: ['S', 'B'] });
+    expect(questionPool(s, newSingSession(1)).range).toEqual(rangeForVoices(['S', 'B']));
+  });
+
+  it('listening: the voices do not set the range (their chips are shown only in singing)', () => {
+    const s = settings({ practice: 'choose', voices: ['S', 'B'] });
+    expect(questionPool(s, newSingSession(1)).range).toBeUndefined();
   });
 });
 

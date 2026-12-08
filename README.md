@@ -15,8 +15,8 @@ note is reduced to keep the load low on mobile.
 
 ## First run
 
-A short, skippable setup, the same for listening and singing. First your voice, which sets the notes of every
-exercise: pick Soprano, Alto, Tenor or Bass, or let the app measure it: hold your lowest, then your highest comfortable
+A short, skippable setup, the same for listening and singing. First your voice, which sets the notes of the singing
+exercises: pick Soprano, Alto, Tenor or Bass, or let the app measure it: hold your lowest, then your highest comfortable
 note, and it suggests the voice that fits. Then your level (not sure, beginner, intermediate, advanced), which sets the
 starting level of both practices. The microphone is asked for only if you choose to measure. The setup can be run again
 from Settings.
@@ -48,9 +48,10 @@ from Settings.
     when the page goes to the background.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
-- **Voice** (S/A/T/B): restricts both notes of every question, in both practices, to the range of the voice (S C4–G5,
+- **Voice** (S/A/T/B): restricts both notes of every singing question to the range of the voice (S C4–G5,
   A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Training
-  page; with more than one voice selected the questions use their combined range.
+  page; with more than one voice selected the questions use their combined range. Listening does not depend on the
+  voice: its questions start between C3 and C5 and never go below A2.
 
 - **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
   the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on

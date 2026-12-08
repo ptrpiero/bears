@@ -3,12 +3,18 @@ import type { IntervalId } from './intervals';
 import { resolveIntervals, singPool } from './levels';
 import { modeForPractice, poolDirections, type Direction, type Mode } from './modes';
 import type { SingSession } from './score';
+import { rangeForVoices, type NoteRange } from './voices';
 
-/** The questions the current settings can ask: intervals, playback mode and, in mixed mode, the directions. */
+/**
+ * The questions the current settings can ask: intervals, playback mode, in mixed mode the directions
+ * and, in singing, the range of the notes.
+ */
 export interface QuestionPool {
   intervals: IntervalId[];
   mode: Mode;
   directions?: readonly Direction[];
+  /** Singing only: the range of the selected voices. Listening uses the generic limits of `question.ts`. */
+  range?: NoteRange;
 }
 
 /** Descending singing unlocked in the session, for the current sing level. */
@@ -16,9 +22,15 @@ export function unlockedFor(session: SingSession, s: Settings): boolean {
   return session.level === s.singLevel && session.descendingUnlocked;
 }
 
-/** The pool of the current practice (listening: level and mode; singing: `singPool`). */
+/**
+ * The pool of the current practice (listening: level and mode; singing: `singPool` and the range of
+ * the voices). The voices never affect listening: their chips are shown only in singing.
+ */
 export function questionPool(s: Settings, session: SingSession): QuestionPool {
-  if (s.practice === 'sing') return singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
+  if (s.practice === 'sing') {
+    const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
+    return { ...pool, range: rangeForVoices(s.voices) };
+  }
   return { intervals: resolveIntervals(s.level, s.customIntervals), mode: modeForPractice(s.mode, false) };
 }
 
