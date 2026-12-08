@@ -259,6 +259,13 @@ describe('listening flow', () => {
     expect(engine.playInterval).toHaveBeenLastCalledWith(55, 48, 'descending', expect.anything());
   });
 
+  it('does not limit the notes to the singing voices', async () => {
+    seedSettings({ practice: 'choose', level: 1, voices: ['S', 'B'] });
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    expect(questions.lastCall().range).toBeUndefined();
+  });
+
   it('plays harmonic intervals in harmonic mode and asks a mixed pool in mixed mode', async () => {
     seedSettings({ practice: 'choose', level: 1, mode: 'harmonic' });
     questions.push(question('P5', 60, 'harmonic'));

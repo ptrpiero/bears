@@ -20,7 +20,6 @@ import { generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
-import { rangeForVoices } from './logic/voices';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './storage';
 import { useTheme } from './theme';
@@ -88,7 +87,6 @@ function AppContent({ store }: { store: PersistentState }) {
   function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = sing.session): Question {
     const question = generateQuestion({
       ...questionPool(s, session),
-      range: rangeForVoices(s.voices),
       previousStart,
       adaptive: { practice: s.practice, scores: store.adaptive, recent: recentItems.current },
     });
