@@ -16,6 +16,6 @@
   if (dark) root.classList.add('dark');
   root.style.colorScheme = dark ? 'dark' : 'light';
   root.setAttribute('data-palette', palette);
-  var icon = document.querySelector('link[rel="icon"]');
+  var icon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
   if (icon && palette !== 'sky') icon.setAttribute('href', '/favicon-small-' + palette + '.svg');
 })();

@@ -82,7 +82,7 @@ export default defineConfig({
       // which registers the service worker through `virtual:pwa-register/react`.
       registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'favicon-small.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'favicon-small.svg', 'favicon.ico', 'favicon-48.png', 'favicon-192.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Bears – Ear training for musical intervals',
         short_name: 'Bears',
