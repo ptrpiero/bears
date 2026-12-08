@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES } from '../src/i18n/translations';
 import { faviconSrc, PALETTES } from '../src/logic/palettes';
 import type { Attempt } from '../src/logic/stats';
 import { STORAGE_KEY } from '../src/storage';
@@ -99,7 +100,10 @@ test('settings: switching to Italian changes the UI and persists', async ({ page
   await seed();
   await page.goto('/');
   await home(page).headerButton(en['app.settings']).click();
-  await page.getByRole('dialog', { name: en['settings.title'] }).getByText(en['language.it'], { exact: true }).click();
+  const italian = page.getByRole('dialog', { name: en['settings.title'] }).getByText(LANGUAGE_NAMES.it, { exact: true });
+  // Each language is shown with its own name, marked with its language.
+  await expect(italian).toHaveAttribute('lang', 'it');
+  await italian.click();
   await expect(page.getByRole('dialog', { name: itDict['settings.title'] })).toBeVisible();
   await page.keyboard.press('Escape');
 

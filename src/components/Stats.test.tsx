@@ -118,20 +118,20 @@ describe('statistics', () => {
     const { sheet, unmount } = await openStats();
     const bestTile = () => sheet.getByText(en['stats.bestDay']).parentElement as HTMLElement;
     const earlierLabel = shortDate(earlier);
-    expect(within(bestTile()).getByText(t('stats.correct.choose', { n: 3 }))).toBeInTheDocument();
+    expect(within(bestTile()).getByText(t.plural('stats.correct.choose', 3))).toBeInTheDocument();
     expect(within(bestTile()).getByText(earlierLabel)).toBeInTheDocument();
 
     // The chart table is cumulative: 3 right that day, 4 by today.
     const table = within(sheet.getByRole('table', { name: en['stats.month'] }));
-    expect(table.getByRole('row', { name: `${earlierLabel} ${t('stats.correct.choose', { n: 3 })}` })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: `${earlierLabel} ${t.plural('stats.correct.choose', 3)}` })).toBeInTheDocument();
     const todayLabel = shortDate(TEST_NOW);
-    expect(table.getByRole('row', { name: `${todayLabel} ${t('stats.correct.choose', { n: 4 })}` })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: `${todayLabel} ${t.plural('stats.correct.choose', 4)}` })).toBeInTheDocument();
     unmount();
 
     seedStats([onEarlier(true), onEarlier(true), onEarlier(true), ...[1, 2, 3, 4].map(() => choose('P5', true))]);
     const again = await openStats();
     const tile = again.sheet.getByText(en['stats.bestDay']).parentElement as HTMLElement;
-    expect(within(tile).getByText(t('stats.correct.choose', { n: 4 }))).toBeInTheDocument();
+    expect(within(tile).getByText(t.plural('stats.correct.choose', 4))).toBeInTheDocument();
     expect(within(tile).getByText(en['stats.today'])).toBeInTheDocument();
   });
 });

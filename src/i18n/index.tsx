@@ -1,25 +1,21 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import {
-  resolveLanguage,
-  translate,
-  type Language,
-  type LanguagePreference,
-  type TranslationKey,
-} from './translations';
+import { createT, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
 
-export type TFunction = (key: TranslationKey, params?: Record<string, string | number>) => string;
+export type { TFunction } from './translations';
 
 interface I18nValue {
   language: Language;
+  /** BCP 47 tag of the language, for `Intl` formatters and `lang` attributes. */
+  locale: string;
   t: TFunction;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
 
-/** The browser's first language, as a string so the snapshot is stable between changes. */
-function browserLanguage(): string {
+/** The browser's languages in order of preference, joined so the snapshot is stable between changes. */
+function browserLanguages(): string {
   if (typeof navigator === 'undefined') return '';
-  return navigator.languages?.[0] ?? navigator.language ?? '';
+  return navigator.languages?.length ? navigator.languages.join(',') : (navigator.language ?? '');
 }
 
 function subscribeLanguage(callback: () => void): () => void {
@@ -29,22 +25,22 @@ function subscribeLanguage(callback: () => void): () => void {
 }
 
 export function I18nProvider({ preference, children }: { preference: LanguagePreference; children: ReactNode }) {
-  // With 'system' ("Auto") the app follows the browser language, also when it changes while open.
-  const browser = useSyncExternalStore(subscribeLanguage, browserLanguage, () => '');
-  const language = resolveLanguage(preference, [browser]);
+  // With 'system' ("Auto") the app follows the browser languages, also when they change while open.
+  const browser = useSyncExternalStore(subscribeLanguage, browserLanguages, () => '');
+  const language = resolveLanguage(preference, browser ? browser.split(',') : []);
   const value = useMemo<I18nValue>(
-    () => ({ language, t: (key, params) => translate(language, key, params) }),
+    () => ({ language, locale: localeOf(language).tag, t: createT(language) }),
     [language],
   );
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    document.documentElement.lang = value.locale;
     document.title = value.t('app.title');
     document.querySelector('meta[name="description"]')?.setAttribute('content', value.t('app.description'));
     document
       .querySelector('meta[name="apple-mobile-web-app-title"]')
       ?.setAttribute('content', value.t('app.name'));
-  }, [language, value]);
+  }, [value]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

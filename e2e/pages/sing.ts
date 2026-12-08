@@ -16,7 +16,7 @@ export function singRound(page: Page, voice: FakeVoice) {
     /** The round's stars: still available, or earned once the round is over. */
     stars: (n: number, earned = false) => {
       const key = earned ? 'sing.starsEarned' : 'sing.stars';
-      return page.getByRole('img', { name: t(n === 1 ? `${key}.one` : key, { n }) });
+      return page.getByRole('img', { name: t.plural(key, n) });
     },
     compare: page.getByRole('button', { name: en['sing.compare'], exact: true }),
     /** Visible result title (the same text is also in a polite live region). */

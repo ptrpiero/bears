@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
-import { DICTIONARIES } from '../i18n/translations';
+import { DICTIONARIES, LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../i18n/translations';
 import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
 import { SOURCE_URL } from './Privacy';
@@ -14,11 +14,38 @@ import { seedSettings } from '../test/seed';
 const it_ = DICTIONARIES.it;
 
 describe('settings', () => {
+  it('offers Auto, then every language by its own name, marked with its language', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const group = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(
+      LANGUAGE_CHOICES.map((id) => (id === 'system' ? en['language.system'] : LANGUAGE_NAMES[id])),
+    );
+    expect(radios.map((r) => r.closest('label')?.getAttribute('lang') ?? null)).toEqual(
+      LANGUAGE_CHOICES.map((id) => (id === 'system' ? null : localeOf(id).tag)),
+    );
+    expect(within(group).getByRole('radio', { name: LANGUAGE_NAMES.en })).toBeChecked();
+  });
+
+  it('numbers follow the language: the note length with a decimal comma in Italian', async () => {
+    seedSettings({ language: 'it', noteDuration: 0.9 });
+    const { user } = renderApp();
+    await user.click(headerButton(it_['app.settings']));
+    const sheet = within(dialog(it_['settings.title']));
+    expect(sheet.getByText(translate('it', 'settings.durationValue', { value: '0,9' }))).toBeInTheDocument();
+    expect(sheet.getByRole('slider', { name: it_['settings.duration'] })).toHaveAttribute(
+      'aria-valuetext',
+      translate('it', 'settings.durationText', { value: '0,9' }),
+    );
+  });
+
   it('switching the language re-renders the app in Italian and persists it', async () => {
     seedSettings();
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
-    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['language.it'] }));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: LANGUAGE_NAMES.it }));
 
     expect(dialog(it_['settings.title'])).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: it_['pager.train'] })).toBeInTheDocument();

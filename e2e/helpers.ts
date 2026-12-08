@@ -1,15 +1,14 @@
 import type { Page } from '@playwright/test';
-import { DICTIONARIES, translate, type TranslationKey } from '../src/i18n/translations';
+import { createT, DICTIONARIES, type TranslationKey } from '../src/i18n/translations';
 import { MIN_NOTE_MS } from '../src/logic/attempt';
-import { noteName } from '../src/logic/singing';
+import { noteName } from '../src/i18n/format';
 
 /** English dictionary: selectors read the UI strings from here, never hard-coded. */
 export const en = DICTIONARIES.en;
 export const it = DICTIONARIES.it;
 
-export function t(key: TranslationKey, params?: Record<string, string | number>): string {
-  return translate('en', key, params);
-}
+/** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
+export const t = createT('en');
 
 /** Escapes a string for use inside a RegExp. */
 export function escapeRegExp(text: string): string {

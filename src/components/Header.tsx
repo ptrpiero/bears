@@ -93,7 +93,7 @@ export default function Header({
           <span
             className="inline-flex h-12 items-center gap-1 px-1.5 text-base font-semibold tabular-nums text-muted sm:px-3"
             role="img"
-            aria-label={t(dayStreak === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n: dayStreak })}
+            aria-label={t.plural('app.dayStreak', dayStreak)}
           >
             <FlameIcon
               key={flamePops}

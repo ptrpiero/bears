@@ -10,4 +10,4 @@ export const directionLabel = (t: TFunction, d: Direction): string => t(`directi
 export const levelLabel = (t: TFunction, level: LevelSetting): string =>
   level === 'custom' ? t('level.custom') : t('level.n', { n: level });
 export const semitoneLabel = (t: TFunction, n: number): string =>
-  t(n === 1 ? 'answers.semitone.one' : 'answers.semitone.other', { n });
+  t.plural('answers.semitone', n);

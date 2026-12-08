@@ -1,533 +1,120 @@
-export type Language = 'it' | 'en';
+/**
+ * Registry of the UI languages: each one lives in its own module in `locales/`, exporting a single
+ * `Locale` object (dictionary, endonym, BCP 47 tag, browser tags, note names; see `types.ts`).
+ * Everything else (the `Language` type, the picker, browser resolution, `<html lang>`, plurals,
+ * number formatting, storage validation) follows from `LOCALES`.
+ *
+ * To add a language:
+ * 1. Create `locales/<id>.ts` (copy `locales/it.ts`): a `Locale<'<id>'>` with every string of the
+ *    English dictionary translated (a missing key fails the build), every plural with `.one` and
+ *    `.other` plus any extra category the language needs (`.zero`, `.two`, `.few`, `.many`), its
+ *    endonym, tag, browser tags and note names.
+ * 2. Import it below and add it to `LOCALES` (the order does not matter: the picker sorts by name).
+ * 3. Add its entry to `SHARED` in `translations.test.ts`: the keys allowed to equal English.
+ */
+import en from './locales/en';
+import it from './locales/it';
+import type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
+
+export const LOCALES = [en, it] as const;
+
+export type Language = (typeof LOCALES)[number]['id'];
 export type LanguagePreference = 'system' | Language;
+export type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
 
-export const LANGUAGES: readonly Language[] = ['it', 'en'];
-/** Choices offered to the user: 'system' (the default, shown as "Auto") follows the browser. */
-export const LANGUAGE_CHOICES: readonly LanguagePreference[] = [...LANGUAGES, 'system'];
+/** The default language, and the fallback when no browser language is supported. */
+export const DEFAULT_LANGUAGE: Language = 'en';
 
-const it = {
-  'app.title': 'Bears – Allena l’orecchio sugli intervalli musicali',
-  'app.description':
-    'Ear training gratuito sugli intervalli musicali: riconoscili all’ascolto e cantali con la guida all’intonazione, con piano e accordatore. Senza account, funziona offline.',
-  'app.name': 'Bears',
-  'app.homeLabel': 'Bears – torna alla home',
-  'app.settings': 'Impostazioni',
+export const LANGUAGES: readonly Language[] = LOCALES.map((l) => l.id);
 
-  'start.title.choose': 'Allena l’ascolto',
-  'start.title.sing': 'Allena l’intonazione',
-  'start.begin': 'Inizia',
-  'start.unsupported':
-    'Questo browser non supporta la Web Audio API: prova con una versione recente di Chrome, Safari o Firefox.',
-  'start.currentSettings': 'Impostazioni attuali',
-  'start.intervalCount': '{n} intervalli',
-  'start.practice': 'Modalità',
-  'start.level': 'Livello',
-  'start.voice': 'Voce',
-  'start.direction': 'Direzione',
-  'common.close': 'Chiudi',
-  'app.saveFailed': 'Per ora i progressi non si possono salvare su questo dispositivo.',
-  'update.available': 'Nuova versione disponibile',
-  'update.reload': 'Ricarica',
+const BY_ID = Object.fromEntries(LOCALES.map((l) => [l.id, l])) as Record<Language, Locale<Language>>;
 
-  'pager.label': 'Sezioni',
-  'pager.piano': 'Piano',
-  'pager.train': 'Allenamento',
-  'pager.tuner': 'Accordatore',
+export const DICTIONARIES = Object.fromEntries(LOCALES.map((l) => [l.id, l.dictionary])) as Record<
+  Language,
+  Dictionary
+>;
 
-  'tuner.start': 'Avvia',
-  'tuner.stop': 'Ferma',
-  'tuner.flat': 'Calante',
-  'tuner.in': 'Intonato',
-  'tuner.sharp': 'Crescente',
-  'tuner.lane': 'Intonazione della voce',
+/** Each language's own name (endonym): the same in every UI language. */
+export const LANGUAGE_NAMES = Object.fromEntries(LOCALES.map((l) => [l.id, l.name])) as Record<Language, string>;
 
-  'onboarding.voice': 'Che voce hai?',
-  'onboarding.level': 'Riconosci gli intervalli a orecchio?',
-  'onboarding.progress': 'Passo {n} di {total}',
-  'experience.beginner': 'Non ancora',
-  'experience.intermediate': 'Alcuni',
-  'experience.advanced': 'Quasi tutti',
-  'onboarding.measure': 'Misura la mia voce',
-  'onboarding.low': 'La tua nota più grave',
-  'onboarding.high': 'La tua nota più acuta',
-  'onboarding.skip': 'Salta',
-  'onboarding.back': 'Indietro',
-  'onboarding.next': 'Avanti',
+/** Choices offered to the user: 'system' ("Auto", the default) follows the browser; then the languages by name. */
+export const LANGUAGE_CHOICES: readonly LanguagePreference[] = [
+  'system',
+  ...[...LANGUAGES].sort((a, b) => LANGUAGE_NAMES[a].localeCompare(LANGUAGE_NAMES[b], 'en')),
+];
 
-  'piano.keyboard': 'Tastiera del piano',
-  'piano.plusOctaves': '+ {n} ott.',
-  'piano.replayLast': 'Riascolta l’ultimo quesito: {name}',
-
-  'exercise.home': 'Home',
-  'exercise.stats': 'Statistiche della sessione',
-  'exercise.suggestion': 'Vuoi tornare per un po’ al livello {n}?',
-  'exercise.levelUp': 'Livello superato: pronto per il livello {n}?',
-  'exercise.suggestionAccept': 'Passa al livello {n}',
-  'exercise.suggestionDismiss': 'Resta qui',
-  'exercise.question': 'Che intervallo hai sentito?',
-  'exercise.play': 'Riproduci',
-  'exercise.replay': 'Riascolta',
-  'exercise.playing': '{label} (in riproduzione)',
-  'exercise.audioError': 'Impossibile riprodurre l’audio. Tocca “{label}” per riprovare.',
-  'exercise.correct': 'Corretto!',
-  'exercise.wrong': 'Non proprio.',
-  'exercise.was': 'Era {name} ({direction})',
-  'exercise.chosen': 'Hai scelto: {name}',
-  'exercise.next': 'Avanti',
-  'exercise.skip': 'Salta questo quesito',
-
-  'answers.group': 'Scegli l’intervallo',
-  'answers.correctSuffix': ' — risposta corretta',
-  'answers.wrongSuffix': ' — la tua risposta, errata',
-  'answers.semitone.one': '{n} semitono',
-  'answers.semitone.other': '{n} semitoni',
-
-  'mode.ascending': 'Ascendente',
-  'mode.descending': 'Discendente',
-  'mode.harmonic': 'Armonico',
-  'mode.mixed': 'Misto',
-  'direction.ascending': 'ascendente',
-  'direction.descending': 'discendente',
-  'direction.harmonic': 'armonico',
-
-  'level.n': 'Livello {n}',
-  'level.custom': 'Personalizzato',
-
-  'settings.title': 'Impostazioni',
-  'settings.close': 'Chiudi impostazioni',
-  'app.dayStreak': '{n} giorni di fila',
-  'app.dayStreak.one': '{n} giorno di fila',
-
-  'stats.open': 'Statistiche',
-  'stats.title': 'Statistiche',
-  'stats.close': 'Chiudi statistiche',
-  'stats.bestDay': 'Giorno record',
-  'stats.answers': 'Quesiti',
-  'stats.accuracy': 'Precisione',
-  'stats.month': 'Ultimi 30 giorni',
-  'stats.correct.choose': '{n} corrette',
-  'stats.correct.sing': '{n} stelle',
-  'stats.correct.choose.one': '{n} corretta',
-  'stats.correct.sing.one': '{n} stella',
-  'stats.score': 'Punteggio',
-  'stats.total': 'Totale',
-  'stats.today': 'Oggi',
-  'stats.day': 'Giorno',
-  'stats.byInterval': 'Per intervallo',
-  'stats.intervalValue': '{name}: {correct} su {n}',
-  'stats.intervalValue.sing': '{name}: {points} stelle su {max}',
-  'stats.empty': 'Ancora niente qui',
-  'stats.reset': 'Azzera statistiche',
-  'stats.resetConfirm': 'Azzerare tutte le statistiche?',
-  'stats.resetCancel': 'Annulla',
-  'stats.resetAccept': 'Azzera',
-  'intervals.title': 'Intervalli inclusi ({n})',
-  'settings.sound': 'Suono',
-  'settings.volume': 'Volume',
-  'settings.duration': 'Durata note',
-  'settings.durationValue': '{value} s',
-  'settings.durationText': '{value} secondi',
-  'settings.timbre': 'Timbro',
-  'settings.testSound': 'Prova il suono',
-  'themes.open': 'Temi',
-  'themes.title': 'Temi',
-  'themes.close': 'Chiudi temi',
-  'themes.mode': 'Chiaro o scuro',
-  'themes.colours': 'Colori',
-  'palette.sky': 'Cielo',
-  'palette.lime': 'Kiwi',
-  'palette.lemon': 'Limonata',
-  'palette.pink': 'Bubblegum',
-  'settings.install': 'Installa app',
-  'settings.language': 'Lingua',
-  'settings.setup': 'Rifai la configurazione iniziale',
-  'privacy.open': 'Privacy',
-  'privacy.title': 'Privacy',
-  'privacy.close': 'Chiudi privacy',
-  'privacy.none':
-    'Nessun account, nessun cookie, nessun tracciamento tra siti.',
-  'privacy.storage':
-    'Impostazioni, statistiche e progressi sono salvati solo in questo browser. «{reset}» azzera statistiche e progressi; cancellare i dati del sito dal browser elimina tutto.',
-  'privacy.mic':
-    'L’audio del microfono è analizzato su questo dispositivo e non viene mai registrato né inviato.',
-  'privacy.hosting':
-    'L’hosting (Vercel) vede indirizzi IP e log di accesso, come ogni server web.',
-  'privacy.analytics':
-    'Vercel Web Analytics e Speed Insights contano le visite e misurano la velocità di caricamento. I dati sono anonimi (pagina, sito di provenienza, Paese, browser, sistema, tipo di dispositivo, tempi di caricamento), senza cookie e senza nulla che ti identifichi.',
-  'privacy.source':
-    'Il codice sorgente è pubblico:',
-
-  'timbre.sine': 'Sinusoide',
-  'timbre.triangle': 'Triangolare',
-  'timbre.piano': 'Piano',
-  'theme.light': 'Chiaro',
-  'theme.dark': 'Scuro',
-  'theme.system': 'Auto',
-  'language.it': 'Italiano',
-  'language.en': 'English',
-  'language.system': 'Auto',
-
-  'practice.choose': 'Ascolta',
-  'practice.sing': 'Canta',
-  'settings.voiceRange': '{low}–{high}',
-  'settings.singing': 'Canto',
-  'settings.tolerance': 'Tolleranza',
-  'settings.toleranceValue': '±{n} cent',
-  'settings.autoPlay': 'Riproduci il quesito',
-  'settings.autoPlayOn': 'Subito',
-  'settings.autoPlayOff': 'Al tocco',
-  'settings.guide': 'Feedback',
-  'settings.guideOn': 'Con guida',
-  'settings.guideOff': 'Senza guida',
-
-  'voice.S': 'S',
-  'voice.A': 'A',
-  'voice.T': 'T',
-  'voice.B': 'B',
-  'voice.S.name': 'Soprano',
-  'voice.A.name': 'Contralto',
-  'voice.T.name': 'Tenore',
-  'voice.B.name': 'Basso',
-
-  'sing.up': 'In su',
-  'sing.down': 'In giù',
-  'sing.same': 'Stessa nota',
-  'sing.listen': 'Ascolta la nota',
-  'sing.micRequesting': 'Richiesta di accesso al microfono…',
-  'sing.micDenied': 'Accesso al microfono negato. Consentilo dalle impostazioni del browser e riprova.',
-  'sing.micUnsupported': 'Questo browser non permette di usare il microfono.',
-  'sing.micError': 'Impossibile usare il microfono. Riprova.',
-  'sing.record': 'Registra',
-  'sing.stop': 'Fine',
-  'sing.listening': 'Ti ascolto',
-  'sing.noVoice': 'Non ti ho sentito',
-  'sing.compare': 'Confronta',
-  'sing.compareLabel': 'Ascolta la tua nota e poi quella giusta',
-  'sing.retry': 'Riprova',
-  'sing.skip': 'Salta',
-  'sing.hit': 'Giusto!',
-  'sing.close': 'Quasi!',
-  'sing.miss': 'Riproviamo!',
-  'sing.quiet': 'Non ti sento',
-  'sing.aids': 'Aiuti',
-  'sing.aidScale': 'Scala di passaggio',
-  'sing.aidGuide': 'Guida dal vivo',
-  'sing.aidTarget': 'Nota d’arrivo',
-  'sing.aidScaleShort': 'Scala',
-  'sing.aidGuideShort': 'Guida',
-  'sing.aidTargetShort': 'Arrivo',
-  'sing.stars': '{n} stelle su 3 disponibili',
-  'sing.stars.one': '{n} stella su 3 disponibile',
-  'sing.starsEarned': '{n} stelle su 3 guadagnate',
-  'sing.starsEarned.one': '{n} stella su 3 guadagnata',
-  'sing.higher': 'Più su',
-  'sing.lower': 'Più giù',
-  'sing.inTune': 'Intonato',
-  'sing.cents': '{value} cent',
-  'sing.centsLabel': 'Scarto {value} cent, tolleranza ±{n}',
-  'sing.guide': 'Guida: fascia della nota d’arrivo e voce',
-  'sing.keys': 'Tastiera: partenza {start}, arrivo {target}, cantata {sung}',
-
-  'interval.P1.name': 'Unisono',
-  'interval.P1.short': 'Unisono',
-  'interval.m2.name': 'Seconda minore',
-  'interval.m2.short': '2ª min',
-  'interval.M2.name': 'Seconda maggiore',
-  'interval.M2.short': '2ª magg',
-  'interval.m3.name': 'Terza minore',
-  'interval.m3.short': '3ª min',
-  'interval.M3.name': 'Terza maggiore',
-  'interval.M3.short': '3ª magg',
-  'interval.P4.name': 'Quarta giusta',
-  'interval.P4.short': '4ª giusta',
-  'interval.TT.name': 'Tritono',
-  'interval.TT.short': 'Tritono',
-  'interval.P5.name': 'Quinta giusta',
-  'interval.P5.short': '5ª giusta',
-  'interval.m6.name': 'Sesta minore',
-  'interval.m6.short': '6ª min',
-  'interval.M6.name': 'Sesta maggiore',
-  'interval.M6.short': '6ª magg',
-  'interval.m7.name': 'Settima minore',
-  'interval.m7.short': '7ª min',
-  'interval.M7.name': 'Settima maggiore',
-  'interval.M7.short': '7ª magg',
-  'interval.P8.name': 'Ottava',
-  'interval.P8.short': 'Ottava',
-} as const;
-
-export type TranslationKey = keyof typeof it;
-
-const en: Record<TranslationKey, string> = {
-  'app.title': 'Bears – Ear training for musical intervals',
-  'app.description':
-    'Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline.',
-  'app.name': 'Bears',
-  'app.homeLabel': 'Bears – back to home',
-  'app.settings': 'Settings',
-
-  'start.title.choose': 'Train your listening',
-  'start.title.sing': 'Train your singing',
-  'start.begin': 'Start',
-  'start.unsupported':
-    'This browser does not support the Web Audio API: try a recent version of Chrome, Safari or Firefox.',
-  'start.currentSettings': 'Current settings',
-  'start.intervalCount': '{n} intervals',
-  'start.practice': 'Mode',
-  'start.level': 'Level',
-  'start.voice': 'Voice',
-  'start.direction': 'Direction',
-  'common.close': 'Close',
-  'app.saveFailed': 'Your progress can’t be saved on this device for now.',
-  'update.available': 'New version available',
-  'update.reload': 'Reload',
-
-  'pager.label': 'Sections',
-  'pager.piano': 'Piano',
-  'pager.train': 'Training',
-  'pager.tuner': 'Tuner',
-
-  'tuner.start': 'Turn on',
-  'tuner.stop': 'Stop',
-  'tuner.flat': 'Flat',
-  'tuner.in': 'In tune',
-  'tuner.sharp': 'Sharp',
-  'tuner.lane': 'Pitch of your voice',
-
-  'onboarding.voice': 'Which voice are you?',
-  'onboarding.level': 'Can you recognise intervals by ear?',
-  'onboarding.progress': 'Step {n} of {total}',
-  'experience.beginner': 'Not yet',
-  'experience.intermediate': 'A few',
-  'experience.advanced': 'Most of them',
-  'onboarding.measure': 'Measure my voice',
-  'onboarding.low': 'Your lowest note',
-  'onboarding.high': 'Your highest note',
-  'onboarding.skip': 'Skip',
-  'onboarding.back': 'Back',
-  'onboarding.next': 'Next',
-
-  'piano.keyboard': 'Piano keyboard',
-  'piano.plusOctaves': '+ {n} oct.',
-  'piano.replayLast': 'Replay the last question: {name}',
-
-  'exercise.home': 'Home',
-  'exercise.stats': 'Session statistics',
-  'exercise.suggestion': 'Go back to level {n} for a while?',
-  'exercise.levelUp': 'Level mastered: ready for level {n}?',
-  'exercise.suggestionAccept': 'Switch to level {n}',
-  'exercise.suggestionDismiss': 'Stay here',
-  'exercise.question': 'Which interval did you hear?',
-  'exercise.play': 'Play',
-  'exercise.replay': 'Play again',
-  'exercise.playing': '{label} (playing)',
-  'exercise.audioError': 'Unable to play audio. Tap “{label}” to try again.',
-  'exercise.correct': 'Correct!',
-  'exercise.wrong': 'Not quite.',
-  'exercise.was': 'It was {name} ({direction})',
-  'exercise.chosen': 'You chose: {name}',
-  'exercise.next': 'Next',
-  'exercise.skip': 'Skip this question',
-
-  'answers.group': 'Choose the interval',
-  'answers.correctSuffix': ' — correct answer',
-  'answers.wrongSuffix': ' — your answer, incorrect',
-  'answers.semitone.one': '{n} semitone',
-  'answers.semitone.other': '{n} semitones',
-
-  'mode.ascending': 'Ascending',
-  'mode.descending': 'Descending',
-  'mode.harmonic': 'Harmonic',
-  'mode.mixed': 'Mixed',
-  'direction.ascending': 'ascending',
-  'direction.descending': 'descending',
-  'direction.harmonic': 'harmonic',
-
-  'level.n': 'Level {n}',
-  'level.custom': 'Custom',
-
-  'settings.title': 'Settings',
-  'settings.close': 'Close settings',
-  'app.dayStreak': '{n}-day streak',
-  'app.dayStreak.one': '{n}-day streak',
-
-  'stats.open': 'Statistics',
-  'stats.title': 'Statistics',
-  'stats.close': 'Close statistics',
-  'stats.bestDay': 'Best day',
-  'stats.answers': 'Questions',
-  'stats.accuracy': 'Accuracy',
-  'stats.month': 'Last 30 days',
-  'stats.correct.choose': '{n} correct',
-  'stats.correct.sing': '{n} stars',
-  'stats.correct.choose.one': '{n} correct',
-  'stats.correct.sing.one': '{n} star',
-  'stats.score': 'Score',
-  'stats.total': 'Total',
-  'stats.today': 'Today',
-  'stats.day': 'Day',
-  'stats.byInterval': 'By interval',
-  'stats.intervalValue': '{name}: {correct} of {n}',
-  'stats.intervalValue.sing': '{name}: {points} of {max} stars',
-  'stats.empty': 'Nothing here yet',
-  'stats.reset': 'Reset statistics',
-  'stats.resetConfirm': 'Reset all statistics?',
-  'stats.resetCancel': 'Cancel',
-  'stats.resetAccept': 'Reset',
-  'intervals.title': 'Included intervals ({n})',
-  'settings.sound': 'Sound',
-  'settings.volume': 'Volume',
-  'settings.duration': 'Note length',
-  'settings.durationValue': '{value} s',
-  'settings.durationText': '{value} seconds',
-  'settings.timbre': 'Timbre',
-  'settings.testSound': 'Test sound',
-  'themes.open': 'Themes',
-  'themes.title': 'Themes',
-  'themes.close': 'Close themes',
-  'themes.mode': 'Light or dark',
-  'themes.colours': 'Colours',
-  'palette.sky': 'Sky',
-  'palette.lime': 'Kiwi',
-  'palette.lemon': 'Lemonade',
-  'palette.pink': 'Bubblegum',
-  'settings.install': 'Install app',
-  'settings.language': 'Language',
-  'settings.setup': 'Run the first setup again',
-  'privacy.open': 'Privacy',
-  'privacy.title': 'Privacy',
-  'privacy.close': 'Close privacy',
-  'privacy.none':
-    'No account, no cookies, no cross-site tracking.',
-  'privacy.storage':
-    'Settings, statistics and progress are saved only in this browser. “{reset}” clears statistics and progress; clearing the site’s data in the browser clears everything.',
-  'privacy.mic':
-    'Microphone audio is analysed on this device and is never recorded or sent.',
-  'privacy.hosting':
-    'The hosting (Vercel) sees IP addresses and access logs, like any web server.',
-  'privacy.analytics':
-    'Vercel Web Analytics and Speed Insights count visits and measure loading speed. The data is anonymous (page, referring site, country, browser, system, device type, loading times), with no cookies and nothing that identifies you.',
-  'privacy.source':
-    'The source code is public:',
-
-  'timbre.sine': 'Sine',
-  'timbre.triangle': 'Triangle',
-  'timbre.piano': 'Piano',
-  'theme.light': 'Light',
-  'theme.dark': 'Dark',
-  'theme.system': 'Auto',
-  'language.it': 'Italiano',
-  'language.en': 'English',
-  'language.system': 'Auto',
-
-  'practice.choose': 'Listen',
-  'practice.sing': 'Sing',
-  'settings.voiceRange': '{low}–{high}',
-  'settings.singing': 'Singing',
-  'settings.tolerance': 'Tolerance',
-  'settings.toleranceValue': '±{n} cents',
-  'settings.autoPlay': 'Play the question',
-  'settings.autoPlayOn': 'Right away',
-  'settings.autoPlayOff': 'On tap',
-  'settings.guide': 'Feedback',
-  'settings.guideOn': 'Guided',
-  'settings.guideOff': 'Unguided',
-
-  'voice.S': 'S',
-  'voice.A': 'A',
-  'voice.T': 'T',
-  'voice.B': 'B',
-  'voice.S.name': 'Soprano',
-  'voice.A.name': 'Alto',
-  'voice.T.name': 'Tenor',
-  'voice.B.name': 'Bass',
-
-  'sing.up': 'Up',
-  'sing.down': 'Down',
-  'sing.same': 'Same note',
-  'sing.listen': 'Hear the note',
-  'sing.micRequesting': 'Requesting microphone access…',
-  'sing.micDenied': 'Microphone access denied. Allow it in your browser settings and try again.',
-  'sing.micUnsupported': 'This browser does not support microphone input.',
-  'sing.micError': 'Unable to use the microphone. Try again.',
-  'sing.record': 'Record',
-  'sing.stop': 'Done',
-  'sing.listening': 'Listening',
-  'sing.noVoice': 'I didn’t hear you',
-  'sing.compare': 'Compare',
-  'sing.compareLabel': 'Hear your note, then the right one',
-  'sing.retry': 'Try again',
-  'sing.skip': 'Skip',
-  'sing.hit': 'Right!',
-  'sing.close': 'Almost!',
-  'sing.miss': 'Let’s try again!',
-  'sing.quiet': 'I can’t hear you',
-  'sing.aids': 'Hints',
-  'sing.aidScale': 'Passing scale',
-  'sing.aidGuide': 'Live guide',
-  'sing.aidTarget': 'Target note',
-  'sing.aidScaleShort': 'Scale',
-  'sing.aidGuideShort': 'Guide',
-  'sing.aidTargetShort': 'Target',
-  'sing.stars': '{n} of 3 stars available',
-  'sing.stars.one': '{n} of 3 stars available',
-  'sing.starsEarned': '{n} of 3 stars earned',
-  'sing.starsEarned.one': '{n} of 3 stars earned',
-  'sing.higher': 'Go higher',
-  'sing.lower': 'Go lower',
-  'sing.inTune': 'In tune',
-  'sing.cents': '{value} cents',
-  'sing.centsLabel': 'Off by {value} cents, tolerance ±{n}',
-  'sing.guide': 'Guide: target note band and your voice',
-  'sing.keys': 'Keyboard: start {start}, target {target}, sung {sung}',
-
-  'interval.P1.name': 'Unison',
-  'interval.P1.short': 'Unison',
-  'interval.m2.name': 'Minor second',
-  'interval.m2.short': 'm2',
-  'interval.M2.name': 'Major second',
-  'interval.M2.short': 'M2',
-  'interval.m3.name': 'Minor third',
-  'interval.m3.short': 'm3',
-  'interval.M3.name': 'Major third',
-  'interval.M3.short': 'M3',
-  'interval.P4.name': 'Perfect fourth',
-  'interval.P4.short': 'P4',
-  'interval.TT.name': 'Tritone',
-  'interval.TT.short': 'Tritone',
-  'interval.P5.name': 'Perfect fifth',
-  'interval.P5.short': 'P5',
-  'interval.m6.name': 'Minor sixth',
-  'interval.m6.short': 'm6',
-  'interval.M6.name': 'Major sixth',
-  'interval.M6.short': 'M6',
-  'interval.m7.name': 'Minor seventh',
-  'interval.m7.short': 'm7',
-  'interval.M7.name': 'Major seventh',
-  'interval.M7.short': 'M7',
-  'interval.P8.name': 'Octave',
-  'interval.P8.short': 'Octave',
-};
-
-export const DICTIONARIES: Record<Language, Record<TranslationKey, string>> = { it, en };
+export function localeOf(language: Language): Locale<Language> {
+  return BY_ID[language];
+}
 
 export function isLanguagePreference(value: unknown): value is LanguagePreference {
-  return value === 'system' || value === 'it' || value === 'en';
+  return value === 'system' || (LANGUAGES as readonly unknown[]).includes(value);
 }
 
-/** Effective language: the preference, or the browser's (Italian if recognised, otherwise English). */
+/** The supported language for one browser tag (`it-CH` → `it`), if any: a full tag wins over a primary subtag. */
+function matchTag(tag: string): Language | undefined {
+  const lower = tag.trim().toLowerCase().replace(/_/g, '-');
+  if (!lower) return undefined;
+  const primary = lower.split('-')[0] as string;
+  return (
+    LOCALES.find((l) => l.browserTags.includes(lower))?.id ?? LOCALES.find((l) => l.browserTags.includes(primary))?.id
+  );
+}
+
+/**
+ * Effective language: the preference, or the first browser language (in the browser's order) that
+ * is supported, regional tags included (`['de-CH', 'it-IT']` → `it`); English when none is.
+ */
 export function resolveLanguage(preference: LanguagePreference, browserLanguages: readonly string[]): Language {
   if (preference !== 'system') return preference;
-  const first = browserLanguages[0]?.toLowerCase() ?? '';
-  return first.startsWith('it') ? 'it' : 'en';
+  for (const tag of browserLanguages) {
+    const match = matchTag(tag);
+    if (match) return match;
+  }
+  return DEFAULT_LANGUAGE;
 }
 
-export function translate(
-  language: Language,
-  key: TranslationKey,
-  params?: Record<string, string | number>,
-): string {
-  const text = DICTIONARIES[language][key];
+type Params = Record<string, string | number>;
+
+function interpolate(text: string, params?: Params): string {
   if (!params) return text;
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
+}
+
+export function translate(language: Language, key: TranslationKey, params?: Params): string {
+  return interpolate(DICTIONARIES[language][key], params);
+}
+
+const pluralRules = new Map<Language, Intl.PluralRules>();
+
+/** CLDR plural category of `n` in the language (`Intl.PluralRules`). */
+export function pluralCategory(language: Language, n: number): PluralCategory {
+  let rules = pluralRules.get(language);
+  if (!rules) {
+    rules = new Intl.PluralRules(localeOf(language).tag);
+    pluralRules.set(language, rules);
+  }
+  return rules.select(n) as PluralCategory;
+}
+
+/**
+ * A plural message: `<base>.<category>` for `n` in the language, or `<base>.other` when the
+ * language has no key for that category. `{n}` is `n` unless `params` sets it.
+ */
+export function translatePlural(language: Language, base: PluralBase, n: number, params?: Params): string {
+  const dictionary = DICTIONARIES[language] as Readonly<Partial<Record<string, string>>>;
+  const text = dictionary[`${base}.${pluralCategory(language, n)}`] ?? DICTIONARIES[language][`${base}.other`];
+  return interpolate(text, { n, ...params });
+}
+
+/** Translation function of one language: `t(key, params)`, and `t.plural(base, n, params)` for plurals. */
+export interface TFunction {
+  (key: TranslationKey, params?: Params): string;
+  plural: (base: PluralBase, n: number, params?: Params) => string;
+}
+
+export function createT(language: Language): TFunction {
+  return Object.assign((key: TranslationKey, params?: Params) => translate(language, key, params), {
+    plural: (base: PluralBase, n: number, params?: Params) => translatePlural(language, base, n, params),
+  });
 }

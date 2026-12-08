@@ -1,5 +1,4 @@
 import { A4_FREQUENCY, A4_MIDI } from '../audio/midi';
-import type { Language } from '../i18n/translations';
 
 export const TOLERANCE_MIN = 10;
 export const TOLERANCE_MAX = 50;
@@ -16,14 +15,24 @@ export function foldCents(cents: number): number {
   return folded === -600 ? 600 : folded;
 }
 
-const NAMES: Record<Language, readonly string[]> = {
-  it: ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'],
-  en: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
-};
+/**
+ * The 12 pitch-class names of a language, from C, sharps written with ♯ (e.g. `Do`, `Do♯`… or
+ * `C`, `C♯`…). Each UI language supplies its own (`src/i18n/locales/*`).
+ */
+export type NoteNames = readonly [string, string, string, string, string, string, string, string, string, string, string, string];
 
-/** Note name with octave (C4 = MIDI 60), in the chosen language. */
-export function noteName(midi: number, language: Language): string {
+/**
+ * Note name with octave in scientific numbering (middle C = MIDI 60 = 4, in every language), e.g.
+ * `C4`, `Do♯4`. The UI calls it through `noteName(midi, language)` in `src/i18n/format.ts`.
+ */
+export function formatNote(midi: number, names: NoteNames): string {
   const rounded = Math.round(midi);
-  const name = NAMES[language][((rounded % 12) + 12) % 12] as string;
+  const name = names[((rounded % 12) + 12) % 12] as string;
   return `${name}${Math.floor(rounded / 12) - 1}`;
+}
+
+/** Splits a name from `formatNote` into pitch class and octave: `"La♯4"` → `["La♯", "4"]`, `"C-1"` → `["C", "-1"]`. */
+export function splitNoteName(name: string): [string, string] {
+  const match = /^(.*?)(-?\d+)$/.exec(name);
+  return match ? [match[1] as string, match[2] as string] : [name, ''];
 }

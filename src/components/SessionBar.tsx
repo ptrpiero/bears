@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n';
+import { formatPercent } from '../i18n/format';
 import type { SessionTotals } from '../logic/session';
 import { ArrowLeftIcon, StarIcon } from './icons';
 
@@ -11,7 +12,7 @@ interface SessionBarProps {
 
 /** Top bar of the exercises: back to the start and session score. */
 export default function SessionBar({ stats, stars = false, onHome }: SessionBarProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : null;
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
@@ -36,7 +37,7 @@ export default function SessionBar({ stats, stars = false, onHome }: SessionBarP
         ) : (
           <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
             {stats.correct}/{stats.answered}
-            {accuracy !== null && <span className="font-normal text-muted"> · {accuracy}%</span>}
+            {accuracy !== null && <span className="font-normal text-muted"> · {formatPercent(language, accuracy)}</span>}
           </span>
         )}
       </div>

@@ -1,5 +1,5 @@
 import { midiToFrequency } from '../src/audio/midi';
-import { noteName } from '../src/logic/singing';
+import { noteName } from '../src/i18n/format';
 import { voiceForRange } from '../src/logic/voices';
 import { STORAGE_KEY } from '../src/storage';
 import { test, expect } from './fixtures';
