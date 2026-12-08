@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { PitchResult } from '../audio/pitch';
 import { isMicSupported, useMicPitch, type MicStatus } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
-import { frequencyToMidi, noteName } from '../logic/singing';
+import { noteName } from '../i18n/format';
+import { frequencyToMidi } from '../logic/singing';
 import { EMPTY_HOLD, EMPTY_TUNER, updateHold, updateTuner, type HoldState, type TunerState } from '../logic/tuner';
 import { voiceForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { EXPERIENCES, levelsForExperience } from '../logic/levels';

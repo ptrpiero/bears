@@ -1,0 +1,51 @@
+/**
+ * Types shared by the language modules (`locales/*.ts`) and the registry (`translations.ts`).
+ * English (`locales/en.ts`) is the reference: its dictionary defines `TranslationKey`, and every
+ * other language is typed against it, so a missing or misspelt key fails the build.
+ */
+import type { NoteNames } from '../logic/singing';
+import type { dictionary as reference } from './locales/en';
+
+export type TranslationKey = keyof typeof reference;
+
+/** CLDR plural categories, as returned by `Intl.PluralRules.select()`. */
+export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
+/** Categories a language may add to a plural; `one` and `other` are required for every plural. */
+export type OptionalPluralCategory = Exclude<PluralCategory, 'one' | 'other'>;
+
+type BaseOf<K> = K extends `${infer B}.other` ? B : never;
+/**
+ * A plural message: a key `<base>.other` (with its `<base>.one`) in the reference dictionary.
+ * Plurals are read with `t.plural(base, n)`, never with `t()` on one of their keys.
+ */
+export type PluralBase = BaseOf<TranslationKey>;
+
+/**
+ * A language's strings: every key of the reference dictionary, plus the plural categories the
+ * language needs beyond `one` and `other` (e.g. `few` and `many`), all optional.
+ */
+export type Dictionary = Readonly<Record<TranslationKey, string>> &
+  Readonly<Partial<Record<`${PluralBase}.${OptionalPluralCategory}`, string>>>;
+
+/** Everything language-specific about one UI language: one object per module in `locales/`. */
+export interface Locale<Id extends string = string> {
+  /** Stored in the settings (`language`) and used in code. */
+  id: Id;
+  /** The language's own name (endonym): the picker shows it the same in every UI language. */
+  name: string;
+  /** BCP 47 tag for `<html lang>`, `lang` attributes and `Intl` formatting (e.g. `'pt-BR'`). */
+  tag: string;
+  /**
+   * Browser language tags this language serves, lowercase: a primary subtag (`'it'`) matches every
+   * regional variant (`it-CH`), a full tag (`'pt-br'`) only itself and wins over a primary subtag.
+   */
+  browserTags: readonly string[];
+  /** The 12 pitch-class names from C, sharps written with ♯ (octave numbers are added by `noteName`). */
+  noteNames: NoteNames;
+  /**
+   * Plurals of 0 use `.other` even where `Intl.PluralRules` says `one` (Brazilian Portuguese:
+   * "0 estrelas", where CLDR gives the singular).
+   */
+  zeroIsOther?: boolean;
+  dictionary: Dictionary;
+}

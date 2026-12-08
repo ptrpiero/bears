@@ -54,7 +54,7 @@ describe('listening flow', () => {
     seedSettings({ practice: 'choose', level: 1 });
     questions.push(question('P5', 60, 'ascending'));
     const { user } = renderApp();
-    expect(screen.queryByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: t.plural('app.dayStreak', 1) })).not.toBeInTheDocument();
 
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenCalledTimes(1);
@@ -70,7 +70,7 @@ describe('listening flow', () => {
     ).toBeInTheDocument();
     const stats = loadStats();
     expect(stats.days[dayKey(TEST_NOW)]?.choose).toEqual({ P5: { ascending: [1, 1] } });
-    expect(screen.getByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).toHaveTextContent('1');
+    expect(screen.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toHaveTextContent('1');
   });
 
   it('names every answer by its visible label first, then the full interval name', async () => {
@@ -289,7 +289,7 @@ describe('listening flow', () => {
     await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.skip']) }));
     expect(engine.playInterval).toHaveBeenLastCalledWith(55, 67, 'ascending', expect.anything());
     expect(loadStats().days).toEqual({});
-    expect(screen.queryByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: t.plural('app.dayStreak', 1) })).not.toBeInTheDocument();
   });
 
   it('says when audio cannot play, and the replay button recovers', async () => {

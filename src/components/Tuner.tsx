@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
-import { frequencyToMidi, noteName } from '../logic/singing';
+import { noteName } from '../i18n/format';
+import { frequencyToMidi, splitNoteName } from '../logic/singing';
 import {
   ANNOUNCE_MS,
   EMPTY_TUNER,
@@ -39,12 +40,6 @@ const GHOST_PATH =
   'L60.1 50.4 L62 49.1 L63.9 48.8 L65.9 49.7 L67.8 50.8 L69.8 51.2 L71.7 50.5 L73.6 49.2 L75.6 48.2 L77.5 48.2 ' +
   'L79.4 49.2 L81.4 50.3 L83.3 50.7 L85.2 50 L87.2 48.7 L89.1 47.9 L91.1 48.2 L93 49.2';
 const GHOST_END = { x: 93, y: 49.2 };
-
-/** "La♯4" → ["La♯", "4"]. */
-function splitName(name: string): [string, string] {
-  const match = /^(.*?)(-?\d+)$/.exec(name);
-  return match ? [match[1] as string, match[2] as string] : [name, ''];
-}
 
 /** `#rrggbb` + alpha → rgba(); other colour syntaxes are returned unchanged. */
 function withAlpha(color: string, alpha: number): string {
@@ -101,11 +96,11 @@ export default function Tuner({ tolerance, active }: TunerProps) {
       dotNode.style.opacity = '0';
       return;
     }
-    const [name, octave] = splitName(noteName(shown, language));
+    const [name, octave] = splitNoteName(noteName(shown, language));
     setText(nameEl, name);
     setText(octaveEl, octave);
-    aboveNode.textContent = splitName(noteName(shown + 1, language))[0];
-    belowNode.textContent = splitName(noteName(shown - 1, language))[0];
+    aboveNode.textContent = splitNoteName(noteName(shown + 1, language))[0];
+    belowNode.textContent = splitNoteName(noteName(shown - 1, language))[0];
     if (midi === null) {
       // The voice stopped: the last note stays, dimmed, until the next one.
       box.dataset.status = 'stale';

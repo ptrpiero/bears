@@ -3,7 +3,7 @@ import { useI18n } from '../i18n';
 import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/attempt';
 import { buildLayout, stripRange } from '../logic/piano';
 import { MAX_POINTS } from '../logic/score';
-import { noteName } from '../logic/singing';
+import { noteName } from '../i18n/format';
 import { MicIcon, StarIcon } from './icons';
 
 /**
@@ -16,7 +16,7 @@ export function Stars({ value, earned, className = '' }: { value: number; earned
   return (
     <span
       role="img"
-      aria-label={t(value === 1 ? `${key}.one` : key, { n: value })}
+      aria-label={t.plural(key, value)}
       className={`inline-flex items-center gap-0.5 ${className}`}
     >
       {Array.from({ length: MAX_POINTS }, (_, i) => {
@@ -87,7 +87,7 @@ export function GuideLane({
 
 /** Error of the sung note against the tolerance: a bar with the in-tune zone and the voice's dot. */
 export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tolerance: number }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const rounded = Math.round(errorCents);
   const value = `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}`;
   const zone = (1 / GAUGE_TOLERANCES) * 100;
@@ -110,7 +110,7 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
           style={{ left: `${gaugePosition(errorCents, tolerance) * 100}%` }}
         />
       </div>
-      <span aria-hidden="true" className="w-20 text-right text-sm font-semibold whitespace-nowrap tabular-nums" lang={language}>
+      <span aria-hidden="true" className="w-20 text-right text-sm font-semibold whitespace-nowrap tabular-nums" lang={locale}>
         {t('sing.cents', { value })}
       </span>
     </div>

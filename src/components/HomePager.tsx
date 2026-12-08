@@ -99,7 +99,7 @@ export default function HomePager({ pages, initialPage = 0 }: HomePagerProps) {
             aria-controls={`pager-panel-${i}`}
             tabIndex={page === i ? 0 : -1}
             onClick={() => goTo(i)}
-            className={`relative inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-sm font-semibold transition-colors ${
+            className={`relative inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full px-1 text-sm font-semibold max-[359px]:text-xs transition-colors ${
               page === i ? 'text-ink' : 'text-muted hover:text-ink'
             }`}
           >

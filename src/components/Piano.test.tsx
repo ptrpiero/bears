@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { I18nProvider } from '../i18n';
 import { FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
-import { noteName } from '../logic/singing';
+import { noteName } from '../i18n/format';
 import { answerButton, homePage, renderApp } from '../test/app';
 import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';

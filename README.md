@@ -2,7 +2,7 @@
 
 **Train your ear and voice on musical intervals. No account, works offline.**
 
-Web app (PWA) for training musical intervals by ear and by voice. The interface is available in Italian and English (selectable in settings; *Auto*, the default, follows the browser language) and is mobile-first.
+Web app (PWA) for training musical intervals by ear and by voice. The interface is available in English, Italian, Spanish, Brazilian Portuguese, French and German (selectable in settings; *Auto*, the default, follows the browser languages, with English for any other) and is mobile-first.
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
 settings, the statistics and the adaptive scores are stored in `localStorage`.
 
@@ -107,7 +107,7 @@ CSP keeps `font-src 'self'`. Nunito is © The Nunito Project Authors, licensed u
 
 No account, no cookies, no cross-site tracking. Settings, statistics and progress stay in the browser's `localStorage`: the
 statistics reset clears statistics and progress, deleting the site's data in the browser clears everything. The
-microphone audio is analysed on the device and never recorded or sent. The hosting provider (Vercel) processes IP
+microphone audio is analysed on the device and never saved or sent. The hosting provider (Vercel) processes IP
 addresses and access logs, as any web server does. Vercel Web Analytics counts visits and Vercel Speed Insights measures loading
 performance (Core Web Vitals), for analytics only, anonymously and without cookies (page, referrer, country, browser, OS, device type,
 loading times; nothing that identifies a visitor is kept beyond 24 hours). The source code is public on GitHub (`ptrpiero/bears`). The same
@@ -155,7 +155,8 @@ src/
   app/         App.tsx's state hooks: persisted state, round reducer, playback, sing round, level suggestion, day streak, mic
   audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR),
                piano.ts (piano model), midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
-  i18n/        translations.ts (it/en dictionaries), index.tsx (provider and useI18n hook), labels.ts
+  i18n/        locales/ (one module per language: dictionary, name, tag, note names), translations.ts (registry,
+               plurals), format.ts (note names, numbers), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), pool.ts (question pool), session.ts (round results,

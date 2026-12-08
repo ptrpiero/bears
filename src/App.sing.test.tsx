@@ -29,7 +29,7 @@ const recordButton = () => screen.getByRole('button', { name: en['sing.record'] 
 /** The round's stars: still available, or earned once the round is over. */
 const stars = (n: number, earned = false) => {
   const key = earned ? 'sing.starsEarned' : 'sing.stars';
-  return screen.getByRole('img', { name: t(n === 1 ? `${key}.one` : key, { n }) });
+  return screen.getByRole('img', { name: t.plural(key, n) });
 };
 const nextButton = () => screen.getByRole('button', { name: new RegExp(en['exercise.next']) });
 /** The visible result title (the same text is also in the polite live region). */

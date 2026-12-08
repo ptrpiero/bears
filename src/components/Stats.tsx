@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { formatPercent } from '../i18n/format';
 import { intervalName, intervalShort } from '../i18n/labels';
 import {
   bestDay,
@@ -53,7 +54,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
+      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 max-[360px]:px-2 ${
         highlight ? 'border-secondary/40 bg-secondary-soft' : 'border-line bg-surface'
       }`}
     >
@@ -75,7 +76,7 @@ function Empty() {
  * sits behind `ConfirmDialog` and clears statistics and adaptive scores, never the settings.
  */
 export default function Stats({ openedAt, history, practice: initialPractice, onReset, onClose }: StatsProps) {
-  const { t, language } = useI18n();
+  const { t, language, locale } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const nameBase = useId();
@@ -106,7 +107,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
       ? null
       : best.key === dayKey(today)
         ? t('stats.today')
-        : new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(keyToDate(best.key));
+        : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(keyToDate(best.key));
   const totals = practiceTotals(history, practice);
   // Listening: right answers; singing: stars out of the maximum (3 per round).
   const score = scorePercent(totals);
@@ -169,7 +170,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
               <Tile label={t('stats.answers')} value={totals.attempts} />
               <Tile
                 label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
-                value={score === null ? '–' : `${score}%`}
+                value={score === null ? '–' : formatPercent(language, score)}
               />
               <Tile
                 label={t('stats.bestDay')}
@@ -183,9 +184,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                         {practice === 'sing' && <StarIcon filled className="text-lg text-secondary" />}
                       </span>
                       <span className="sr-only">
-                        {t(best.points === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, {
-                          n: best.points,
-                        })}
+                        {t.plural(`stats.correct.${practice}`, best.points)}
                       </span>
                     </>
                   )
@@ -241,7 +240,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
                             />
                           </span>
                           <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-                            {pct}%
+                            {formatPercent(language, pct)}
                           </span>
                         </li>
                       );
@@ -288,7 +287,7 @@ const H = 100;
 const PAD_TOP = 6;
 
 function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practice: Practice }) {
-  const { t, language } = useI18n();
+  const { t, locale } = useI18n();
   const [active, setActive] = useState<number | null>(null);
   const values = cumulativePoints(series);
   const total = values.at(-1) ?? 0;
@@ -300,10 +299,9 @@ function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practi
   const points = values.map((v, i) => `${(xPct(i) / 100) * W},${(yPct(v) / 100) * H}`);
   const line = `M${points.join('L')}`;
   const area = `${line}L${W},${H}L0,${H}Z`;
-  const fmt = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' });
+  const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
   const dateLabel = (key: string) => fmt.format(keyToDate(key));
-  const correctLabel = (n: number) =>
-    t(n === 1 ? `stats.correct.${practice}.one` : `stats.correct.${practice}`, { n });
+  const correctLabel = (n: number) => t.plural(`stats.correct.${practice}`, n);
 
   function pick(e: PointerEvent<HTMLDivElement>): void {
     const rect = e.currentTarget.getBoundingClientRect();

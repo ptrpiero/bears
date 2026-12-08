@@ -1,5 +1,5 @@
 import { COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../src/logic/piano';
-import { noteName } from '../src/logic/singing';
+import { noteName } from '../src/i18n/format';
 import { test, expect, type Page } from './fixtures';
 import { en, t, templatePattern } from './helpers';
 import { home } from './pages/home';

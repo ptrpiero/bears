@@ -1,6 +1,6 @@
 import { TUNER_HOLD_MS } from '../src/logic/tuner';
 import { TOLERANCE_DEFAULT } from '../src/logic/singing';
-import { noteName } from '../src/logic/singing';
+import { noteName } from '../src/i18n/format';
 import { test, expect } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';

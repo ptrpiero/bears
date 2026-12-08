@@ -33,7 +33,7 @@ describe('theme', () => {
 describe('language', () => {
   it('"system" is the default and one of the choices', () => {
     expect(DEFAULT_SETTINGS.language).toBe('system');
-    expect(LANGUAGE_CHOICES).toEqual(['it', 'en', 'system']);
+    expect(LANGUAGE_CHOICES).toContain('system');
   });
 
   it('every choice is saved, read back and resolved', () => {

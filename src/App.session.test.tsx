@@ -20,7 +20,7 @@ function later(days: number, hours: number, minutes = 0): Date {
   return date;
 }
 
-const flame = (n: number) => screen.queryByRole('img', { name: t(n === 1 ? 'app.dayStreak.one' : 'app.dayStreak', { n }) });
+const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.dayStreak', n) });
 
 describe('day streak in a long session', () => {
   // Regression (#62): the streak was computed only when the history changed.

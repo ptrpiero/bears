@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { midiToFrequency } from '../audio/midi';
 import { levelsForExperience, EXPERIENCES } from '../logic/levels';
 import { HOLD_MS } from '../logic/tuner';
-import { noteName } from '../logic/singing';
+import { noteName } from '../i18n/format';
 import { voiceForRange } from '../logic/voices';
 import { DEFAULT_SETTINGS, loadSettings } from '../storage';
 import { dialog, headerButton, homePage, renderApp } from '../test/app';

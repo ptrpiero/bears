@@ -7,7 +7,7 @@ test('listening: answer, feedback, next round, streak and statistics @engines', 
   await seed({ settings: { practice: 'choose', level: 1 } });
   await page.goto('/');
   const h = home(page);
-  await expect(page.getByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).toHaveCount(0);
+  await expect(page.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toHaveCount(0);
   await h.start();
 
   const answers = page.getByRole('group', { name: en['answers.group'] }).getByRole('button');
@@ -20,7 +20,7 @@ test('listening: answer, feedback, next round, streak and statistics @engines', 
   const names = intervalsForLevel(1).map((id) => t(`interval.${id}.name`));
   expect(names).toContain(name);
   await expect(page.getByText(new RegExp(`^(${escapeRegExp(en['exercise.correct'])}|${escapeRegExp(en['exercise.wrong'])})`))).toBeVisible();
-  await expect(page.getByRole('img', { name: t('app.dayStreak.one', { n: 1 }) })).toContainText('1');
+  await expect(page.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toContainText('1');
 
   await page.getByRole('button', { name: en['exercise.next'] }).click();
   await expect(feedback).toHaveCount(0);
