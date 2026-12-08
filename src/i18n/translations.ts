@@ -6,8 +6,9 @@ export const LANGUAGES: readonly Language[] = ['it', 'en'];
 export const LANGUAGE_CHOICES: readonly LanguagePreference[] = [...LANGUAGES, 'system'];
 
 const it = {
-  'app.title': 'Bears – Ear training',
-  'app.description': 'Allena orecchio e voce sugli intervalli musicali. Senza account, funziona offline.',
+  'app.title': 'Bears – Allena l’orecchio sugli intervalli musicali',
+  'app.description':
+    'Ear training gratuito sugli intervalli musicali: riconoscili all’ascolto e cantali con la guida all’intonazione, con piano e accordatore. Senza account, funziona offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – torna alla home',
   'app.settings': 'Impostazioni',
@@ -256,8 +257,9 @@ const it = {
 export type TranslationKey = keyof typeof it;
 
 const en: Record<TranslationKey, string> = {
-  'app.title': 'Bears – Ear training',
-  'app.description': 'Train your ear and voice on musical intervals. No account, works offline.',
+  'app.title': 'Bears – Ear training for musical intervals',
+  'app.description':
+    'Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – back to home',
   'app.settings': 'Settings',

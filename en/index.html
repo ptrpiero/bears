@@ -1,0 +1,157 @@
+<!doctype html>
+<!-- Presentation page for search engines and link previews, in English. Its Italian twin is it/index.html:
+     keep the two in step (same sections, same head tags; e2e/seo.spec.ts compares them). -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Bears – Free ear training app for musical intervals</title>
+    <meta name="description" content="Learn to recognise musical intervals by ear and to sing them in tune, with live pitch feedback, adaptive levels, a piano and a tuner. Free, no account, works offline." />
+    <meta name="theme-color" content="#f2f8fc" />
+    <link rel="canonical" href="https://bears-ear-training.vercel.app/en/" />
+    <link rel="alternate" hreflang="en" href="https://bears-ear-training.vercel.app/en/" />
+    <link rel="alternate" hreflang="it" href="https://bears-ear-training.vercel.app/it/" />
+    <link rel="alternate" hreflang="x-default" href="https://bears-ear-training.vercel.app/en/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-small.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bears" />
+    <meta property="og:url" content="https://bears-ear-training.vercel.app/en/" />
+    <meta property="og:title" content="Bears – Free ear training app for musical intervals" />
+    <meta property="og:description" content="Learn to recognise musical intervals by ear and to sing them in tune, with live pitch feedback, adaptive levels, a piano and a tuner. Free, no account, works offline." />
+    <meta property="og:image" content="https://bears-ear-training.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bears logo: a bear with headphones. Ear training for musical intervals." />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="it_IT" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bears – Free ear training app for musical intervals" />
+    <meta name="twitter:description" content="Learn to recognise musical intervals by ear and to sing them in tune, with live pitch feedback, adaptive levels, a piano and a tuner. Free, no account, works offline." />
+    <meta name="twitter:image" content="https://bears-ear-training.vercel.app/og-image.png" />
+    <!-- Structured data: a data block, never executed, so the CSP's script-src does not apply to it. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "https://bears-ear-training.vercel.app/#app",
+        "name": "Bears",
+        "url": "https://bears-ear-training.vercel.app/",
+        "description": "Learn to recognise musical intervals by ear and to sing them in tune, with live pitch feedback, adaptive levels, a piano and a tuner. Free, no account, works offline.",
+        "image": "https://bears-ear-training.vercel.app/og-image.png",
+        "applicationCategory": "EducationalApplication",
+        "applicationSubCategory": "Ear training",
+        "operatingSystem": "Any (web browser)",
+        "inLanguage": ["en", "it"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/landing/main.ts"></script>
+  </head>
+  <body class="font-sans">
+    <header class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
+      <a href="/" class="flex items-center gap-2 rounded-xl">
+        <img src="/favicon.svg" alt="" width="36" height="36" class="size-9 rounded-xl" />
+        <span aria-hidden="true" class="font-display text-2xl leading-none font-bold tracking-tight">B<span class="text-accent-text">ears</span></span>
+        <span class="sr-only">Bears</span>
+      </a>
+      <a href="/it/" hreflang="it" lang="it" class="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink">Italiano</a>
+    </header>
+
+    <main class="mx-auto max-w-3xl px-5 pb-16">
+      <section class="py-10 text-center sm:py-14">
+        <h1 class="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Ear training for musical intervals</h1>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-muted">
+          Learn to recognise intervals by ear and to sing them in tune, with feedback on every note. Free, no account, works offline.
+        </p>
+        <a href="/" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 transition hover:brightness-110">Open the app</a>
+      </section>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Recognise intervals by ear</h2>
+          <p class="mt-2 text-muted">
+            Bears plays two notes, ascending, descending or together, and you choose the interval, from the minor second to the
+            octave. Levels go from close notes to wide leaps, or you pick your own set of intervals.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Sing intervals in tune</h2>
+          <p class="mt-2 text-muted">
+            Bears plays the starting note and names the interval; you sing the target note, in any octave. The microphone follows
+            your pitch live, shows whether to go higher or lower and measures the error in cents.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Practice that adapts to you</h2>
+          <p class="mt-2 text-muted">
+            The intervals you miss come back more often, for each direction. When a level is mastered, Bears suggests the next one.
+            Statistics show your progress per interval and your streak of practice days.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Within your vocal range</h2>
+          <p class="mt-2 text-muted">
+            Choose soprano, alto, tenor or bass, or let Bears measure your range from your lowest and highest notes: every question
+            stays within notes you can sing.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Piano and tuner</h2>
+          <p class="mt-2 text-muted">
+            An 88-key piano that names the notes you play and the interval between two keys, and a voice tuner that draws your pitch
+            over the last seconds, so you see how steady you are.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Private and offline</h2>
+          <p class="mt-2 text-muted">
+            No account and no cookies: your progress stays on your device, and the microphone audio is analysed there, never
+            recorded or sent. Add Bears to your home screen and practise offline.
+          </p>
+        </section>
+      </div>
+
+      <section class="mt-14">
+        <h2 class="font-display text-2xl font-bold">Questions</h2>
+        <div class="mt-4 divide-y divide-line">
+          <div class="py-4">
+            <h3 class="font-bold">What is an interval?</h3>
+            <p class="mt-1 text-muted">
+              The distance between two notes, such as a major third (C–E) or a perfect fifth (C–G). Recognising and singing intervals
+              is the basis of sight-singing, playing by ear and singing in tune in a choir.
+            </p>
+          </div>
+          <div class="py-4">
+            <h3 class="font-bold">Do I need to read music?</h3>
+            <p class="mt-1 text-muted">No. The questions are played and named, and the answers are interval names: no sheet music.</p>
+          </div>
+          <div class="py-4">
+            <h3 class="font-bold">Which devices does it work on?</h3>
+            <p class="mt-1 text-muted">
+              A recent browser on a phone, tablet or computer: Chrome, Safari, Firefox or Edge. Singing and the tuner need a
+              microphone; headphones keep the reference note out of it.
+            </p>
+          </div>
+          <div class="py-4">
+            <h3 class="font-bold">Is it free?</h3>
+            <p class="mt-1 text-muted">Yes: free, without ads and without an account.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="mt-12 text-center">
+        <a href="/" class="inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 transition hover:brightness-110">Start training</a>
+      </div>
+    </main>
+
+    <footer class="border-t border-line">
+      <p class="mx-auto max-w-3xl px-5 py-6 text-sm text-muted">
+        Bears is open source:
+        <a href="https://github.com/ptrpiero/bears" rel="noopener" class="font-semibold text-accent-text underline">source code on GitHub</a>.
+      </p>
+    </footer>
+  </body>
+</html>
