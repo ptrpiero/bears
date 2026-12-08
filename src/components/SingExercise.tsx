@@ -221,7 +221,7 @@ export default function SingExercise({
     if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== round.id && segmentNotes(items).length === 0) {
       setQuietId(round.id);
     }
-    if (isAttemptOver(items, time)) finish(items);
+    if (isAttemptOver(items, time, question.endMidi, tolerance)) finish(items);
   }
 
   useEffect(() => {

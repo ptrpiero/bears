@@ -23,6 +23,8 @@ export const SPLIT_CENTS = 70;
 export const MAX_GAP_MS = 150;
 /** Silence that ends the attempt after a note. */
 export const END_SILENCE_MS = 900;
+/** The target note held this long, within the tolerance, ends the attempt at once as a hit. */
+export const HIT_HOLD_MS = 2000;
 /** Maximum duration of an attempt from the first useful sample. */
 export const MAX_ATTEMPT_MS = 15000;
 /** Up to how many times the tolerance a missed attempt counts as "close". */
@@ -87,16 +89,6 @@ export function lastVoicedTime(samples: readonly Sample[]): number | null {
   return null;
 }
 
-/** The attempt is over: a note followed by silence, or time is up. */
-export function isAttemptOver(samples: readonly Sample[], now: number): boolean {
-  const first = samples[0];
-  if (!first) return false;
-  if (now - first.time >= MAX_ATTEMPT_MS) return true;
-  if (segmentNotes(samples).length === 0) return false;
-  const lastVoice = lastVoicedTime(samples);
-  return lastVoice !== null && now - lastVoice >= END_SILENCE_MS;
-}
-
 export interface AttemptResult {
   /** Hit: error within the tolerance. */
   hit: boolean;
@@ -126,6 +118,12 @@ export function voiceLevel(rmsValue: number): number {
   return clamp01(rmsValue / VOICE_LEVEL_MAX);
 }
 
+function evaluateNote(note: SungNote, targetMidi: number, tolerance: number): AttemptResult {
+  const errorCents = foldCents((note.midi - targetMidi) * 100);
+  const grade = gradeForError(errorCents, tolerance);
+  return { hit: grade === 'hit', grade, errorCents, note, foldedMidi: targetMidi + errorCents / 100 };
+}
+
 /**
  * Evaluates an attempt: only the target note is sung. The last stable note is compared with
  * the target note regardless of octave; any earlier notes (for example the start note,
@@ -138,10 +136,29 @@ export function evaluateAttempt(
 ): AttemptResult | null {
   const notes = segmentNotes(samples);
   const note = notes[notes.length - 1];
-  if (!note) return null;
-  const errorCents = foldCents((note.midi - targetMidi) * 100);
-  const grade = gradeForError(errorCents, tolerance);
-  return { hit: grade === 'hit', grade, errorCents, note, foldedMidi: targetMidi + errorCents / 100 };
+  return note ? evaluateNote(note, targetMidi, tolerance) : null;
+}
+
+/**
+ * The attempt is over: time is up, a note was followed by END_SILENCE_MS of silence, or the
+ * last note has lasted HIT_HOLD_MS and is a hit (the user need not stop singing to get the result).
+ * Ending on a held hit evaluates the same last note, so `evaluateAttempt` then returns a hit.
+ */
+export function isAttemptOver(
+  samples: readonly Sample[],
+  now: number,
+  targetMidi: number,
+  tolerance: number,
+): boolean {
+  const first = samples[0];
+  if (!first) return false;
+  if (now - first.time >= MAX_ATTEMPT_MS) return true;
+  const notes = segmentNotes(samples);
+  const last = notes[notes.length - 1];
+  if (!last) return false;
+  if (last.end - last.start >= HIT_HOLD_MS && evaluateNote(last, targetMidi, tolerance).hit) return true;
+  const lastVoice = lastVoicedTime(samples);
+  return lastVoice !== null && now - lastVoice >= END_SILENCE_MS;
 }
 
 /** Extent (cents) of the live guide lane above and below the target note. */
