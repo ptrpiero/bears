@@ -52,6 +52,26 @@ test.describe('search engines and link previews @engines', () => {
     });
   }
 
+  for (const path of PAGES) {
+    test(`${path}: favicons in SVG, PNG and ICO are declared and served`, async ({ page, seed }) => {
+      await seed();
+      await page.goto(path);
+      const icons = await page.locator('link[rel="icon"]').evaluateAll((links) =>
+        links.map((l) => ({ href: l.getAttribute('href') ?? '', sizes: l.getAttribute('sizes') })),
+      );
+      const hrefs = icons.map((i) => i.href);
+      expect(hrefs).toEqual(
+        expect.arrayContaining(['/favicon.ico', '/favicon-small.svg', '/favicon-48.png', '/favicon-192.png']),
+      );
+      // Google Search needs a square favicon whose side is a multiple of 48 px.
+      expect(icons.find((i) => i.href === '/favicon-48.png')?.sizes).toBe('48x48');
+      for (const { href } of icons) {
+        const served = await page.request.get(href);
+        expect(served.ok(), href).toBe(true);
+      }
+    });
+  }
+
   test('the app page carries the English title and description before any script runs', async ({ page }) => {
     const html = await (await page.request.get('/')).text();
     expect(html).toContain(`<title>${en['app.title']}</title>`);

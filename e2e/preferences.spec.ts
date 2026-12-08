@@ -49,7 +49,7 @@ test('themes: dark and every palette apply, persist, and are set before the firs
 test('themes: the favicon and the browser chrome colour follow the palette and the theme', async ({ page, seed }) => {
   await seed({ settings: { theme: 'light', palette: 'sky' } });
   await page.goto('/');
-  const icon = page.locator('link[rel="icon"]');
+  const icon = page.locator('link[rel="icon"][type="image/svg+xml"]');
   const themeColor = () => page.locator('meta[name="theme-color"]').getAttribute('content');
   const background = () =>
     page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
