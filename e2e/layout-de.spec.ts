@@ -6,6 +6,22 @@ import { test, expect, type Page } from './fixtures';
 /** German: usually the longest UI language (compound words), so the one most likely to overflow. */
 const de = DICTIONARIES.de;
 
+/**
+ * Waits for the self-hosted Nunito face: until it loads, text is set in the system fallback font,
+ * whose metrics differ between machines (wider on CI's runners), so widths measured then are not
+ * the app's.
+ */
+async function waitForAppFont(page: Page): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some((f) => f.family.replace(/["']/g, '') === 'Nunito' && f.status === 'loaded');
+      }),
+    )
+    .toBe(true);
+}
+
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -102,6 +118,7 @@ test.describe('German layout @layout', () => {
     await seed({ settings: { language: 'de' }, stats: STATS });
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await waitForAppFont(page);
     await checkTrainingSettingsAndStats(page);
   });
 });
@@ -113,6 +130,7 @@ test.describe('German layout on a narrow phone (320 px)', () => {
     await seed({ settings: { language: 'de' }, stats: STATS });
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await waitForAppFont(page);
     await checkTrainingSettingsAndStats(page);
   });
 });
