@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -62,6 +63,16 @@ function previewHeaders(): Plugin {
 }
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      // The app, plus the static presentation pages for search engines (en/index.html, it/index.html).
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        en: fileURLToPath(new URL('./en/index.html', import.meta.url)),
+        it: fileURLToPath(new URL('./it/index.html', import.meta.url)),
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -73,9 +84,11 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'favicon-small.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Bears – Ear training',
+        name: 'Bears – Ear training for musical intervals',
         short_name: 'Bears',
-        description: 'Train your ear and voice on musical intervals. No account, works offline.',
+        description:
+          'Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline.',
+        categories: ['education', 'music'],
         // One static manifest cannot follow the UI language: its strings are English and say so.
         lang: 'en',
         start_url: '/',
@@ -92,6 +105,10 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
+        // The presentation pages (/en/, /it/) and their link preview images are for new visitors and crawlers:
+        // not precached, and never answered with the app's index.html by the navigation fallback.
+        globIgnores: ['**/node_modules/**/*', 'en/**', 'it/**', 'og-image*.png'],
+        navigateFallbackDenylist: [/^\/(en|it)(\/|$)/],
       },
     }),
   ],

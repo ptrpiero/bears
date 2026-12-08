@@ -1,0 +1,158 @@
+<!doctype html>
+<!-- Presentation page for search engines and link previews, in Italian. Its English twin is en/index.html:
+     keep the two in step (same sections, same head tags; e2e/seo.spec.ts compares them). -->
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Bears – App gratuita di ear training per gli intervalli musicali</title>
+    <meta name="description" content="Impara a riconoscere a orecchio gli intervalli musicali e a cantarli intonato, con la guida all’intonazione in tempo reale, livelli adattivi, piano e accordatore. Gratis, senza account, offline." />
+    <meta name="theme-color" content="#f2f8fc" />
+    <link rel="canonical" href="https://bears-ear-training.vercel.app/it/" />
+    <link rel="alternate" hreflang="en" href="https://bears-ear-training.vercel.app/en/" />
+    <link rel="alternate" hreflang="it" href="https://bears-ear-training.vercel.app/it/" />
+    <link rel="alternate" hreflang="x-default" href="https://bears-ear-training.vercel.app/en/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-small.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bears" />
+    <meta property="og:url" content="https://bears-ear-training.vercel.app/it/" />
+    <meta property="og:title" content="Bears – App gratuita di ear training per gli intervalli musicali" />
+    <meta property="og:description" content="Impara a riconoscere a orecchio gli intervalli musicali e a cantarli intonato, con la guida all’intonazione in tempo reale, livelli adattivi, piano e accordatore. Gratis, senza account, offline." />
+    <meta property="og:image" content="https://bears-ear-training.vercel.app/og-image-it.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo di Bears: un orso con le cuffie. Allena l’orecchio sugli intervalli." />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bears – App gratuita di ear training per gli intervalli musicali" />
+    <meta name="twitter:description" content="Impara a riconoscere a orecchio gli intervalli musicali e a cantarli intonato, con la guida all’intonazione in tempo reale, livelli adattivi, piano e accordatore. Gratis, senza account, offline." />
+    <meta name="twitter:image" content="https://bears-ear-training.vercel.app/og-image-it.png" />
+    <!-- Structured data: a data block, never executed, so the CSP's script-src does not apply to it. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "https://bears-ear-training.vercel.app/#app",
+        "name": "Bears",
+        "url": "https://bears-ear-training.vercel.app/",
+        "description": "Impara a riconoscere a orecchio gli intervalli musicali e a cantarli intonato, con la guida all’intonazione in tempo reale, livelli adattivi, piano e accordatore. Gratis, senza account, offline.",
+        "image": "https://bears-ear-training.vercel.app/og-image-it.png",
+        "applicationCategory": "EducationalApplication",
+        "applicationSubCategory": "Ear training",
+        "operatingSystem": "Any (web browser)",
+        "inLanguage": ["en", "it"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+      }
+    </script>
+    <script src="/theme-init.js"></script>
+    <script type="module" src="/src/landing/main.ts"></script>
+  </head>
+  <body class="font-sans">
+    <header class="mx-auto flex max-w-3xl items-center justify-between gap-4 px-5 py-4">
+      <a href="/" class="flex items-center gap-2 rounded-xl">
+        <img src="/favicon.svg" alt="" width="36" height="36" class="size-9 rounded-xl" />
+        <span aria-hidden="true" class="font-display text-2xl leading-none font-bold tracking-tight">B<span class="text-accent-text">ears</span></span>
+        <span class="sr-only">Bears</span>
+      </a>
+      <a href="/en/" hreflang="en" lang="en" class="rounded-full px-3 py-2 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink">English</a>
+    </header>
+
+    <main class="mx-auto max-w-3xl px-5 pb-16">
+      <section class="py-10 text-center sm:py-14">
+        <h1 class="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">Allena l’orecchio sugli intervalli musicali</h1>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-muted">
+          Impara a riconoscere gli intervalli all’ascolto e a cantarli intonato, con un riscontro su ogni nota. Gratis, senza account,
+          funziona offline.
+        </p>
+        <a href="/" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 transition hover:brightness-110">Apri l’app</a>
+      </section>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Riconosci gli intervalli a orecchio</h2>
+          <p class="mt-2 text-muted">
+            Bears suona due note, ascendenti, discendenti o insieme, e tu scegli l’intervallo, dalla seconda minore all’ottava.
+            I livelli vanno dalle note vicine ai salti ampi, oppure scegli tu gli intervalli.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Canta gli intervalli intonato</h2>
+          <p class="mt-2 text-muted">
+            Bears suona la nota di partenza e nomina l’intervallo; tu canti la nota d’arrivo, in qualsiasi ottava. Il microfono segue
+            la tua voce in tempo reale, indica se salire o scendere e misura l’errore in cent.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Un allenamento che si adatta a te</h2>
+          <p class="mt-2 text-muted">
+            Gli intervalli che sbagli tornano più spesso, per ogni direzione. Quando padroneggi un livello, Bears ti propone il
+            successivo. Le statistiche mostrano i progressi per intervallo e i giorni di pratica di fila.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Nella tua estensione vocale</h2>
+          <p class="mt-2 text-muted">
+            Scegli soprano, contralto, tenore o basso, oppure lascia che Bears misuri la tua estensione dalla nota più grave e da
+            quella più acuta: ogni domanda resta nelle note che puoi cantare.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Piano e accordatore</h2>
+          <p class="mt-2 text-muted">
+            Un pianoforte a 88 tasti che nomina le note suonate e l’intervallo tra due tasti, e un accordatore per la voce che
+            disegna la tua intonazione negli ultimi secondi, così vedi quanto è stabile.
+          </p>
+        </section>
+        <section class="rounded-3xl border border-line bg-surface p-6">
+          <h2 class="font-display text-xl font-bold">Privato e offline</h2>
+          <p class="mt-2 text-muted">
+            Nessun account e nessun cookie: i progressi restano sul tuo dispositivo e l’audio del microfono viene analizzato lì,
+            mai registrato né inviato. Aggiungi Bears alla schermata Home e allenati anche offline.
+          </p>
+        </section>
+      </div>
+
+      <section class="mt-14">
+        <h2 class="font-display text-2xl font-bold">Domande</h2>
+        <div class="mt-4 divide-y divide-line">
+          <div class="py-4">
+            <h3 class="font-bold">Che cos’è un intervallo?</h3>
+            <p class="mt-1 text-muted">
+              La distanza tra due note, come una terza maggiore (Do–Mi) o una quinta giusta (Do–Sol). Riconoscere e cantare gli
+              intervalli è la base del solfeggio cantato, del suonare a orecchio e del cantare intonati in un coro.
+            </p>
+          </div>
+          <div class="py-4">
+            <h3 class="font-bold">Serve saper leggere la musica?</h3>
+            <p class="mt-1 text-muted">No. Le domande vengono suonate e nominate, e le risposte sono i nomi degli intervalli: niente spartiti.</p>
+          </div>
+          <div class="py-4">
+            <h3 class="font-bold">Su quali dispositivi funziona?</h3>
+            <p class="mt-1 text-muted">
+              Un browser recente su telefono, tablet o computer: Chrome, Safari, Firefox o Edge. Il canto e l’accordatore richiedono
+              un microfono; le cuffie evitano che la nota di riferimento ci rientri.
+            </p>
+          </div>
+          <div class="py-4">
+            <h3 class="font-bold">È gratis?</h3>
+            <p class="mt-1 text-muted">Sì: gratis, senza pubblicità e senza account.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="mt-12 text-center">
+        <a href="/" class="inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 transition hover:brightness-110">Inizia ad allenarti</a>
+      </div>
+    </main>
+
+    <footer class="border-t border-line">
+      <p class="mx-auto max-w-3xl px-5 py-6 text-sm text-muted">
+        Bears è open source:
+        <a href="https://github.com/ptrpiero/bears" rel="noopener" class="font-semibold text-accent-text underline">codice sorgente su GitHub</a>.
+      </p>
+    </footer>
+  </body>
+</html>
