@@ -16,9 +16,10 @@ import en from './locales/en';
 import es from './locales/es';
 import fr from './locales/fr';
 import it from './locales/it';
+import pt from './locales/pt';
 import type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
 
-export const LOCALES = [en, es, fr, it] as const;
+export const LOCALES = [en, es, fr, it, pt] as const;
 
 export type Language = (typeof LOCALES)[number]['id'];
 export type LanguagePreference = 'system' | Language;
