@@ -24,7 +24,7 @@ export const MAX_GAP_MS = 150;
 /** Silence that ends the attempt after a note. */
 export const END_SILENCE_MS = 900;
 /** The target note held this long, within the tolerance, ends the attempt at once as a hit. */
-export const HIT_HOLD_MS = 1500;
+export const HIT_HOLD_MS = 2000;
 /** Maximum duration of an attempt from the first useful sample. */
 export const MAX_ATTEMPT_MS = 15000;
 /** Up to how many times the tolerance a missed attempt counts as "close". */
