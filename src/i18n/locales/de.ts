@@ -7,7 +7,7 @@ import type { Dictionary, Locale } from '../types';
 const dictionary: Dictionary = {
   'app.title': 'Bears – Gehörtraining für musikalische Intervalle',
   'app.description':
-    'Kostenloses Gehörtraining für musikalische Intervalle: Erkenne sie beim Hören und singe sie mit Live-Feedback zur Tonhöhe, dazu ein Klavier und ein Stimmgerät. Ohne Konto, funktioniert offline.',
+    'Kostenloses Gehörtraining für musikalische Intervalle: Erkenne sie beim Hören und singe sie mit Live-Feedback zur Tonhöhe, dazu ein Klavier und ein Stimmgerät. Ohne Konto, auch offline nutzbar.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – zurück zur Startseite',
   'app.settings': 'Einstellungen',
@@ -34,7 +34,7 @@ const dictionary: Dictionary = {
   'pager.tuner': 'Stimmgerät',
 
   'tuner.start': 'Einschalten',
-  'tuner.stop': 'Stopp',
+  'tuner.stop': 'Ausschalten',
   'tuner.flat': 'Zu tief',
   'tuner.in': 'Sauber',
   'tuner.sharp': 'Zu hoch',
@@ -46,7 +46,7 @@ const dictionary: Dictionary = {
   'experience.beginner': 'Noch nicht',
   'experience.intermediate': 'Ein paar',
   'experience.advanced': 'Die meisten',
-  'onboarding.measure': 'Meine Stimme messen',
+  'onboarding.measure': 'Stimmumfang messen',
   'onboarding.low': 'Dein tiefster Ton',
   'onboarding.high': 'Dein höchster Ton',
   'onboarding.skip': 'Überspringen',
@@ -70,7 +70,7 @@ const dictionary: Dictionary = {
   'exercise.audioError': 'Audio kann nicht abgespielt werden. Tippe auf „{label}“, um es noch mal zu versuchen.',
   'exercise.correct': 'Richtig!',
   'exercise.wrong': 'Nicht ganz.',
-  'exercise.was': 'Es war: {name} ({direction})',
+  'exercise.was': 'Das war: {name} ({direction})',
   'exercise.chosen': 'Deine Wahl: {name}',
   'exercise.next': 'Weiter',
   'exercise.skip': 'Frage überspringen',
@@ -108,7 +108,7 @@ const dictionary: Dictionary = {
   'stats.correct.choose.other': '{n} richtig',
   'stats.correct.sing.one': '{n} Stern',
   'stats.correct.sing.other': '{n} Sterne',
-  'stats.score': 'Punkte',
+  'stats.score': 'Sterne',
   'stats.total': 'Gesamt',
   'stats.today': 'Heute',
   'stats.day': 'Tag',
@@ -149,10 +149,9 @@ const dictionary: Dictionary = {
     'Einstellungen, Statistik und Fortschritt werden nur in diesem Browser gespeichert. „{reset}“ löscht Statistik und Fortschritt; das Löschen der Websitedaten im Browser löscht alles.',
   'privacy.mic':
     'Das Audiosignal des Mikrofons wird auf diesem Gerät analysiert und niemals aufgenommen oder übertragen.',
-  'privacy.hosting':
-    'Der Hosting-Anbieter (Vercel) sieht IP-Adressen und Zugriffsprotokolle, wie jeder Webserver.',
+  'privacy.hosting': 'Der Hosting-Anbieter (Vercel) sieht IP-Adressen und Zugriffsprotokolle, wie bei jedem Webserver.',
   'privacy.analytics':
-    'Vercel Web Analytics und Speed Insights zählen Besuche und messen die Ladegeschwindigkeit. Die Daten sind anonym (Seite, verweisende Website, Land, Browser, Betriebssystem, Gerätetyp, Ladezeiten), ohne Cookies und ohne etwas, das dich identifiziert.',
+    'Vercel Web Analytics und Speed Insights zählen Besuche und messen die Ladegeschwindigkeit. Die Daten sind anonym (Seite, verweisende Website, Land, Browser, Betriebssystem, Gerätetyp, Ladezeiten) und werden ohne Cookies und ohne Angaben erhoben, die dich identifizieren.',
   'privacy.source':
     'Der Quellcode ist öffentlich:',
 
@@ -204,7 +203,7 @@ const dictionary: Dictionary = {
   'sing.skip': 'Überspringen',
   'sing.hit': 'Genau!',
   'sing.close': 'Fast!',
-  'sing.miss': 'Gleich noch mal!',
+  'sing.miss': 'Auf ein Neues!',
   'sing.quiet': 'Ich höre dich nicht',
   'sing.aids': 'Hilfen',
   'sing.aidScale': 'Tonleiter zum Zielton',
