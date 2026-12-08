@@ -13,10 +13,11 @@
  * 3. Add its entry to `SHARED` in `translations.test.ts`: the keys allowed to equal English.
  */
 import en from './locales/en';
+import fr from './locales/fr';
 import it from './locales/it';
 import type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
 
-export const LOCALES = [en, it] as const;
+export const LOCALES = [en, fr, it] as const;
 
 export type Language = (typeof LOCALES)[number]['id'];
 export type LanguagePreference = 'system' | Language;

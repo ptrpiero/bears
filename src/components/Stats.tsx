@@ -54,7 +54,7 @@ function Tile({
 }) {
   return (
     <div
-      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 ${
+      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 max-[360px]:px-2 ${
         highlight ? 'border-secondary/40 bg-secondary-soft' : 'border-line bg-surface'
       }`}
     >

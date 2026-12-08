@@ -32,6 +32,12 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
     'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
+  fr: [
+    'app.name', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total',
+    'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'theme.system', 'language.system',
+    'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.S.name',
+    'voice.A.name', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
+  ],
 };
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
@@ -114,7 +120,7 @@ describe('language choices', () => {
 
   it('only "system" and the languages are valid preferences', () => {
     for (const choice of LANGUAGE_CHOICES) expect(isLanguagePreference(choice)).toBe(true);
-    for (const value of ['fr', 'IT', '', null, undefined, 1]) expect(isLanguagePreference(value)).toBe(false);
+    for (const value of ['xx', 'IT', '', null, undefined, 1]) expect(isLanguagePreference(value)).toBe(false);
   });
 });
 
