@@ -93,7 +93,10 @@ test.describe('search engines and link previews @engines', () => {
   });
 });
 
-test('the installed app does not answer the presentation pages with itself', async ({ page, seed }) => {
+test('the installed app does not answer the presentation pages, the sitemap or robots.txt with itself', async ({
+  page,
+  seed,
+}) => {
   await seed();
   await page.goto('/');
   await expect(home(page).startButton).toBeVisible();
@@ -108,4 +111,13 @@ test('the installed app does not answer the presentation pages with itself', asy
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: en['pager.train'] })).toHaveCount(0);
+
+  // Opened in the browser (a navigation), files come from the server, not the app's index.html.
+  for (const [path, type] of [
+    ['/sitemap.xml', 'xml'],
+    ['/robots.txt', 'text/plain'],
+  ] as const) {
+    const response = await page.goto(path);
+    expect(response?.headers()['content-type'], path).toContain(type);
+  }
 });

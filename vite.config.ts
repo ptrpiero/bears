@@ -106,9 +106,10 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         // The presentation pages (/en/, /it/) and their link preview images are for new visitors and crawlers:
-        // not precached, and never answered with the app's index.html by the navigation fallback.
+        // not precached. The navigation fallback answers every other navigation with the app's index.html, so it
+        // skips them and any path to a file (a last segment with an extension: /sitemap.xml, /robots.txt, images).
         globIgnores: ['**/node_modules/**/*', 'en/**', 'it/**', 'og-image*.png'],
-        navigateFallbackDenylist: [/^\/(en|it)(\/|$)/],
+        navigateFallbackDenylist: [/^\/(en|it)(\/|$)/, /\/[^/]+\.[^/]+$/],
       },
     }),
   ],
