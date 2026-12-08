@@ -8,7 +8,7 @@ describe('French (fr)', () => {
       expect(resolveLanguage('system', [tag]), tag).toBe('fr');
     }
     expect(resolveLanguage('system', ['xx-XX', 'fr-CA', 'en'])).toBe('fr');
-    expect(resolveLanguage('system', ['de-DE', 'fr'])).toBe('fr');
+    expect(resolveLanguage('system', ['ja-JP', 'fr'])).toBe('fr');
     expect(resolveLanguage('system', ['en-GB', 'fr-FR'])).toBe('en');
     expect(resolveLanguage('fr', ['it-IT'])).toBe('fr');
   });
