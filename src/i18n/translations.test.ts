@@ -32,6 +32,11 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
     'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
+  pt: [
+    'app.name', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'settings.guide',
+    'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
+  ],
 };
 
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
