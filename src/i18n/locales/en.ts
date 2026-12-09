@@ -197,6 +197,7 @@ export const dictionary = {
   'sing.record': 'Record',
   'sing.stop': 'Done',
   'sing.listening': 'Listening',
+  'sing.noteHeld': 'Note held',
   'sing.noVoice': 'I didn’t hear you',
   'sing.compare': 'Compare',
   'sing.compareLabel': 'Hear your note, then the right one',

@@ -68,6 +68,19 @@ test.describe('singing', () => {
     await expect(singRound(page, voice).record).toBeVisible();
   });
 
+  test('the hold ring fills on a held note, in tune or not, and leaves with the attempt', async ({ page, voice }) => {
+    await home(page).start();
+    const round = singRound(page, voice);
+    await expect(round.holdRing).toHaveCount(0);
+    await round.record.click();
+    await expect(round.holdRing).toHaveAttribute('aria-valuenow', '0');
+    await voice.sing(midiToFrequency(OFF_PITCH));
+    await expect(round.holdRing).toHaveAttribute('aria-valuenow', '100');
+    await voice.silence();
+    await expect(round.result('sing.miss').or(round.result('sing.close'))).toBeVisible();
+    await expect(round.holdRing).toHaveCount(0);
+  });
+
   test('a second tap on the record button stops the recording', async ({ page, voice }) => {
     await home(page).start();
     const round = singRound(page, voice);

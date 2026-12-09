@@ -4,11 +4,21 @@ import { isMicSupported, useMicPitch, type MicStatus } from '../audio/useMicPitc
 import { useI18n } from '../i18n';
 import { noteName } from '../i18n/format';
 import { frequencyToMidi } from '../logic/singing';
-import { EMPTY_HOLD, EMPTY_TUNER, updateHold, updateTuner, type HoldState, type TunerState } from '../logic/tuner';
-import { voiceForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
+import {
+  EMPTY_HOLD,
+  EMPTY_TUNER,
+  holdProgress,
+  updateHold,
+  updateTuner,
+  type HoldState,
+  type TunerState,
+} from '../logic/tuner';
+import { toggleVoice, voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { EXPERIENCES, levelsForExperience } from '../logic/levels';
 import type { Settings } from '../storage';
 import { ArrowLeftIcon, CheckIcon, MicIcon } from './icons';
+import { setHoldRing } from './holdRing';
+import { HoldRing } from './SingFeedback';
 
 interface OnboardingProps {
   settings: Settings;
@@ -22,6 +32,8 @@ type FrameHandler = (pitch: PitchResult | null, time: number) => void;
 
 /** Steps shown in the progress dots; the range check is part of the voice step. */
 const PROGRESS: readonly Step[] = ['voice', 'level'];
+/** Vibration when the range check captures a held note (ms). */
+const CAPTURE_VIBRATION_MS = 30;
 
 const micSupported = isMicSupported();
 
@@ -34,15 +46,16 @@ const cardClass = (active: boolean) =>
 
 /**
  * First-run setup, the same for listening and singing, a few taps at most and skippable at any
- * time: first the voice range (picked, or measured by singing the lowest and highest comfortable
- * note; it sets the notes of every exercise), then the experience, which sets the starting level
- * of both practices. The microphone is asked for only when the user chooses to measure.
+ * time: first the voice range (one or more voices, picked, or measured by singing the lowest and
+ * highest comfortable note, which chooses every voice that fits: `voicesForRange`; it sets the
+ * notes of the singing exercises), then the experience, which sets the starting level of both
+ * practices. The microphone is asked for only when the user chooses to measure.
  */
 export default function Onboarding({ settings, onDone }: OnboardingProps) {
   const { t } = useI18n();
   const [step, setStep] = useState<Step>('voice');
-  const [voice, setVoice] = useState<Voice>(settings.voices[0] ?? 'S');
-  const [measured, setMeasured] = useState<Voice | null>(null);
+  const [voices, setVoices] = useState<Voice[]>(settings.voices);
+  const [measured, setMeasured] = useState<readonly Voice[]>([]);
   // The microphone lives here so it can be started inside the tap on "Measure" (user gesture).
   const frameHandler = useRef<FrameHandler | null>(null);
   const mic = useMicPitch((pitch, time) => frameHandler.current?.(pitch, time));
@@ -71,8 +84,8 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
     onDone(patch);
   }
 
-  // The voice counts as chosen once confirmed with "Next": skipping later keeps it.
-  const confirmed: Partial<Settings> = step === 'level' ? { voices: [voice] } : {};
+  // The voices count as chosen once confirmed with "Next": skipping later keeps them.
+  const confirmed: Partial<Settings> = step === 'level' ? { voices } : {};
   const progress = PROGRESS.indexOf(step === 'range' ? 'voice' : step);
 
   return (
@@ -116,20 +129,20 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
 
       {step === 'voice' && (
         <Panel title={t('onboarding.voice')} titleRef={titleRef}>
-          <div role="radiogroup" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 short-landscape:grid-cols-4">
+          <div role="group" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 short-landscape:grid-cols-4">
             {VOICES.map((v) => {
-              const active = voice === v;
+              const active = voices.includes(v);
               const range = VOICE_RANGES[v];
               return (
                 <button
                   key={v}
                   type="button"
-                  role="radio"
+                  role="checkbox"
                   aria-checked={active}
-                  onClick={() => setVoice(v)}
+                  onClick={() => setVoices((current) => toggleVoice(current, v))}
                   className={`${cardClass(active)} relative`}
                 >
-                  {measured === v && (
+                  {measured.includes(v) && (
                     <MicIcon aria-hidden="true" className="absolute top-2 left-2 text-sm text-secondary-text" />
                   )}
                   {active && <CheckIcon aria-hidden="true" className="absolute top-2 right-2 text-sm" />}
@@ -169,9 +182,9 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
           titleRef={titleRef}
           registerFrameHandler={registerFrameHandler}
           onMeasured={(low, high) => {
-            const v = voiceForRange(low, high);
-            setMeasured(v);
-            setVoice(v);
+            const fitting = voicesForRange(low, high);
+            setMeasured(fitting);
+            setVoices(fitting);
             goTo('voice');
           }}
         />
@@ -184,7 +197,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
               <button
                 key={e}
                 type="button"
-                onClick={() => finish({ voices: [voice], ...levelsForExperience(e) })}
+                onClick={() => finish({ voices, ...levelsForExperience(e) })}
                 className="min-h-14 rounded-2xl border-2 border-line bg-surface px-4 py-2 text-base leading-snug font-semibold text-balance text-ink transition-colors hover:border-accent/60"
               >
                 {t(`experience.${e}`)}
@@ -230,8 +243,9 @@ function RangeLabel({ low, high }: { low: number; high: number }) {
 }
 
 /**
- * Range check: the user holds their lowest, then their highest comfortable note. The live note is
- * written through a ref (no render per audio frame); a held note is detected with `updateHold`.
+ * Range check: the user holds their lowest, then their highest comfortable note. The live note and
+ * the hold ring (how long the note has been held, `holdProgress`) are written through refs (no
+ * render per audio frame); a held note is detected with `updateHold`.
  */
 function RangeCheck({
   micStatus,
@@ -252,6 +266,7 @@ function RangeCheck({
   const hold = useRef<HoldState>({ ...EMPTY_HOLD });
   const tuner = useRef<TunerState>({ ...EMPTY_TUNER });
   const liveEl = useRef<HTMLSpanElement>(null);
+  const holdRing = useRef<SVGSVGElement>(null);
 
   const onFrame: FrameHandler = (pitch, time) => {
     const target = listeningFor.current;
@@ -263,8 +278,10 @@ function RangeCheck({
     }
     const result = updateHold(hold.current, midi, time);
     hold.current = result.state;
+    setHoldRing(holdRing.current, holdProgress(result.state));
     if (result.held !== null) {
       listeningFor.current = null;
+      navigator.vibrate?.(CAPTURE_VIBRATION_MS);
       const note = Math.round(result.held);
       setNotes((prev) => ({ ...prev, [target]: note }));
     }
@@ -283,6 +300,7 @@ function RangeCheck({
   function listen(next: Edge): void {
     hold.current = { ...EMPTY_HOLD };
     tuner.current = { ...EMPTY_TUNER };
+    setHoldRing(holdRing.current, 0);
     listeningFor.current = next;
     setEdge(next);
     setNotes((prev) => ({ ...prev, [next]: undefined }));
@@ -298,21 +316,24 @@ function RangeCheck({
 
   return (
     <Panel title={t(edge === 'low' ? 'onboarding.low' : 'onboarding.high')} titleRef={titleRef}>
-      <div
-        className={`grid size-44 place-items-center rounded-full border-4 transition-colors short-landscape:size-28 ${
-          captured !== undefined ? 'border-accent-strong bg-accent-soft' : 'border-secondary/60 bg-surface'
-        }`}
-      >
-        {captured !== undefined ? (
-          <span className="flex flex-col items-center gap-1">
-            <CheckIcon className="text-2xl text-accent-text" />
-            <span className="font-display text-5xl font-bold tabular-nums">{noteName(captured, language)}</span>
-          </span>
-        ) : (
-          <span ref={liveEl} aria-hidden="true" className="font-display text-5xl font-bold tabular-nums text-secondary-text">
-            –
-          </span>
-        )}
+      <div className="relative">
+        <HoldRing ringRef={holdRing} className="absolute -inset-2.5 short-landscape:-inset-2" />
+        <div
+          className={`grid size-44 place-items-center rounded-full border-4 transition-colors short-landscape:size-28 ${
+            captured !== undefined ? 'border-accent-strong bg-accent-soft' : 'border-secondary/60 bg-surface'
+          }`}
+        >
+          {captured !== undefined ? (
+            <span className="flex flex-col items-center gap-1">
+              <CheckIcon className="text-2xl text-accent-text" />
+              <span className="font-display text-5xl font-bold tabular-nums">{noteName(captured, language)}</span>
+            </span>
+          ) : (
+            <span ref={liveEl} aria-hidden="true" className="font-display text-5xl font-bold tabular-nums text-secondary-text">
+              –
+            </span>
+          )}
+        </div>
       </div>
       {micStatus === 'requesting' && <p className="text-sm text-muted">{t('sing.micRequesting')}</p>}
       {error && (
