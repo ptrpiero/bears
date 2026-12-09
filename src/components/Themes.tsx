@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { useI18n } from '../i18n';
 import { logoSrc, PALETTES, type Palette } from '../logic/palettes';
 import type { Settings as SettingsT, ThemePreference } from '../logic/settings';
 import { THEME_CHOICES } from '../theme';
-import { AutoThemeIcon, CheckIcon, CrossIcon, MoonIcon, SunIcon } from './icons';
+import { AutoThemeIcon, CheckIcon, MoonIcon, SunIcon } from './icons';
+import Modal from './Modal';
 import Segmented from './Segmented';
 
 interface ThemesProps {
@@ -20,41 +21,17 @@ const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: AutoThemeIcon } as
 /** Header sheet: light/dark/auto and the colour palette, each card drawn in its own palette. */
 export default function Themes({ open, palette, theme, onChange, onClose }: ThemesProps) {
   const { t } = useI18n();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const nameBase = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
+    <Modal
+      open={open}
+      variant="panel"
+      title={t('themes.title')}
+      closeLabel={t('themes.close')}
       onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-3xl short-landscape:max-w-2xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl"
+      className="max-h-[92dvh] short-landscape:max-w-2xl"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
-        <h2 id={titleId} className="font-display text-xl font-bold">
-          {t('themes.title')}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          className="grid size-12 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink"
-          aria-label={t('themes.close')}
-        >
-          <CrossIcon />
-        </button>
-      </div>
-
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5 short-landscape:space-y-3 short-landscape:pt-3">
         <div role="radiogroup" aria-label={t('themes.mode')}>
           <Segmented
@@ -93,7 +70,7 @@ export default function Themes({ open, palette, theme, onChange, onClose }: Them
           </div>
         </fieldset>
       </div>
-    </dialog>
+    </Modal>
   );
 }
 

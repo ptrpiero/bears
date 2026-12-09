@@ -163,7 +163,7 @@ src/
                level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos),
                settings.ts (settings model, defaults, validation)
   components/  Header, HomePager, Onboarding, Start, Piano, Tuner, Exercise, SingExercise, SingFeedback, AnswerButtons,
-               SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog,
+               SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog, Modal,
                UpdateNotice, SaveNotice, icons
   storage.ts   versioned settings, statistics and adaptive scores in localStorage (keys, versions, migrations)
   theme.ts     light/dark theme (system + override) and palette applied to the page

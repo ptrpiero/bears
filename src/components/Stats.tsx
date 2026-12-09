@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { formatPercent } from '../i18n/format';
 import { intervalName, intervalShort } from '../i18n/labels';
@@ -18,7 +18,8 @@ import {
 } from '../logic/stats';
 import { PRACTICES, type Practice } from '../logic/settings';
 import ConfirmDialog from './ConfirmDialog';
-import { CrossIcon, MicIcon, SpeakerIcon, StarIcon } from './icons';
+import { MicIcon, SpeakerIcon, StarIcon } from './icons';
+import Modal from './Modal';
 
 interface StatsProps {
   /** When it was opened (null = closed): fixes "today" for the whole view. */
@@ -75,19 +76,10 @@ function Empty() {
  */
 export default function Stats({ openedAt, history, practice: initialPractice, onReset, onClose }: StatsProps) {
   const { t, language, locale } = useI18n();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const nameBase = useId();
   const [chosen, setChosen] = useState<Practice | null>(null);
   const [confirming, setConfirming] = useState(false);
   const open = openedAt !== null;
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   function close(): void {
     setChosen(null);
@@ -115,29 +107,14 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
 
   return (
     <>
-      <dialog
-        ref={dialogRef}
-        aria-labelledby={titleId}
+      <Modal
+        open={open}
+        variant="panel"
+        title={t('stats.title')}
+        closeLabel={t('stats.close')}
         onClose={close}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) close();
-        }}
-        className="m-0 mt-auto h-[92dvh] max-h-none w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:h-[min(92dvh,48rem)] sm:max-w-lg sm:rounded-3xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl"
+        className="h-[92dvh] max-h-none sm:h-[min(92dvh,48rem)]"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
-          <h2 id={titleId} className="font-display text-xl font-bold">
-            {t('stats.title')}
-          </h2>
-          <button
-            type="button"
-            onClick={close}
-            className="grid size-12 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink"
-            aria-label={t('stats.close')}
-          >
-            <CrossIcon />
-          </button>
-        </div>
-
         {open && (
           <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
             <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
@@ -262,7 +239,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
             )}
           </div>
         )}
-      </dialog>
+      </Modal>
 
       <ConfirmDialog
         open={open && confirming}

@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { CheckIcon, CrossIcon } from './icons';
+import { CheckIcon } from './icons';
+import Modal from './Modal';
 
 export interface SheetOption {
   value: string;
@@ -24,41 +25,11 @@ interface OptionSheetProps {
  */
 export default function OptionSheet({ open, title, value, options, onSelect, onClose }: OptionSheetProps) {
   const { t } = useI18n();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const name = useId();
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-left pb-[env(safe-area-inset-bottom)] text-ink open:motion-safe:animate-sheet sm:m-auto sm:max-w-sm sm:rounded-3xl sm:pb-0"
-    >
-      <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
-      <div className="flex items-center justify-between px-5 pt-2 pb-1">
-        <h2 id={titleId} className="font-display text-lg font-bold">
-          {title}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common.close')}
-          className="grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
-        >
-          <CrossIcon className="text-xl" />
-        </button>
-      </div>
+    <Modal open={open} variant="sheet" title={title} closeLabel={t('common.close')} onClose={onClose} titleId={titleId}>
       <div role="radiogroup" aria-labelledby={titleId} className="flex flex-col gap-1 px-3 pb-4">
         {options.map((o) => {
           const checked = o.value === value;
@@ -96,6 +67,6 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
           );
         })}
       </div>
-    </dialog>
+    </Modal>
   );
 }
