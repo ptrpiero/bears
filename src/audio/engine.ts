@@ -6,9 +6,19 @@
  * to stay light on mobile). Tested only end to end: component tests replace this module with a fake.
  */
 import type { Timbre } from '../logic/settings';
-import { ENVELOPES } from './envelope';
+import { getAudioContextCtor, setAudioSession } from './context';
+import {
+  attackSchedule,
+  ENVELOPES,
+  intervalTiming,
+  noteRelease,
+  noteSchedule,
+  noteTotal,
+  sequenceTiming,
+  type AttackSchedule,
+} from './envelope';
 import { midiToFrequency } from './midi';
-import { MAX_PIANO_PARTIALS, pianoVoice, releaseTime } from './piano';
+import { MAX_PIANO_PARTIALS, pianoVoice } from './piano';
 
 export interface PlayOptions {
   /** 0–1 */
@@ -26,7 +36,6 @@ interface Voice {
   /** Intermediate nodes to disconnect when the note ends. */
   nodes: AudioNode[];
   gain: GainNode;
-  endTime: number;
 }
 
 interface VoiceSources {
@@ -38,9 +47,13 @@ interface VoiceSources {
 }
 
 const MIN_GAIN = 0.0001;
-const GAP_BETWEEN_NOTES = 0.12;
-
-type AudioContextCtor = typeof AudioContext;
+/** Peak headroom for the two notes of a harmonic interval. */
+const HARMONIC_HEADROOM = 1.6;
+/** `stopAll`: the fade-out, and when the sources stop (s from now). */
+const STOP_ALL_FADE = 0.03;
+const STOP_ALL_END = 0.04;
+/** The sources of a note stop this long after its gain has faded out (s). */
+const STOP_AFTER_FADE = 0.02;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -48,36 +61,8 @@ const voices = new Set<Voice>();
 let lifecycleBound = false;
 let noiseBuffer: AudioBuffer | null = null;
 
-interface AudioSessionLike {
-  type: string;
-}
-
-function getCtor(): AudioContextCtor | null {
-  if (typeof window === 'undefined') return null;
-  const g = globalThis as typeof globalThis & {
-    AudioContext?: AudioContextCtor;
-    webkitAudioContext?: AudioContextCtor;
-  };
-  return g.AudioContext ?? g.webkitAudioContext ?? null;
-}
-
 export function isAudioSupported(): boolean {
-  return getCtor() !== null;
-}
-
-/**
- * Safari 16.4+: with audioSession "playback" Web Audio ignores the iOS
- * silent switch. Other browsers do not have the property.
- */
-function preferPlaybackSession(): void {
-  try {
-    const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
-    if (nav.audioSession && nav.audioSession.type !== 'playback') {
-      nav.audioSession.type = 'playback';
-    }
-  } catch {
-    // not supported: nothing to do
-  }
+  return getAudioContextCtor() !== null;
 }
 
 function bindLifecycle(): void {
@@ -95,9 +80,10 @@ function bindLifecycle(): void {
 
 function getContext(): AudioContext {
   if (ctx) return ctx;
-  const Ctor = getCtor();
+  const Ctor = getAudioContextCtor();
   if (!Ctor) throw new Error('Web Audio API not supported');
-  preferPlaybackSession();
+  // With "playback" Web Audio ignores the iOS silent switch.
+  setAudioSession('playback');
   ctx = new Ctor();
 
   const compressor = ctx.createDynamicsCompressor();
@@ -158,24 +144,26 @@ function releaseVoice(voice: Voice): void {
   voice.gain.disconnect();
 }
 
+/** Fades a voice out from its current level by `end` and stops its sources at `stopAt`. */
+function fadeOutVoice(voice: Voice, now: number, end: number, stopAt: number): void {
+  const g = voice.gain.gain;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(Math.max(g.value, MIN_GAIN), now);
+  g.exponentialRampToValueAtTime(MIN_GAIN, end);
+  for (const src of voice.sources) {
+    try {
+      src.stop(stopAt);
+    } catch {
+      // already stopped
+    }
+  }
+}
+
 /** Stops every note at once (with a short ramp to avoid clicks). */
 export function stopAll(): void {
   if (!ctx) return;
   const now = ctx.currentTime;
-  for (const voice of [...voices]) {
-    const g = voice.gain.gain;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(Math.max(g.value, MIN_GAIN), now);
-    g.exponentialRampToValueAtTime(MIN_GAIN, now + 0.03);
-    for (const src of voice.sources) {
-      try {
-        src.stop(now + 0.04);
-      } catch {
-        // already stopped
-      }
-    }
-    voice.endTime = now + 0.04;
-  }
+  for (const voice of [...voices]) fadeOutVoice(voice, now, now + STOP_ALL_FADE, now + STOP_ALL_END);
 }
 
 /** Shared white noise for the hammer knock (created only once). */
@@ -274,11 +262,6 @@ function buildSources(
   return { sources: [osc], oneShots: [], nodes: [] };
 }
 
-/** Duration of a note's final release. */
-function releaseFor(timbre: Timbre, midi: number): number {
-  return timbre === 'piano' ? releaseTime(midi) : ENVELOPES[timbre].release;
-}
-
 /**
  * Creates the voice, starts its sources and frees it when they have all ended.
  * With `stopAt` null the note stays on until it is stopped.
@@ -289,7 +272,7 @@ function startVoice(
   start: number,
   stopAt: number | null,
 ): Voice {
-  const voice: Voice = { sources: [...sources, ...oneShots], nodes, gain, endTime: stopAt ?? Infinity };
+  const voice: Voice = { sources: [...sources, ...oneShots], nodes, gain };
   voices.add(voice);
   let remaining = voice.sources.length;
   for (const src of voice.sources) {
@@ -305,6 +288,13 @@ function startVoice(
   return voice;
 }
 
+/** Silence → peak → (sustain level), as scheduled by `attackSchedule`. */
+function applyAttack(g: AudioParam, schedule: AttackSchedule, peak: number, sustain: number): void {
+  g.setValueAtTime(MIN_GAIN, schedule.start);
+  g.exponentialRampToValueAtTime(peak, schedule.attackEnd);
+  if (schedule.decayEnd !== undefined) g.exponentialRampToValueAtTime(Math.max(peak * sustain, MIN_GAIN), schedule.decayEnd);
+}
+
 function scheduleNote(
   context: AudioContext,
   destination: AudioNode,
@@ -314,28 +304,22 @@ function scheduleNote(
   peak: number,
   timbre: Timbre,
 ): void {
-  const env = ENVELOPES[timbre];
+  const { sustain } = ENVELOPES[timbre];
   const gain = context.createGain();
   const g = gain.gain;
+  const schedule = noteSchedule(timbre, start, duration, noteRelease(timbre, midi));
 
-  const attackEnd = start + env.attack;
-  const decayEnd = attackEnd + env.decay;
-  const releaseStart = Math.max(attackEnd, start + duration);
-  const end = releaseStart + releaseFor(timbre, midi);
-
-  g.setValueAtTime(MIN_GAIN, start);
-  g.exponentialRampToValueAtTime(peak, attackEnd);
+  applyAttack(g, schedule, peak, sustain);
   if (timbre === 'piano') {
     // the natural decay is in the partials; here only the held key and the dampers
-    g.setValueAtTime(peak, releaseStart);
-  } else if (decayEnd < releaseStart) {
-    g.exponentialRampToValueAtTime(Math.max(peak * env.sustain, MIN_GAIN), decayEnd);
-    g.setValueAtTime(Math.max(peak * env.sustain, MIN_GAIN), releaseStart);
+    g.setValueAtTime(peak, schedule.releaseStart);
+  } else if (schedule.decayEnd !== undefined) {
+    g.setValueAtTime(Math.max(peak * sustain, MIN_GAIN), schedule.releaseStart);
   }
-  g.exponentialRampToValueAtTime(MIN_GAIN, end);
+  g.exponentialRampToValueAtTime(MIN_GAIN, schedule.end);
   gain.connect(destination);
 
-  startVoice(buildSources(context, gain, midi, timbre, start), gain, start, end + 0.02);
+  startVoice(buildSources(context, gain, midi, timbre, start), gain, start, schedule.end + STOP_AFTER_FADE);
 }
 
 /** Plays a single note. Returns the total duration in seconds. */
@@ -345,7 +329,7 @@ export async function playNote(midi: number, options: PlayOptions): Promise<numb
   if (!master) return 0;
   const start = context.currentTime + 0.03;
   scheduleNote(context, master, midi, start, options.duration, peakGain(options.volume, 1), options.timbre);
-  return options.duration + releaseFor(options.timbre, midi);
+  return noteTotal(options.timbre, midi, options.duration);
 }
 
 function peakGain(volume: number, simultaneous: number): number {
@@ -370,22 +354,13 @@ export async function playInterval(
   if (!master) return 0;
 
   const { duration, timbre, volume } = options;
-  const release = Math.max(releaseFor(timbre, firstMidi), releaseFor(timbre, secondMidi));
+  const harmonic = playback === 'harmonic';
+  const { offsets, length, total } = intervalTiming(timbre, firstMidi, secondMidi, harmonic, duration);
+  const peak = peakGain(volume, harmonic ? HARMONIC_HEADROOM : 1);
   const t0 = context.currentTime + 0.06;
-
-  if (playback === 'harmonic') {
-    const length = duration * 1.6;
-    const peak = peakGain(volume, 1.6);
-    scheduleNote(context, master, firstMidi, t0, length, peak, timbre);
-    scheduleNote(context, master, secondMidi, t0, length, peak, timbre);
-    return length + release;
-  }
-
-  const peak = peakGain(volume, 1);
-  const second = t0 + duration + GAP_BETWEEN_NOTES;
-  scheduleNote(context, master, firstMidi, t0, duration, peak, timbre);
-  scheduleNote(context, master, secondMidi, second, duration, peak, timbre);
-  return duration * 2 + GAP_BETWEEN_NOTES + release;
+  scheduleNote(context, master, firstMidi, t0 + offsets[0], length, peak, timbre);
+  scheduleNote(context, master, secondMidi, t0 + offsets[1], length, peak, timbre);
+  return total;
 }
 
 /**
@@ -396,16 +371,16 @@ export async function playSequence(midis: readonly number[], options: PlayOption
   const context = getContext();
   stopAll();
   await ensureRunning(context);
-  const last = midis[midis.length - 1];
-  if (!master || last === undefined) return 0;
+  if (!master || midis.length === 0) return 0;
 
   const { duration, timbre, volume } = options;
+  const { offsets, total } = sequenceTiming(timbre, midis, duration);
   const peak = peakGain(volume, 1);
   const t0 = context.currentTime + 0.06;
   midis.forEach((midi, i) => {
-    scheduleNote(context, master as GainNode, midi, t0 + i * (duration + GAP_BETWEEN_NOTES), duration, peak, timbre);
+    scheduleNote(context, master as GainNode, midi, t0 + (offsets[i] ?? 0), duration, peak, timbre);
   });
-  return midis.length * (duration + GAP_BETWEEN_NOTES) - GAP_BETWEEN_NOTES + releaseFor(timbre, last);
+  return total;
 }
 
 /** A note held until it is released (piano keyboard). */
@@ -431,18 +406,12 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
   if (!master) return null;
 
   const { timbre } = options;
-  const env = ENVELOPES[timbre];
   const peak = peakGain(options.volume, HELD_HEADROOM);
   const start = context.currentTime + 0.01;
-  const attackEnd = start + env.attack;
-  const decayEnd = attackEnd + env.decay;
 
   const gain = context.createGain();
-  const g = gain.gain;
-  g.setValueAtTime(MIN_GAIN, start);
-  g.exponentialRampToValueAtTime(peak, attackEnd);
-  // piano: the sound decays by itself in the partials even while the key is held
-  if (timbre !== 'piano') g.exponentialRampToValueAtTime(Math.max(peak * env.sustain, MIN_GAIN), decayEnd);
+  // piano: the sound decays by itself in the partials even while the key is held (no decayEnd)
+  applyAttack(gain.gain, attackSchedule(timbre, start), peak, ENVELOPES[timbre].sustain);
   gain.connect(master);
 
   const voice = startVoice(buildSources(context, gain, midi, timbre, start), gain, start, null);
@@ -450,18 +419,8 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
   let released = false;
   const doRelease = (): void => {
     const now = context.currentTime;
-    const end = now + Math.max(releaseFor(timbre, midi), HELD_RELEASE);
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(Math.max(g.value, MIN_GAIN), now);
-    g.exponentialRampToValueAtTime(MIN_GAIN, end);
-    for (const src of voice.sources) {
-      try {
-        src.stop(end + 0.02);
-      } catch {
-        // already stopped
-      }
-    }
-    voice.endTime = end;
+    const end = now + Math.max(noteRelease(timbre, midi), HELD_RELEASE);
+    fadeOutVoice(voice, now, end, end + STOP_AFTER_FADE);
   };
 
   return {

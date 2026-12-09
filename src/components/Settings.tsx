@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { playOptions } from '../app/usePlayback';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { formatDecimal, formatPercent } from '../i18n/format';
@@ -53,9 +54,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const showMode = !singing || settings.singLevel === 'custom';
 
   function testSound(): void {
-    void playNote(60, { volume: settings.volume, duration: settings.noteDuration, timbre: settings.timbre }).catch(
-      () => undefined,
-    );
+    void playNote(60, playOptions(settings)).catch(() => undefined);
   }
 
   return (

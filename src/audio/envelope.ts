@@ -1,4 +1,9 @@
+/**
+ * Envelopes and timing of the synthesized notes, pure: the engine (`engine.ts`) turns them into
+ * AudioParam automation, so the points and durations here are what is heard.
+ */
 import type { Timbre } from '../logic/settings';
+import { releaseTime } from './piano';
 
 export interface Envelope {
   attack: number;
@@ -17,3 +22,86 @@ export const ENVELOPES: Record<Timbre, Envelope> = {
   triangle: { attack: 0.012, decay: 0.12, sustain: 0.65, release: 0.12 },
   piano: { attack: 0.004, decay: 0, sustain: 1, release: 0.18 },
 };
+
+/** Silence between two notes played one after the other (s). */
+export const GAP_BETWEEN_NOTES = 0.12;
+/** The notes of a harmonic interval last this many times the note duration. */
+export const HARMONIC_LENGTH = 1.6;
+
+/** Duration of a note's final release (s): by register for the piano. */
+export function noteRelease(timbre: Timbre, midi: number): number {
+  return timbre === 'piano' ? releaseTime(midi) : ENVELOPES[timbre].release;
+}
+
+/** Times (s, on the audio clock) of the start of a note: from silence to the peak, then down to the sustain level. */
+export interface AttackSchedule {
+  start: number;
+  /** The gain reaches the peak. */
+  attackEnd: number;
+  /**
+   * The gain reaches the sustain level. Absent for the piano, whose decay is in its partials, and
+   * for a note whose release starts before.
+   */
+  decayEnd?: number;
+}
+
+/** The whole gain schedule of a note of known duration: the level is held until `releaseStart`, then fades out by `end`. */
+export interface NoteSchedule extends AttackSchedule {
+  releaseStart: number;
+  end: number;
+}
+
+/** The attack of a note; a held note (no `releaseStart`) always decays to the sustain level, except the piano. */
+export function attackSchedule(timbre: Timbre, start: number, releaseStart = Number.POSITIVE_INFINITY): AttackSchedule {
+  const env = ENVELOPES[timbre];
+  const attackEnd = start + env.attack;
+  const decayEnd = attackEnd + env.decay;
+  return timbre === 'piano' || decayEnd >= releaseStart ? { start, attackEnd } : { start, attackEnd, decayEnd };
+}
+
+/** The gain schedule of a note lasting `duration` (at least its attack), with a release of `release` seconds. */
+export function noteSchedule(timbre: Timbre, start: number, duration: number, release: number): NoteSchedule {
+  const releaseStart = Math.max(start + ENVELOPES[timbre].attack, start + duration);
+  return { ...attackSchedule(timbre, start, releaseStart), releaseStart, end: releaseStart + release };
+}
+
+/** How long a single note sounds, release included (s). */
+export function noteTotal(timbre: Timbre, midi: number, duration: number): number {
+  return duration + noteRelease(timbre, midi);
+}
+
+/** When the two notes of an interval start (offsets from the first, s), how long each lasts and the total with the release. */
+export interface IntervalTiming {
+  offsets: readonly [number, number];
+  length: number;
+  total: number;
+}
+
+export function intervalTiming(
+  timbre: Timbre,
+  firstMidi: number,
+  secondMidi: number,
+  harmonic: boolean,
+  duration: number,
+): IntervalTiming {
+  const release = Math.max(noteRelease(timbre, firstMidi), noteRelease(timbre, secondMidi));
+  if (harmonic) {
+    const length = duration * HARMONIC_LENGTH;
+    return { offsets: [0, 0], length, total: length + release };
+  }
+  return {
+    offsets: [0, duration + GAP_BETWEEN_NOTES],
+    length: duration,
+    total: duration * 2 + GAP_BETWEEN_NOTES + release,
+  };
+}
+
+/** When each note of a sequence starts (offsets from the first, s) and the total with the last note's release. */
+export function sequenceTiming(timbre: Timbre, midis: readonly number[], duration: number): { offsets: number[]; total: number } {
+  const last = midis[midis.length - 1];
+  if (last === undefined) return { offsets: [], total: 0 };
+  return {
+    offsets: midis.map((_, i) => i * (duration + GAP_BETWEEN_NOTES)),
+    total: midis.length * (duration + GAP_BETWEEN_NOTES) - GAP_BETWEEN_NOTES + noteRelease(timbre, last),
+  };
+}

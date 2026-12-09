@@ -153,8 +153,9 @@ and end-to-end tests as separate jobs on every pull request and on pushes to `ma
 ```
 src/
   app/         App.tsx's state hooks: persisted state, round reducer, playback, sing round, level suggestion, day streak, mic
-  audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR),
-               piano.ts (piano model), midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
+  audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR,
+               gain schedules, durations), context.ts (AudioContext constructor, audioSession), piano.ts (piano model),
+               midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        locales/ (one module per language: dictionary, name, tag, note names), translations.ts (registry,
                plurals), format.ts (note names, numbers), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),

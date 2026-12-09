@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { playInterval, playNote, playSequence, stopAll } from '../audio/engine';
+import { playInterval, playNote, playSequence, stopAll, type PlayOptions } from '../audio/engine';
 import type { Question } from '../logic/question';
 import { passingScale } from '../logic/scale';
 import type { Settings } from '../logic/settings';
@@ -22,6 +22,11 @@ export interface Playback {
   playOpening: (question: Question, s: Settings) => void;
   /** Plays the sung note and right after it the right one. */
   playCompare: (sungMidi: number, question: Question, s: Settings) => void;
+}
+
+/** The playback options of the settings: volume, note duration and timbre. */
+export function playOptions(s: Pick<Settings, 'volume' | 'noteDuration' | 'timbre'>): PlayOptions {
+  return { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
 }
 
 /** Playback of the questions, with `playing` kept up to date until each playback ends. */
@@ -68,7 +73,7 @@ export function usePlayback(): Playback {
   }
 
   function play(question: Question, s: Settings, part: PlayPart = 'interval'): void {
-    const options = { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
+    const options = playOptions(s);
     const long = { ...options, duration: s.noteDuration * 1.6 };
     start(() => {
       if (part === 'reference' || part === 'target') {
@@ -88,8 +93,7 @@ export function usePlayback(): Playback {
   }
 
   function playCompare(sungMidi: number, question: Question, s: Settings): void {
-    const options = { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
-    start(() => playSequence([sungMidi, question.endMidi], options));
+    start(() => playSequence([sungMidi, question.endMidi], playOptions(s)));
   }
 
   return { playing, audioError, stop, play, playOpening, playCompare };

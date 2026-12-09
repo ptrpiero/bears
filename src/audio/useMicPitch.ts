@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MicStatus } from '../logic/mic';
+import { getAudioContextCtor, setAudioSession } from './context';
 import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitch';
 
 /**
@@ -13,42 +14,18 @@ const FRAME_INTERVAL_MS = 50;
 /** Estimates less reliable than this are discarded. */
 const MIN_CLARITY = 0.85;
 
-type AudioContextCtor = typeof AudioContext;
-
 interface MicResources {
   stream: MediaStream;
   context: AudioContext;
   timer: number;
 }
 
-interface AudioSessionLike {
-  type: string;
-}
-
-function getCtor(): AudioContextCtor | null {
-  const g = globalThis as typeof globalThis & {
-    AudioContext?: AudioContextCtor;
-    webkitAudioContext?: AudioContextCtor;
-  };
-  return g.AudioContext ?? g.webkitAudioContext ?? null;
-}
-
 export function isMicSupported(): boolean {
   return (
     typeof navigator !== 'undefined' &&
     typeof navigator.mediaDevices?.getUserMedia === 'function' &&
-    getCtor() !== null
+    getAudioContextCtor() !== null
   );
-}
-
-/** iOS/Safari: recording and playing together needs "play-and-record". */
-function setAudioSession(type: 'play-and-record' | 'playback'): void {
-  try {
-    const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
-    if (nav.audioSession) nav.audioSession.type = type;
-  } catch {
-    // not supported: nothing to do
-  }
 }
 
 /**
@@ -95,7 +72,7 @@ export function useMicPitch(onFrame: FrameHandler): {
   }, [release]);
 
   const open = useCallback(async (): Promise<boolean> => {
-    const Ctor = getCtor();
+    const Ctor = getAudioContextCtor();
     if (!Ctor || !isMicSupported()) {
       setStatus('unsupported');
       return false;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { playOptions } from '../app/usePlayback';
 import { playInterval, startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
@@ -160,11 +161,7 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
     releaseAll();
     void unlockAudio();
     const { startMidi, endMidi, direction } = lastQuestion;
-    void playInterval(startMidi, endMidi, direction, {
-      volume: settings.volume,
-      duration: settings.noteDuration,
-      timbre: settings.timbre,
-    }).catch(() => undefined);
+    void playInterval(startMidi, endMidi, direction, playOptions(settings)).catch(() => undefined);
     setMarked({ start: startMidi, end: endMidi });
     setShown([Math.min(startMidi, endMidi), Math.max(startMidi, endMidi)]);
     const el = boardRef.current;
