@@ -47,6 +47,6 @@ Fixed rules applied when the inputs disagree:
 | D16 | Note duration | Fixed cadence tempo. The question note uses the user's `noteDuration`. | engineering C16 |
 | D17 | Playback when a sheet opens | Same as today in both domains (no change). | engineering C17 |
 | D18 | Domain boundary | Enforced with an ESLint `no-restricted-imports` rule from the first code in `src/functional/`. | engineering §3.1 |
-| D19 | Phase 1 release | **Open, for the product owner.** PM recommendation: production once phase 1 is done (alternative: a preview deployment for the testers). Presentation pages only after the user test. | PM Q4, FE2-08 |
+| D19 | Phase 1 release | **Product owner:** production behind a runtime feature flag `degrees`, off by default; testers opt in once with `/?degrees=on`. The flag and the presentation pages wait for the user test's go. | PO; PM Q4, FE2-08 |
 
 Outside the epic: the engineering review confirmed a bug in the interval exercise in short landscape (answers covered by the sticky bar and not tappable, Skip below the fold). See [engineering.md §5.1](engineering.md) and [eng-scratch/](eng-scratch/).
