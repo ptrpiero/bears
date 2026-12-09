@@ -412,6 +412,72 @@ describe('singing flow', () => {
   });
 });
 
+describe('hold ring', () => {
+  const holdRing = () => screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
+  const percent = (ms: number) => String(Math.round((Math.min(ms, MIN_NOTE_MS) / MIN_NOTE_MS) * 100));
+
+  it('fills while a note is held, starts again on a new note, and leaves with the attempt', async () => {
+    const { user, q } = await startSinging();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await user.click(recordButton());
+    mic.advance(QUIET_AFTER_START_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
+
+    // Frames at 0, 50, 100 ms: held for 2 × FRAME_MS.
+    mic.hold(midiToFrequency(q.endMidi), 2 * FRAME_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', percent(2 * FRAME_MS));
+
+    // A semitone away is a new note: the ring starts again.
+    mic.emit(midiToFrequency(q.endMidi + 1));
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
+    mic.advance(FRAME_MS);
+    mic.hold(midiToFrequency(q.endMidi + 1), MIN_NOTE_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+
+    // Once the voice stops the captured note stays full until the attempt ends.
+    mic.hold(null, END_SILENCE_MS - 2 * FRAME_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+    mic.hold(null, 2 * FRAME_MS);
+    expect(result(en['sing.miss'])).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['unguided', false],
+    ['with the guide', true],
+  ])('%s, it fills the same in tune and off pitch: it gives nothing away', async (_, singGuide) => {
+    const { user, q } = await startSinging({ singGuide });
+    const values: string[][] = [];
+    // Off pitch first: a hit ends the round, and the record button becomes "Try again".
+    for (const midi of [q.endMidi + 0.5, q.endMidi]) {
+      await user.click(screen.getByRole('button', { name: en['sing.record'] }));
+      mic.advance(QUIET_AFTER_START_MS);
+      const seen: string[] = [];
+      for (let i = 0; i < MIN_NOTE_MS / FRAME_MS + 2; i++) {
+        mic.emit(midiToFrequency(midi));
+        mic.advance(FRAME_MS);
+        seen.push(holdRing().getAttribute('aria-valuenow') ?? '');
+      }
+      values.push(seen);
+      await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+    }
+    expect(values[0]).toEqual(values[1]);
+    expect(values[0]?.at(-1)).toBe('100');
+  });
+
+  it('a short blip after a captured note does not empty it once the voice stops', async () => {
+    const { user, q } = await startSinging();
+    await user.click(recordButton());
+    mic.advance(QUIET_AFTER_START_MS);
+    mic.hold(midiToFrequency(q.endMidi + 4), NOTE_MS);
+    mic.hold(midiToFrequency(q.endMidi), FRAME_MS);
+    expect(Number(holdRing().getAttribute('aria-valuenow'))).toBeLessThan(100);
+    mic.hold(null, 4 * FRAME_MS);
+    // The attempt will evaluate the earlier note, so the ring says a note was captured.
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+  });
+});
+
 describe('singing without sight', () => {
   /** Text of the polite live region that follows the voice (not the visible UI). */
   const voiceCue = (text: string) => screen.queryByText(text, { selector: '[aria-live]' });

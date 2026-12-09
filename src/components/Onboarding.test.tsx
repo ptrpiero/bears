@@ -1,10 +1,10 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from '../audio/midi';
 import { levelsForExperience, EXPERIENCES } from '../logic/levels';
-import { HOLD_MS } from '../logic/tuner';
+import { HOLD_GAP_MS, HOLD_MS } from '../logic/tuner';
 import { noteName } from '../i18n/format';
-import { voiceForRange } from '../logic/voices';
+import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { DEFAULT_SETTINGS } from '../logic/settings';
 import { loadSettings } from '../storage';
 import { dialog, headerButton, homePage, renderApp } from '../test/app';
@@ -12,7 +12,13 @@ import { en } from '../test/i18n';
 import { FRAME_MS, mic } from '../test/mic';
 import { seedSettings } from '../test/seed';
 
-const voiceCard = (name: string) => screen.getByRole('radio', { name: new RegExp(`^${name}`) });
+const voiceCard = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+/** The voices whose card is checked, in S-A-T-B order. */
+const checkedVoices = () =>
+  VOICES.filter((v) => voiceCard(en[`voice.${v}.name`]).getAttribute('aria-checked') === 'true');
+/** The range check's hold ring and its value in percent. */
+const holdRing = () => screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
+const holdPercent = (ms: number) => String(Math.round((Math.min(ms, HOLD_MS) / HOLD_MS) * 100));
 const onboardingTitle = (key: 'onboarding.voice' | 'onboarding.level' | 'onboarding.low' | 'onboarding.high') =>
   screen.getByRole('heading', { name: en[key] });
 
@@ -33,8 +39,10 @@ describe('onboarding', () => {
 
   it.each(EXPERIENCES)('voice, then experience "%s", set voices and both levels', async (experience) => {
     const { user } = firstRun();
+    expect(checkedVoices()).toEqual(DEFAULT_SETTINGS.voices);
     await user.click(voiceCard(en['voice.A.name']));
-    expect(voiceCard(en['voice.A.name'])).toHaveAttribute('aria-checked', 'true');
+    await user.click(voiceCard(en['voice.S.name']));
+    expect(checkedVoices()).toEqual(['A']);
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en[`experience.${experience}`] }));
@@ -59,19 +67,26 @@ describe('onboarding', () => {
     expect(homePage(en['pager.train'])).toBeInTheDocument();
   });
 
-  it('skipping at the experience step keeps the chosen voice', async () => {
+  it('skipping at the experience step keeps the chosen voices', async () => {
     const { user } = firstRun();
     await user.click(voiceCard(en['voice.T.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
-    expect(loadSettings()).toMatchObject({ onboarded: true, voices: ['T'], level: DEFAULT_SETTINGS.level });
+    expect(loadSettings()).toMatchObject({ onboarded: true, voices: ['S', 'T'], level: DEFAULT_SETTINGS.level });
   });
 
-  it('the range check maps a held low and high note to a voice', async () => {
+  it('the voice cards toggle, and the last chosen one cannot be removed', async () => {
     const { user } = firstRun();
-    const [low, high] = [48, 67];
+    await user.click(voiceCard(en['voice.B.name']));
+    expect(checkedVoices()).toEqual(['S', 'B']);
+    await user.click(voiceCard(en['voice.S.name']));
+    await user.click(voiceCard(en['voice.B.name']));
+    expect(checkedVoices()).toEqual(['B']);
+  });
+
+  /** Measures `low` and `high` with the range check, back to the voice step. */
+  async function measure(user: ReturnType<typeof firstRun>['user'], low: number, high: number) {
     await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
-    expect(mic.starts).toBe(1);
     expect(onboardingTitle('onboarding.low')).toBeInTheDocument();
 
     mic.hold(midiToFrequency(low), HOLD_MS + FRAME_MS);
@@ -82,13 +97,77 @@ describe('onboarding', () => {
     mic.hold(midiToFrequency(high), HOLD_MS + FRAME_MS);
     expect(screen.getByText(noteName(high, 'en'))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
-
-    const voice = voiceForRange(low, high);
-    expect(voice).not.toBe(DEFAULT_SETTINGS.voices[0]);
     expect(onboardingTitle('onboarding.voice')).toBeInTheDocument();
-    expect(voiceCard(en[`voice.${voice}.name`])).toHaveAttribute('aria-checked', 'true');
+  }
+
+  it('the range check maps a held low and high note to the voice that contains them', async () => {
+    const { user } = firstRun();
+    const { low, high } = VOICE_RANGES.T;
+    await measure(user, low, high);
+    expect(mic.starts).toBe(1);
+    expect(voicesForRange(low, high)).toEqual(['T']);
+    expect(checkedVoices()).toEqual(['T']);
     // The microphone stops when the range step closes.
     expect(mic.listening.size).toBe(0);
+  });
+
+  it.each<[string, number, number, Voice[]]>([
+    ['where Alto and Tenor overlap (G3–G4)', 55, 67, ['A', 'T']],
+    ['across Alto and Tenor (E3–C5)', 52, 72, ['A', 'T']],
+  ])('a range %s chooses every voice that fits, and saves them', async (_, low, high, expected) => {
+    const { user } = firstRun();
+    await measure(user, low, high);
+    expect(voicesForRange(low, high)).toEqual(expected);
+    expect(checkedVoices()).toEqual(expected);
+    await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
+    await user.click(screen.getByRole('button', { name: en['experience.beginner'] }));
+    expect(loadSettings().voices).toEqual(expected);
+  });
+
+  it('the hold ring fills while a note is held and starts again after a jump or a gap', async () => {
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
+
+    // Frames at 0, 50, …, 8 × FRAME_MS: the note has been held for that long.
+    mic.hold(midiToFrequency(50), 8 * FRAME_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', holdPercent(8 * FRAME_MS));
+
+    // A semitone higher is a new note: the ring starts again.
+    mic.emit(midiToFrequency(51));
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
+    mic.advance(FRAME_MS);
+    mic.hold(midiToFrequency(51), 4 * FRAME_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', holdPercent(5 * FRAME_MS));
+
+    // A short break (breath) is tolerated; a longer one starts again.
+    mic.hold(null, HOLD_GAP_MS - FRAME_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', holdPercent(5 * FRAME_MS));
+    mic.hold(null, HOLD_GAP_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
+
+    mic.hold(midiToFrequency(51), HOLD_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByRole('button', { name: en['onboarding.next'] })).toBeInTheDocument();
+    // Silence afterwards leaves the captured note full.
+    mic.hold(null, HOLD_GAP_MS * 2);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+
+    // "Try again" empties it.
+    await user.click(screen.getByRole('button', { name: en['sing.retry'] }));
+    expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('the range check vibrates briefly when a note is captured', async () => {
+    const vibrate = vi.fn(() => true);
+    Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
+    onTestFinished(() => void Reflect.deleteProperty(navigator, 'vibrate'));
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    mic.hold(midiToFrequency(50), HOLD_MS - 2 * FRAME_MS);
+    expect(vibrate).not.toHaveBeenCalled();
+    mic.hold(midiToFrequency(50), 4 * FRAME_MS);
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it('can be run again from the settings', async () => {
@@ -101,13 +180,13 @@ describe('onboarding', () => {
     expect(loadSettings().onboarded).toBe(false);
   });
 
-  it('"Back" returns to the voice step with the voice still chosen', async () => {
+  it('"Back" returns to the voice step with the voices still chosen', async () => {
     const { user } = firstRun();
     await user.click(voiceCard(en['voice.A.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
     expect(onboardingTitle('onboarding.voice')).toHaveFocus();
-    expect(voiceCard(en['voice.A.name'])).toHaveAttribute('aria-checked', 'true');
+    expect(checkedVoices()).toEqual(['S', 'A']);
     expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
     expect(loadSettings().onboarded).toBe(false);
   });

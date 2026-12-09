@@ -197,6 +197,7 @@ const dictionary: Dictionary = {
   'sing.record': 'Gravar',
   'sing.stop': 'Pronto',
   'sing.listening': 'Ouvindo',
+  'sing.noteHeld': 'Nota sustentada',
   'sing.noVoice': 'Não ouvi você',
   'sing.compare': 'Comparar',
   'sing.compareLabel': 'Ouça a sua nota e depois a certa',

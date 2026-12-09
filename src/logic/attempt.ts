@@ -57,29 +57,49 @@ function toNote(run: Run): SungNote {
 }
 
 /**
- * Groups the samples into stable notes. A note goes on while the voice stays within
- * SPLIT_CENTS of its median pitch and gaps last at most MAX_GAP_MS.
- * Notes shorter than MIN_NOTE_MS (glides, noise) are discarded.
+ * Groups the voiced samples into runs of stable voice: a run goes on while the voice stays within
+ * SPLIT_CENTS of its median pitch and gaps last at most MAX_GAP_MS. Short runs are kept.
  */
-export function segmentNotes(samples: readonly Sample[]): SungNote[] {
-  const notes: SungNote[] = [];
+function stableRuns(samples: readonly Sample[]): Run[] {
+  const runs: Run[] = [];
   let run: Run | null = null;
-  const close = (): void => {
-    if (run && run.end - run.start >= MIN_NOTE_MS) notes.push(toNote(run));
-    run = null;
-  };
   for (const { time, midi } of samples) {
     if (midi === null) continue;
     if (run && time - run.end <= MAX_GAP_MS && Math.abs(midi - median(run.midis)) * 100 <= SPLIT_CENTS) {
       run.end = time;
       run.midis.push(midi);
     } else {
-      close();
       run = { start: time, end: time, midis: [midi] };
+      runs.push(run);
     }
   }
-  close();
-  return notes;
+  return runs;
+}
+
+const isNote = (run: Run): boolean => run.end - run.start >= MIN_NOTE_MS;
+
+/**
+ * Groups the samples into stable notes (`stableRuns`). Notes shorter than MIN_NOTE_MS (glides,
+ * noise) are discarded.
+ */
+export function segmentNotes(samples: readonly Sample[]): SungNote[] {
+  return stableRuns(samples).filter(isNote).map(toNote);
+}
+
+/**
+ * How far the note being sung is towards counting as a note, from 0 to 1 (drawn as the hold ring
+ * around the record button). Pitch-neutral, so it tells nothing about the target: it grows with the
+ * current stretch of stable voice (the same rule as `segmentNotes`) and is 1 once that stretch has
+ * lasted MIN_NOTE_MS. A new note (a jump beyond SPLIT_CENTS, a gap longer than MAX_GAP_MS) starts
+ * again from 0; once the voice stops, it stays at 1 if a note was captured (the attempt will
+ * evaluate it), else it is 0.
+ */
+export function noteProgress(samples: readonly Sample[], now: number): number {
+  const runs = stableRuns(samples);
+  const current = runs[runs.length - 1];
+  if (!current) return 0;
+  if (now - current.end <= MAX_GAP_MS) return Math.min(1, (current.end - current.start) / MIN_NOTE_MS);
+  return runs.some(isNote) ? 1 : 0;
 }
 
 /** Time of the last voiced sample, or null if there was never any voice. */

@@ -5,6 +5,7 @@ import {
   EMPTY_TUNER,
   HOLD_GAP_MS,
   HOLD_MS,
+  holdProgress,
   nearestNote,
   nextAnnouncement,
   NO_ANNOUNCEMENT,
@@ -192,5 +193,36 @@ describe('nextAnnouncement', () => {
     const last = { label: 'Higher', at: 1000 };
     expect(nextAnnouncement(last, 'In tune', 1000 + ANNOUNCE_MS - 1)).toBeNull();
     expect(nextAnnouncement(last, 'In tune', 1000 + ANNOUNCE_MS)).toEqual({ label: 'In tune', at: 1000 + ANNOUNCE_MS });
+  });
+});
+
+describe('holdProgress', () => {
+  /** Frames every 50 ms of `midi` (null = silence), from `from` to `to` included. */
+  function frames(midi: number | null, from: number, to: number): [number | null, number][] {
+    const out: [number | null, number][] = [];
+    for (let t = from; t <= to; t += 50) out.push([midi, t]);
+    return out;
+  }
+
+  function progress(input: [number | null, number][]): number {
+    let state: HoldState = EMPTY_HOLD;
+    for (const [midi, time] of input) state = updateHold(state, midi, time).state;
+    return holdProgress(state);
+  }
+
+  it('is 0 without a note and grows to 1 over HOLD_MS', () => {
+    expect(holdProgress(EMPTY_HOLD)).toBe(0);
+    expect(progress(frames(55, 0, 0))).toBe(0);
+    expect(progress(frames(55, 0, HOLD_MS / 4))).toBe(0.25);
+    expect(progress(frames(55, 0, HOLD_MS / 2))).toBe(0.5);
+    expect(progress(frames(55, 0, HOLD_MS))).toBe(1);
+    expect(progress(frames(55, 0, HOLD_MS * 2))).toBe(1);
+  });
+
+  it('starts over when updateHold does: a jump to another note or a long gap', () => {
+    expect(progress([...frames(55, 0, 400), [57, 450]])).toBe(0);
+    expect(progress([...frames(55, 0, 400), [null, 400 + HOLD_GAP_MS + 1]])).toBe(0);
+    // A short gap keeps the progress.
+    expect(progress([...frames(55, 0, 400), [null, 400 + HOLD_GAP_MS]])).toBe(400 / HOLD_MS);
   });
 });

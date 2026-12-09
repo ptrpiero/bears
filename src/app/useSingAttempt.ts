@@ -13,6 +13,9 @@ import {
 import type { MicStatus } from '../logic/mic';
 import type { Round } from './round';
 
+/** A frame of the attempt being recorded, with every sample collected so far (this frame's included). */
+export type AttemptFrameHandler = (...args: [...Parameters<FrameHandler>, samples: readonly Sample[]]) => void;
+
 interface Outcome {
   /** The round it belongs to. */
   id: number;
@@ -59,8 +62,8 @@ export function useSingAttempt({
   onRecordStart: () => void;
   /** Outcome of an attempt in which at least one note was heard. */
   onAttempt: (hit: boolean) => void;
-  /** Every frame that is part of the attempt (live meters). */
-  onFrame: FrameHandler;
+  /** Every frame that is part of the attempt, with the samples so far (live meters). */
+  onFrame: AttemptFrameHandler;
   /** An attempt started, ended or was dropped: the live meters go back to rest. */
   onReset: () => void;
 }): SingAttempt {
@@ -94,7 +97,7 @@ export function useSingAttempt({
     if (recordingRef.current !== round.id || time < quietUntil.current) return;
     const items = samples.current;
     items.push(frequencyToSample(time, pitch ? pitch.frequency : null));
-    onFrame(pitch, time, level);
+    onFrame(pitch, time, level, items);
     const first = items[0];
     if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== round.id && segmentNotes(items).length === 0) {
       setQuietId(round.id);

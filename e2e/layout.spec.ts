@@ -1,4 +1,6 @@
 import type { Locator } from '@playwright/test';
+import { midiToFrequency } from '../src/audio/midi';
+import { noteName } from '../src/i18n/format';
 import { EXPERIENCES } from '../src/logic/levels';
 import { test, expect, type Page } from './fixtures';
 import { en, templatePattern } from './helpers';
@@ -112,6 +114,35 @@ test.describe('short landscape after an answer @landscape', () => {
     const { target } = await round.readStrip();
     await round.attempt(target);
     await expect(round.next).toBeInViewport();
+  });
+
+  test('range check: the hold ring is in view and covers neither the title nor the note', async ({ page, seed, voice }) => {
+    await seed({ settings: { onboarded: false } });
+    await page.goto('/');
+    await page.getByRole('button', { name: en['onboarding.measure'] }).click();
+    const title = page.getByRole('heading', { name: en['onboarding.low'] });
+    const ring = page.getByRole('progressbar', { name: en['sing.noteHeld'] });
+    await expect(title).toBeVisible();
+    await expect(ring).toBeInViewport({ ratio: 1 });
+    const [titleBox, ringBox] = await Promise.all([title.boundingBox(), ring.boundingBox()]);
+    expect(titleBox && ringBox && titleBox.y + titleBox.height <= ringBox.y, 'ring overlaps the title').toBe(true);
+    await voice.sing(midiToFrequency(48));
+    const next = page.getByRole('button', { name: en['onboarding.next'] });
+    await expect(next).toBeInViewport();
+    await voice.silence();
+    await expectNotCovered(page.getByText(noteName(48, 'en'), { exact: true }));
+    await expectNotCovered(next);
+  });
+
+  test('singing: the hold ring stays in view around the stop button', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await home(page).start();
+    const round = singRound(page, voice);
+    await round.record.click();
+    await expect(round.holdRing).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(round.stop);
+    await round.stop.click();
   });
 
   test('onboarding: the level answers are visible without scrolling', async ({ page, seed }) => {

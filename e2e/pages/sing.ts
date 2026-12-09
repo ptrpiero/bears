@@ -19,6 +19,8 @@ export function singRound(page: Page, voice: FakeVoice) {
       return page.getByRole('img', { name: t.plural(key, n) });
     },
     compare: page.getByRole('button', { name: en['sing.compare'], exact: true }),
+    /** How long the note has been held, around the record button while recording. */
+    holdRing: page.getByRole('progressbar', { name: en['sing.noteHeld'] }),
     /** Visible result title (the same text is also in a polite live region). */
     result: (key: 'sing.hit' | 'sing.close' | 'sing.miss' | 'sing.noVoice') =>
       page.getByText(en[key], { exact: true }).and(page.locator(':not([aria-live])')),

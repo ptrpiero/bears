@@ -2,10 +2,11 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useI18n } from '../i18n';
 import type { MicMessage } from '../logic/mic';
 import { ArrowRightIcon, MicIcon, StopIcon } from './icons';
+import { HoldRing } from './SingFeedback';
 
 /**
  * The sticky bar at the bottom of a singing round: the microphone message (or "it hears nothing"),
- * then the record button (with its volume ring) and Skip; once the round is resolved, Retry and
+ * then the record button (with its volume ring and, while recording, the hold ring) and Skip; once the round is resolved, Retry and
  * Next, which gets the focus.
  */
 export default function RecordBar({
@@ -15,6 +16,7 @@ export default function RecordBar({
   recording,
   canRecord,
   ringRef,
+  holdRingRef,
   onToggle,
   onNext,
 }: {
@@ -29,6 +31,8 @@ export default function RecordBar({
   canRecord: boolean;
   /** The ring behind the record button, scaled with the volume by the live meters. */
   ringRef: RefObject<HTMLSpanElement | null>;
+  /** How long the note has been held, written by the live meters. */
+  holdRingRef: RefObject<SVGSVGElement | null>;
   onToggle: () => void;
   onNext: () => void;
 }) {
@@ -76,30 +80,33 @@ export default function RecordBar({
       ) : (
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <span aria-hidden="true" />
-          <button
-            type="button"
-            onClick={onToggle}
-            disabled={!canRecord}
-            aria-label={recording ? t('sing.stop') : t('sing.record')}
-            className="group relative grid size-20 place-items-center rounded-full disabled:opacity-50"
-          >
-            <span
-              ref={ringRef}
-              aria-hidden="true"
-              className={`absolute inset-0 rounded-full transition-transform duration-100 ${
-                recording ? 'bg-accent/30' : 'bg-transparent'
-              }`}
-            />
-            <span
-              className={`relative grid size-full place-items-center rounded-full text-3xl shadow-lg transition group-active:scale-95 ${
-                recording
-                  ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent-strong'
-                  : 'bg-brand text-accent-ink shadow-accent/30 group-hover:brightness-110'
-              }`}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={onToggle}
+              disabled={!canRecord}
+              aria-label={recording ? t('sing.stop') : t('sing.record')}
+              className="group relative grid size-20 place-items-center rounded-full disabled:opacity-50"
             >
-              {recording ? <StopIcon /> : <MicIcon />}
-            </span>
-          </button>
+              <span
+                ref={ringRef}
+                aria-hidden="true"
+                className={`absolute inset-0 rounded-full transition-transform duration-100 ${
+                  recording ? 'bg-accent/30' : 'bg-transparent'
+                }`}
+              />
+              <span
+                className={`relative grid size-full place-items-center rounded-full text-3xl shadow-lg transition group-active:scale-95 ${
+                  recording
+                    ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent-strong'
+                    : 'bg-brand text-accent-ink shadow-accent/30 group-hover:brightness-110'
+                }`}
+              >
+                {recording ? <StopIcon /> : <MicIcon />}
+              </span>
+            </button>
+            {recording && <HoldRing ringRef={holdRingRef} className="absolute -inset-2" />}
+          </div>
           <button
             type="button"
             onClick={onNext}

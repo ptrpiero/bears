@@ -4,6 +4,7 @@ import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/att
 import { buildLayout, stripRange } from '../logic/piano';
 import { MAX_POINTS } from '../logic/score';
 import { noteName } from '../i18n/format';
+import { HOLD_RING_LENGTH } from './holdRing';
 import { MicIcon, StarIcon } from './icons';
 
 /**
@@ -191,5 +192,47 @@ export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | nu
         <MicIcon />
       </span>
     </div>
+  );
+}
+
+/**
+ * Hold ring: an arc in the voice's colour that fills while a note is held, around the range
+ * check's circle and the record button. It is a progress bar for assistive technology too. Updated
+ * from outside with `setHoldRing`, without rendering on every frame: its props never change, so a
+ * render leaves the values written there alone.
+ */
+export function HoldRing({
+  ringRef,
+  className = '',
+}: {
+  ringRef: RefObject<SVGSVGElement | null>;
+  className?: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <svg
+      ref={ringRef}
+      role="progressbar"
+      aria-label={t('sing.noteHeld')}
+      aria-valuemin={0}
+      aria-valuemax={HOLD_RING_LENGTH}
+      aria-valuenow={0}
+      viewBox="0 0 100 100"
+      className={`pointer-events-none -rotate-90 ${className}`}
+    >
+      <circle
+        cx="50"
+        cy="50"
+        r="47"
+        fill="none"
+        strokeWidth="5"
+        pathLength={HOLD_RING_LENGTH}
+        strokeDasharray={HOLD_RING_LENGTH}
+        strokeDashoffset={HOLD_RING_LENGTH}
+        strokeLinecap="round"
+        strokeOpacity={0}
+        className="stroke-secondary"
+      />
+    </svg>
   );
 }

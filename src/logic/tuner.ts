@@ -193,3 +193,13 @@ export function updateHold(
     : { samples: [midi], start: time, last: time };
   return { state: next, held: next.last - next.start >= HOLD_MS ? median(next.samples) : null };
 }
+
+/**
+ * How far the current note is towards being held, from 0 to 1 (drawn as the range check's hold
+ * ring): it grows while `updateHold` keeps the same note and goes back to 0 when it restarts (a
+ * pitch jump beyond HOLD_CENTS, or a gap longer than HOLD_GAP_MS).
+ */
+export function holdProgress(state: HoldState): number {
+  if (state.samples.length === 0) return 0;
+  return Math.min(1, (state.last - state.start) / HOLD_MS);
+}

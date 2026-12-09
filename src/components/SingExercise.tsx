@@ -81,7 +81,7 @@ export default function SingExercise({
   const resolved = progress.points !== null;
   const guide = settings.singGuide || guideId === round.id;
 
-  const { ringRef, voiceRingRef, dotRef, liveRef, update, reset } = useVoiceMeters({
+  const { ringRef, voiceRingRef, holdRingRef, dotRef, liveRef, update, reset } = useVoiceMeters({
     targetMidi: question.endMidi,
     tolerance,
     guide,
@@ -220,6 +220,7 @@ export default function SingExercise({
             recording={recording}
             canRecord={mic.status !== 'requesting' && mic.status !== 'unsupported'}
             ringRef={ringRef}
+            holdRingRef={holdRingRef}
             onToggle={() => void attempt.toggle()}
             onNext={onNext}
           />

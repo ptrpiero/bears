@@ -10,6 +10,9 @@ import {
   HIT_HOLD_MS,
   isAttemptOver,
   MAX_ATTEMPT_MS,
+  MAX_GAP_MS,
+  MIN_NOTE_MS,
+  noteProgress,
   segmentNotes,
   gradeForError,
   voiceLevel,
@@ -55,6 +58,46 @@ describe('segmentNotes', () => {
 
   it('is not fooled by small wobbles', () => {
     expect(segmentNotes(hold(0, 800, 60, 30))).toHaveLength(1);
+  });
+});
+
+describe('noteProgress', () => {
+  it('is 0 before any voice', () => {
+    expect(noteProgress([], 0)).toBe(0);
+    expect(noteProgress(hold(0, 500, null), 500)).toBe(0);
+  });
+
+  it('grows with the current note and is 1 from MIN_NOTE_MS on', () => {
+    const samples = hold(0, 150, 60); // 0, 50, 100: held for 100 ms
+    expect(noteProgress(samples, 100)).toBe(100 / MIN_NOTE_MS);
+    expect(noteProgress(hold(0, MIN_NOTE_MS + STEP, 60), MIN_NOTE_MS)).toBe(1);
+    expect(noteProgress(hold(0, 1500, 60), 1450)).toBe(1);
+  });
+
+  it('is the same whatever the pitch: it says nothing about the target', () => {
+    for (const ms of [100, 200, 400]) {
+      expect(noteProgress(hold(0, ms, 60), ms)).toBe(noteProgress(hold(0, ms, 60.5, 10), ms));
+    }
+  });
+
+  it('starts again on a new note', () => {
+    const samples = [...hold(0, 500, 60), ...hold(500, 100, 62)]; // the new note: 500, 550
+    expect(noteProgress(samples, 550)).toBe(STEP / MIN_NOTE_MS);
+  });
+
+  it('once the voice stops, is 1 if a note was captured, else 0', () => {
+    expect(noteProgress([...hold(0, 500, 60), ...hold(500, 400, null)], 850)).toBe(1);
+    // A short sound alone does not count as a note.
+    expect(noteProgress([...hold(0, 100, 60), ...hold(100, 400, null)], 450)).toBe(0);
+    // A short blip after a captured note: the attempt evaluates the earlier note.
+    const blip = [...hold(0, 500, 60), ...hold(500, 100, 64), ...hold(600, 400, null)];
+    expect(noteProgress(blip, 950)).toBe(1);
+    expect(segmentNotes(blip)).toHaveLength(1);
+  });
+
+  it('a gap up to MAX_GAP_MS keeps the current note going', () => {
+    const samples = [...hold(0, 150, 60), { time: 100 + MAX_GAP_MS, midi: 60 }];
+    expect(noteProgress(samples, 100 + MAX_GAP_MS)).toBe(1);
   });
 });
 
