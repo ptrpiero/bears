@@ -15,6 +15,8 @@ export interface SungNote {
   midi: number;
 }
 
+/** When recording starts the microphone is ignored for this long (tail of the sound just stopped). */
+export const QUIET_AFTER_START_MS = 250;
 /** Minimum duration for a note to count (glides between two notes are left out). */
 export const MIN_NOTE_MS = 250;
 /** Beyond this distance from the current note (cents) a new note is considered started. */

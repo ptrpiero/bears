@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import type { ThemePreference } from './storage';
+import type { ThemePreference } from './logic/settings';
 import { faviconSrc, type Palette } from './logic/palettes';
 
 export type EffectiveTheme = 'light' | 'dark';

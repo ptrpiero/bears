@@ -8,15 +8,13 @@ import { intervalsForLevel, type LevelNumber } from './logic/levels';
 import { MASTERY_RULES, minPerDirection } from './logic/mastery';
 import { DIRECTIONS } from './logic/modes';
 import { emptyScores, updateScore } from './logic/adaptive';
+import { ERROR_THRESHOLD } from './logic/session';
 import { loadAdaptive, loadSettings, loadStats } from './storage';
 import { answerButton, renderApp, trainingStart, headerButton, dialog } from './test/app';
 import { engine } from './test/audio';
 import { en, t } from './test/i18n';
 import { question, questions } from './test/questions';
 import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from './test/seed';
-
-/** Wrong answers in a row (listening) after which the previous level is suggested (`app/useLevelSuggestion.ts`). */
-const ERROR_THRESHOLD = 3;
 
 const answer = (user: UserEvent, id: IntervalId) => user.click(answerButton(id));
 const next = (user: UserEvent) => user.click(screen.getByRole('button', { name: new RegExp(en['exercise.next']) }));

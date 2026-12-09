@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, type Settings } from '../storage';
+import { DEFAULT_SETTINGS, type Settings } from './settings';
 import { DESCENDING_UNLOCK_RUN, intervalsForLevel, intervalsForSingLevel } from './levels';
 import { DIRECTIONS, SING_DIRECTIONS } from './modes';
 import { poolKey, questionDirections, questionPool, unlockedFor } from './pool';

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { useI18n } from '../i18n';
 import { logoSrc, PALETTES, type Palette } from '../logic/palettes';
-import type { Settings as SettingsT, ThemePreference } from '../storage';
+import type { Settings as SettingsT, ThemePreference } from '../logic/settings';
 import { THEME_CHOICES } from '../theme';
 import { AutoThemeIcon, CheckIcon, CrossIcon, MoonIcon, SunIcon } from './icons';
 import Segmented from './Segmented';

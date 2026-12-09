@@ -160,11 +160,12 @@ src/
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), pool.ts (question pool), session.ts (round results,
-               level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos)
+               level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos),
+               settings.ts (settings model, defaults, validation)
   components/  Header, HomePager, Onboarding, Start, Piano, Tuner, Exercise, SingExercise, SingFeedback, AnswerButtons,
                SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog,
                UpdateNotice, SaveNotice, icons
-  storage.ts   versioned settings, statistics and adaptive scores in localStorage
+  storage.ts   versioned settings, statistics and adaptive scores in localStorage (keys, versions, migrations)
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
 e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/

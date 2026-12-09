@@ -1,48 +1,10 @@
-import { isChooseIntervalId, isIntervalId, sortIntervalIds, type IntervalId } from './logic/intervals';
-import { isLevelSetting, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
-import { isLanguagePreference, type LanguagePreference } from './i18n/translations';
-import { isMode, type Mode } from './logic/modes';
-import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
-import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
-import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
+/**
+ * `localStorage` persistence: three keys (settings, statistics, adaptive scores), each with its own
+ * version and migrations table, validated on load by the guards of the logic modules.
+ */
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
-import { DEFAULT_PALETTE, isPalette, type Palette } from './logic/palettes';
-
-export type Timbre = 'sine' | 'triangle' | 'piano';
-/** 'choose': answer with the buttons; 'sing': sing into the microphone. */
-export type Practice = 'choose' | 'sing';
-export type ThemePreference = 'system' | 'light' | 'dark';
-
-export interface Settings {
-  mode: Mode;
-  level: LevelSetting;
-  /** Intervals used when level === 'custom'. */
-  customIntervals: IntervalId[];
-  /** 0–1 */
-  volume: number;
-  /** Duration of each note in seconds. */
-  noteDuration: number;
-  timbre: Timbre;
-  /** Start and Next play the question at once; when false it waits for the play button. */
-  autoPlay: boolean;
-  theme: ThemePreference;
-  /** Colour palette ("theme" in the UI), independent of light/dark. */
-  palette: Palette;
-  language: LanguagePreference;
-  practice: Practice;
-  /** Vocal range used to generate the questions. */
-  voices: Voice[];
-  /** Maximum error in cents for a sung note to count as in tune. */
-  tolerance: number;
-  /** Singing level (its own progression, separate from listening's). */
-  singLevel: LevelSetting;
-  /** Singing intervals when singLevel === 'custom' (may include unison). */
-  singCustomIntervals: IntervalId[];
-  /** Live guide while singing (target note band and a dot following the voice). */
-  singGuide: boolean;
-  /** First-run onboarding done (or skipped). */
-  onboarded: boolean;
-}
+import { sanitizeSettings, type Settings } from './logic/settings';
+import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
 
 /**
  * The keys keep the app's old working name ("intervalli") on purpose: renaming them would lose saved
@@ -52,101 +14,12 @@ export interface Settings {
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
 export const SCHEMA_VERSION = 1;
 
-export const NOTE_DURATION_MIN = 0.4;
-export const NOTE_DURATION_MAX = 2;
-
-export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
-  mode: 'mixed',
-  level: 1,
-  customIntervals: ['M3', 'P5', 'P8'],
-  volume: 0.7,
-  noteDuration: 0.9,
-  timbre: 'piano',
-  autoPlay: true,
-  theme: 'system',
-  palette: DEFAULT_PALETTE,
-  language: 'system',
-  practice: 'choose',
-  voices: [...DEFAULT_VOICES],
-  tolerance: TOLERANCE_DEFAULT,
-  singLevel: 1,
-  singCustomIntervals: ['P1', 'M2', 'M3'],
-  singGuide: true,
-  onboarded: false,
-});
-
 interface StoredEnvelope {
   version: number;
   settings: unknown;
 }
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function isTimbre(v: unknown): v is Timbre {
-  return v === 'sine' || v === 'triangle' || v === 'piano';
-}
-
-function isPractice(v: unknown): v is Practice {
-  return v === 'choose' || v === 'sing';
-}
-
-function isTheme(v: unknown): v is ThemePreference {
-  return v === 'system' || v === 'light' || v === 'dark';
-}
-
-/** Validates field by field; whatever is invalid falls back to the default. */
-export function sanitizeSettings(raw: unknown): Settings {
-  const d = DEFAULT_SETTINGS;
-  if (typeof raw !== 'object' || raw === null) {
-    return {
-      ...d,
-      customIntervals: [...d.customIntervals],
-      singCustomIntervals: [...d.singCustomIntervals],
-      voices: [...d.voices],
-    };
-  }
-  const r = raw as Record<string, unknown>;
-
-  const custom = Array.isArray(r.customIntervals)
-    ? sortIntervalIds(r.customIntervals.filter(isChooseIntervalId))
-    : [];
-  const singCustom = Array.isArray(r.singCustomIntervals)
-    ? sortIntervalIds(r.singCustomIntervals.filter(isIntervalId))
-    : [];
-
-  return {
-    mode: isMode(r.mode) ? r.mode : d.mode,
-    level: isLevelSetting(r.level) ? r.level : d.level,
-    customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
-    volume:
-      typeof r.volume === 'number' && Number.isFinite(r.volume) ? clamp(r.volume, 0, 1) : d.volume,
-    noteDuration:
-      typeof r.noteDuration === 'number' && Number.isFinite(r.noteDuration)
-        ? clamp(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX)
-        : d.noteDuration,
-    timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
-    autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
-    theme: isTheme(r.theme) ? r.theme : d.theme,
-    palette: isPalette(r.palette) ? r.palette : d.palette,
-    language: isLanguagePreference(r.language) ? r.language : d.language,
-    practice: isPractice(r.practice) ? r.practice : d.practice,
-    // `voice` (single) is the previous format
-    voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
-    tolerance:
-      typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
-        ? clamp(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX)
-        : d.tolerance,
-    singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
-    singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
-    singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
-    // Settings saved before onboarding existed belong to people who already use the app.
-    onboarded: typeof r.onboarded === 'boolean' ? r.onboarded : true,
-  };
-}
 
 /** Turns stored data of version N into the shape of version N + 1. */
 export type Migration = (data: unknown) => unknown;

@@ -6,12 +6,7 @@ import { modeLabel } from '../i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
-import {
-  NOTE_DURATION_MAX,
-  NOTE_DURATION_MIN,
-  type Settings as SettingsT,
-  type Timbre,
-} from '../storage';
+import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
 import { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
 import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';

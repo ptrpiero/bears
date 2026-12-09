@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_SETTINGS,
-  loadSettings,
-  saveSettings,
-  SCHEMA_VERSION,
-  STORAGE_KEY,
-  loadStats,
-  saveStats,
-  STATS_KEY,
-  ADAPTIVE_KEY,
-  loadAdaptive,
-  saveAdaptive,
-  migrate,
-  type Settings,
-} from './storage';
+import { DEFAULT_SETTINGS, type Settings } from './logic/settings';
+import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, ADAPTIVE_KEY, loadAdaptive, saveAdaptive, migrate } from './storage';
 import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
 
 function memoryStorage(initial: Record<string, string> = {}) {

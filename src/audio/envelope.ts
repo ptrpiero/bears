@@ -1,4 +1,4 @@
-import type { Timbre } from '../storage';
+import type { Timbre } from '../logic/settings';
 
 export interface Envelope {
   attack: number;

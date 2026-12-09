@@ -1,6 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { useMicPitch } from '../audio/useMicPitch';
-import type { FrameHandler } from '../components/SingExercise';
+import { useMicPitch, type FrameHandler } from '../audio/useMicPitch';
 
 /**
  * The exercises' microphone: started on the "Start" tap (user gesture) and stopped on return to the

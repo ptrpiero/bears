@@ -2,7 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from './audio/midi';
-import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS } from './logic/attempt';
+import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel, singPool } from './logic/levels';
 import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
@@ -12,7 +12,8 @@ import { ANNOUNCE_MS } from './logic/tuner';
 import { rangeForVoices } from './logic/voices';
 import { MASTERY_RULES } from './logic/mastery';
 import { dayKey, type Attempt } from './logic/stats';
-import { loadSettings, loadStats, type Settings } from './storage';
+import type { Settings } from './logic/settings';
+import { loadSettings, loadStats } from './storage';
 import { dialog, headerButton, renderApp, trainingStart } from './test/app';
 import { engine } from './test/audio';
 import { en, t } from './test/i18n';
@@ -20,8 +21,6 @@ import { FRAME_MS, mic } from './test/mic';
 import { question, questions } from './test/questions';
 import { seedSettings, seedStats, TEST_NOW } from './test/seed';
 
-/** SingExercise ignores the microphone for this long after the record tap (not exported). */
-const QUIET_AFTER_START_MS = 250;
 /** A sung note comfortably longer than MIN_NOTE_MS. */
 const NOTE_MS = MIN_NOTE_MS + 350;
 

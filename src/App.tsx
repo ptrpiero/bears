@@ -21,7 +21,7 @@ import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
-import type { Settings as SettingsT } from './storage';
+import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';

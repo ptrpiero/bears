@@ -16,7 +16,7 @@ import {
   type DayPoint,
   type StatsHistory,
 } from '../logic/stats';
-import type { Practice } from '../storage';
+import { PRACTICES, type Practice } from '../logic/settings';
 import ConfirmDialog from './ConfirmDialog';
 import { CrossIcon, MicIcon, SpeakerIcon, StarIcon } from './icons';
 
@@ -28,8 +28,6 @@ interface StatsProps {
   onReset: () => void;
   onClose: () => void;
 }
-
-const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -143,7 +141,7 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
         {open && (
           <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
             <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
-              {PRACTICE_IDS.map((p) => {
+              {PRACTICES.map((p) => {
                 const checked = p === practice;
                 return (
                   <label

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { PitchResult } from '../audio/pitch';
-import type { MicStatus } from '../audio/useMicPitch';
+import type { FrameHandler, MicStatus } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { intervalName } from '../i18n/labels';
 import {
@@ -10,6 +10,7 @@ import {
   guidePosition,
   isAttemptOver,
   NO_VOICE_HINT_MS,
+  QUIET_AFTER_START_MS,
   segmentNotes,
   voiceLevel,
   type AttemptResult,
@@ -20,8 +21,8 @@ import { availablePoints, type RoundProgress } from '../logic/score';
 import type { SessionTotals } from '../logic/session';
 import { frequencyToMidi } from '../logic/singing';
 import { ANNOUNCE_MS, tuneStatus } from '../logic/tuner';
-import type { Settings } from '../storage';
-import type { Round } from './Exercise';
+import type { Settings } from '../logic/settings';
+import type { Round } from '../app/round';
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -40,8 +41,6 @@ import SessionBar from './SessionBar';
 import { CentsGauge, GuideLane, KeyStrip, Stars, VoiceRing } from './SingFeedback';
 import SuggestionBanner from './SuggestionBanner';
 import Waveform from './Waveform';
-
-export type FrameHandler = (pitch: PitchResult | null, time: number, level: number) => void;
 
 export type Aid = 'scale' | 'guide' | 'target';
 
@@ -79,8 +78,6 @@ interface Outcome {
   result: AttemptResult | null;
 }
 
-/** When recording starts the microphone is ignored for a moment (tail of the sound just stopped). */
-const QUIET_AFTER_START_MS = 250;
 /** After how much silence the guide dot disappears. */
 const DOT_HIDE_MS = 200;
 /** Weight of the new reading in the smoothing of the guide dot. */

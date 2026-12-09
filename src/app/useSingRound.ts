@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Round } from '../components/Exercise';
+import type { Round } from './round';
 import { DESCENDING_UNLOCK_RUN } from '../logic/levels';
 import type { Question } from '../logic/question';
 import {
@@ -13,7 +13,7 @@ import {
   type RoundProgress,
   type SingSession,
 } from '../logic/score';
-import type { Settings } from '../storage';
+import type { Settings } from '../logic/settings';
 
 export interface SingRound {
   /** The singing session: descending unlock and the lower-level suggestion. */

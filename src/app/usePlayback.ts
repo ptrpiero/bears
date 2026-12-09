@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { playInterval, playNote, playSequence, stopAll } from '../audio/engine';
 import type { Question } from '../logic/question';
 import { passingScale } from '../logic/scale';
-import type { Settings } from '../storage';
+import type { Settings } from '../logic/settings';
 
 /**
  * What to play of a question: the whole interval, only the start note (to be sung), only the target

@@ -1,6 +1,15 @@
-import type { Round } from '../components/Exercise';
 import type { IntervalId } from '../logic/intervals';
 import type { Question } from '../logic/question';
+
+/** The running round of an exercise (listening or singing). */
+export interface Round {
+  /** Identifies the question: changes with every new question. */
+  id: number;
+  question: Question;
+  answer: IntervalId | null;
+  /** false if the question was generated but not played yet. */
+  played: boolean;
+}
 
 export interface RoundState {
   /** The running round, or null on the home screen. */

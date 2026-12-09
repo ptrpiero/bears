@@ -3,6 +3,12 @@ import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitc
 
 export type MicStatus = 'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported' | 'error';
 
+/**
+ * Receives every analysis frame: the detected pitch (null when there is no voice), the time
+ * (`performance.now()`) and the volume (RMS).
+ */
+export type FrameHandler = (pitch: PitchResult | null, time: number, level: number) => void;
+
 /** Interval between two analyses (ms). */
 const FRAME_INTERVAL_MS = 50;
 /** Estimates less reliable than this are discarded. */
@@ -51,7 +57,7 @@ function setAudioSession(type: 'play-and-record' | 'playback'): void {
  * (or null when there is no voice) and the volume (RMS). `start` must be called from a user gesture.
  * The microphone turns off on unmount and when the page goes to the background.
  */
-export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number, level: number) => void): {
+export function useMicPitch(onFrame: FrameHandler): {
   status: MicStatus;
   /** Starts listening; true if the microphone is on. */
   start: () => Promise<boolean>;

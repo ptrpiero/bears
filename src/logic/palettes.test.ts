@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, sanitizeSettings } from '../storage';
+import { DEFAULT_SETTINGS, sanitizeSettings } from './settings';
+import { loadSettings, saveSettings } from '../storage';
 import { DEFAULT_PALETTE, faviconSrc, isPalette, LOGO_COLOURS, logoSrc, PALETTES, type Palette } from './palettes';
 
 // Read from disk: Vitest turns CSS imports (even `?raw`) into empty modules.

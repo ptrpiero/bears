@@ -1,7 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import type { Attempt } from '../src/logic/stats';
 import { emptyHistory, recordAttempt } from '../src/logic/stats';
-import { sanitizeSettings, saveSettings, saveStats, type Settings } from '../src/storage';
+import { sanitizeSettings, type Settings } from '../src/logic/settings';
+import { saveSettings, saveStats } from '../src/storage';
 
 /** Defaults of every seeded test: past the onboarding, in English, one fixed voice. */
 export const SEED_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en', voices: ['S'] };

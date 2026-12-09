@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { PitchResult } from '../audio/pitch';
-import { isMicSupported, useMicPitch, type MicStatus } from '../audio/useMicPitch';
+import { isMicSupported, useMicPitch, type FrameHandler, type MicStatus } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { noteName } from '../i18n/format';
 import { frequencyToMidi } from '../logic/singing';
 import { EMPTY_HOLD, EMPTY_TUNER, updateHold, updateTuner, type HoldState, type TunerState } from '../logic/tuner';
 import { voiceForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { EXPERIENCES, levelsForExperience } from '../logic/levels';
-import type { Settings } from '../storage';
+import type { Settings } from '../logic/settings';
 import { ArrowLeftIcon, CheckIcon, MicIcon } from './icons';
 
 interface OnboardingProps {
@@ -18,7 +17,6 @@ interface OnboardingProps {
 
 type Step = 'voice' | 'range' | 'level';
 type Edge = 'low' | 'high';
-type FrameHandler = (pitch: PitchResult | null, time: number) => void;
 
 /** Steps shown in the progress dots; the range check is part of the voice step. */
 const PROGRESS: readonly Step[] = ['voice', 'level'];
@@ -45,7 +43,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
   const [measured, setMeasured] = useState<Voice | null>(null);
   // The microphone lives here so it can be started inside the tap on "Measure" (user gesture).
   const frameHandler = useRef<FrameHandler | null>(null);
-  const mic = useMicPitch((pitch, time) => frameHandler.current?.(pitch, time));
+  const mic = useMicPitch((pitch, time, level) => frameHandler.current?.(pitch, time, level));
   const registerFrameHandler = useCallback((handler: FrameHandler | null) => {
     frameHandler.current = handler;
   }, []);
@@ -276,7 +274,7 @@ function RangeCheck({
     handler.current = onFrame;
   });
   useEffect(() => {
-    registerFrameHandler((pitch, time) => handler.current(pitch, time));
+    registerFrameHandler((pitch, time, level) => handler.current(pitch, time, level));
     return () => registerFrameHandler(null);
   }, [registerFrameHandler]);
 

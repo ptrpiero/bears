@@ -5,7 +5,7 @@
  * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
  * to stay light on mobile). Tested only end to end: component tests replace this module with a fake.
  */
-import type { Timbre } from '../storage';
+import type { Timbre } from '../logic/settings';
 import { ENVELOPES } from './envelope';
 import { midiToFrequency } from './midi';
 import { MAX_PIANO_PARTIALS, pianoVoice, releaseTime } from './piano';

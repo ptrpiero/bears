@@ -5,7 +5,7 @@ import { intervalName, intervalShort } from '../i18n/labels';
 import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, navigateKey } from '../logic/piano';
 import type { Question } from '../logic/question';
 import { noteName } from '../i18n/format';
-import type { Settings } from '../storage';
+import type { Settings } from '../logic/settings';
 import { PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
 

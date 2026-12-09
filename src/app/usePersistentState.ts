@@ -3,7 +3,8 @@ import { decayScores, emptyScores, updateScore, type AdaptiveScores } from '../l
 import type { Question } from '../logic/question';
 import { attemptFor, missFor, type RoundResult } from '../logic/session';
 import { emptyHistory, recordAttempt, type StatsHistory } from '../logic/stats';
-import { loadAdaptive, loadSettings, loadStats, saveAdaptive, saveSettings, saveStats, type Settings } from '../storage';
+import { type Settings } from '../logic/settings';
+import { loadAdaptive, loadSettings, loadStats, saveAdaptive, saveSettings, saveStats } from '../storage';
 
 export interface PersistentState {
   settings: Settings;
