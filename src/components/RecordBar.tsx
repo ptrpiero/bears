@@ -1,0 +1,114 @@
+import { useEffect, useRef, type RefObject } from 'react';
+import { useI18n } from '../i18n';
+import type { MicMessage } from '../logic/mic';
+import { ArrowRightIcon, MicIcon, StopIcon } from './icons';
+
+/**
+ * The sticky bar at the bottom of a singing round: the microphone message (or "it hears nothing"),
+ * then the record button (with its volume ring) and Skip; once the round is resolved, Retry and
+ * Next, which gets the focus.
+ */
+export default function RecordBar({
+  notice,
+  noVoice,
+  resolved,
+  recording,
+  canRecord,
+  ringRef,
+  onToggle,
+  onNext,
+}: {
+  /** The microphone's status message (`micMessage`), or null. */
+  notice: MicMessage | null;
+  /** Recording for a while without hearing a note. */
+  noVoice: boolean;
+  /** The round is over (points earned): Next takes the place of Skip. */
+  resolved: boolean;
+  recording: boolean;
+  /** False while the permission is pending or without a microphone. */
+  canRecord: boolean;
+  /** The ring behind the record button, scaled with the volume by the live meters. */
+  ringRef: RefObject<HTMLSpanElement | null>;
+  onToggle: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useI18n();
+  const nextRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (resolved) nextRef.current?.focus();
+  }, [resolved]);
+
+  return (
+    <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0">
+      {(notice || noVoice) && (
+        <p
+          role="status"
+          className={`flex items-center justify-center gap-2 text-center text-sm ${
+            notice?.tone === 'error' ? 'text-danger' : 'text-muted'
+          }`}
+        >
+          {noVoice && <MicIcon />}
+          {t(notice?.key ?? 'sing.quiet')}
+        </p>
+      )}
+
+      {resolved && !recording ? (
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={t('sing.retry')}
+            title={t('sing.retry')}
+            className="grid size-16 shrink-0 place-items-center rounded-2xl border border-line text-2xl text-accent-text transition-colors hover:border-accent"
+          >
+            <MicIcon />
+          </button>
+          <button
+            ref={nextRef}
+            type="button"
+            onClick={onNext}
+            className="inline-flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
+          >
+            {t('exercise.next')} <ArrowRightIcon />
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <span aria-hidden="true" />
+          <button
+            type="button"
+            onClick={onToggle}
+            disabled={!canRecord}
+            aria-label={recording ? t('sing.stop') : t('sing.record')}
+            className="group relative grid size-20 place-items-center rounded-full disabled:opacity-50"
+          >
+            <span
+              ref={ringRef}
+              aria-hidden="true"
+              className={`absolute inset-0 rounded-full transition-transform duration-100 ${
+                recording ? 'bg-accent/30' : 'bg-transparent'
+              }`}
+            />
+            <span
+              className={`relative grid size-full place-items-center rounded-full text-3xl shadow-lg transition group-active:scale-95 ${
+                recording
+                  ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent-strong'
+                  : 'bg-brand text-accent-ink shadow-accent/30 group-hover:brightness-110'
+              }`}
+            >
+              {recording ? <StopIcon /> : <MicIcon />}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            className="inline-flex min-h-12 items-center justify-center gap-1 justify-self-end rounded-2xl px-3 font-semibold text-muted transition-colors hover:text-ink"
+          >
+            {t('sing.skip')} <ArrowRightIcon />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

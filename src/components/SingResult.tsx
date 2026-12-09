@@ -1,0 +1,67 @@
+import { useId } from 'react';
+import { useI18n } from '../i18n';
+import type { AttemptResult } from '../logic/attempt';
+import { CheckIcon, MicIcon, PlayIcon } from './icons';
+import { CentsGauge, KeyStrip } from './SingFeedback';
+
+/**
+ * The outcome card of the last attempt: its grade, the error against the tolerance, the three notes
+ * (start, target, sung) and "Compare"; or, when no note was heard, a note saying so.
+ */
+export default function SingResult({
+  result,
+  title,
+  startMidi,
+  targetMidi,
+  tolerance,
+  onCompare,
+}: {
+  /** null: no note detected. */
+  result: AttemptResult | null;
+  title: string;
+  startMidi: number;
+  targetMidi: number;
+  tolerance: number;
+  /** Plays the sung note (in the target note's octave) and right after it the right one. */
+  onCompare: (sungMidi: number) => void;
+}) {
+  const { t } = useI18n();
+  const compareHint = useId();
+  return (
+    <div
+      className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3 ${
+        // Short landscape: Compare beside the title, so the card clears the sticky record bar.
+        result ? 'short-landscape:grid short-landscape:grid-cols-[1fr_auto] short-landscape:content-center' : ''
+      }`}
+    >
+      {result ? (
+        <>
+          <p className={`flex items-center gap-2 font-display text-2xl font-bold ${result.hit ? 'text-success-text' : ''}`}>
+            {result.hit && <CheckIcon aria-hidden="true" />}
+            {title}
+          </p>
+          <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-2">
+            <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
+            <KeyStrip start={startMidi} target={targetMidi} sung={result.foldedMidi} />
+          </div>
+          <button
+            type="button"
+            onClick={() => onCompare(result.foldedMidi)}
+            aria-describedby={compareHint}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20 short-landscape:col-start-2 short-landscape:row-start-1"
+          >
+            <PlayIcon /> {t('sing.compare')}
+          </button>
+          <span id={compareHint} hidden>
+            {t('sing.compareLabel')}
+          </span>
+        </>
+      ) : (
+        <>
+          <MicIcon className="text-3xl text-muted" />
+          <p className="font-display text-xl font-bold">{title}</p>
+        </>
+      )}
+    </div>
+  );
+}

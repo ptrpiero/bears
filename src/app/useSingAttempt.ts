@@ -1,0 +1,142 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FrameHandler } from '../audio/useMicPitch';
+import {
+  evaluateAttempt,
+  frequencyToSample,
+  isAttemptOver,
+  NO_VOICE_HINT_MS,
+  QUIET_AFTER_START_MS,
+  segmentNotes,
+  type AttemptResult,
+  type Sample,
+} from '../logic/attempt';
+import type { MicStatus } from '../logic/mic';
+import type { Round } from './round';
+
+interface Outcome {
+  /** The round it belongs to. */
+  id: number;
+  /** null: no note detected. */
+  result: AttemptResult | null;
+}
+
+export interface SingAttempt {
+  /** An attempt of the current round is being recorded. */
+  recording: boolean;
+  /** The last attempt of the current round ended and its outcome is shown (`result` null: no voice). */
+  finished: boolean;
+  result: AttemptResult | null;
+  /** Recording for NO_VOICE_HINT_MS without any note: the microphone may hear nothing. */
+  noVoice: boolean;
+  /** Starts an attempt (and the microphone if needed), or ends the one being recorded. */
+  toggle: () => Promise<void>;
+  /** Hides the outcome of the last attempt (e.g. the live guide takes its place). */
+  clearResult: () => void;
+  /** To register with `useFrameHandler`: feeds the attempt being recorded. */
+  handleFrame: FrameHandler;
+}
+
+/**
+ * The attempt state machine of a singing round. An attempt starts on `toggle()` (the record tap),
+ * ignores the microphone for QUIET_AFTER_START_MS, collects the samples and ends on silence, a second
+ * tap or a held hit (`isAttemptOver`); its last stable note is evaluated against the target. An
+ * attempt without any note costs nothing, nor does one dropped because the microphone stopped.
+ * Samples live in refs: no render per audio frame.
+ */
+export function useSingAttempt({
+  round,
+  tolerance,
+  mic,
+  onRecordStart,
+  onAttempt,
+  onFrame,
+  onReset,
+}: {
+  round: Round;
+  tolerance: number;
+  mic: { status: MicStatus; start: () => Promise<boolean> };
+  /** Recording starts: playback must be stopped. */
+  onRecordStart: () => void;
+  /** Outcome of an attempt in which at least one note was heard. */
+  onAttempt: (hit: boolean) => void;
+  /** Every frame that is part of the attempt (live meters). */
+  onFrame: FrameHandler;
+  /** An attempt started, ended or was dropped: the live meters go back to rest. */
+  onReset: () => void;
+}): SingAttempt {
+  const { question } = round;
+  const [recordingId, setRecordingId] = useState(-1);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [quietId, setQuietId] = useState(-1);
+  const recordingRef = useRef(-1);
+  const samples = useRef<Sample[]>([]);
+  const quietUntil = useRef(0);
+  const reset = useRef(onReset);
+  useEffect(() => {
+    reset.current = onReset;
+  });
+
+  const recording = recordingId === round.id;
+  const current = outcome?.id === round.id ? outcome : null;
+
+  function finish(items: readonly Sample[]): void {
+    if (recordingRef.current !== round.id) return;
+    recordingRef.current = -1;
+    const evaluated = evaluateAttempt(items, question.endMidi, tolerance);
+    setRecordingId(-1);
+    setOutcome({ id: round.id, result: evaluated });
+    onReset();
+    // Without a voice there is nothing to evaluate: the attempt does not count.
+    if (evaluated) onAttempt(evaluated.hit);
+  }
+
+  const handleFrame: FrameHandler = (pitch, time, level) => {
+    if (recordingRef.current !== round.id || time < quietUntil.current) return;
+    const items = samples.current;
+    items.push(frequencyToSample(time, pitch ? pitch.frequency : null));
+    onFrame(pitch, time, level);
+    const first = items[0];
+    if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== round.id && segmentNotes(items).length === 0) {
+      setQuietId(round.id);
+    }
+    if (isAttemptOver(items, time, question.endMidi, tolerance)) finish(items);
+  };
+
+  // The microphone stopped during a recording (app in the background, device lost): no more frames
+  // will come, so the attempt is dropped without evaluating it and does not cost an attempt.
+  const micStatus = mic.status;
+  useEffect(() => {
+    if (micStatus === 'listening' || recordingRef.current === -1) return;
+    recordingRef.current = -1;
+    samples.current = [];
+    setRecordingId(-1);
+    reset.current();
+  }, [micStatus]);
+
+  async function toggle(): Promise<void> {
+    if (recording) {
+      finish(samples.current);
+      return;
+    }
+    if (mic.status !== 'listening' && !(await mic.start())) return;
+    onRecordStart();
+    samples.current = [];
+    quietUntil.current = performance.now() + QUIET_AFTER_START_MS;
+    recordingRef.current = round.id;
+    onReset();
+    setRecordingId(round.id);
+    setQuietId(-1);
+    setOutcome(null);
+    navigator.vibrate?.(25);
+  }
+
+  return {
+    recording,
+    finished: current !== null,
+    result: current?.result ?? null,
+    noVoice: recording && quietId === round.id,
+    toggle,
+    clearResult: () => setOutcome(null),
+    handleFrame,
+  };
+}
