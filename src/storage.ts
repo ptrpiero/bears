@@ -14,12 +14,7 @@ import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } f
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
 export const SCHEMA_VERSION = 1;
 
-interface StoredEnvelope {
-  version: number;
-  settings: unknown;
-}
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Turns stored data of version N into the shape of version N + 1. */
 export type Migration = (data: unknown) => unknown;
@@ -59,6 +54,62 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
+/** How one key is stored: `{ version, ...envelope }` in JSON. */
+export interface StoreSpec<T> {
+  key: string;
+  /** The current version, written with every save. */
+  version: number;
+  migrations: Migrations;
+  /** The data to migrate and validate, out of the parsed object (e.g. its `settings` field). */
+  read: (stored: Readonly<Record<string, unknown>>) => unknown;
+  /** The fields saved next to `version`. */
+  write: (value: T) => Record<string, unknown>;
+  /** Validates migrated data (never throws, falls back field by field). */
+  sanitize: (data: unknown) => T;
+  /** The value when nothing usable is stored: no storage, no key, invalid JSON, a failing read. */
+  empty: () => T;
+  /** The value for an unknown or future version (default: `empty()`). */
+  onUnknownVersion?: (stored: Readonly<Record<string, unknown>>) => T;
+}
+
+/**
+ * Load and save for one versioned key. `load` never throws: missing or blocked storage, invalid JSON
+ * and anything but an object give `empty()`; a known version is migrated and sanitized. `save`
+ * returns false when the storage is missing, full or blocked: `usePersistentState` then shows
+ * `SaveNotice`.
+ */
+export function versionedStore<T>(spec: StoreSpec<T>): {
+  load: (storage?: StorageLike | null) => T;
+  save: (value: T, storage?: StorageLike | null) => boolean;
+} {
+  const { key, version, migrations, read, write, sanitize, empty } = spec;
+  const onUnknownVersion = spec.onUnknownVersion ?? (() => empty());
+  return {
+    load(storage = defaultStorage()) {
+      if (!storage) return empty();
+      try {
+        const text = storage.getItem(key);
+        if (!text) return empty();
+        const parsed: unknown = JSON.parse(text);
+        if (!isRecord(parsed)) return empty();
+        const migrated = migrate(read(parsed), parsed.version, version, migrations);
+        return migrated ? sanitize(migrated.data) : onUnknownVersion(parsed);
+      } catch {
+        return empty();
+      }
+    },
+    save(value, storage = defaultStorage()) {
+      if (!storage) return false;
+      try {
+        storage.setItem(key, JSON.stringify({ version, ...write(value) }));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
 /**
  * Settings migrations, by the version they start from. Add one whenever `SCHEMA_VERSION` is bumped
  * for an incompatible change (a renamed or reshaped field); new fields need none, `sanitizeSettings`
@@ -66,39 +117,31 @@ function defaultStorage(): StorageLike | null {
  */
 export const SETTINGS_MIGRATIONS: Migrations = {};
 
+const settingsStore = versionedStore<Settings>({
+  key: STORAGE_KEY,
+  version: SCHEMA_VERSION,
+  migrations: SETTINGS_MIGRATIONS,
+  read: (stored) => stored.settings,
+  write: (settings) => ({ settings }),
+  sanitize: sanitizeSettings,
+  empty: () => sanitizeSettings(null),
+  // Unknown or future version: defaults, but whoever was past the first setup is not sent back to it.
+  onUnknownVersion: (stored) => ({
+    ...sanitizeSettings(null),
+    onboarded: isRecord(stored.settings) && stored.settings.onboarded !== false,
+  }),
+});
+
 export function loadSettings(storage: StorageLike | null = defaultStorage()): Settings {
-  if (!storage) return sanitizeSettings(null);
-  try {
-    const text = storage.getItem(STORAGE_KEY);
-    if (!text) return sanitizeSettings(null);
-    const parsed = JSON.parse(text) as Partial<StoredEnvelope> | null;
-    if (!isRecord(parsed)) return sanitizeSettings(null);
-    const migrated = migrate(parsed.settings, parsed.version, SCHEMA_VERSION, SETTINGS_MIGRATIONS);
-    if (migrated) return sanitizeSettings(migrated.data);
-    // Unknown or future version: defaults, but whoever was past the first setup is not sent back to it.
-    const stored = parsed.settings;
-    return { ...sanitizeSettings(null), onboarded: isRecord(stored) && stored.onboarded !== false };
-  } catch {
-    return sanitizeSettings(null);
-  }
+  return settingsStore.load(storage);
 }
 
 /**
  * Saves the settings. Like `saveStats` and `saveAdaptive`, returns false when the storage is missing,
  * full or blocked: `usePersistentState` then shows `SaveNotice`.
  */
-export function saveSettings(
-  settings: Settings,
-  storage: StorageLike | null = defaultStorage(),
-): boolean {
-  if (!storage) return false;
-  try {
-    const envelope: StoredEnvelope = { version: SCHEMA_VERSION, settings };
-    storage.setItem(STORAGE_KEY, JSON.stringify(envelope));
-    return true;
-  } catch {
-    return false;
-  }
+export function saveSettings(settings: Settings, storage: StorageLike | null = defaultStorage()): boolean {
+  return settingsStore.save(settings, storage);
 }
 
 /* Statistics: a key separate from the settings, so a reset does not touch the preferences. */
@@ -132,28 +175,22 @@ export const STATS_MIGRATIONS: Migrations = {
     mapDays(history, (day) => ({ choose: withUnknownDirection(day.choose), sing: withUnknownDirection(day.sing) })),
 };
 
+const statsStore = versionedStore<StatsHistory>({
+  key: STATS_KEY,
+  version: STATS_VERSION,
+  migrations: STATS_MIGRATIONS,
+  read: (stored) => stored.history,
+  write: (history) => ({ history }),
+  sanitize: sanitizeHistory,
+  empty: emptyHistory,
+});
+
 export function loadStats(storage: StorageLike | null = defaultStorage()): StatsHistory {
-  if (!storage) return emptyHistory();
-  try {
-    const text = storage.getItem(STATS_KEY);
-    if (!text) return emptyHistory();
-    const parsed = JSON.parse(text) as { version?: unknown; history?: unknown } | null;
-    if (!isRecord(parsed)) return emptyHistory();
-    const migrated = migrate(parsed.history, parsed.version, STATS_VERSION, STATS_MIGRATIONS);
-    return migrated ? sanitizeHistory(migrated.data) : emptyHistory();
-  } catch {
-    return emptyHistory();
-  }
+  return statsStore.load(storage);
 }
 
 export function saveStats(history: StatsHistory, storage: StorageLike | null = defaultStorage()): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(STATS_KEY, JSON.stringify({ version: STATS_VERSION, history }));
-    return true;
-  } catch {
-    return false;
-  }
+  return statsStore.save(history, storage);
 }
 
 /* Adaptive learning scores: their own key and version, cleared together with the statistics. */
@@ -163,27 +200,22 @@ export const ADAPTIVE_VERSION = 1;
 /** Adaptive scores migrations, by the version they start from (they receive the whole stored object). */
 export const ADAPTIVE_MIGRATIONS: Migrations = {};
 
+const adaptiveStore = versionedStore<AdaptiveScores>({
+  key: ADAPTIVE_KEY,
+  version: ADAPTIVE_VERSION,
+  migrations: ADAPTIVE_MIGRATIONS,
+  // The scores are stored next to the version, not in a field of their own.
+  read: (stored) => stored,
+  write: (scores) => ({ ...scores }),
+  sanitize: sanitizeScores,
+  // Unknown versions start from scratch: the scores only tune how often items are asked.
+  empty: emptyScores,
+});
+
 export function loadAdaptive(storage: StorageLike | null = defaultStorage()): AdaptiveScores {
-  if (!storage) return emptyScores();
-  try {
-    const text = storage.getItem(ADAPTIVE_KEY);
-    if (!text) return emptyScores();
-    const parsed = JSON.parse(text) as { version?: unknown } | null;
-    if (!isRecord(parsed)) return emptyScores();
-    const migrated = migrate(parsed, parsed.version, ADAPTIVE_VERSION, ADAPTIVE_MIGRATIONS);
-    // Unknown versions start from scratch: the scores only tune how often items are asked.
-    return migrated ? sanitizeScores(migrated.data) : emptyScores();
-  } catch {
-    return emptyScores();
-  }
+  return adaptiveStore.load(storage);
 }
 
 export function saveAdaptive(scores: AdaptiveScores, storage: StorageLike | null = defaultStorage()): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(ADAPTIVE_KEY, JSON.stringify({ version: ADAPTIVE_VERSION, ...scores }));
-    return true;
-  } catch {
-    return false;
-  }
+  return adaptiveStore.save(scores, storage);
 }

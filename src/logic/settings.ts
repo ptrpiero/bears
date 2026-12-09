@@ -87,8 +87,9 @@ export function isTheme(v: unknown): v is ThemePreference {
   return v === 'system' || v === 'light' || v === 'dark';
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
+/** A finite number brought within [min, max]; anything else (NaN, ±Infinity, not a number) is `fallback`. */
+function finiteIn(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
 /** Validates field by field; whatever is invalid falls back to the default. */
@@ -115,12 +116,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     mode: isMode(r.mode) ? r.mode : d.mode,
     level: isLevelSetting(r.level) ? r.level : d.level,
     customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
-    volume:
-      typeof r.volume === 'number' && Number.isFinite(r.volume) ? clamp(r.volume, VOLUME_MIN, VOLUME_MAX) : d.volume,
-    noteDuration:
-      typeof r.noteDuration === 'number' && Number.isFinite(r.noteDuration)
-        ? clamp(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX)
-        : d.noteDuration,
+    volume: finiteIn(r.volume, VOLUME_MIN, VOLUME_MAX, d.volume),
+    noteDuration: finiteIn(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX, d.noteDuration),
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
     theme: isTheme(r.theme) ? r.theme : d.theme,
@@ -129,10 +126,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
-    tolerance:
-      typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
-        ? clamp(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX)
-        : d.tolerance,
+    tolerance: finiteIn(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX, d.tolerance),
     singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
     singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
     singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,

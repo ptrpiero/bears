@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from './logic/settings';
-import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, ADAPTIVE_KEY, loadAdaptive, saveAdaptive, migrate } from './storage';
+import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, STATS_VERSION, ADAPTIVE_KEY, ADAPTIVE_VERSION, loadAdaptive, saveAdaptive, migrate, versionedStore } from './storage';
 import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -232,5 +232,78 @@ describe('adaptive storage', () => {
     s.data.set(ADAPTIVE_KEY, JSON.stringify({ version: 1, updatedAt: 5, items: { 'choose:m3:up': 0.5 } }));
     expect(loadAdaptive(s)).toEqual({ updatedAt: 5, items: {} });
     expect(loadAdaptive(null).items).toEqual({});
+  });
+});
+
+describe('versionedStore', () => {
+  const KEY = 'test:key';
+  const store = versionedStore<number[]>({
+    key: KEY,
+    version: 2,
+    migrations: { 1: (data) => (Array.isArray(data) ? [...data, 0] : data) },
+    read: (stored) => stored.values,
+    write: (values) => ({ values }),
+    sanitize: (data) => (Array.isArray(data) ? data.filter((v): v is number => typeof v === 'number') : []),
+    empty: () => [-1],
+    onUnknownVersion: (stored) => [-2, Object.keys(stored).length],
+  });
+  const throwing = {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('quota');
+    },
+  };
+
+  it('writes the version next to the fields and reads them back, migrating older versions', () => {
+    const s = memoryStorage();
+    expect(store.save([1, 2], s)).toBe(true);
+    expect(s.data.get(KEY)).toBe('{"version":2,"values":[1,2]}');
+    expect(store.load(s)).toEqual([1, 2]);
+    s.setItem(KEY, JSON.stringify({ version: 1, values: [5, 'x'] }));
+    expect(store.load(s)).toEqual([5, 0]);
+  });
+
+  it('gives the empty value without storage, without the key, on invalid JSON or a failing read', () => {
+    expect(store.load(null)).toEqual([-1]);
+    expect(store.load(memoryStorage())).toEqual([-1]);
+    expect(store.load(memoryStorage({ [KEY]: '' }))).toEqual([-1]);
+    expect(store.load(memoryStorage({ [KEY]: '{oops' }))).toEqual([-1]);
+    for (const stored of ['null', '[1]', '"text"', '3']) expect(store.load(memoryStorage({ [KEY]: stored }))).toEqual([-1]);
+    expect(store.load(throwing)).toEqual([-1]);
+  });
+
+  it('hands unknown or future versions to onUnknownVersion, or to empty when it is missing', () => {
+    for (const version of [3, 0, 1.5, '2', undefined]) {
+      expect(store.load(memoryStorage({ [KEY]: JSON.stringify({ version, values: [1] }) }))[0]).toBe(-2);
+    }
+    const plain = versionedStore<number[]>({
+      key: KEY,
+      version: 1,
+      migrations: {},
+      read: (stored) => stored.values,
+      write: (values) => ({ values }),
+      sanitize: () => [1],
+      empty: () => [-1],
+    });
+    expect(plain.load(memoryStorage({ [KEY]: JSON.stringify({ version: 9, values: [1] }) }))).toEqual([-1]);
+  });
+
+  it('returns false when the storage is missing, full or blocked', () => {
+    expect(store.save([1], null)).toBe(false);
+    expect(store.save([1], throwing)).toBe(false);
+  });
+
+  it('keeps the stored formats of the three keys', () => {
+    const s = memoryStorage();
+    saveSettings(DEFAULT_SETTINGS, s);
+    expect(s.data.get(STORAGE_KEY)).toBe(JSON.stringify({ version: SCHEMA_VERSION, settings: DEFAULT_SETTINGS }));
+    const history = emptyHistory();
+    saveStats(history, s);
+    expect(s.data.get(STATS_KEY)).toBe(JSON.stringify({ version: STATS_VERSION, history }));
+    const scores = { updatedAt: 7, items: { 'sing:P1:ascending': 0.5 } };
+    saveAdaptive(scores, s);
+    expect(s.data.get(ADAPTIVE_KEY)).toBe(JSON.stringify({ version: ADAPTIVE_VERSION, ...scores }));
   });
 });
