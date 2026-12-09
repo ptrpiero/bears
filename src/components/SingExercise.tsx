@@ -10,6 +10,7 @@ import {
   guidePosition,
   isAttemptOver,
   NO_VOICE_HINT_MS,
+  noteProgress,
   segmentNotes,
   voiceLevel,
   type AttemptResult,
@@ -37,7 +38,8 @@ import {
   StopIcon,
 } from './icons';
 import SessionBar from './SessionBar';
-import { CentsGauge, GuideLane, KeyStrip, Stars, VoiceRing } from './SingFeedback';
+import { setHoldRing } from './holdRing';
+import { CentsGauge, GuideLane, HoldRing, KeyStrip, Stars, VoiceRing } from './SingFeedback';
 import SuggestionBanner from './SuggestionBanner';
 import Waveform from './Waveform';
 
@@ -120,6 +122,7 @@ export default function SingExercise({
   const quietUntil = useRef(0);
   const ring = useRef<HTMLSpanElement>(null);
   const voiceRing = useRef<HTMLSpanElement>(null);
+  const holdRing = useRef<SVGSVGElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
   const dotState = useRef<{ pos: number | null; lastVoice: number }>({ pos: null, lastVoice: 0 });
   const nextRef = useRef<HTMLButtonElement>(null);
@@ -148,6 +151,7 @@ export default function SingExercise({
   function resetMeters(): void {
     if (ring.current) ring.current.style.transform = '';
     if (voiceRing.current) voiceRing.current.style.transform = '';
+    setHoldRing(holdRing.current, 0);
     if (dot.current) dot.current.style.opacity = '0';
     dotState.current = { pos: null, lastVoice: 0 };
     cue.current = { label: '', at: Number.NEGATIVE_INFINITY, inBand: false, buzzAt: Number.NEGATIVE_INFINITY };
@@ -215,6 +219,8 @@ export default function SingExercise({
     const volume = voiceLevel(level);
     if (ring.current) ring.current.style.transform = `scale(${1 + 0.5 * volume})`;
     if (voiceRing.current) voiceRing.current.style.transform = `scale(${1 + 0.6 * volume})`;
+    // How long the note has been held, whatever its pitch: the ring gives nothing away.
+    setHoldRing(holdRing.current, noteProgress(items, time));
     moveDot(pitch, time);
     if (guide) describeVoice(time);
     const first = items[0];
@@ -493,30 +499,33 @@ export default function SingExercise({
             ) : (
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                 <span aria-hidden="true" />
-                <button
-                  type="button"
-                  onClick={() => void toggleRecording()}
-                  disabled={mic.status === 'requesting' || mic.status === 'unsupported'}
-                  aria-label={recording ? t('sing.stop') : t('sing.record')}
-                  className="group relative grid size-20 place-items-center rounded-full disabled:opacity-50"
-                >
-                  <span
-                    ref={ring}
-                    aria-hidden="true"
-                    className={`absolute inset-0 rounded-full transition-transform duration-100 ${
-                      recording ? 'bg-accent/30' : 'bg-transparent'
-                    }`}
-                  />
-                  <span
-                    className={`relative grid size-full place-items-center rounded-full text-3xl shadow-lg transition group-active:scale-95 ${
-                      recording
-                        ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent-strong'
-                        : 'bg-brand text-accent-ink shadow-accent/30 group-hover:brightness-110'
-                    }`}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => void toggleRecording()}
+                    disabled={mic.status === 'requesting' || mic.status === 'unsupported'}
+                    aria-label={recording ? t('sing.stop') : t('sing.record')}
+                    className="group relative grid size-20 place-items-center rounded-full disabled:opacity-50"
                   >
-                    {recording ? <StopIcon /> : <MicIcon />}
-                  </span>
-                </button>
+                    <span
+                      ref={ring}
+                      aria-hidden="true"
+                      className={`absolute inset-0 rounded-full transition-transform duration-100 ${
+                        recording ? 'bg-accent/30' : 'bg-transparent'
+                      }`}
+                    />
+                    <span
+                      className={`relative grid size-full place-items-center rounded-full text-3xl shadow-lg transition group-active:scale-95 ${
+                        recording
+                          ? 'bg-surface text-accent-text shadow-accent/20 ring-2 ring-accent-strong'
+                          : 'bg-brand text-accent-ink shadow-accent/30 group-hover:brightness-110'
+                      }`}
+                    >
+                      {recording ? <StopIcon /> : <MicIcon />}
+                    </span>
+                  </button>
+                  {recording && <HoldRing ringRef={holdRing} className="absolute -inset-2" />}
+                </div>
                 <button
                   type="button"
                   onClick={onNext}

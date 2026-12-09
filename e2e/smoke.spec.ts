@@ -74,7 +74,7 @@ test.describe('short landscape @landscape', () => {
   test('onboarding: the voice cards are visible without scrolling', async ({ page, seed }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
-    const cards = page.getByRole('radiogroup', { name: en['start.voice'] }).getByRole('radio');
+    const cards = page.getByRole('group', { name: en['start.voice'] }).getByRole('checkbox');
     await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) await expect(card).toBeInViewport();
   });

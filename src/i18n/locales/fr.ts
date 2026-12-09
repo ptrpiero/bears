@@ -198,6 +198,7 @@ const dictionary: Dictionary = {
   'sing.record': 'Chanter',
   'sing.stop': 'Terminer',
   'sing.listening': 'Je t’écoute',
+  'sing.noteHeld': 'Note tenue',
   'sing.noVoice': 'Je n’ai rien entendu',
   'sing.compare': 'Comparer',
   'sing.compareLabel': 'Écoute ta note, puis la bonne',
