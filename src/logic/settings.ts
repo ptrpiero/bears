@@ -1,0 +1,134 @@
+/**
+ * The settings model: types, guards, defaults and `sanitizeSettings`, which validates whatever was
+ * stored (or seeded) field by field. Pure: `storage.ts` only adds the `localStorage` key, the version
+ * and the migrations around it.
+ */
+import { isLanguagePreference, type LanguagePreference } from '../i18n/translations';
+import { isChooseIntervalId, isIntervalId, sortIntervalIds, type IntervalId } from './intervals';
+import { isLevelSetting, MIN_CUSTOM_INTERVALS, type LevelSetting } from './levels';
+import { isMode, type Mode } from './modes';
+import { DEFAULT_PALETTE, isPalette, type Palette } from './palettes';
+import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './singing';
+import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './voices';
+
+export type Timbre = 'sine' | 'triangle' | 'piano';
+/** 'choose': answer with the buttons; 'sing': sing into the microphone. */
+export type Practice = 'choose' | 'sing';
+export type ThemePreference = 'system' | 'light' | 'dark';
+
+/** Both practices, in the order they are shown (Training, Stats). */
+export const PRACTICES: readonly Practice[] = ['choose', 'sing'];
+
+export interface Settings {
+  mode: Mode;
+  level: LevelSetting;
+  /** Intervals used when level === 'custom'. */
+  customIntervals: IntervalId[];
+  /** 0–1 */
+  volume: number;
+  /** Duration of each note in seconds. */
+  noteDuration: number;
+  timbre: Timbre;
+  /** Start and Next play the question at once; when false it waits for the play button. */
+  autoPlay: boolean;
+  theme: ThemePreference;
+  /** Colour palette ("theme" in the UI), independent of light/dark. */
+  palette: Palette;
+  language: LanguagePreference;
+  practice: Practice;
+  /** Vocal range used to generate the questions. */
+  voices: Voice[];
+  /** Maximum error in cents for a sung note to count as in tune. */
+  tolerance: number;
+  /** Singing level (its own progression, separate from listening's). */
+  singLevel: LevelSetting;
+  /** Singing intervals when singLevel === 'custom' (may include unison). */
+  singCustomIntervals: IntervalId[];
+  /** Live guide while singing (target note band and a dot following the voice). */
+  singGuide: boolean;
+  /** First-run onboarding done (or skipped). */
+  onboarded: boolean;
+}
+
+export const NOTE_DURATION_MIN = 0.4;
+export const NOTE_DURATION_MAX = 2;
+
+export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
+  mode: 'mixed',
+  level: 1,
+  customIntervals: ['M3', 'P5', 'P8'],
+  volume: 0.7,
+  noteDuration: 0.9,
+  timbre: 'piano',
+  autoPlay: true,
+  theme: 'system',
+  palette: DEFAULT_PALETTE,
+  language: 'system',
+  practice: 'choose',
+  voices: [...DEFAULT_VOICES],
+  tolerance: TOLERANCE_DEFAULT,
+  singLevel: 1,
+  singCustomIntervals: ['P1', 'M2', 'M3'],
+  singGuide: true,
+  onboarded: false,
+});
+
+export function isTimbre(v: unknown): v is Timbre {
+  return v === 'sine' || v === 'triangle' || v === 'piano';
+}
+
+export function isPractice(v: unknown): v is Practice {
+  return v === 'choose' || v === 'sing';
+}
+
+export function isTheme(v: unknown): v is ThemePreference {
+  return v === 'system' || v === 'light' || v === 'dark';
+}
+
+/** A finite number brought within [min, max]; anything else (NaN, ±Infinity, not a number) is `fallback`. */
+function finiteIn(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
+
+/** Validates field by field; whatever is invalid falls back to the default. */
+export function sanitizeSettings(raw: unknown): Settings {
+  const d = DEFAULT_SETTINGS;
+  if (typeof raw !== 'object' || raw === null) {
+    return {
+      ...d,
+      customIntervals: [...d.customIntervals],
+      singCustomIntervals: [...d.singCustomIntervals],
+      voices: [...d.voices],
+    };
+  }
+  const r = raw as Record<string, unknown>;
+
+  const custom = Array.isArray(r.customIntervals)
+    ? sortIntervalIds(r.customIntervals.filter(isChooseIntervalId))
+    : [];
+  const singCustom = Array.isArray(r.singCustomIntervals)
+    ? sortIntervalIds(r.singCustomIntervals.filter(isIntervalId))
+    : [];
+
+  return {
+    mode: isMode(r.mode) ? r.mode : d.mode,
+    level: isLevelSetting(r.level) ? r.level : d.level,
+    customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
+    volume: finiteIn(r.volume, 0, 1, d.volume),
+    noteDuration: finiteIn(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX, d.noteDuration),
+    timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
+    autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
+    theme: isTheme(r.theme) ? r.theme : d.theme,
+    palette: isPalette(r.palette) ? r.palette : d.palette,
+    language: isLanguagePreference(r.language) ? r.language : d.language,
+    practice: isPractice(r.practice) ? r.practice : d.practice,
+    // `voice` (single) is the previous format
+    voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
+    tolerance: finiteIn(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX, d.tolerance),
+    singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
+    singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
+    singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
+    // Settings saved before onboarding existed belong to people who already use the app.
+    onboarded: typeof r.onboarded === 'boolean' ? r.onboarded : true,
+  };
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './storage';
+import { DEFAULT_SETTINGS } from './logic/settings';
+import { loadSettings, saveSettings } from './storage';
 import { LANGUAGE_CHOICES, resolveLanguage } from './i18n/translations';
 import { resolveTheme, THEME_CHOICES } from './theme';
 

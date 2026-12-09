@@ -1,4 +1,4 @@
-import type { Settings } from '../storage';
+import type { Settings } from './settings';
 import type { IntervalId } from './intervals';
 import { resolveIntervals, singPool } from './levels';
 import { modeForPractice, poolDirections, type Direction, type Mode } from './modes';

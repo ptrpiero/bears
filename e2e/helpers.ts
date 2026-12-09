@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { createT, DICTIONARIES, type TranslationKey } from '../src/i18n/translations';
-import { MIN_NOTE_MS } from '../src/logic/attempt';
+import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
 import { noteName } from '../src/i18n/format';
 
 /** English dictionary: selectors read the UI strings from here, never hard-coded. */
@@ -54,8 +54,6 @@ export function parseKeyStrip(label: string): { start: number; target: number; s
   return { start: midiFromName(start), target: midiFromName(target), sung: midiFromName(sung) };
 }
 
-/** SingExercise ignores the microphone for this long after the record tap (not exported). */
-export const QUIET_AFTER_START_MS = 250;
 /**
  * How long a sung note lasts in real time: past the quiet window, then long enough to make a stable
  * note even after the analysis window (4096 samples) fills with the new tone.

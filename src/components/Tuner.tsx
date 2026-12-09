@@ -2,17 +2,20 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { noteName } from '../i18n/format';
+import { micMessage } from '../logic/mic';
 import { frequencyToMidi, splitNoteName } from '../logic/singing';
 import {
-  ANNOUNCE_MS,
   EMPTY_TUNER,
   nearestNote,
+  nextAnnouncement,
+  NO_ANNOUNCEMENT,
   pushTrail,
   trailSegments,
   TUNER_RANGE_CENTS,
   tunerPosition,
   tuneStatus,
   updateTuner,
+  type Announcement,
   type TrailSample,
   type TunerState,
 } from '../logic/tuner';
@@ -70,7 +73,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
   const dot = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef<HTMLParagraphElement>(null);
-  const announced = useRef({ label: '', at: Number.NEGATIVE_INFINITY });
+  const announced = useRef<Announcement>(NO_ANNOUNCEMENT);
   const colour = useRef({ value: '', readAt: Number.NEGATIVE_INFINITY });
 
   const paint = useCallback((): void => {
@@ -120,9 +123,9 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     dotNode.style.opacity = '1';
     // Screen readers: on a change of note or status, and not more often than ANNOUNCE_MS.
     const label = `${name} ${octave}, ${t(`tuner.${status}`)}`;
-    const now = performance.now();
-    if (live.current && label !== announced.current.label && now - announced.current.at >= ANNOUNCE_MS) {
-      announced.current = { label, at: now };
+    const next = nextAnnouncement(announced.current, label, performance.now());
+    if (live.current && next) {
+      announced.current = next;
       live.current.textContent = label;
     }
   }, [language, t, tolerance]);
@@ -147,7 +150,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
       state.current = { ...EMPTY_TUNER };
       trail.current = [];
       lastNote.current = null;
-      announced.current = { label: '', at: Number.NEGATIVE_INFINITY };
+      announced.current = NO_ANNOUNCEMENT;
       if (live.current) live.current.textContent = '';
     }
     paint();
@@ -215,14 +218,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     };
   }, [listening]);
 
-  const error =
-    mic.status === 'denied'
-      ? t('sing.micDenied')
-      : mic.status === 'error'
-        ? t('sing.micError')
-        : !micSupported || mic.status === 'unsupported'
-          ? t('sing.micUnsupported')
-          : null;
+  const notice = micMessage(micSupported ? mic.status : 'unsupported');
 
   const band = (Math.min(tolerance, TUNER_RANGE_CENTS) / TUNER_RANGE_CENTS) * 50;
 
@@ -352,12 +348,12 @@ export default function Tuner({ tolerance, active }: TunerProps) {
             {t('tuner.stop')}
           </button>
         )}
-        {(mic.status === 'requesting' || error) && (
+        {notice && (
           <p
-            role={error ? 'alert' : undefined}
-            className={`max-w-xs text-center text-sm ${error ? 'text-danger' : 'text-muted'}`}
+            role={notice.tone === 'error' ? 'alert' : undefined}
+            className={`max-w-xs text-center text-sm ${notice.tone === 'error' ? 'text-danger' : 'text-muted'}`}
           >
-            {error ?? t('sing.micRequesting')}
+            {t(notice.key)}
           </p>
         )}
       </div>

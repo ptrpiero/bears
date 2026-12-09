@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { playOptions } from '../app/usePlayback';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { formatDecimal, formatPercent } from '../i18n/format';
@@ -6,15 +7,11 @@ import { modeLabel } from '../i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
-import {
-  NOTE_DURATION_MAX,
-  NOTE_DURATION_MIN,
-  type Settings as SettingsT,
-  type Timbre,
-} from '../storage';
+import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
 import { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
-import { CrossIcon, DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
+import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
+import Modal from './Modal';
 import { ModeIcon } from './ModeIcon';
 import Privacy from './Privacy';
 import Segmented from './Segmented';
@@ -41,8 +38,6 @@ function Fieldset({ legend, children }: { legend: string; children: ReactNode })
 
 export default function Settings({ open, settings, onChange, onClose }: SettingsProps) {
   const { t, language } = useI18n();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const volumeId = useId();
   const durationId = useId();
   const toleranceId = useId();
@@ -50,15 +45,6 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const nameBase = useId();
   const { canInstall, install } = useInstallPrompt();
   const [privacyOpen, setPrivacyOpen] = useState(false);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      dialog.scrollTop = 0;
-    } else if (!open && dialog.open) dialog.close();
-  }, [open]);
 
   const durationText = formatDecimal(language, settings.noteDuration, 1);
   const singing = settings.practice === 'sing';
@@ -68,42 +54,24 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const showMode = !singing || settings.singLevel === 'custom';
 
   function testSound(): void {
-    void playNote(60, { volume: settings.volume, duration: settings.noteDuration, timbre: settings.timbre }).catch(
-      () => undefined,
-    );
+    void playNote(60, playOptions(settings)).catch(() => undefined);
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={(e) => {
-        // The privacy notice is a dialog inside this one: its close event reaches this handler too.
-        if (e.target !== e.currentTarget) return;
+    <Modal
+      open={open}
+      variant="panel"
+      title={t('settings.title')}
+      closeLabel={t('settings.close')}
+      onClose={() => {
         setPrivacyOpen(false);
         onClose();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      onOpen={(dialog) => {
+        dialog.scrollTop = 0;
       }}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-3xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl"
+      className="max-h-[92dvh]"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
-        <div>
-          <h2 id={titleId} className="font-display text-xl font-bold">
-            {t('settings.title')}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="grid size-12 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink"
-          aria-label={t('settings.close')}
-        >
-          <CrossIcon />
-        </button>
-      </div>
-
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
         {canInstall && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
@@ -276,7 +244,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
         </div>
       </div>
       <Privacy open={open && privacyOpen} onClose={() => setPrivacyOpen(false)} />
-    </dialog>
+    </Modal>
   );
 }
 

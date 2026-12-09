@@ -2,7 +2,8 @@ import { useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
 import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
-import SingExercise, { type Aid } from './components/SingExercise';
+import SingExercise from './components/SingExercise';
+import type { Aid } from './components/SingAids';
 import Settings from './components/Settings';
 import Stats from './components/Stats';
 import Themes from './components/Themes';
@@ -21,12 +22,12 @@ import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
-import type { Settings as SettingsT } from './storage';
+import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
 import { useDayStreak } from './app/useDayStreak';
-import { useExerciseMic } from './app/useExerciseMic';
+import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -59,7 +60,7 @@ function AppContent({ store }: { store: PersistentState }) {
   // Totals of the exercise session, in memory only.
   const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
   const playback = usePlayback();
-  const { mic, registerFrameHandler } = useExerciseMic();
+  const { mic, registerFrameHandler } = useMicFrames();
   useTheme(settings.theme, settings.palette);
   const { dayStreak, flamePops, markDay } = useDayStreak(history);
 

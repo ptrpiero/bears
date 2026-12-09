@@ -3,12 +3,9 @@ import type { Direction } from '../logic/modes';
 import { levelUpFor, type LevelSuggestion } from '../logic/mastery';
 import { questionDirections } from '../logic/pool';
 import { isStruggling, type SingSession } from '../logic/score';
-import { errorsAt, nextErrorStreak, pickSuggestion, previousLevel, type ErrorStreak } from '../logic/session';
+import { ERROR_THRESHOLD, errorsAt, nextErrorStreak, pickSuggestion, previousLevel, type ErrorStreak } from '../logic/session';
 import type { StatsHistory } from '../logic/stats';
-import type { Settings } from '../storage';
-
-/** Wrong answers in a row (listening) after which the previous level is suggested. */
-const ERROR_THRESHOLD = 3;
+import type { Settings } from '../logic/settings';
 
 export interface LevelSuggestionState {
   /** The banner to show: the lower level, or the next one once the round is over. */

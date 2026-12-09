@@ -1,7 +1,7 @@
 import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
-import type { Practice } from '../storage';
+import { PRACTICES, type Practice } from './settings';
 
 /** Listening: [attempts, correct] */
 export type ChooseTally = [attempts: number, correct: number];
@@ -52,7 +52,6 @@ export interface IntervalPoint extends Totals {
   id: IntervalId;
 }
 
-const PRACTICES: readonly Practice[] = ['choose', 'sing'];
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export function emptyHistory(): StatsHistory {

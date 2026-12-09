@@ -2,7 +2,7 @@ import { isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import type { Rng } from './question';
-import type { Practice } from '../storage';
+import type { Practice } from './settings';
 
 /**
  * Adaptive learning: every `practice + interval + direction` item keeps an error score `e ∈ [0, 1]`

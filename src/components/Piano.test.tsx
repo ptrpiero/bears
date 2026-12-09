@@ -9,7 +9,7 @@ import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
-import { sanitizeSettings } from '../storage';
+import { sanitizeSettings } from '../logic/settings';
 import Piano from './Piano';
 
 const keyboard = () => within(within(homePage(en['pager.piano'])).getByRole('group', { name: en['piano.keyboard'] }));

@@ -1,48 +1,10 @@
-import { isChooseIntervalId, isIntervalId, sortIntervalIds, type IntervalId } from './logic/intervals';
-import { isLevelSetting, MIN_CUSTOM_INTERVALS, type LevelSetting } from './logic/levels';
-import { isLanguagePreference, type LanguagePreference } from './i18n/translations';
-import { isMode, type Mode } from './logic/modes';
-import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './logic/voices';
-import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './logic/singing';
-import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
+/**
+ * `localStorage` persistence: three keys (settings, statistics, adaptive scores), each with its own
+ * version and migrations table, validated on load by the guards of the logic modules.
+ */
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
-import { DEFAULT_PALETTE, isPalette, type Palette } from './logic/palettes';
-
-export type Timbre = 'sine' | 'triangle' | 'piano';
-/** 'choose': answer with the buttons; 'sing': sing into the microphone. */
-export type Practice = 'choose' | 'sing';
-export type ThemePreference = 'system' | 'light' | 'dark';
-
-export interface Settings {
-  mode: Mode;
-  level: LevelSetting;
-  /** Intervals used when level === 'custom'. */
-  customIntervals: IntervalId[];
-  /** 0–1 */
-  volume: number;
-  /** Duration of each note in seconds. */
-  noteDuration: number;
-  timbre: Timbre;
-  /** Start and Next play the question at once; when false it waits for the play button. */
-  autoPlay: boolean;
-  theme: ThemePreference;
-  /** Colour palette ("theme" in the UI), independent of light/dark. */
-  palette: Palette;
-  language: LanguagePreference;
-  practice: Practice;
-  /** Vocal range used to generate the questions. */
-  voices: Voice[];
-  /** Maximum error in cents for a sung note to count as in tune. */
-  tolerance: number;
-  /** Singing level (its own progression, separate from listening's). */
-  singLevel: LevelSetting;
-  /** Singing intervals when singLevel === 'custom' (may include unison). */
-  singCustomIntervals: IntervalId[];
-  /** Live guide while singing (target note band and a dot following the voice). */
-  singGuide: boolean;
-  /** First-run onboarding done (or skipped). */
-  onboarded: boolean;
-}
+import { sanitizeSettings, type Settings } from './logic/settings';
+import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
 
 /**
  * The keys keep the app's old working name ("intervalli") on purpose: renaming them would lose saved
@@ -52,101 +14,7 @@ export interface Settings {
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
 export const SCHEMA_VERSION = 1;
 
-export const NOTE_DURATION_MIN = 0.4;
-export const NOTE_DURATION_MAX = 2;
-
-export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
-  mode: 'mixed',
-  level: 1,
-  customIntervals: ['M3', 'P5', 'P8'],
-  volume: 0.7,
-  noteDuration: 0.9,
-  timbre: 'piano',
-  autoPlay: true,
-  theme: 'system',
-  palette: DEFAULT_PALETTE,
-  language: 'system',
-  practice: 'choose',
-  voices: [...DEFAULT_VOICES],
-  tolerance: TOLERANCE_DEFAULT,
-  singLevel: 1,
-  singCustomIntervals: ['P1', 'M2', 'M3'],
-  singGuide: true,
-  onboarded: false,
-});
-
-interface StoredEnvelope {
-  version: number;
-  settings: unknown;
-}
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-function isTimbre(v: unknown): v is Timbre {
-  return v === 'sine' || v === 'triangle' || v === 'piano';
-}
-
-function isPractice(v: unknown): v is Practice {
-  return v === 'choose' || v === 'sing';
-}
-
-function isTheme(v: unknown): v is ThemePreference {
-  return v === 'system' || v === 'light' || v === 'dark';
-}
-
-/** Validates field by field; whatever is invalid falls back to the default. */
-export function sanitizeSettings(raw: unknown): Settings {
-  const d = DEFAULT_SETTINGS;
-  if (typeof raw !== 'object' || raw === null) {
-    return {
-      ...d,
-      customIntervals: [...d.customIntervals],
-      singCustomIntervals: [...d.singCustomIntervals],
-      voices: [...d.voices],
-    };
-  }
-  const r = raw as Record<string, unknown>;
-
-  const custom = Array.isArray(r.customIntervals)
-    ? sortIntervalIds(r.customIntervals.filter(isChooseIntervalId))
-    : [];
-  const singCustom = Array.isArray(r.singCustomIntervals)
-    ? sortIntervalIds(r.singCustomIntervals.filter(isIntervalId))
-    : [];
-
-  return {
-    mode: isMode(r.mode) ? r.mode : d.mode,
-    level: isLevelSetting(r.level) ? r.level : d.level,
-    customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
-    volume:
-      typeof r.volume === 'number' && Number.isFinite(r.volume) ? clamp(r.volume, 0, 1) : d.volume,
-    noteDuration:
-      typeof r.noteDuration === 'number' && Number.isFinite(r.noteDuration)
-        ? clamp(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX)
-        : d.noteDuration,
-    timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
-    autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
-    theme: isTheme(r.theme) ? r.theme : d.theme,
-    palette: isPalette(r.palette) ? r.palette : d.palette,
-    language: isLanguagePreference(r.language) ? r.language : d.language,
-    practice: isPractice(r.practice) ? r.practice : d.practice,
-    // `voice` (single) is the previous format
-    voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
-    tolerance:
-      typeof r.tolerance === 'number' && Number.isFinite(r.tolerance)
-        ? clamp(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX)
-        : d.tolerance,
-    singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
-    singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
-    singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
-    // Settings saved before onboarding existed belong to people who already use the app.
-    onboarded: typeof r.onboarded === 'boolean' ? r.onboarded : true,
-  };
-}
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 /** Turns stored data of version N into the shape of version N + 1. */
 export type Migration = (data: unknown) => unknown;
@@ -186,6 +54,62 @@ function defaultStorage(): StorageLike | null {
   }
 }
 
+/** How one key is stored: `{ version, ...envelope }` in JSON. */
+export interface StoreSpec<T> {
+  key: string;
+  /** The current version, written with every save. */
+  version: number;
+  migrations: Migrations;
+  /** The data to migrate and validate, out of the parsed object (e.g. its `settings` field). */
+  read: (stored: Readonly<Record<string, unknown>>) => unknown;
+  /** The fields saved next to `version`. */
+  write: (value: T) => Record<string, unknown>;
+  /** Validates migrated data (never throws, falls back field by field). */
+  sanitize: (data: unknown) => T;
+  /** The value when nothing usable is stored: no storage, no key, invalid JSON, a failing read. */
+  empty: () => T;
+  /** The value for an unknown or future version (default: `empty()`). */
+  onUnknownVersion?: (stored: Readonly<Record<string, unknown>>) => T;
+}
+
+/**
+ * Load and save for one versioned key. `load` never throws: missing or blocked storage, invalid JSON
+ * and anything but an object give `empty()`; a known version is migrated and sanitized. `save`
+ * returns false when the storage is missing, full or blocked: `usePersistentState` then shows
+ * `SaveNotice`.
+ */
+export function versionedStore<T>(spec: StoreSpec<T>): {
+  load: (storage?: StorageLike | null) => T;
+  save: (value: T, storage?: StorageLike | null) => boolean;
+} {
+  const { key, version, migrations, read, write, sanitize, empty } = spec;
+  const onUnknownVersion = spec.onUnknownVersion ?? (() => empty());
+  return {
+    load(storage = defaultStorage()) {
+      if (!storage) return empty();
+      try {
+        const text = storage.getItem(key);
+        if (!text) return empty();
+        const parsed: unknown = JSON.parse(text);
+        if (!isRecord(parsed)) return empty();
+        const migrated = migrate(read(parsed), parsed.version, version, migrations);
+        return migrated ? sanitize(migrated.data) : onUnknownVersion(parsed);
+      } catch {
+        return empty();
+      }
+    },
+    save(value, storage = defaultStorage()) {
+      if (!storage) return false;
+      try {
+        storage.setItem(key, JSON.stringify({ version, ...write(value) }));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+  };
+}
+
 /**
  * Settings migrations, by the version they start from. Add one whenever `SCHEMA_VERSION` is bumped
  * for an incompatible change (a renamed or reshaped field); new fields need none, `sanitizeSettings`
@@ -193,39 +117,31 @@ function defaultStorage(): StorageLike | null {
  */
 export const SETTINGS_MIGRATIONS: Migrations = {};
 
+const settingsStore = versionedStore<Settings>({
+  key: STORAGE_KEY,
+  version: SCHEMA_VERSION,
+  migrations: SETTINGS_MIGRATIONS,
+  read: (stored) => stored.settings,
+  write: (settings) => ({ settings }),
+  sanitize: sanitizeSettings,
+  empty: () => sanitizeSettings(null),
+  // Unknown or future version: defaults, but whoever was past the first setup is not sent back to it.
+  onUnknownVersion: (stored) => ({
+    ...sanitizeSettings(null),
+    onboarded: isRecord(stored.settings) && stored.settings.onboarded !== false,
+  }),
+});
+
 export function loadSettings(storage: StorageLike | null = defaultStorage()): Settings {
-  if (!storage) return sanitizeSettings(null);
-  try {
-    const text = storage.getItem(STORAGE_KEY);
-    if (!text) return sanitizeSettings(null);
-    const parsed = JSON.parse(text) as Partial<StoredEnvelope> | null;
-    if (!isRecord(parsed)) return sanitizeSettings(null);
-    const migrated = migrate(parsed.settings, parsed.version, SCHEMA_VERSION, SETTINGS_MIGRATIONS);
-    if (migrated) return sanitizeSettings(migrated.data);
-    // Unknown or future version: defaults, but whoever was past the first setup is not sent back to it.
-    const stored = parsed.settings;
-    return { ...sanitizeSettings(null), onboarded: isRecord(stored) && stored.onboarded !== false };
-  } catch {
-    return sanitizeSettings(null);
-  }
+  return settingsStore.load(storage);
 }
 
 /**
  * Saves the settings. Like `saveStats` and `saveAdaptive`, returns false when the storage is missing,
  * full or blocked: `usePersistentState` then shows `SaveNotice`.
  */
-export function saveSettings(
-  settings: Settings,
-  storage: StorageLike | null = defaultStorage(),
-): boolean {
-  if (!storage) return false;
-  try {
-    const envelope: StoredEnvelope = { version: SCHEMA_VERSION, settings };
-    storage.setItem(STORAGE_KEY, JSON.stringify(envelope));
-    return true;
-  } catch {
-    return false;
-  }
+export function saveSettings(settings: Settings, storage: StorageLike | null = defaultStorage()): boolean {
+  return settingsStore.save(settings, storage);
 }
 
 /* Statistics: a key separate from the settings, so a reset does not touch the preferences. */
@@ -259,28 +175,22 @@ export const STATS_MIGRATIONS: Migrations = {
     mapDays(history, (day) => ({ choose: withUnknownDirection(day.choose), sing: withUnknownDirection(day.sing) })),
 };
 
+const statsStore = versionedStore<StatsHistory>({
+  key: STATS_KEY,
+  version: STATS_VERSION,
+  migrations: STATS_MIGRATIONS,
+  read: (stored) => stored.history,
+  write: (history) => ({ history }),
+  sanitize: sanitizeHistory,
+  empty: emptyHistory,
+});
+
 export function loadStats(storage: StorageLike | null = defaultStorage()): StatsHistory {
-  if (!storage) return emptyHistory();
-  try {
-    const text = storage.getItem(STATS_KEY);
-    if (!text) return emptyHistory();
-    const parsed = JSON.parse(text) as { version?: unknown; history?: unknown } | null;
-    if (!isRecord(parsed)) return emptyHistory();
-    const migrated = migrate(parsed.history, parsed.version, STATS_VERSION, STATS_MIGRATIONS);
-    return migrated ? sanitizeHistory(migrated.data) : emptyHistory();
-  } catch {
-    return emptyHistory();
-  }
+  return statsStore.load(storage);
 }
 
 export function saveStats(history: StatsHistory, storage: StorageLike | null = defaultStorage()): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(STATS_KEY, JSON.stringify({ version: STATS_VERSION, history }));
-    return true;
-  } catch {
-    return false;
-  }
+  return statsStore.save(history, storage);
 }
 
 /* Adaptive learning scores: their own key and version, cleared together with the statistics. */
@@ -290,27 +200,22 @@ export const ADAPTIVE_VERSION = 1;
 /** Adaptive scores migrations, by the version they start from (they receive the whole stored object). */
 export const ADAPTIVE_MIGRATIONS: Migrations = {};
 
+const adaptiveStore = versionedStore<AdaptiveScores>({
+  key: ADAPTIVE_KEY,
+  version: ADAPTIVE_VERSION,
+  migrations: ADAPTIVE_MIGRATIONS,
+  // The scores are stored next to the version, not in a field of their own.
+  read: (stored) => stored,
+  write: (scores) => ({ ...scores }),
+  sanitize: sanitizeScores,
+  // Unknown versions start from scratch: the scores only tune how often items are asked.
+  empty: emptyScores,
+});
+
 export function loadAdaptive(storage: StorageLike | null = defaultStorage()): AdaptiveScores {
-  if (!storage) return emptyScores();
-  try {
-    const text = storage.getItem(ADAPTIVE_KEY);
-    if (!text) return emptyScores();
-    const parsed = JSON.parse(text) as { version?: unknown } | null;
-    if (!isRecord(parsed)) return emptyScores();
-    const migrated = migrate(parsed, parsed.version, ADAPTIVE_VERSION, ADAPTIVE_MIGRATIONS);
-    // Unknown versions start from scratch: the scores only tune how often items are asked.
-    return migrated ? sanitizeScores(migrated.data) : emptyScores();
-  } catch {
-    return emptyScores();
-  }
+  return adaptiveStore.load(storage);
 }
 
 export function saveAdaptive(scores: AdaptiveScores, storage: StorageLike | null = defaultStorage()): boolean {
-  if (!storage) return false;
-  try {
-    storage.setItem(ADAPTIVE_KEY, JSON.stringify({ version: ADAPTIVE_VERSION, ...scores }));
-    return true;
-  } catch {
-    return false;
-  }
+  return adaptiveStore.save(scores, storage);
 }

@@ -6,7 +6,7 @@ import { levelLabel, modeLabel } from '../i18n/labels';
 import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
-import type { Practice, Settings } from '../storage';
+import { PRACTICES, type Settings } from '../logic/settings';
 import { CheckIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
 import IntervalSheet from './IntervalSheet';
 import { ModeIcon } from './ModeIcon';
@@ -18,7 +18,6 @@ interface StartProps {
   onChange: (patch: Partial<Settings>) => void;
 }
 
-const PRACTICE_IDS: readonly Practice[] = ['choose', 'sing'];
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
 /** Chip layout without colours, so a variant can set its own without two conflicting utilities. */
@@ -56,7 +55,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
         aria-label={t('start.practice')}
         className="grid w-full max-w-xs grid-cols-2 gap-2 short-landscape:w-40 short-landscape:grid-cols-1"
       >
-        {PRACTICE_IDS.map((p) => {
+        {PRACTICES.map((p) => {
           const active = settings.practice === p;
           return (
             <button

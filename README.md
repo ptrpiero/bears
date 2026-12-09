@@ -153,19 +153,23 @@ and end-to-end tests as separate jobs on every pull request and on pushes to `ma
 
 ```
 src/
-  app/         App.tsx's state hooks: persisted state, round reducer, playback, sing round, level suggestion, day streak, mic
-  audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR),
-               piano.ts (piano model), midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
+  app/         App.tsx's state hooks: persisted state, round reducer, playback, sing round, sing attempt, level suggestion,
+               day streak, mic frames
+  audio/       engine.ts (AudioContext, playNote, playInterval, playSequence, startHeldNote, stopAll), envelope.ts (ADSR,
+               gain schedules, durations), context.ts (AudioContext constructor, audioSession), piano.ts (piano model),
+               midi.ts, pitch.ts (YIN), useMicPitch.ts (microphone)
   i18n/        locales/ (one module per language: dictionary, name, tag, note names), translations.ts (registry,
                plurals), format.ts (note names, numbers), index.tsx (provider and useI18n hook), labels.ts
   logic/       piano.ts (88 keys), intervals.ts, levels.ts, modes.ts, question.ts (question generation), voices.ts (ranges),
                singing.ts (cents, note names), attempt.ts (note segmentation, evaluation), score.ts (stars), scale.ts,
                adaptive.ts (question weights), mastery.ts (level-up), pool.ts (question pool), session.ts (round results,
-               level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos)
-  components/  Header, HomePager, Onboarding, Start, Piano, Tuner, Exercise, SingExercise, SingFeedback, AnswerButtons,
-               SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog,
+               level suggestions), stats.ts (statistics), tuner.ts, install.ts, palettes.ts (colour palettes and their logos),
+               settings.ts (settings model, defaults, validation), mic.ts (microphone status messages)
+  components/  Header, HomePager, Onboarding, Start, Piano, Tuner, Exercise, SingExercise (SingAids, SingResult, RecordBar,
+               useVoiceMeters), SingFeedback, AnswerButtons,
+               SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog, Modal,
                UpdateNotice, SaveNotice, icons
-  storage.ts   versioned settings, statistics and adaptive scores in localStorage
+  storage.ts   versioned settings, statistics and adaptive scores in localStorage (keys, versions, migrations)
   theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
 e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/

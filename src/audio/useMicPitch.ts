@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MicStatus } from '../logic/mic';
+import { getAudioContextCtor, setAudioSession } from './context';
 import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitch';
 
-export type MicStatus = 'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported' | 'error';
+/**
+ * Receives every analysis frame: the detected pitch (null when there is no voice), the time
+ * (`performance.now()`) and the volume (RMS).
+ */
+export type FrameHandler = (pitch: PitchResult | null, time: number, level: number) => void;
 
 /** Interval between two analyses (ms). */
 const FRAME_INTERVAL_MS = 50;
 /** Estimates less reliable than this are discarded. */
 const MIN_CLARITY = 0.85;
-
-type AudioContextCtor = typeof AudioContext;
 
 interface MicResources {
   stream: MediaStream;
@@ -16,34 +20,12 @@ interface MicResources {
   timer: number;
 }
 
-interface AudioSessionLike {
-  type: string;
-}
-
-function getCtor(): AudioContextCtor | null {
-  const g = globalThis as typeof globalThis & {
-    AudioContext?: AudioContextCtor;
-    webkitAudioContext?: AudioContextCtor;
-  };
-  return g.AudioContext ?? g.webkitAudioContext ?? null;
-}
-
 export function isMicSupported(): boolean {
   return (
     typeof navigator !== 'undefined' &&
     typeof navigator.mediaDevices?.getUserMedia === 'function' &&
-    getCtor() !== null
+    getAudioContextCtor() !== null
   );
-}
-
-/** iOS/Safari: recording and playing together needs "play-and-record". */
-function setAudioSession(type: 'play-and-record' | 'playback'): void {
-  try {
-    const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
-    if (nav.audioSession) nav.audioSession.type = type;
-  } catch {
-    // not supported: nothing to do
-  }
 }
 
 /**
@@ -51,7 +33,7 @@ function setAudioSession(type: 'play-and-record' | 'playback'): void {
  * (or null when there is no voice) and the volume (RMS). `start` must be called from a user gesture.
  * The microphone turns off on unmount and when the page goes to the background.
  */
-export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number, level: number) => void): {
+export function useMicPitch(onFrame: FrameHandler): {
   status: MicStatus;
   /** Starts listening; true if the microphone is on. */
   start: () => Promise<boolean>;
@@ -90,7 +72,7 @@ export function useMicPitch(onFrame: (pitch: PitchResult | null, time: number, l
   }, [release]);
 
   const open = useCallback(async (): Promise<boolean> => {
-    const Ctor = getCtor();
+    const Ctor = getAudioContextCtor();
     if (!Ctor || !isMicSupported()) {
       setStatus('unsupported');
       return false;

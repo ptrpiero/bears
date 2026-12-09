@@ -2,7 +2,7 @@ import type { IntervalId } from './intervals';
 import { intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
 import type { Direction } from './modes';
 import { dayTotals, UNKNOWN_DIRECTION, type DirectionKey, type StatsHistory, type Totals } from './stats';
-import type { Practice } from '../storage';
+import type { Practice } from './settings';
 
 /**
  * When a level counts as mastered: every interval of the level, over its most recent results (at least

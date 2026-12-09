@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import type { PitchResult } from '../audio/pitch';
-import { isMicSupported, useMicPitch, type MicStatus } from '../audio/useMicPitch';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useFrameHandler, useMicFrames, type RegisterFrameHandler } from '../app/useMicFrames';
+import { isMicSupported, type FrameHandler } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { noteName } from '../i18n/format';
+import { micMessage, type MicStatus } from '../logic/mic';
 import { frequencyToMidi } from '../logic/singing';
 import {
   EMPTY_HOLD,
@@ -15,7 +16,7 @@ import {
 } from '../logic/tuner';
 import { toggleVoice, voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { EXPERIENCES, levelsForExperience } from '../logic/levels';
-import type { Settings } from '../storage';
+import type { Settings } from '../logic/settings';
 import { ArrowLeftIcon, CheckIcon, MicIcon } from './icons';
 import { setHoldRing } from './holdRing';
 import { HoldRing } from './SingFeedback';
@@ -28,7 +29,6 @@ interface OnboardingProps {
 
 type Step = 'voice' | 'range' | 'level';
 type Edge = 'low' | 'high';
-type FrameHandler = (pitch: PitchResult | null, time: number) => void;
 
 /** Steps shown in the progress dots; the range check is part of the voice step. */
 const PROGRESS: readonly Step[] = ['voice', 'level'];
@@ -57,11 +57,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
   const [voices, setVoices] = useState<Voice[]>(settings.voices);
   const [measured, setMeasured] = useState<readonly Voice[]>([]);
   // The microphone lives here so it can be started inside the tap on "Measure" (user gesture).
-  const frameHandler = useRef<FrameHandler | null>(null);
-  const mic = useMicPitch((pitch, time) => frameHandler.current?.(pitch, time));
-  const registerFrameHandler = useCallback((handler: FrameHandler | null) => {
-    frameHandler.current = handler;
-  }, []);
+  const { mic, registerFrameHandler } = useMicFrames();
 
   // The tapped button disappears with its step: move the focus to the new step's title.
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -255,7 +251,7 @@ function RangeCheck({
 }: {
   micStatus: MicStatus;
   titleRef: RefObject<HTMLHeadingElement | null>;
-  registerFrameHandler: (handler: FrameHandler | null) => void;
+  registerFrameHandler: RegisterFrameHandler;
   onMeasured: (low: number, high: number) => void;
 }) {
   const { t, language } = useI18n();
@@ -288,14 +284,7 @@ function RangeCheck({
   };
 
   // Frames arrive through a registered handler: no render per audio frame.
-  const handler = useRef(onFrame);
-  useEffect(() => {
-    handler.current = onFrame;
-  });
-  useEffect(() => {
-    registerFrameHandler((pitch, time) => handler.current(pitch, time));
-    return () => registerFrameHandler(null);
-  }, [registerFrameHandler]);
+  useFrameHandler(registerFrameHandler, onFrame);
 
   function listen(next: Edge): void {
     hold.current = { ...EMPTY_HOLD };
@@ -311,8 +300,7 @@ function RangeCheck({
     else if (notes.low !== undefined && notes.high !== undefined) onMeasured(notes.low, notes.high);
   }
 
-  const error =
-    micStatus === 'denied' ? t('sing.micDenied') : micStatus === 'error' ? t('sing.micError') : null;
+  const notice = micMessage(micStatus);
 
   return (
     <Panel title={t(edge === 'low' ? 'onboarding.low' : 'onboarding.high')} titleRef={titleRef}>
@@ -335,10 +323,10 @@ function RangeCheck({
           )}
         </div>
       </div>
-      {micStatus === 'requesting' && <p className="text-sm text-muted">{t('sing.micRequesting')}</p>}
-      {error && (
+      {notice?.tone === 'info' && <p className="text-sm text-muted">{t(notice.key)}</p>}
+      {notice?.tone === 'error' && (
         <p role="alert" className="max-w-xs text-sm text-danger">
-          {error}
+          {t(notice.key)}
         </p>
       )}
       <div className="flex min-h-14 flex-wrap justify-center gap-2">

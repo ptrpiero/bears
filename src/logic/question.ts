@@ -2,7 +2,7 @@ import { pickItem, scoreOf, type AdaptiveScores, type Item } from './adaptive';
 import { getInterval, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction, type Mode } from './modes';
 import type { NoteRange } from './voices';
-import type { Practice } from '../storage';
+import type { Practice } from './settings';
 
 /** C3 and C5 as MIDI numbers (C4 = 60). */
 export const START_MIN = 48;

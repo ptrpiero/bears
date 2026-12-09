@@ -1,6 +1,7 @@
 import { emptyHistory, recordAttempt, type Attempt, type StatsHistory } from '../logic/stats';
 import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../logic/adaptive';
-import { sanitizeSettings, saveAdaptive, saveSettings, saveStats, type Practice, type Settings } from '../storage';
+import { sanitizeSettings, type Practice, type Settings } from '../logic/settings';
+import { saveAdaptive, saveSettings, saveStats } from '../storage';
 
 /** A fixed local noon (the fake `Date` of every test): statistics are grouped by local day. */
 export const TEST_NOW = new Date(2026, 5, 15, 12, 0, 0);

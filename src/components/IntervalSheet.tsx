@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
 import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, type IntervalId } from '../logic/intervals';
 import { MIN_CUSTOM_INTERVALS, toggleCustomInterval } from '../logic/levels';
-import { CheckIcon, CrossIcon } from './icons';
+import { CheckIcon } from './icons';
+import Modal from './Modal';
 
 interface IntervalSheetProps {
   open: boolean;
@@ -20,41 +21,18 @@ interface IntervalSheetProps {
  */
 export default function IntervalSheet({ open, singing, selected, onChange, onClose }: IntervalSheetProps) {
   const { t } = useI18n();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const intervalIds = singing ? INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
+    <Modal
+      open={open}
+      variant="sheet"
+      title={t('intervals.title', { n: selected.length })}
+      closeLabel={t('common.close')}
       onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-left pb-[env(safe-area-inset-bottom)] text-ink open:motion-safe:animate-sheet sm:m-auto sm:max-w-sm sm:rounded-3xl sm:pb-0"
+      titleId={titleId}
     >
-      <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />
-      <div className="flex items-center justify-between px-5 pt-2 pb-1">
-        <h2 id={titleId} className="font-display text-lg font-bold">
-          {t('intervals.title', { n: selected.length })}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common.close')}
-          className="grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink"
-        >
-          <CrossIcon className="text-xl" />
-        </button>
-      </div>
       <fieldset
         aria-labelledby={titleId}
         className="grid min-w-0 grid-cols-3 gap-2 px-4 pt-2 pb-5 [&>*:last-child:nth-child(3n+1)]:col-span-3"
@@ -86,6 +64,6 @@ export default function IntervalSheet({ open, singing, selected, onChange, onClo
           );
         })}
       </fieldset>
-    </dialog>
+    </Modal>
   );
 }

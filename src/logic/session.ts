@@ -43,6 +43,9 @@ export function addToSession(totals: SessionTotals, result: RoundResult): Sessio
   };
 }
 
+/** Wrong answers in a row (listening) after which the previous level is suggested. */
+export const ERROR_THRESHOLD = 3;
+
 /** Wrong answers in a row in listening, for the level they were given at (in memory only). */
 export interface ErrorStreak {
   level: LevelSetting;
