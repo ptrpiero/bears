@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { noteName } from '../i18n/format';
+import { micMessage } from '../logic/mic';
 import { frequencyToMidi, splitNoteName } from '../logic/singing';
 import {
   ANNOUNCE_MS,
@@ -215,14 +216,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     };
   }, [listening]);
 
-  const error =
-    mic.status === 'denied'
-      ? t('sing.micDenied')
-      : mic.status === 'error'
-        ? t('sing.micError')
-        : !micSupported || mic.status === 'unsupported'
-          ? t('sing.micUnsupported')
-          : null;
+  const notice = micMessage(micSupported ? mic.status : 'unsupported');
 
   const band = (Math.min(tolerance, TUNER_RANGE_CENTS) / TUNER_RANGE_CENTS) * 50;
 
@@ -352,12 +346,12 @@ export default function Tuner({ tolerance, active }: TunerProps) {
             {t('tuner.stop')}
           </button>
         )}
-        {(mic.status === 'requesting' || error) && (
+        {notice && (
           <p
-            role={error ? 'alert' : undefined}
-            className={`max-w-xs text-center text-sm ${error ? 'text-danger' : 'text-muted'}`}
+            role={notice.tone === 'error' ? 'alert' : undefined}
+            className={`max-w-xs text-center text-sm ${notice.tone === 'error' ? 'text-danger' : 'text-muted'}`}
           >
-            {error ?? t('sing.micRequesting')}
+            {t(notice.key)}
           </p>
         )}
       </div>

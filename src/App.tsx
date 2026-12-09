@@ -26,7 +26,7 @@ import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
 import { useDayStreak } from './app/useDayStreak';
-import { useExerciseMic } from './app/useExerciseMic';
+import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -59,7 +59,7 @@ function AppContent({ store }: { store: PersistentState }) {
   // Totals of the exercise session, in memory only.
   const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
   const playback = usePlayback();
-  const { mic, registerFrameHandler } = useExerciseMic();
+  const { mic, registerFrameHandler } = useMicFrames();
   useTheme(settings.theme, settings.palette);
   const { dayStreak, flamePops, markDay } = useDayStreak(history);
 

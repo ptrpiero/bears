@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { act } from '@testing-library/react';
 import type { PitchResult } from '../audio/pitch';
 import type * as MicModule from '../audio/useMicPitch';
-import type { MicStatus } from '../audio/useMicPitch';
+import type { MicStatus } from '../logic/mic';
 
 type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MicStatus } from '../logic/mic';
 import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitch';
-
-export type MicStatus = 'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported' | 'error';
 
 /**
  * Receives every analysis frame: the detected pitch (null when there is no voice), the time

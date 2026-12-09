@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { PitchResult } from '../audio/pitch';
-import type { FrameHandler, MicStatus } from '../audio/useMicPitch';
+import { useFrameHandler, type RegisterFrameHandler } from '../app/useMicFrames';
 import { useI18n } from '../i18n';
 import { intervalName } from '../i18n/labels';
 import {
@@ -23,6 +23,7 @@ import { frequencyToMidi } from '../logic/singing';
 import { ANNOUNCE_MS, tuneStatus } from '../logic/tuner';
 import type { Settings } from '../logic/settings';
 import type { Round } from '../app/round';
+import { micMessage, type MicStatus } from '../logic/mic';
 import {
   ArrowDownIcon,
   ArrowRightIcon,
@@ -55,7 +56,7 @@ interface SingExerciseProps {
   suggestion: LevelSuggestion | null;
   mic: { status: MicStatus; start: () => Promise<boolean> };
   /** Registers the function that receives the pitches detected by the microphone (null to detach it). */
-  registerFrameHandler: (handler: FrameHandler | null) => void;
+  registerFrameHandler: RegisterFrameHandler;
   /** Replays the start note (does not count as a hint). */
   onPlayReference: () => void;
   /** Hint used: passing scale, live guide or target note. */
@@ -221,10 +222,7 @@ export default function SingExercise({
     if (isAttemptOver(items, time, question.endMidi, tolerance)) finish(items);
   }
 
-  useEffect(() => {
-    registerFrameHandler(handleFrame);
-    return () => registerFrameHandler(null);
-  });
+  useFrameHandler(registerFrameHandler, handleFrame);
 
   // The microphone stopped during a recording (app in the background, device lost): no more frames
   // will come, so the attempt is dropped without evaluating it and does not cost an attempt.
@@ -267,16 +265,7 @@ export default function SingExercise({
   const up = question.direction === 'ascending';
   const directionLabel = t(unison ? 'sing.same' : up ? 'sing.up' : 'sing.down');
   const referenceLabel = t('sing.listen');
-  const micMessage =
-    mic.status === 'requesting'
-      ? 'sing.micRequesting'
-      : mic.status === 'denied'
-        ? 'sing.micDenied'
-        : mic.status === 'unsupported'
-          ? 'sing.micUnsupported'
-          : mic.status === 'error'
-            ? 'sing.micError'
-            : null;
+  const micNotice = micMessage(mic.status);
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
   const showLane = guide && (recording || !current);
   // Icon and a short visible label (touch has no tooltip); the accessible name is the longer form.
@@ -455,15 +444,15 @@ export default function SingExercise({
           <p ref={voiceLive} aria-live="polite" className="sr-only" />
 
           <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0">
-            {(micMessage || noVoice) && (
+            {(micNotice || noVoice) && (
               <p
                 role="status"
                 className={`flex items-center justify-center gap-2 text-center text-sm ${
-                  micMessage && mic.status !== 'requesting' ? 'text-danger' : 'text-muted'
+                  micNotice?.tone === 'error' ? 'text-danger' : 'text-muted'
                 }`}
               >
                 {noVoice && <MicIcon />}
-                {t(micMessage ?? 'sing.quiet')}
+                {t(micNotice?.key ?? 'sing.quiet')}
               </p>
             )}
 
