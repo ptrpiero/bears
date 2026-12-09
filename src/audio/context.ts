@@ -22,7 +22,7 @@ export function getAudioContextCtor(): AudioContextCtor | null {
 export function setAudioSession(type: 'play-and-record' | 'playback'): void {
   try {
     const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
-    if (nav.audioSession && nav.audioSession.type !== type) nav.audioSession.type = type;
+    if (nav.audioSession) nav.audioSession.type = type;
   } catch {
     // not supported: nothing to do
   }

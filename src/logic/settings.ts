@@ -50,8 +50,6 @@ export interface Settings {
   onboarded: boolean;
 }
 
-export const VOLUME_MIN = 0;
-export const VOLUME_MAX = 1;
 export const NOTE_DURATION_MIN = 0.4;
 export const NOTE_DURATION_MAX = 2;
 
@@ -116,7 +114,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     mode: isMode(r.mode) ? r.mode : d.mode,
     level: isLevelSetting(r.level) ? r.level : d.level,
     customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
-    volume: finiteIn(r.volume, VOLUME_MIN, VOLUME_MAX, d.volume),
+    volume: finiteIn(r.volume, 0, 1, d.volume),
     noteDuration: finiteIn(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX, d.noteDuration),
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
