@@ -9,15 +9,19 @@
  * one call; the caller builds the notes, the engine knows nothing about cadences. Its notes are voices
  * from the moment they are scheduled, even those starting seconds later, so `stopAll` (Home, page
  * leave, the next playback) and the `visibilitychange` handler (background) cancel them too: a stop
- * time before a source's start means it never sounds.
+ * time before a source's start means it never sounds. `stopAll` also bumps `generation`, so a playback
+ * still waiting for the context to resume when it is stopped schedules nothing.
  *
  * Gain staging: a single note peaks at `peakGain(volume, 1)` (0.9 at volume 1), then `master` (0.8) and
- * the compressor (threshold −12 dB, knee 12 dB, ratio 4:1, automatic makeup gain). The caller sets the
- * content gains; the functional domain gives each voice of a four-voice chord a `gain` of 0.5 (1/√4),
- * which sums at worst (all voices in phase) to 4 · 0.5 · 0.9 · 0.8 = 1.44 (+3.2 dBFS) before the
- * compressor, which brings it to about −3 dBFS: no hard clipping at volume 1. That is less than a
- * five-finger chord on the Piano page (5 · 0.45 · 0.8 = 1.8). A question note at the same 0.5 peaks at
- * 0.36, the soprano's level. `gain` is clamped to 0–1, so no note is louder than a single note.
+ * the compressor (threshold −12 dB, knee 12 dB, ratio 4:1). The caller sets the content gains; the
+ * functional domain gives each voice of a four-voice chord a `gain` of 0.5 (1/√4), which sums at worst
+ * (all voices in phase) to 4 · 0.5 · 0.9 · 0.8 = 1.44 (+3.2 dBFS) before the compressor. Its static curve
+ * brings that to about −8 dBFS (−9 dB at the knee's end, then 3.2 dB / 4: the figure in engineering.md
+ * §1.1.4, which leaves out the makeup gain); the compressor's automatic makeup gain (Web Audio spec:
+ * (1 / full-range gain)^0.6, about +5.4 dB with these settings) raises it to about −3 dBFS at the output.
+ * Either way, no hard clipping at volume 1. That is less than a five-finger chord on the Piano page
+ * (5 · 0.45 · 0.8 = 1.8). A question note at the same 0.5 peaks at 0.36, the soprano's level. `gain` is
+ * clamped to 0–1, so no note is louder than a single note.
  */
 import type { Timbre } from '../logic/settings';
 import { getAudioContextCtor, setAudioSession } from './context';
@@ -32,8 +36,9 @@ import {
   partialBudget,
   scheduleTotal,
   sequenceTiming,
+  playableNotes,
   type AttackSchedule,
-  type TimedNote,
+  type PlacedNote,
 } from './envelope';
 import { midiToFrequency } from './midi';
 import { pianoVoice } from './piano';
@@ -50,12 +55,10 @@ export type IntervalPlayback = 'ascending' | 'descending' | 'harmonic';
 
 /**
  * A note of `playSchedule`: onset `at` and held time `duration` (s from the schedule's start, the release
- * follows). Any number of them may overlap (chords, sequences of chords).
+ * follows), `gain` relative to a single note, 0–1 (default 1; 0.5 per voice of a four-voice chord). Any
+ * number of them may overlap (chords, sequences of chords).
  */
-export interface ScheduledNote extends TimedNote {
-  midi: number;
-  /** Level relative to a single note, 0–1 (default 1; 0.5 per voice of a four-voice chord). */
-  gain?: number;
+export interface ScheduledNote extends PlacedNote {
   /** Replaces the call's timbre for this note (a cadence's chords: `cadenceTimbre(timbre)`). */
   timbre?: Timbre;
 }
@@ -63,7 +66,7 @@ export interface ScheduledNote extends TimedNote {
 export interface ScheduleResult {
   /** How long the schedule sounds, last release included (s). */
   total: number;
-  /** When its start reaches the speaker (ms from the call's resolution): lead plus output latency. */
+  /** When its start reaches the speaker, in ms from when the promise resolves: lead plus output latency. */
   startsInMs: number;
 }
 
@@ -91,12 +94,20 @@ const STOP_ALL_FADE = 0.03;
 const STOP_ALL_END = 0.04;
 /** Playback that first stops every note starts this long from now (s), after the `stopAll` fade. */
 const STOPPED_LEAD = 0.06;
+/**
+ * `playSchedule` adds this much lead per note (s): its notes are all built before the first one starts
+ * (a piano note is about 25 nodes), so a 20-note cadence starts 40 ms later, enough for a slow phone to
+ * build them before the first chord's attack.
+ */
+const LEAD_PER_NOTE = 0.002;
 /** The sources of a note stop this long after its gain has faded out (s). */
 const STOP_AFTER_FADE = 0.02;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 const voices = new Set<Voice>();
+/** Bumped by `stopAll`: a playback that finds it changed after waiting for the context is cancelled. */
+let generation = 0;
 let lifecycleBound = false;
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -152,6 +163,13 @@ async function ensureRunning(context: AudioContext): Promise<void> {
   }
 }
 
+/** `ensureRunning`, then false when `stopAll` ran meanwhile (Home, background, a newer playback): schedule nothing. */
+async function resumeUnlessStopped(context: AudioContext): Promise<boolean> {
+  const current = generation;
+  await ensureRunning(context);
+  return current === generation;
+}
+
 /**
  * To be called inside a user event handler (tap/click): creates and unlocks
  * the AudioContext. On iOS it also plays a silent buffer to unlock it.
@@ -198,8 +216,9 @@ function fadeOutVoice(voice: Voice, now: number, end: number, stopAt: number): v
   }
 }
 
-/** Stops every note at once (with a short ramp to avoid clicks). */
+/** Stops every note at once (with a short ramp to avoid clicks), and any playback not scheduled yet. */
 export function stopAll(): void {
+  generation += 1;
   if (!ctx) return;
   const now = ctx.currentTime;
   for (const voice of [...voices]) fadeOutVoice(voice, now, now + STOP_ALL_FADE, now + STOP_ALL_END);
@@ -357,8 +376,7 @@ function scheduleNote(
 /** Plays a single note. Returns the total duration in seconds. */
 export async function playNote(midi: number, options: PlayOptions): Promise<number> {
   const context = getContext();
-  await ensureRunning(context);
-  if (!master) return 0;
+  if (!(await resumeUnlessStopped(context)) || !master) return 0;
   const start = context.currentTime + 0.03;
   scheduleNote(context, master, midi, start, options.duration, peakGain(options.volume, 1), options.timbre);
   return noteTotal(options.timbre, midi, options.duration);
@@ -382,8 +400,7 @@ export async function playInterval(
 ): Promise<number> {
   const context = getContext();
   stopAll();
-  await ensureRunning(context);
-  if (!master) return 0;
+  if (!(await resumeUnlessStopped(context)) || !master) return 0;
 
   const { duration, timbre, volume } = options;
   const harmonic = playback === 'harmonic';
@@ -402,30 +419,36 @@ export async function playInterval(
 export async function playSequence(midis: readonly number[], options: PlayOptions): Promise<number> {
   const context = getContext();
   stopAll();
-  await ensureRunning(context);
-  if (!master || midis.length === 0) return 0;
+  const destination = master;
+  if (!(await resumeUnlessStopped(context)) || !destination || midis.length === 0) return 0;
 
   const { duration, timbre, volume } = options;
   const { offsets, total } = sequenceTiming(timbre, midis, duration);
+  const notes = midis.map((midi, i) => ({ midi, at: offsets[i] ?? 0, duration }));
+  const budgets = overlapBudget(notes, () => timbre);
   const peak = peakGain(volume, 1);
   const t0 = context.currentTime + STOPPED_LEAD;
-  midis.forEach((midi, i) => {
-    scheduleNote(context, master as GainNode, midi, t0 + (offsets[i] ?? 0), duration, peak, timbre);
+  notes.forEach((note, i) => {
+    scheduleNote(context, destination, note.midi, t0 + note.at, duration, peak, timbre, budgets[i]);
   });
   return total;
 }
 
-/** Seconds from the audio clock to the speaker: `outputLatency` where the browser reports it, else `baseLatency`. */
+/**
+ * Seconds from the audio clock to the speaker: `outputLatency` where the browser reports it, else
+ * `baseLatency`; 0 counts as unreported.
+ */
 function outputLatency(context: AudioContext): number {
   const { outputLatency: output, baseLatency: base } = context as Partial<Pick<AudioContext, 'outputLatency' | 'baseLatency'>>;
-  const latency = output ?? base ?? 0;
+  const latency = output || base || 0;
   return Number.isFinite(latency) && latency > 0 ? latency : 0;
 }
 
 /**
  * Plays any set of notes, overlapping or not (chords, sequences of chords), scheduled up front from one
  * start. Stops any notes already playing. Each note gets its own piano partial budget from the notes
- * sounding at its onset (`overlapBudget`), so the last chords of a long schedule are not starved.
+ * sounding at its onset (`overlapBudget`), so the last chords of a long schedule are not starved. Notes
+ * with a non-finite or negative time, or a non-finite pitch or gain, are skipped (`playableNotes`).
  */
 export async function playSchedule(
   notes: readonly ScheduledNote[],
@@ -433,23 +456,21 @@ export async function playSchedule(
 ): Promise<ScheduleResult> {
   const context = getContext();
   stopAll();
-  await ensureRunning(context);
   const destination = master;
-  if (!destination || notes.length === 0) return { total: 0, startsInMs: 0 };
+  const playable = playableNotes(notes);
+  if (!(await resumeUnlessStopped(context)) || !destination || playable.length === 0) return { total: 0, startsInMs: 0 };
 
   const timbreOf = (note: ScheduledNote): Timbre => note.timbre ?? options.timbre;
-  const releaseOf = (note: ScheduledNote): number => noteRelease(timbreOf(note), note.midi);
-  const budgets = overlapBudget(notes, releaseOf);
+  const budgets = overlapBudget(playable, timbreOf);
   const peak = peakGain(options.volume, 1);
-  const t0 = context.currentTime + STOPPED_LEAD;
-  notes.forEach((note, i) => {
-    const gain = Math.min(1, Math.max(0, note.gain ?? 1));
-    const notePeak = Math.max(MIN_GAIN, peak * gain);
+  const t0 = context.currentTime + STOPPED_LEAD + LEAD_PER_NOTE * playable.length;
+  playable.forEach((note, i) => {
+    const notePeak = Math.max(MIN_GAIN, peak * Math.min(1, Math.max(0, note.gain ?? 1)));
     scheduleNote(context, destination, note.midi, t0 + note.at, note.duration, notePeak, timbreOf(note), budgets[i]);
   });
   return {
-    total: scheduleTotal(notes, releaseOf),
-    startsInMs: (STOPPED_LEAD + outputLatency(context)) * 1000,
+    total: scheduleTotal(playable, timbreOf),
+    startsInMs: (t0 - context.currentTime + outputLatency(context)) * 1000,
   };
 }
 

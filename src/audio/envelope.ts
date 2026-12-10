@@ -2,7 +2,7 @@
  * Envelopes and timing of the synthesized notes, pure: the engine (`engine.ts`) turns them into
  * AudioParam automation, so the points and durations here are what is heard. Also the playback rules
  * that need no Web Audio: the piano's partial budget by polyphony (live, or per note of a schedule
- * planned up front), the total of a schedule and the cadence timbre.
+ * planned up front), the notes a schedule can play, its total and the cadence timbre.
  */
 import type { Timbre } from '../logic/settings';
 import { MAX_PIANO_PARTIALS, releaseTime } from './piano';
@@ -118,34 +118,59 @@ export function partialBudget(sounding: number): number {
   return MAX_PIANO_PARTIALS;
 }
 
-/** A note placed in a schedule: onset and held time (s from the schedule's start); its release follows. */
-export interface TimedNote {
+/**
+ * A note placed in a schedule: onset `at` and held time `duration` (s from the schedule's start; the
+ * release follows), `gain` relative to a single note.
+ */
+export interface PlacedNote {
+  midi: number;
   at: number;
   duration: number;
+  gain?: number;
 }
 
-/** When each note of a schedule has finished sounding (s from the schedule's start), release included. */
-function noteEnds<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number[] {
-  return notes.map((note) => note.at + note.duration + releaseOf(note));
+/** Times closer than this (s) are the same instant: sums of seconds are not exact. */
+const SAME_INSTANT = 1e-6;
+
+/** The notes that can be scheduled: finite pitch, gain, onset and held time, the last two not negative. */
+export function playableNotes<N extends PlacedNote>(notes: readonly N[]): N[] {
+  return notes.filter(
+    ({ midi, at, duration, gain = 1 }) =>
+      Number.isFinite(midi) && Number.isFinite(gain) && [at, duration].every((t) => Number.isFinite(t) && t >= 0),
+  );
+}
+
+/**
+ * When each note of a schedule has finished sounding (s from the schedule's start), as the engine plays
+ * it (`noteSchedule`: held at least for its attack, then its release).
+ */
+function noteEnds<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number[] {
+  return notes.map((note) => {
+    const timbre = timbreOf(note);
+    return noteSchedule(timbre, note.at, note.duration, noteRelease(timbre, note.midi)).end;
+  });
 }
 
 /**
  * The partial budget of each note of a schedule built up front: the other notes sounding at its onset
- * (release tails included; one that ends exactly then does not count), mapped by `partialBudget`.
- * Counting voices as they are created would also count every later note of the schedule, so a cadence
- * would starve its last chords. Notes starting together count each other, whatever their order.
+ * (release tails included; one that ends then, within `SAME_INSTANT`, does not count), mapped by
+ * `partialBudget`. Counting voices as they are created would also count every later note of the
+ * schedule, so a cadence would starve its last chords. Notes starting together count each other,
+ * whatever their order.
  */
-export function overlapBudget<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number[] {
-  const ends = noteEnds(notes, releaseOf);
+export function overlapBudget<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number[] {
+  const ends = noteEnds(notes, timbreOf);
   return notes.map((note, i) => {
-    const sounding = notes.filter((other, j) => j !== i && other.at <= note.at && note.at < (ends[j] ?? 0)).length;
+    const sounding = notes.filter(
+      (other, j) => j !== i && other.at <= note.at + SAME_INSTANT && note.at < (ends[j] ?? 0) - SAME_INSTANT,
+    ).length;
     return partialBudget(sounding);
   });
 }
 
 /** How long a schedule sounds, from its start to the end of its last release (s; 0 when empty). */
-export function scheduleTotal<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number {
-  return Math.max(0, ...noteEnds(notes, releaseOf));
+export function scheduleTotal<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number {
+  return Math.max(0, ...noteEnds(notes, timbreOf));
 }
 
 /**
