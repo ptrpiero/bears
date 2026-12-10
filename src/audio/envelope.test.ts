@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   attackSchedule,
+  cadenceTimbre,
   ENVELOPES,
   GAP_BETWEEN_NOTES,
   intervalTiming,
   noteRelease,
   noteSchedule,
   noteTotal,
+  overlapBudget,
+  partialBudget,
+  playableNotes,
+  scheduleTotal,
   sequenceTiming,
+  type PlacedNote,
 } from './envelope';
-import { releaseTime } from './piano';
+import type { Timbre } from '../logic/settings';
+import { MAX_PIANO_PARTIALS, releaseTime } from './piano';
 
 /** Compares every number of a schedule or timing to 9 decimals (sums of seconds are not exact). */
 function expectClose(actual: object, expected: object): void {
@@ -70,5 +77,122 @@ describe('durations', () => {
     expectClose(sequenceTiming('sine', [60, 62, 64], 0.5), { offsets: [0, 0.62, 1.24], total: 1.86 });
     expectClose(sequenceTiming('piano', [72, 48], 0.5), { offsets: [0, 0.62], total: 1.12 + releaseTime(48) });
     expect(sequenceTiming('sine', [], 0.5)).toEqual({ offsets: [], total: 0 });
+  });
+});
+
+describe('partial budget', () => {
+  const MAX = MAX_PIANO_PARTIALS;
+  const sine = (): Timbre => 'sine';
+  const piano = (): Timbre => 'piano';
+  const { release: SINE_RELEASE, attack: SINE_ATTACK } = ENVELOPES.sine;
+
+  it('fewer piano partials as more other notes sound', () => {
+    expect([0, 3].map(partialBudget)).toEqual([MAX, MAX]);
+    expect([4, 7].map(partialBudget)).toEqual([7, 7]);
+    expect([8, 20].map(partialBudget)).toEqual([4, 4]);
+  });
+
+  /** `count` notes at `at`, held `duration`. */
+  function together(count: number, at: number, duration: number, midi = 60): PlacedNote[] {
+    return Array.from({ length: count }, () => ({ midi, at, duration }));
+  }
+
+  // Musicologist §2.2: every major cadence in both positions, offsets from the tonic.
+  const CADENCES = [
+    [[-12, 4, 7, 12], [-7, 5, 9, 12], [-5, 2, 7, 11], [-12, 4, 7, 12]],
+    [[-12, 0, 4, 7], [-7, 0, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]],
+    [[-12, 4, 7, 12], [-7, 5, 9, 14], [-5, 2, 7, 11], [-12, 4, 7, 12]],
+    [[-12, 0, 4, 7], [-7, 2, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]],
+    [[-12, 4, 7, 12], [-5, 5, 7, 11], [-12, 4, 7, 12]],
+    [[-12, 0, 4, 7], [-5, -1, 5, 7], [-12, 0, 4, 7]],
+  ];
+  const CHORD_S = 0.65;
+  const FINAL_CHORD_S = 1.2;
+
+  it('a piano cadence scheduled up front keeps every partial, on every tonic (sums of seconds are not exact)', () => {
+    for (let tonic = 55; tonic <= 66; tonic++) {
+      for (const cadence of CADENCES) {
+        // each chord held 0.65 s minus its release, so its tails end as the next chord starts
+        const notes = cadence.flatMap((chord, i) =>
+          chord.map((offset) => {
+            const midi = tonic + offset;
+            const duration = i === cadence.length - 1 ? FINAL_CHORD_S : CHORD_S - releaseTime(midi);
+            return { midi, at: i * CHORD_S, duration };
+          }),
+        );
+        expect(overlapBudget(notes, piano)).toEqual(Array(notes.length).fill(MAX));
+      }
+    }
+  });
+
+  it('release tails still sounding at an onset count; a note that ends then does not', () => {
+    // held for the whole step: the previous chord's tails overlap the next chord (3 + 4 other notes)
+    const legato = [...together(4, 0, 1), ...together(4, 1, 1)];
+    expect(overlapBudget(legato, sine)).toEqual([...Array(4).fill(MAX), ...Array(4).fill(partialBudget(7))]);
+    const crowd = together(4, 1, 1);
+    expect(overlapBudget([...together(1, 0, 1 - SINE_RELEASE), ...crowd], sine)).toEqual(Array(5).fill(MAX));
+    expect(overlapBudget([...together(1, 0, 1.001 - SINE_RELEASE), ...crowd], sine)).toEqual([
+      MAX,
+      ...Array(4).fill(partialBudget(4)),
+    ]);
+  });
+
+  it('a note lasts at least its attack, as the engine plays it', () => {
+    const blip = together(1, 0, 0);
+    const crowd = together(4, SINE_ATTACK + SINE_RELEASE - 0.005, 1);
+    expect(overlapBudget([...blip, ...crowd], sine)).toEqual([MAX, ...Array(4).fill(partialBudget(4))]);
+  });
+
+  it('notes starting together count each other, whatever their order; later notes do not count', () => {
+    const nine = together(9, 0.5, 1);
+    expect(overlapBudget(nine, sine)).toEqual(Array(9).fill(partialBudget(8)));
+    const first = together(1, 0, 2);
+    expect(overlapBudget([...nine, ...first], sine)).toEqual([...Array(9).fill(partialBudget(9)), MAX]);
+    expect(overlapBudget([...first, ...nine], sine)).toEqual([MAX, ...Array(9).fill(partialBudget(9))]);
+  });
+
+  it('each note rings out with its own timbre and register', () => {
+    const notes = [...together(1, 0, 1, 40), ...together(4, 1.15, 1, 80)];
+    expect(releaseTime(40)).toBeGreaterThan(0.15);
+    expect(overlapBudget(notes, piano)).toEqual([MAX, ...Array(4).fill(partialBudget(4))]);
+    expect(overlapBudget(notes, sine)).toEqual(Array(5).fill(MAX));
+  });
+});
+
+describe('schedules', () => {
+  it('the total ends with the last release to end, not with the last note listed', () => {
+    const notes = [
+      { midi: 48, at: 0, duration: 3 },
+      { midi: 72, at: 1, duration: 0.5 },
+    ];
+    expect(scheduleTotal(notes, () => 'sine')).toBeCloseTo(3 + ENVELOPES.sine.release, 9);
+    expect(scheduleTotal(notes, () => 'piano')).toBeCloseTo(3 + releaseTime(48), 9);
+    const blip = [{ midi: 60, at: 1, duration: 0 }];
+    expect(scheduleTotal(blip, () => 'sine')).toBeCloseTo(1 + ENVELOPES.sine.attack + ENVELOPES.sine.release, 9);
+    expect(scheduleTotal([], () => 'sine')).toBe(0);
+  });
+
+  it('only notes with finite values and no negative time are played', () => {
+    const good = [
+      { midi: 60, at: 0, duration: 0 },
+      { midi: 61, at: 1, duration: 0.5, gain: 0.5 },
+    ];
+    const bad = [
+      { midi: Number.NaN, at: 0, duration: 1 },
+      { midi: 60, at: Number.NaN, duration: 1 },
+      { midi: 60, at: -0.1, duration: 1 },
+      { midi: 60, at: 0, duration: Number.POSITIVE_INFINITY },
+      { midi: 60, at: 0, duration: -1 },
+      { midi: 60, at: 0, duration: 1, gain: Number.NaN },
+    ];
+    expect(playableNotes([...bad, ...good])).toEqual(good);
+  });
+});
+
+describe('cadence', () => {
+  it('a sine cadence plays as triangle; triangle and piano stay', () => {
+    expect(cadenceTimbre('sine')).toBe('triangle');
+    expect(cadenceTimbre('triangle')).toBe('triangle');
+    expect(cadenceTimbre('piano')).toBe('piano');
   });
 });

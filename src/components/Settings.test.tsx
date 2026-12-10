@@ -97,7 +97,10 @@ describe('sound settings', () => {
 
 /** Calls that make a sound: none of them may happen while a question waits for the play button. */
 const playCalls = () =>
-  engine.playInterval.mock.calls.length + engine.playNote.mock.calls.length + engine.playSequence.mock.calls.length;
+  engine.playInterval.mock.calls.length +
+  engine.playNote.mock.calls.length +
+  engine.playSequence.mock.calls.length +
+  engine.playSchedule.mock.calls.length;
 
 describe('play the question on tap (autoPlay off)', () => {
   it('listening: Start and Next play nothing until the play button, which gets the focus', async () => {

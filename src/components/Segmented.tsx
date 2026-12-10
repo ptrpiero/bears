@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 interface SegmentedProps<T extends string | number> {
   name: string;
+  /** Accessible name of the group (makes it a `radiogroup`). */
+  label?: string;
   value: T;
   /** `lang`: BCP 47 tag of a label in another language than the UI's (e.g. a language's own name). */
   options: readonly { id: T; label: ReactNode; ariaLabel?: string; lang?: string }[];
@@ -13,6 +15,7 @@ interface SegmentedProps<T extends string | number> {
 /** Radio buttons drawn as a segmented control. */
 export default function Segmented<T extends string | number>({
   name,
+  label,
   value,
   options,
   onChange,
@@ -20,6 +23,8 @@ export default function Segmented<T extends string | number>({
 }: SegmentedProps<T>) {
   return (
     <div
+      role={label ? 'radiogroup' : undefined}
+      aria-label={label}
       className={`rounded-xl bg-surface-2 p-1 ${layout === 'grid' ? 'grid grid-cols-3 gap-1 max-[359px]:grid-cols-2' : 'flex'}`}
     >
       {options.map((opt) => {

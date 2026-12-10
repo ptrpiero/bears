@@ -34,6 +34,7 @@ import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
 import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
+import FunctionalStats from './functional/components/FunctionalStats';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -50,11 +51,11 @@ export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
   const features = useFeatures();
-  // The functional data (the Degrees level for now); its failed saves share the interval keys' `SaveNotice`.
+  // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
   const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} functional={functional} saveNotice={saveNotice} features={features} />
+      <AppContent store={store} saveNotice={saveNotice} features={features} functional={functional} />
     </I18nProvider>
   );
 }
@@ -62,17 +63,17 @@ export default function App() {
 /** Pager pages by index; the app opens on Training, and Degrees (last) exists only with the `degrees` flag. */
 const TRAINING_PAGE = 1;
 
-/** `features.degrees` adds the Degrees page; the Stats switch (#129) will gate on it too. */
+/** `features.degrees` gates the Degrees page of the pager and the Degrees section of the Stats sheet. */
 function AppContent({
   store,
-  functional,
   saveNotice,
   features,
+  functional,
 }: {
   store: PersistentState;
-  functional: FunctionalStore;
   saveNotice: SaveNoticeState;
   features: Features;
+  functional: FunctionalStore;
 }) {
   const { settings, setSettings, history } = store;
   // The streak counts the days with an interval result (the functional days join them in story #130).
@@ -86,6 +87,8 @@ function AppContent({
   // itself opens on Training). A functional exercise started from Degrees therefore returns there.
   const activePage = useRef(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
+  // Whether the Degrees page is active or a functional exercise is running: Stats then opens on Degrees.
+  const degreesContext = false;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -342,7 +345,20 @@ function AppContent({
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        onReset={store.resetStats}
+        initialDomain={degreesContext ? 'degrees' : 'intervals'}
+        functional={
+          features.degrees
+            ? {
+                hasData: functional.hasProgress,
+                content: <FunctionalStats history={functional.data.history} today={statsOpenedAt ?? new Date(0)} />,
+              }
+            : undefined
+        }
+        onReset={() => {
+          // Both domains' data, whatever the flag says; the functional level is kept.
+          store.resetStats();
+          functional.resetProgress();
+        }}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>
