@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { emptyFunctionalData } from '../functional/logic/data';
+import { loadFunctional, saveFunctional } from '../functional/storage';
+import { sanitizeSettings } from '../logic/settings';
+import { emptyHistory, recordAttempt } from '../logic/stats';
+import { loadSettings, loadStats, saveSettings, saveStats, STATS_KEY, STORAGE_KEY, type StorageLike } from '../storage';
+import { functionalData, rightAnswer } from './functional';
+
+function memory(): StorageLike & { map: Map<string, string> } {
+  const map = new Map<string, string>();
+  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
+}
+
+describe('the interval keys and the functional key', () => {
+  const day = new Date(2026, 5, 15, 12);
+  const settings = sanitizeSettings({ onboarded: true, language: 'en' });
+  const history = recordAttempt(emptyHistory(), { practice: 'choose', intervalId: 'M3', correct: true, date: day });
+
+  it('old data alone still loads, and the functional key starts empty', () => {
+    const storage = memory();
+    saveSettings(settings, storage);
+    saveStats(history, storage);
+    expect(loadSettings(storage)).toEqual(settings);
+    expect(loadStats(storage)).toEqual(history);
+    expect(loadFunctional(storage)).toEqual(emptyFunctionalData());
+  });
+
+  it('saving the functional data changes nothing in the other keys, and the other way round', () => {
+    const storage = memory();
+    saveSettings(settings, storage);
+    saveStats(history, storage);
+    const before = { settings: storage.map.get(STORAGE_KEY), stats: storage.map.get(STATS_KEY) };
+
+    const data = functionalData({ level: 2, answers: [rightAnswer('5', day)] });
+    saveFunctional(data, storage);
+    expect(storage.map.get(STORAGE_KEY)).toBe(before.settings);
+    expect(storage.map.get(STATS_KEY)).toBe(before.stats);
+
+    saveStats(emptyHistory(), storage);
+    expect(loadFunctional(storage)).toEqual(data);
+  });
+});
