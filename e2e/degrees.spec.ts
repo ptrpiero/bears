@@ -1,5 +1,5 @@
 import { NOTE_DURATION_MAX } from '../src/logic/settings';
-import { FUNCTIONAL_LEVELS, resolutionDegrees } from '../src/test/functional';
+import { FUNCTIONAL_LEVELS, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, rightAnswer } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
@@ -123,6 +123,30 @@ for (const viewport of [
       const note = await ex.note.boundingBox();
       const firstKey = await ex.keys.first().boundingBox();
       expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
+    });
+
+    test('with the level-up offer shown, the banner, the keys, the resolution button and Skip / Next all stay in view and uncovered', async ({ page, seed }) => {
+      const level1 = FUNCTIONAL_LEVELS[1].degrees;
+      const rounds = Math.max(MASTERY_MIN_RIGHT, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
+      await seed({
+        features: { degrees: true },
+        functional: { answers: Array.from({ length: rounds }, () => level1.map((d) => rightAnswer(d))).flat() },
+      });
+      await page.goto('/');
+      await (await openDegrees(page)).start.click();
+      const ex = degreesExercise(page);
+      await ex.keys.first().click();
+      const banner = page.getByRole('status');
+      await expect(banner).toBeVisible();
+      const accept = banner.getByRole('button', { name: t('exercise.suggestionAccept', { n: 2 }) });
+      const stay = banner.getByRole('button', { name: en['exercise.suggestionDismiss'] });
+      const controls = [banner, accept, stay, ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next];
+      for (const control of controls) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        await expectNotCovered(control);
+      }
+      const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+      expect(noScroll, 'the page scrolls').toBe(true);
     });
   });
 }

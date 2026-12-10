@@ -135,7 +135,7 @@ describe('Degrees exercise', () => {
     await user.click(degreeKey('3'));
     const data = loadFunctional();
     expect(data.history[dayKey(TEST_NOW)]).toEqual({ major: { degree: { 5: { right: 1, total: 1 } } } });
-    expect(data.recent).toEqual([{ asked: '5', answered: '5', right: true, mode: 'major', kind: 'degree', day: dayKey(TEST_NOW) }]);
+    expect(data.recent).toEqual([{ asked: '5', answered: '5', right: true, mode: 'major', kind: 'degree', day: dayKey(TEST_NOW), level: 1 }]);
   });
 
   it('records a wrong answer once and says which degree it was and which was chosen', async () => {

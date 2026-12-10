@@ -4,6 +4,7 @@ import type { Settings } from '../../logic/settings';
 import type { DegreeId } from '../logic/degrees';
 import { isCorrect } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
+import { levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, NARROW_RANGE, type FunctionalQuestion } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, type FunctionalRound } from './round';
@@ -31,6 +32,8 @@ export interface FunctionalTraining {
   /** What is sounding now: on a resolution step, its degree lights the matching key. */
   sounding: Sounding | null;
   audioError: boolean;
+  /** The level change on offer: the next level once the round is answered and the level is mastered, else null. */
+  suggestion: FunctionalSuggestion | null;
   /** Starts an exercise (inside the Start tap: it unlocks the audio). */
   start: () => void;
   /** A new round in a new key; also Skip, since an unanswered round records nothing. */
@@ -43,6 +46,10 @@ export interface FunctionalTraining {
   note: () => void;
   /** Plays the round's resolution again (after the answer only). */
   resolution: () => void;
+  /** Accepts the suggestion: chooses its level and starts a new round there. */
+  acceptSuggestion: () => void;
+  /** "Stay here": hides the suggestion for that level until the page is reloaded. */
+  dismissSuggestion: () => void;
   /** Leaves the exercise: stops the audio and records nothing for the round in progress. */
   home: () => void;
 }
@@ -59,11 +66,14 @@ export interface FunctionalTraining {
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
  * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
- *   it as `{ mode, kind: 'degree', asked, answered }` on today's date. Then, right or wrong, with `autoPlay` on, the
- *   question note goes home: its resolution path over the soft tonic triad (decision D10; after a wrong answer only
- *   the correct path, never the chosen degree's). With it off nothing plays by itself; `resolution` replays it at any
- *   time after the answer, interrupted like every playback by Cadence, Note, Next, Home or the app going to the
- *   background. #128 adds the level suggestion over the totals and the store's recent log.
+ *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at. Then,
+ *   right or wrong, with `autoPlay` on, the question note goes home: its resolution path over the soft tonic
+ *   triad (decision D10; after a wrong answer only the correct path, never the chosen degree's). With it off
+ *   nothing plays by itself; `resolution` replays it at any time after the answer, interrupted like every playback
+ *   by Cadence, Note, Next, Home, accepting the suggestion or the app going to the background.
+ * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered and the level is
+ *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
+ *   the level and starts a new round at it. The level-down suggestion is phase 2 (#134, decision D6).
  *
  * `settings` and `store` are read at each call, so a change made during the exercise applies to the next playback.
  */
@@ -72,7 +82,7 @@ export function useFunctionalTraining({
   store,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level' | 'data' | 'recordAnswer'>;
+  store: Pick<FunctionalStore, 'level' | 'data' | 'recordAnswer' | 'setLevel'>;
 }): FunctionalTraining {
   const [{ round }, dispatch] = useReducer(functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE);
   const [totals, setTotals] = useState<FunctionalSessionTotals>(EMPTY_TOTALS);
@@ -80,10 +90,13 @@ export function useFunctionalTraining({
   const playback = useFunctionalPlayback({ onCadenceCut });
   /** Degrees asked lately, oldest first: the generator asks none more than `MAX_DEGREE_REPEATS` times in a row. */
   const recent = useRef<DegreeId[]>([]);
+  // Levels whose level-up offer the user declined in this session (in memory only: reset by a reload).
+  const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
   const level = playableLevel(store.level);
+  const suggestion = pickFunctionalSuggestion(null, levelUpFor(store.data.recent, level), round?.answer != null && !declined.has(level));
 
-  function newQuestion(previous: FunctionalQuestion | null): FunctionalQuestion {
-    const question = generateFunctionalQuestion({ level, previous, recent: recent.current, range: NARROW_RANGE, rng: Math.random });
+  function newQuestion(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): FunctionalQuestion {
+    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: NARROW_RANGE, rng: Math.random });
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     return question;
   }
@@ -119,7 +132,7 @@ export function useFunctionalTraining({
     // What plays stops at the answer (designer §6.2): a cadence cut here plays again before the next Note.
     playback.stop();
     dispatch({ type: 'answer', answer: degree });
-    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date());
+    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level);
     const correct = isCorrect(question, degree);
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
     if (settings.autoPlay) void playback.playResolution(question, settings);
@@ -127,6 +140,16 @@ export function useFunctionalTraining({
 
   function resolution(): void {
     if (round?.answer) void playback.playResolution(round.question, settings);
+  }
+
+  function acceptSuggestion(): void {
+    if (!suggestion) return;
+    store.setLevel(suggestion.level);
+    begin(newQuestion(round?.question ?? null, playableLevel(suggestion.level)));
+  }
+
+  function dismissSuggestion(): void {
+    setDeclined((prev) => new Set(prev).add(level));
   }
 
   function cadence(): void {
@@ -152,12 +175,15 @@ export function useFunctionalTraining({
     playing: playback.playing,
     sounding: playback.sounding,
     audioError: playback.audioError,
+    suggestion,
     start,
     next,
     answer,
     cadence,
     note,
     resolution,
+    acceptSuggestion,
+    dismissSuggestion,
     home,
   };
 }
