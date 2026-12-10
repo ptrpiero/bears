@@ -1,24 +1,13 @@
-import type { Locator } from '@playwright/test';
 import { midiToFrequency } from '../src/audio/midi';
 import { noteName } from '../src/i18n/format';
 import { EXPERIENCES } from '../src/logic/levels';
 import { test, expect, type Page } from './fixtures';
-import { en, templatePattern } from './helpers';
+import { en, expectNotCovered, templatePattern } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
 /** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
 const OFF_PITCH = 61.5;
-
-/** The element at the centre of `locator` is the locator itself or inside it: nothing covers it. */
-async function expectNotCovered(locator: Locator): Promise<void> {
-  const onTop = await locator.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return hit !== null && el.contains(hit);
-  });
-  expect(onTop, 'covered by another element').toBe(true);
-}
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   const { scrollWidth, innerWidth } = await page.evaluate(() => ({

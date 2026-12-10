@@ -1,17 +1,6 @@
-import { test, expect, type Page } from './fixtures';
-import { en, t } from './helpers';
-import { home } from './pages/home';
-
-/** Opens the Degrees page by its tab and waits until it is the selected one. */
-async function openDegrees(page: Page) {
-  const h = home(page);
-  await h.tab(en['pager.degrees']).click();
-  await expect(h.tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
-  return {
-    start: h.degrees.getByRole('button', { name: en['start.begin'] }),
-    chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
-  };
-}
+import { test, expect } from './fixtures';
+import { t } from './helpers';
+import { openDegrees } from './pages/degrees';
 
 test.describe('Degrees start page @layout', () => {
   test('Start and the level chip are visible, and the chosen level survives a reload', async ({ page, seed }) => {
