@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { currentStreak, dayKey, keyToDate, msUntilNextDay, type StatsHistory } from '../logic/stats';
+import { dayKey, keyToDate, msUntilNextDay, streakFromDays } from '../logic/days';
 
 export interface DayStreak {
   /** Consecutive practice days up to today (0 = none). */
@@ -10,12 +10,15 @@ export interface DayStreak {
   markDay: (date: Date) => void;
 }
 
-/** The header's day streak, kept up to date while the app stays open. */
-export function useDayStreak(history: StatsHistory): DayStreak {
+/**
+ * The header's day streak over the days with a result (local `YYYY-MM-DD` keys, any domain), kept up to
+ * date while the app stays open. Pass a stable set (memoised): it is a dependency.
+ */
+export function useDayStreak(days: ReadonlySet<string>): DayStreak {
   // The day the streak is counted for: refreshed with every result, when the app comes back to the
   // foreground or gets the focus, and at the next local midnight, so an app left open is never stale.
   const [today, setToday] = useState(() => dayKey(new Date()));
-  const dayStreak = useMemo(() => currentStreak(history, keyToDate(today)), [history, today]);
+  const dayStreak = useMemo(() => streakFromDays(days, keyToDate(today)), [days, today]);
   useEffect(() => {
     const refresh = () => setToday(dayKey(new Date()));
     const onVisibility = () => {

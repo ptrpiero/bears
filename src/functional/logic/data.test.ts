@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { dayKey } from '../../logic/days';
+import {
+  DEFAULT_LEVEL,
+  MAX_LEVEL,
+  RECENT_CAP,
+  emptyFunctionalData,
+  functionalPracticeDays,
+  hasProgress,
+  isFunctionalLevelNumber,
+  recordAnswer,
+  resetProgress,
+  sanitizeFunctionalData,
+  setLevel,
+} from './data';
+import { bestDay, dayPoints, perDegree, practiceDays, totals, type Answer } from './stats';
+
+const day1 = new Date(2026, 5, 14, 12);
+const day2 = new Date(2026, 5, 15, 12);
+const right = (asked: Answer['asked']): Answer => ({ mode: 'major', kind: 'degree', asked, answered: asked });
+const wrong = (asked: Answer['asked'], answered: Answer['asked']): Answer => ({
+  mode: 'major',
+  kind: 'degree',
+  asked,
+  answered,
+});
+
+describe('recordAnswer', () => {
+  it('tallies per day, mode, kind and degree asked, and logs the answer', () => {
+    let data = emptyFunctionalData();
+    data = recordAnswer(data, right('5'), day1);
+    data = recordAnswer(data, wrong('5', '3'), day1);
+    expect(data.history[dayKey(day1)]).toEqual({ major: { degree: { '5': { right: 1, total: 2 } } } });
+    expect(data.recent).toEqual([
+      { mode: 'major', kind: 'degree', asked: '5', answered: '5', right: true, day: dayKey(day1) },
+      { mode: 'major', kind: 'degree', asked: '5', answered: '3', right: false, day: dayKey(day1) },
+    ]);
+  });
+
+  it('caps the recent log, newest last', () => {
+    let data = emptyFunctionalData();
+    for (let i = 0; i < RECENT_CAP + 5; i++) data = recordAnswer(data, i % 2 ? right('1') : wrong('1', '2'), day1);
+    expect(data.recent).toHaveLength(RECENT_CAP);
+    expect(totals(data.history).total).toBe(RECENT_CAP + 5);
+    expect(data.recent.at(-1)?.right).toBe(((RECENT_CAP + 4) % 2) === 1);
+  });
+});
+
+describe('stats helpers', () => {
+  const data = [right('1'), right('5'), wrong('5', '4')].reduce((d, a) => recordAnswer(d, a, day1), emptyFunctionalData());
+  const two = [right('3'), right('3'), wrong('7', '1')].reduce((d, a) => recordAnswer(d, a, day2), data);
+
+  it('totals, per degree, practice days, day points', () => {
+    expect(totals(two.history)).toEqual({ right: 4, total: 6 });
+    expect(perDegree(two.history)['5']).toEqual({ right: 1, total: 2 });
+    expect(perDegree(two.history)['2']).toBeUndefined();
+    expect(practiceDays(two.history).sort()).toEqual([dayKey(day1), dayKey(day2)]);
+    expect(functionalPracticeDays(two)).toHaveLength(2);
+    expect(dayPoints(two.history, day2)).toBe(2);
+  });
+
+  it('best day is the one with most right answers, the earliest on a tie', () => {
+    expect(bestDay(two.history)).toEqual({ key: dayKey(day1), points: 2 });
+    expect(bestDay(emptyFunctionalData().history)).toBeNull();
+    expect(bestDay(recordAnswer(emptyFunctionalData(), wrong('1', '2'), day1).history)).toBeNull();
+  });
+});
+
+describe('resetProgress', () => {
+  it('clears history and the recent log and keeps the chosen level', () => {
+    const data = recordAnswer(setLevel(emptyFunctionalData(), 3), right('5'), day1);
+    expect(hasProgress(data)).toBe(true);
+    const reset = resetProgress(data);
+    expect(reset).toEqual({ level: 3, history: {}, recent: [] });
+    expect(hasProgress(reset)).toBe(false);
+  });
+});
+
+describe('level', () => {
+  it('accepts integers 1..max only', () => {
+    expect(isFunctionalLevelNumber(1)).toBe(true);
+    expect(isFunctionalLevelNumber(MAX_LEVEL)).toBe(true);
+    for (const bad of [0, MAX_LEVEL + 1, 1.5, '2', null, NaN]) expect(isFunctionalLevelNumber(bad)).toBe(false);
+    expect(setLevel(emptyFunctionalData(), 99).level).toBe(DEFAULT_LEVEL);
+  });
+});
+
+describe('sanitizeFunctionalData', () => {
+  const good = recordAnswer(setLevel(emptyFunctionalData(), 2), right('5'), day1);
+
+  it('keeps valid data as it is', () => {
+    expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(good)))).toEqual(good);
+  });
+
+  it('falls back to empty data for anything that is not an object', () => {
+    for (const raw of [null, undefined, 7, 'x', [], true]) expect(sanitizeFunctionalData(raw)).toEqual(emptyFunctionalData());
+  });
+
+  it('repairs the level without touching the history', () => {
+    const out = sanitizeFunctionalData({ ...good, level: 42 });
+    expect(out.level).toBe(DEFAULT_LEVEL);
+    expect(out.history).toEqual(good.history);
+    expect(out.recent).toEqual(good.recent);
+  });
+
+  it('drops invalid history entries one by one', () => {
+    const key = dayKey(day1);
+    const out = sanitizeFunctionalData({
+      level: 2,
+      history: {
+        [key]: {
+          major: {
+            degree: { '5': { right: 1, total: 2 }, '9': { right: 1, total: 1 }, '3': { right: 3, total: 2 }, '4': 'x', '6': { right: -1, total: 1 } },
+            melody: 'nope',
+            tune: { '1': { right: 1, total: 1 } },
+          },
+          dorian: { degree: { '1': { right: 1, total: 1 } } },
+        },
+        '2026-02-30': { major: { degree: { '1': { right: 1, total: 1 } } } },
+        garbage: 3,
+      },
+      recent: [],
+    });
+    expect(out.level).toBe(2);
+    expect(out.history).toEqual({ [key]: { major: { degree: { '5': { right: 1, total: 2 } } } } });
+  });
+
+  it('drops invalid recent entries one by one, keeps the newest within the cap', () => {
+    const entry = (i: number) => ({ mode: 'major', kind: 'degree', asked: '1', answered: '2', right: i % 2 === 0 });
+    const out = sanitizeFunctionalData({
+      level: 1,
+      history: 'broken',
+      recent: [
+        { ...entry(0), asked: 'x' },
+        { ...entry(0), mode: 'lydian' },
+        { ...entry(0), kind: 'rhythm' },
+        null,
+        { ...entry(0), day: '2026-02-30' },
+        { ...entry(1), day: '2026-06-14' },
+      ],
+    });
+    expect(out.history).toEqual({});
+    // `right` is recomputed from asked and answered, not read from storage.
+    expect(out.recent.every((r) => r.right === (r.asked === r.answered))).toBe(true);
+    expect(out.recent).toEqual([
+      { mode: 'major', kind: 'degree', asked: '1', answered: '2', right: false },
+      { mode: 'major', kind: 'degree', asked: '1', answered: '2', right: false, day: '2026-06-14' },
+    ]);
+    const flipped = sanitizeFunctionalData({ recent: [{ ...entry(0), answered: '1', right: false }, { ...entry(0), right: true }] });
+    expect(flipped.recent.map((r) => r.right)).toEqual([true, false]);
+    const many = Array.from({ length: RECENT_CAP + 10 }, (_, i) => entry(i));
+    expect(sanitizeFunctionalData({ recent: many }).recent).toHaveLength(RECENT_CAP);
+  });
+});

@@ -1,0 +1,61 @@
+/**
+ * Levels of the functional domain (musicologist §1.1, §1.2; decision D4). Phase 1 ships levels 1–3, all in major
+ * and in the narrow register; the sets are cumulative and follow the tonal hierarchy:
+ *
+ * | level | degrees asked (= answer buttons) |
+ * |---|---|
+ * | 1 | `1 3 5` |
+ * | 2 | `1 2 3 4 5` |
+ * | 3 | `1 2 3 4 5 6 7` |
+ *
+ * Narrow register: each degree has fixed positions (`NARROW_POSITIONS`, semitones from the tonic), within `T-5 … T+12`.
+ * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
+ * Phase 2 adds levels 4–8 (minor, chromatic degrees, a `wide` register) to the same shapes.
+ */
+import type { DegreeId, Mode } from './degrees';
+
+export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3] as const;
+
+export type FunctionalLevel = (typeof FUNCTIONAL_LEVEL_IDS)[number];
+
+/** Where the question notes of a level lie (phase 2 adds `wide`: any octave in a fixed band). */
+export type Register = 'narrow';
+
+export interface FunctionalLevelSpec {
+  mode: Mode;
+  /** Degrees asked, in scale order; also the answer buttons. */
+  degrees: readonly DegreeId[];
+  register: Register;
+}
+
+export const FUNCTIONAL_LEVELS: Readonly<Record<FunctionalLevel, FunctionalLevelSpec>> = {
+  1: { mode: 'major', degrees: ['1', '3', '5'], register: 'narrow' },
+  2: { mode: 'major', degrees: ['1', '2', '3', '4', '5'], register: 'narrow' },
+  3: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], register: 'narrow' },
+};
+
+export function isFunctionalLevel(value: unknown): value is FunctionalLevel {
+  return (FUNCTIONAL_LEVEL_IDS as readonly unknown[]).includes(value);
+}
+
+/** Positions of each degree in the narrow register, in semitones from the tonic (the diatonic degrees of phase 1). */
+export const NARROW_POSITIONS: Readonly<Partial<Record<DegreeId, readonly number[]>>> = {
+  '1': [0, 12],
+  '2': [2],
+  '3': [4],
+  '4': [5],
+  '5': [-5, 7],
+  '6': [-3, 9],
+  '7': [-1, 11],
+};
+
+const REGISTER_POSITIONS: Readonly<Record<Register, Readonly<Partial<Record<DegreeId, readonly number[]>>>>> = {
+  narrow: NARROW_POSITIONS,
+};
+
+/** The positions of `degree` in `register`, in semitones from the tonic. */
+export function degreePositions(degree: DegreeId, register: Register): readonly number[] {
+  const positions = REGISTER_POSITIONS[register][degree];
+  if (!positions) throw new Error(`No ${register} position for degree ${degree}`);
+  return positions;
+}
