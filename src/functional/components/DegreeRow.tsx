@@ -65,7 +65,22 @@ const SLOTS: readonly Slot[] = CHROMATIC_DEGREES.flatMap((degree, semitones): Sl
 });
 
 /** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape; the two-row layout's tracks set the height instead. */
-const SLOT_ONE_ROW = 'h-28 lg:h-40 short-landscape:h-auto';
+const SLOT_ONE_ROW = 'h-28 max-[21.75rem]:h-16 lg:h-40 short-landscape:h-auto';
+
+/**
+ * Touch targets of at least 44 px (designer §10.4) on narrow phones: below 376 px the columns would be narrower than
+ * that, so the row takes 8 px of the page's padding on each side and closes the gaps to 4 px (down to 348 px, where a
+ * seven-slot key is 44 px wide, as is a flat key, which spans the same two of the 14 columns); below 348 px (320 px
+ * phones) it wraps to rows of four keys, 64 px tall, in reading order (pitch order). A level with flat degrees then
+ * drops its piano layout: the flat row and the empty slots go (`WRAP_FLAT`, `WRAP_EMPTY`), so level 6 reads
+ * `1 2 ♭3 4 / 5 ♭6 ♭7 7` and level 5 `1 2 ♭3 4 / 5`; a major level keeps its seven slots, wrapped, as before.
+ */
+const NARROW =
+  'max-[23.5rem]:-mx-2 max-[23.5rem]:gap-1 max-[21.75rem]:mx-0 max-[21.75rem]:grid-cols-4 max-[21.75rem]:gap-1.5';
+/** The two-row layout's tracks and a flat key's own place, undone where the row wraps. */
+const WRAP_ROWS = 'max-[21.75rem]:grid-rows-none max-[21.75rem]:auto-rows-[4rem]';
+const WRAP_PLACE = 'max-[21.75rem]:[grid-area:auto]! max-[21.75rem]:h-16';
+const WRAP_EMPTY = 'max-[21.75rem]:hidden';
 
 /**
  * The answer keys of the Degrees exercise (designer §7.1, §7.2): seven fixed bottom slots, 1 to 7 from low to high, so
@@ -100,11 +115,13 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
     <div
       role="group"
       aria-label={t('functional.answers.group')}
-      className={`grid grid-cols-14 gap-1.5 sm:gap-2 ${twoRows ? 'grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr]' : ''} ${className}`}
+      className={`grid grid-cols-14 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${twoRows ? `grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr] ${WRAP_ROWS}` : ''} ${className}`}
     >
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
         const lit = degree === sounding;
         const place = { gridColumn: `${column} / span 2`, gridRow: twoRows ? (top ? 1 : 2) : 1 };
+        // One row: the seven slots are 14 columns wide in pairs; wrapped (below 348 px) the row is 4 columns and `NARROW` takes over.
+        const placed = twoRows ? WRAP_PLACE : 'max-[21.75rem]:[grid-area:auto]!';
         const fill = lit ? '' : top ? 'bg-surface-2' : 'bg-surface';
         if (!degrees.includes(degree)) {
           return (
@@ -112,7 +129,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
               key={degree}
               aria-hidden="true"
               style={place}
-              className={`${shape} border-dashed motion-safe:transition-colors ${lit ? 'border-accent-strong bg-accent-soft' : 'border-line'}`}
+              className={`${shape} ${placed} ${twoRows ? WRAP_EMPTY : ''} border-dashed motion-safe:transition-colors ${lit ? 'border-accent-strong bg-accent-soft' : 'border-line'}`}
             >
               <span className={`size-1.5 rounded-full ${lit ? 'bg-accent-strong' : 'bg-line'}`} />
             </span>
@@ -134,7 +151,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
             aria-label={degreeName(degree) + suffix}
             aria-current={lit ? 'true' : undefined}
             style={place}
-            className={`relative ${shape} motion-safe:transition ${fill} ${lit ? SOUNDING[state] : STYLES[state]}`}
+            className={`relative ${shape} ${placed} motion-safe:transition ${fill} ${lit ? SOUNDING[state] : STYLES[state]}`}
           >
             {state === 'correct' && <CheckIcon className={`absolute ${mark} text-success`} />}
             {state === 'wrong' && <CrossIcon className={`absolute ${mark} text-danger`} />}

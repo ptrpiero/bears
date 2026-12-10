@@ -90,7 +90,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.correctSuffix']);
   } else {
     await expect(ex.feedback).toHaveText(
-      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })}${t('functional.chosen', { degree: chosen })}`,
+      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })} ${t('functional.chosen', { degree: chosen })}`,
     );
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.wrongSuffix']);
   }
@@ -155,10 +155,14 @@ test.describe('Degrees exercise layout @layout', () => {
   });
 });
 
+/** Below this height the level offer's column outgrows the screen (see the offer test). */
+const MIN_HEIGHT_FOR_OFFER = 340;
+
 // Two short phone heights: a phone turned sideways and an iPhone SE turned sideways (designer §9).
 for (const viewport of [
   { width: 844, height: 390 },
   { width: 667, height: 375 },
+  { width: 568, height: 320 },
 ]) {
   test.describe(`Degrees exercise, short landscape ${viewport.width}x${viewport.height} @landscape`, () => {
     test.use({ viewport });
@@ -171,6 +175,8 @@ for (const viewport of [
       await expectRoundFits(page);
       const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
       expect(noScroll, 'the page scrolls').toBe(true);
+      const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      expect(noOverflow, 'the page is wider than the screen').toBe(true);
       // Two columns: the keys sit to the right of the question card.
       const note = await ex.note.boundingBox();
       const firstKey = await ex.keys.first().boundingBox();
@@ -216,6 +222,14 @@ for (const viewport of [
       await expect(banner).toBeVisible();
       const accept = banner.getByRole('button', { name: t('exercise.suggestionAccept', { n: 2 }) });
       const stay = banner.getByRole('button', { name: en['exercise.suggestionDismiss'] });
+      const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+      expect(noOverflow, 'the page is wider than the screen').toBe(true);
+      if (viewport.height < MIN_HEIGHT_FOR_OFFER) {
+        // The smallest landscape (568x320, the header takes 68 px of it): the offer's column outgrows the screen and the
+        // page scrolls, as designer §9 allows for the offer; the controls stay reachable and the width stays.
+        for (const control of [accept, stay, ex.next]) await control.scrollIntoViewIfNeeded();
+        return;
+      }
       const controls = [banner, accept, stay, ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next];
       for (const control of controls) {
         await expect(control).toBeInViewport({ ratio: 1 });

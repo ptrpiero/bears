@@ -65,7 +65,7 @@ export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
 export { voiceCadence } from '../functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
 export { resolutionDegrees, resolutionSpoken } from '../functional/logic/resolution';
-export { MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
+export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
 
 /** How a degree is written on screen (`b3` is `♭3`), for any id string a test holds. */
 export function degreeSymbol(degree: string): string {
