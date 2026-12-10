@@ -9,11 +9,16 @@
  *   below / at or above the tonic) are optional: entries logged before `level` existed lack it and count for no level
  *   in the mastery rule, entries without `position` count for neither side of the wide register's split.
  *
+ * - `adaptive` (optional, phase 2, `adaptive.ts`): the per-degree error scores and confusions that steer which degree
+ *   comes up. Absent until read: `adaptiveOf` then builds it from `recent`, and the first recorded answer stores it.
+ *   Added without a version bump (an optional field changes no existing shape).
+ *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
  * this module does not depend on the level definitions.
  */
 import { dayKey, isValidDayKey } from '../../logic/days';
+import { adaptiveFromRecent, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
 import {
   emptyHistory,
@@ -51,6 +56,7 @@ export interface FunctionalData {
   level: number;
   history: FunctionalHistory;
   recent: RecentAnswer[];
+  adaptive?: AdaptiveData;
 }
 
 export function emptyFunctionalData(): FunctionalData {
@@ -80,11 +86,18 @@ function sanitizeRecent(raw: unknown): RecentAnswer[] {
 /** Validates the data read from localStorage: every field on its own, defaults for what is invalid. */
 export function sanitizeFunctionalData(raw: unknown): FunctionalData {
   if (!isRecord(raw)) return emptyFunctionalData();
+  const adaptive = sanitizeAdaptive(raw.adaptive);
   return {
     level: isFunctionalLevelNumber(raw.level) ? raw.level : DEFAULT_LEVEL,
     history: sanitizeHistory(raw.history),
     recent: sanitizeRecent(raw.recent),
+    ...(adaptive && { adaptive }),
   };
+}
+
+/** The adaptive data: the stored one, or what the recent log would have built (`now`: no decay in that case). */
+export function adaptiveOf(data: FunctionalData, now: Date): AdaptiveData {
+  return data.adaptive ?? adaptiveFromRecent(data.recent, now);
 }
 
 /** Adds an answer to the log, dropping the oldest beyond `RECENT_CAP`. */
@@ -97,6 +110,7 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),
+    adaptive: updateAdaptive(adaptiveOf(data, date), answer, date),
     recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }), ...(position && { position }) }),
   };
 }
@@ -106,7 +120,7 @@ export function setLevel(data: FunctionalData, level: number): FunctionalData {
   return isFunctionalLevelNumber(level) && level !== data.level ? { ...data, level } : data;
 }
 
-/** The statistics reset: clears the history and the recent log, keeps the chosen level. */
+/** The statistics reset: clears the history, the recent log and the adaptive data, keeps the chosen level. */
 export function resetProgress(data: FunctionalData): FunctionalData {
   return { level: data.level, history: emptyHistory(), recent: [] };
 }
