@@ -70,7 +70,7 @@ describe('isLevelMastered', () => {
     expect(isLevelMastered(atLevel2, 2)).toBe(true);
     // The same answers logged at level 1 (or before levels were logged) do not master level 2.
     expect(isLevelMastered(allRight(MASTERY_MIN_RIGHT, level2, 1), 2)).toBe(false);
-    expect(isLevelMastered(atLevel2.map(({ level: _level, ...rest }) => rest), 2)).toBe(false);
+    expect(isLevelMastered(atLevel2.map((e): RecentAnswer => ({ asked: e.asked, answered: e.answered, right: e.right, mode: e.mode, kind: e.kind })), 2)).toBe(false);
     // Level 1 answers do not fill the windows of level 2 either.
     expect(isLevelMastered([...allRight(10), ...allRight(MASTERY_MIN_RIGHT - 1, ['2', '4'], 2)], 2)).toBe(false);
     expect(isLevelMastered([...allRight(10), ...allRight(MASTERY_MIN_RIGHT, ['2', '4'], 2)], 2)).toBe(false);
