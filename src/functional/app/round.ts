@@ -7,8 +7,9 @@ import type { FunctionalQuestion } from '../logic/question';
  *
  * A round is one `FunctionalQuestion` (key, cadence, note), fixed until Next: replays reuse it. `answer` takes the
  * first answer only (one answer per round, the keys lock: decision D8). `cadenceHeard` says whether the cadence has
- * sounded in this round, so the first Note tap plays it first (designer §6.2). It turns true only once the engine
- * has scheduled the cadence, so after an audio error Note still plays the cadence first.
+ * sounded in this round, so the first Note tap plays it first (designer §6.2). It turns true once the engine has
+ * scheduled the cadence, so after an audio error Note still plays the cadence first, and back to false when a stop
+ * cuts the cadence before its end (the app going to the background, an answer).
  */
 export interface FunctionalRound {
   /** Identifies the round: changes with every new question. */
@@ -32,6 +33,8 @@ export type FunctionalRoundAction =
   | { type: 'answer'; answer: DegreeId }
   /** The cadence of `question` has been scheduled by the engine (ignored once another round runs). */
   | { type: 'cadenceHeard'; question: FunctionalQuestion }
+  /** The cadence was stopped before its end (Home, an answer, the app in the background): not heard after all. */
+  | { type: 'cadenceCut' }
   /** The exercise is left. */
   | { type: 'home' };
 
@@ -48,6 +51,8 @@ export function functionalRoundReducer(state: FunctionalRoundState, action: Func
       return round && !round.answer ? { ...state, round: { ...round, answer: action.answer } } : state;
     case 'cadenceHeard':
       return round && round.question === action.question && !round.cadenceHeard ? { ...state, round: { ...round, cadenceHeard: true } } : state;
+    case 'cadenceCut':
+      return round?.cadenceHeard ? { ...state, round: { ...round, cadenceHeard: false } } : state;
     case 'home':
       return { ...state, round: null };
   }

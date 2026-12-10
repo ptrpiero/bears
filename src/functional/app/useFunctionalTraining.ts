@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState } from 'react';
+import { useCallback, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../audio/engine';
 import type { Settings } from '../../logic/settings';
 import type { DegreeId } from '../logic/degrees';
@@ -61,9 +61,11 @@ export interface FunctionalTraining {
  *   the degrees asked lately: the store's recent log at the start, then every round asked, skipped ones included) and,
  *   with `autoPlay` on, play the cadence, a gap and the note. With it off nothing plays until Cadence or Note.
  * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
- *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it once.
- * - `answer` takes the round's first answer only (phase 1: no compare, decision D8) and records it as
- *   `{ mode, kind: 'degree', asked, answered }` on today's date. Story #127 plays the resolution from here.
+ *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
+ *   again after a stop cut it short (the app in the background, an answer).
+ * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
+ *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at. Story #127
+ *   plays the resolution from here.
  * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered and the level is
  *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
  *   the level and starts a new round at it. The level-down suggestion is phase 2 (#134, decision D6).
@@ -79,7 +81,8 @@ export function useFunctionalTraining({
 }): FunctionalTraining {
   const [{ round }, dispatch] = useReducer(functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE);
   const [totals, setTotals] = useState<FunctionalSessionTotals>(EMPTY_TOTALS);
-  const playback = useFunctionalPlayback();
+  const onCadenceCut = useCallback(() => dispatch({ type: 'cadenceCut' }), []);
+  const playback = useFunctionalPlayback({ onCadenceCut });
   /** Degrees asked lately, oldest first: the generator asks none more than `MAX_DEGREE_REPEATS` times in a row. */
   const recent = useRef<DegreeId[]>([]);
   // Levels whose level-up offer the user declined in this session (in memory only: reset by a reload).
@@ -121,6 +124,8 @@ export function useFunctionalTraining({
   function answer(degree: DegreeId): void {
     if (!round || round.answer) return;
     const { question } = round;
+    // What plays stops at the answer (designer §6.2); story #127 starts the resolution here.
+    playback.stop();
     dispatch({ type: 'answer', answer: degree });
     store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level);
     const correct = isCorrect(question, degree);

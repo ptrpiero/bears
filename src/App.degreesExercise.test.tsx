@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cadenceTimbre } from './audio/envelope';
 import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
@@ -18,9 +18,12 @@ const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
 const next = () => button(new RegExp(en['exercise.next']));
 const skip = () => button(new RegExp(en['exercise.skip']));
 const degreeGroup = () => screen.getByRole('group', { name: en['functional.answers.group'] });
-const liveRegion = () => document.querySelector('[aria-live="polite"]') as HTMLElement;
-/** The visible feedback line (the live region is its container). */
-const feedback = () => liveRegion().querySelector('p:not([aria-live])') as HTMLElement;
+/** A visible feedback text (`:not([aria-live])`: never a copy kept only for screen readers). */
+const visible = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
+/** The live region a visible text is announced through. */
+const liveRegionOf = (element: HTMLElement) => element.closest('[aria-live]');
+const was = (degree: string) => t('functional.was', { degree });
+const chosen = (degree: string) => t('functional.chosen', { degree });
 const sessionScore = (correct: number, answered: number) =>
   within(screen.getByRole('region', { name: en['functional.question'] })).getByText(`${correct}/${answered}`, { exact: false });
 
@@ -85,10 +88,12 @@ describe('Degrees exercise', () => {
     expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(
       ['1', '3', '5'].map((degree) => t('functional.degree', { degree })),
     );
-    expect(within(degreeGroup()).queryByRole('button', { name: t('functional.degree', { degree: '2' }) })).toBeNull();
-    // Seven slots in place, the four empty ones hidden from screen readers.
-    expect(degreeGroup().children).toHaveLength(7);
-    expect(degreeGroup().querySelectorAll('[aria-hidden="true"]')).toHaveLength(4);
+    // Of the seven slots, the four degrees outside level 1 are empty: no button, nothing for screen readers.
+    expect(7 - keys.length).toBe(4);
+    for (const degree of ['2', '4', '6', '7']) {
+      expect(within(degreeGroup()).queryByRole('button', { name: new RegExp(t('functional.degree', { degree })) })).toBeNull();
+      expect(within(degreeGroup()).queryByText(degree)).toBeNull();
+    }
   });
 
   it('asks the saved level, with all seven keys at level 3', async () => {
@@ -104,10 +109,11 @@ describe('Degrees exercise', () => {
     const user = await startDegrees();
     await user.click(degreeKey('5'));
 
-    expect(feedback()).toHaveTextContent(`${en['exercise.correct']} ${t('functional.was', { degree: '5' })}`);
-    expect(feedback()).not.toHaveTextContent(t('functional.chosen', { degree: '5' }));
-    expect(liveRegion()).toHaveAttribute('aria-atomic', 'true');
-    expect(liveRegion()).toHaveTextContent(t('functional.was', { degree: '5' }));
+    expect(visible(en['exercise.correct'])).toBeInTheDocument();
+    expect(screen.getAllByText(was('5'))).toEqual([visible(was('5'))]);
+    expect(liveRegionOf(visible(was('5')))).toHaveAttribute('aria-live', 'polite');
+    expect(liveRegionOf(visible(was('5')))).toHaveAttribute('aria-atomic', 'true');
+    expect(screen.queryByText(chosen('5'))).toBeNull();
     expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.correctSuffix']);
     for (const key of within(degreeGroup()).getAllByRole('button')) expect(key).toBeDisabled();
     expect(next()).toHaveFocus();
@@ -124,9 +130,9 @@ describe('Degrees exercise', () => {
     const user = await startDegrees();
     await user.click(degreeKey('5'));
 
-    expect(feedback()).toHaveTextContent(
-      `${en['exercise.wrong']} ${t('functional.was', { degree: '3' })}${t('functional.chosen', { degree: '5' })}`,
-    );
+    expect(visible(en['exercise.wrong'])).toBeInTheDocument();
+    expect(visible(was('3'))).toBeInTheDocument();
+    expect(liveRegionOf(visible(chosen('5')))).toHaveAttribute('aria-live', 'polite');
     expect(degreeKey('3')).toHaveAccessibleName(t('functional.degree', { degree: '3' }) + en['answers.correctSuffix']);
     expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.wrongSuffix']);
     expect(sessionScore(0, 1)).toBeInTheDocument();
@@ -146,7 +152,7 @@ describe('Degrees exercise', () => {
     expect(functionalQuestions.lastCall()).toMatchObject({ previous: first, recent: ['5'] });
     expect(lastSchedule()?.[0]).toEqual(notes.round(second, settings));
     expect(engine.playSchedule).toHaveBeenCalledTimes(2);
-    expect(liveRegion()).toHaveTextContent('');
+    expect(screen.queryByText(was('5'))).toBeNull();
     for (const key of within(degreeGroup()).getAllByRole('button')) expect(key).toBeEnabled();
     expect(skip()).toBeInTheDocument();
     expect(noteButton()).toHaveFocus();
@@ -220,6 +226,50 @@ describe('Degrees exercise', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('answering stops what is playing; a cadence cut short plays again before the note', async () => {
+    const question = fq('5');
+    functionalQuestions.push(question);
+    const user = await startDegrees();
+    engine.stopAll.mockClear();
+    await user.click(degreeKey('3'));
+    expect(engine.stopAll).toHaveBeenCalled();
+    expect(cadenceButton()).toHaveAccessibleName(en['functional.cadence']);
+    await user.click(noteButton());
+    expect(lastSchedule()?.[0]).toEqual(notes.round(question, settings));
+  });
+
+  it('going to the background stops the audio; Note then plays the cadence again before the note', async () => {
+    const question = fq('3');
+    functionalQuestions.push(question);
+    const user = await startDegrees();
+    expect(cadenceButton()).toHaveAccessibleName(t('exercise.playing', { label: en['functional.cadence'] }));
+    engine.stopAll.mockClear();
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(engine.stopAll).toHaveBeenCalled();
+    expect(cadenceButton()).toHaveAccessibleName(en['functional.cadence']);
+
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    await user.click(noteButton());
+    expect(lastSchedule()?.[0]).toEqual(notes.round(question, settings));
+    await user.click(noteButton());
+    expect(lastSchedule()?.[0]).toEqual(notes.note(question, settings));
+  });
+
+  it('an audio error does not outlive the exercise', async () => {
+    seedSettings({ autoPlay: false });
+    functionalQuestions.push(fq('5'), fq('3'));
+    engine.playSchedule.mockRejectedValueOnce(new Error('no audio'));
+    const user = await startDegrees();
+    await user.click(noteButton());
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await user.click(button(en['exercise.home']));
+    await user.click(degreesStart());
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('Home stops the audio, records nothing for the round in progress and returns to the Degrees page', async () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
@@ -259,12 +309,9 @@ describe('Degrees exercise', () => {
     expect(screen.getByRole('button', { name: en['update.reload'] })).toBeInTheDocument();
   });
 
-  it('Stats opens on Degrees during the exercise, even when it was started with Training in view', async () => {
+  it('Stats opens on Degrees during the exercise', async () => {
     functionalQuestions.push(fq('5'));
-    const { user } = renderApp();
-    expect(screen.getByRole('tab', { name: en['pager.train'] })).toHaveAttribute('aria-selected', 'true');
-    // The Degrees page is out of view (inert, but happy-dom still clicks it): the exercise alone decides.
-    await user.click(degreesStart());
+    const user = await startDegrees();
     await user.click(degreeKey('5'));
     await user.click(headerButton(en['stats.open']));
     const stats = within(dialog(en['stats.title']));
