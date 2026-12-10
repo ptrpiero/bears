@@ -97,16 +97,13 @@ function AppContent({
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
   // A functional answer counts for the streak the moment it is recorded, like an interval result.
-  const degreesStore = useMemo(
-    () => ({
-      ...functional,
-      recordAnswer: (answer: Parameters<FunctionalStore['recordAnswer']>[0], date: Date) => {
-        functional.recordAnswer(answer, date);
-        markDay(date);
-      },
-    }),
-    [functional, markDay],
-  );
+  const degreesStore: FunctionalStore = {
+    ...functional,
+    recordAnswer: (answer, date) => {
+      functional.recordAnswer(answer, date);
+      markDay(date);
+    },
+  };
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
   const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degrees.round !== null);
