@@ -1,9 +1,14 @@
 import { useI18n } from '../i18n';
-import type { LevelSuggestion } from '../logic/mastery';
 import { LightbulbIcon, StarIcon } from './icons';
 
+/** The proposal shown: structural, so both domains' level types fit. */
+interface BannerSuggestion {
+  level: number;
+  kind: 'down' | 'up';
+}
+
 interface SuggestionBannerProps {
-  suggestion: LevelSuggestion;
+  suggestion: BannerSuggestion;
   message: string;
   onAccept: () => void;
   onDismiss: () => void;

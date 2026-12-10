@@ -253,10 +253,13 @@ function AppContent({
             totals={degrees.totals}
             playing={degrees.playing}
             audioError={degrees.audioError}
+            suggestion={degrees.suggestion}
             onCadence={degrees.cadence}
             onNote={degrees.note}
             onAnswer={degrees.answer}
             onNext={degrees.next}
+            onAcceptSuggestion={degrees.acceptSuggestion}
+            onDismissSuggestion={degrees.dismissSuggestion}
             onHome={degrees.home}
           />
         ) : round && singing ? (
