@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIATONIC_DEGREES } from './degrees';
-import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint } from './levels';
+import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, degreesHint } from './levels';
 
 describe('functional levels', () => {
   it('asks 1 3 5, then 1–5, then 1–7, all in major and in the narrow register', () => {
@@ -42,5 +42,10 @@ describe('levelDegreesHint', () => {
     expect(levelDegreesHint(1)).toBe('1 3 5');
     expect(levelDegreesHint(2)).toBe('1 2 3 4 5');
     expect(levelDegreesHint(3)).toBe('1–7');
+  });
+
+  it('writes a range only for the major scale, not for another seven degrees', () => {
+    expect(degreesHint(DIATONIC_DEGREES)).toBe('1–7');
+    expect(degreesHint(['1', '2', 'b3', '4', '5', 'b6', 'b7'])).toBe('1 2 b3 4 5 b6 b7');
   });
 });

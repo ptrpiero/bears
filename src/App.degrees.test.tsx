@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from './test/audio';
 import { dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
 import { en, t } from './test/i18n';
-import { savedFunctional } from './test/functional';
+import { FUNCTIONAL_KEY, loadFunctional } from './test/functional';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
@@ -131,7 +131,7 @@ describe('Degrees start page', () => {
 
   it('saves the pick in the functional key and restores it after a reload', async () => {
     const { user, page, unmount } = openDegrees();
-    expect(localStorage.getItem('ear-training-intervalli:functional')).toBeNull();
+    expect(localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
     await user.click(levelChip(page, 1));
     await user.click(
       within(dialog(en['start.level'])).getByRole('radio', {
@@ -139,7 +139,7 @@ describe('Degrees start page', () => {
       }),
     );
     expect(levelChip(homePage(en['pager.degrees']), 2)).toBeInTheDocument();
-    expect(savedFunctional().level).toBe(2);
+    expect(loadFunctional().level).toBe(2);
     unmount();
 
     seedSettings();

@@ -75,7 +75,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
       <StartButton onStart={onStart} />
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
-        <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
+        <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {showMode && (
             <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
               <ModeIcon mode={mode} className="text-accent-text" />

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { getInterval, type IntervalId } from './logic/intervals';
 import { intervalName, intervalShort, semitoneLabel } from './i18n/labels';
 import { dayKey, practiceTotals, type Attempt } from './logic/stats';
@@ -10,7 +10,7 @@ import { DIRECTIONS } from './logic/modes';
 import { emptyScores, updateScore } from './logic/adaptive';
 import { ERROR_THRESHOLD } from './logic/session';
 import { loadAdaptive, loadSettings, loadStats } from './storage';
-import { answerButton, renderApp, trainingStart, headerButton, dialog } from './test/app';
+import { answerButton, homePage, renderApp, trainingStart, headerButton, dialog } from './test/app';
 import { engine } from './test/audio';
 import { en, t } from './test/i18n';
 import { question, questions } from './test/questions';
@@ -338,5 +338,19 @@ describe('listening flow', () => {
 
     await user.click(within(screen.getByRole('banner')).getByRole('button', { name: en['app.homeLabel'] }));
     expect(trainingStart()).toBeInTheDocument();
+  });
+});
+
+describe('Training without audio support', () => {
+  afterEach(() => {
+    engine.isAudioSupported.mockReturnValue(true);
+  });
+
+  it('replaces Start with the unsupported message', () => {
+    seedSettings();
+    engine.isAudioSupported.mockReturnValue(false);
+    renderApp();
+    expect(within(homePage(en['pager.train'])).getByRole('alert')).toHaveTextContent(en['start.unsupported']);
+    expect(within(homePage(en['pager.train'])).queryByRole('button', { name: en['start.begin'] })).toBeNull();
   });
 });

@@ -35,7 +35,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
       <StartButton onStart={onStart} />
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
-        <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
+        <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           <button type="button" onClick={() => setSheetOpen(true)} aria-haspopup="dialog" className={chipClass}>
             {levelName(level)}
           </button>
@@ -49,7 +49,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
         options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelDegreesHint(l) }))}
         onSelect={(v) => {
           const next = Number(v);
-          if (isFunctionalLevel(next)) onLevelChange(next);
+          if (isFunctionalLevel(next) && next !== level) onLevelChange(next);
         }}
         onClose={() => setSheetOpen(false)}
       />

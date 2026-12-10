@@ -62,11 +62,14 @@ export function degreePositions(degree: DegreeId, register: Register): readonly 
 
 /**
  * The degrees of a level as a short list of numbers for the level picker's hint: `1 3 5`, `1 2 3 4 5` and, once
- * the whole major scale is asked, the range `1–7`. Digits and an en dash only, so it is the same in every language.
+ * exactly the seven major degrees are asked, the range `1–7`. Digits and an en dash only, so it is the same in every language.
  */
 export function levelDegreesHint(level: FunctionalLevel): string {
-  const { degrees } = FUNCTIONAL_LEVELS[level];
-  return degrees.length === DIATONIC_DEGREES.length
-    ? `${degrees[0]}–${degrees[degrees.length - 1]}`
-    : degrees.join(' ');
+  return degreesHint(FUNCTIONAL_LEVELS[level].degrees);
+}
+
+/** The hint of a degree list: a range only for exactly the seven major degrees (a minor set must not read `1–7`). */
+export function degreesHint(degrees: readonly DegreeId[]): string {
+  const wholeScale = degrees.length === DIATONIC_DEGREES.length && degrees.every((d, i) => d === DIATONIC_DEGREES[i]);
+  return wholeScale ? `${degrees[0]}–${degrees[degrees.length - 1]}` : degrees.join(' ');
 }

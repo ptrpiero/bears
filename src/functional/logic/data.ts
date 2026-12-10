@@ -93,9 +93,9 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date): 
   };
 }
 
-/** Changes the chosen level; an invalid one is ignored. */
+/** Changes the chosen level; an invalid one is ignored, and the same level returns `data` itself (nothing to save). */
 export function setLevel(data: FunctionalData, level: number): FunctionalData {
-  return isFunctionalLevelNumber(level) ? { ...data, level } : data;
+  return isFunctionalLevelNumber(level) && level !== data.level ? { ...data, level } : data;
 }
 
 /** The statistics reset: clears the history and the recent log, keeps the chosen level. */
