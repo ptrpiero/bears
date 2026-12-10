@@ -15,7 +15,7 @@ describe('isCorrect', () => {
   it('judges octave-folded: one answer covers both positions of a degree', () => {
     const rng = seededRng(5);
     for (let i = 0; i < 300; i++) {
-      const q = generateFunctionalQuestion({ level: 3, previous: null, range: NARROW_RANGE, rng });
+      const q = generateFunctionalQuestion({ level: 3, previous: null, recent: [], range: NARROW_RANGE, rng });
       expect(isCorrect(q, degreeOfMidi(q.midi, q.tonic))).toBe(true);
       expect(isCorrect(q, degreeOfMidi(q.midi + 12, q.tonic))).toBe(true);
       expect(isCorrect(q, degreeOfMidi(q.midi + 1, q.tonic))).toBe(false);

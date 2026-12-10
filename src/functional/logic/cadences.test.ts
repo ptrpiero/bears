@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
 import { CADENCE_IDS, CADENCE_POSITIONS, cadencesOf, pickCadence, voiceCadence, type CadenceId } from './cadences';
-import { degreeOfMidi, TONICS } from './keys';
+import { degreeOfMidi, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 
 const variants = CADENCE_IDS.flatMap((id) => CADENCE_POSITIONS.map((position) => ({ id, position })));
 
@@ -10,13 +10,15 @@ const degreesHeard = (id: CadenceId, tonic: number) =>
   [...new Set(CADENCE_POSITIONS.flatMap((p) => voiceCadence(id, p, tonic).flat()).map((m) => degreeOfMidi(m, tonic)))].sort();
 
 describe('cadences', () => {
-  it('voices the major cadences as in the musicologist table (C major)', () => {
-    expect(voiceCadence('M-IVVI', 'A', 60)).toEqual([[48, 64, 67, 72], [53, 65, 69, 72], [55, 62, 67, 71], [48, 64, 67, 72]]);
-    expect(voiceCadence('M-IVVI', 'B', 60)).toEqual([[48, 60, 64, 67], [53, 60, 65, 69], [55, 59, 62, 67], [48, 60, 64, 67]]);
-    expect(voiceCadence('M-iiVI', 'A', 60)).toEqual([[48, 64, 67, 72], [53, 65, 69, 74], [55, 62, 67, 71], [48, 64, 67, 72]]);
-    expect(voiceCadence('M-iiVI', 'B', 60)).toEqual([[48, 60, 64, 67], [53, 62, 65, 69], [55, 59, 62, 67], [48, 60, 64, 67]]);
-    expect(voiceCadence('M-V7I', 'A', 60)).toEqual([[48, 64, 67, 72], [55, 65, 67, 71], [48, 64, 67, 72]]);
-    expect(voiceCadence('M-V7I', 'B', 60)).toEqual([[48, 60, 64, 67], [55, 59, 65, 67], [48, 60, 64, 67]]);
+  it('voices the major cadences as in the musicologist table', () => {
+    const T = TONICS[5]!;
+    const at = (...chords: number[][]) => chords.map((chord) => chord.map((offset) => T + offset));
+    expect(voiceCadence('M-IVVI', 'A', T)).toEqual(at([-12, 4, 7, 12], [-7, 5, 9, 12], [-5, 2, 7, 11], [-12, 4, 7, 12]));
+    expect(voiceCadence('M-IVVI', 'B', T)).toEqual(at([-12, 0, 4, 7], [-7, 0, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]));
+    expect(voiceCadence('M-iiVI', 'A', T)).toEqual(at([-12, 4, 7, 12], [-7, 5, 9, 14], [-5, 2, 7, 11], [-12, 4, 7, 12]));
+    expect(voiceCadence('M-iiVI', 'B', T)).toEqual(at([-12, 0, 4, 7], [-7, 2, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]));
+    expect(voiceCadence('M-V7I', 'A', T)).toEqual(at([-12, 4, 7, 12], [-5, 5, 7, 11], [-12, 4, 7, 12]));
+    expect(voiceCadence('M-V7I', 'B', T)).toEqual(at([-12, 0, 4, 7], [-5, -1, 5, 7], [-12, 0, 4, 7]));
   });
 
   it('starts and ends every cadence on the tonic triad with the tonic in the bass', () => {
@@ -42,16 +44,16 @@ describe('cadences', () => {
 
   it('contains degrees 4 and 7 in every cadence and position', () => {
     for (const { id, position } of variants) {
-      const degrees = voiceCadence(id, position, 60).flat().map((m) => degreeOfMidi(m, 60));
+      const degrees = voiceCadence(id, position, TONIC_MIN).flat().map((m) => degreeOfMidi(m, TONIC_MIN));
       expect(degrees).toContain('4');
       expect(degrees).toContain('7');
     }
   });
 
   it('uses all seven degrees except in I-V7-I, which omits 2 and 6', () => {
-    expect(degreesHeard('M-IVVI', 62)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
-    expect(degreesHeard('M-iiVI', 62)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
-    expect(degreesHeard('M-V7I', 62)).toEqual(['1', '3', '4', '5', '7']);
+    expect(degreesHeard('M-IVVI', TONIC_MAX)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(degreesHeard('M-iiVI', TONIC_MAX)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(degreesHeard('M-V7I', TONIC_MAX)).toEqual(['1', '3', '4', '5', '7']);
   });
 
   it('keeps the bass in T-12…T-5 and the upper voices in T-1…T+14, four voices low to high', () => {

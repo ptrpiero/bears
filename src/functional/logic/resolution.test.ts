@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DIATONIC_DEGREES, type DegreeId } from './degrees';
-import { degreeOfMidi, TONICS } from './keys';
+import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions } from './levels';
 import { resolutionPath } from './resolution';
 
-const path = (degree: DegreeId, offset: number, tonic = 60) =>
+const path = (degree: DegreeId, offset: number, tonic = TONIC_MIN) =>
   resolutionPath({ mode: 'major', degree, midi: tonic + offset, tonic }).map((step) => [step.degree, step.midi - tonic]);
 
 describe('resolutionPath', () => {
-  it('goes home by step, 2–4 down and 5–7 up, from each narrow position (C major)', () => {
+  it('goes home by step, 2–4 down and 5–7 up, from each narrow position', () => {
     expect(path('1', 0)).toEqual([['1', 0]]);
     expect(path('1', 12)).toEqual([['1', 12]]);
     expect(path('2', 2)).toEqual([['2', 2], ['1', 0]]);
@@ -45,6 +45,6 @@ describe('resolutionPath', () => {
   });
 
   it('has no minor path yet', () => {
-    expect(() => resolutionPath({ mode: 'minor', degree: '2', midi: 62, tonic: 60 })).toThrow();
+    expect(() => resolutionPath({ mode: 'minor', degree: '2', midi: TONIC_MIN + 2, tonic: TONIC_MIN })).toThrow();
   });
 });

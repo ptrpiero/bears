@@ -6,6 +6,9 @@
  * - Every round changes key: `pickTonic` draws uniformly from the allowed tonics, excluding the previous round's
  *   pitch class and the two a semitone away (`MIN_KEY_DISTANCE`). Distances are between pitch classes, so G (55)
  *   and F♯ (66) count as neighbours. Keys are not a learning item: no weighting.
+ * - Deliberate exception to D2: when the caller's tonics (those whose question notes fit its range) leave none at
+ *   least `MIN_KEY_DISTANCE` away, the rule gives way and any of them may come, so a round can always start. Only a
+ *   degenerate range (e.g. a very narrow singing range) gets there; the fixed listening range never does.
  * - `degreeOfMidi` folds a note onto its degree in a key (answers are judged on degree identity).
  */
 import { degreeOfSemitones, type DegreeId } from './degrees';
@@ -29,7 +32,7 @@ export function pitchClassDistance(a: number, b: number): number {
 /**
  * A tonic for the next round, uniformly among `tonics` (default: all 12) that are at least `MIN_KEY_DISTANCE` from
  * `previous`. `tonics` lets the caller keep only the keys whose question notes fit its range; if none of them is far
- * enough from `previous` (a very narrow range), the rule gives way and any of them may come.
+ * enough from `previous`, any of them may come (the exception to D2 in the header).
  */
 export function pickTonic(previous: number | null, rng: Rng, tonics: readonly number[] = TONICS): number {
   const away = previous === null ? tonics : tonics.filter((t) => pitchClassDistance(t, previous) >= MIN_KEY_DISTANCE);

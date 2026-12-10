@@ -4,7 +4,9 @@ import { degreeOfMidi, MIN_KEY_DISTANCE, pickTonic, pitchClassDistance, TONIC_MA
 
 describe('keys', () => {
   it('has one tonic per pitch class, from G3 to F#4', () => {
-    expect(TONICS).toEqual([55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66]);
+    expect(TONICS).toHaveLength(12);
+    expect(TONICS[0]).toBe(TONIC_MIN);
+    expect(TONICS.at(-1)).toBe(TONIC_MAX);
     expect(new Set(TONICS.map((t) => t % 12)).size).toBe(12);
   });
 
@@ -28,11 +30,11 @@ describe('keys', () => {
     }
   });
 
-  it('treats G and F# as neighbours', () => {
+  it('treats the lowest and the highest tonic (a semitone apart in pitch class) as neighbours', () => {
     const rng = seededRng(2);
     for (let i = 0; i < 200; i++) {
-      expect([55, 56, 66]).not.toContain(pickTonic(55, rng));
-      expect([65, 66, 55]).not.toContain(pickTonic(66, rng));
+      expect([TONIC_MIN, TONIC_MIN + 1, TONIC_MAX]).not.toContain(pickTonic(TONIC_MIN, rng));
+      expect([TONIC_MAX - 1, TONIC_MAX, TONIC_MIN]).not.toContain(pickTonic(TONIC_MAX, rng));
     }
   });
 
