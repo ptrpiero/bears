@@ -72,7 +72,7 @@ export function degreePositions(degree: DegreeId): readonly number[] {
 
 /**
  * The positions of `degree` in the wide register for a key, in semitones from `tonic`: every octave of the degree
- * inside `WIDE_BAND`, low to high (two to four of them, on both sides of the tonic for most keys).
+ * inside `WIDE_BAND`, low to high (two or three of them, on both sides of the tonic for most keys).
  */
 export function widePositions(degree: DegreeId, tonic: number): number[] {
   const offsets: number[] = [];

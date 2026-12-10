@@ -113,6 +113,12 @@ describe('wide register mastery (level 4)', () => {
     expect(isLevelMastered(oneShort, 4)).toBe(false);
   });
 
+  it('judges each position on its latest questions: old hits on one side do not outlast recent misses', () => {
+    const enough = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')];
+    const missesLow = Array.from({ length: MASTERY_WINDOW }, (): RecentAnswer => ({ ...entry('3', '1', 4), position: 'low' }));
+    expect(isLevelMastered([...enough, ...missesLow], 4)).toBe(false);
+  });
+
   it('counts wrong answers for nothing and entries without a position for neither side', () => {
     const noPosition = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, undefined)];
     expect(isLevelMastered(noPosition, 4)).toBe(false);

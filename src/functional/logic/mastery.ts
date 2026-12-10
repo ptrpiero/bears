@@ -9,9 +9,11 @@
  * - and at least `MASTERY_MIN_ANSWERS` answers in the level.
  *
  * Wide register (level 4, musicologist §5.1): on top of that, each degree needs at least `MASTERY_MIN_PER_POSITION`
- * right answers to questions below the tonic (`low`) and as many at or above it (`high`), counted over the level's
- * logged answers (`position` of the recent entry, written by the exercise; an entry without it counts for neither),
- * so function is mastered across octaves. Degrees without a low (or high) position in some keys still get both over
+ * right answers to questions below the tonic (`low`) and as many at or above it (`high`), read from the `position` of
+ * the recent entry (written by the exercise; an entry without it counts for neither). Each position is judged on its
+ * own window, the last `MASTERY_WINDOW` questions of the degree at that position, so old hits on one side can never
+ * be carried by recent success on the other: the 6-of-8 windows above ignore position, this rule does not.
+ * Function is thus mastered across octaves. Degrees without a low (or high) position in some keys still get both over
  * the twelve keys (degree 1 has a low position only from tonic 60 on).
  *
  * There is no minimum number of days (lesson of #108). Only the answers logged at the level itself (`level` of the
@@ -34,7 +36,7 @@ export const MASTERY_MIN_RIGHT = 6;
 /** Answers needed in the level before it can be mastered. */
 export const MASTERY_MIN_ANSWERS = 20;
 
-/** Right answers needed below the tonic and at or above it, per degree, in a wide register level. */
+/** Right answers needed, within a position's last `MASTERY_WINDOW` questions, below the tonic and at or above it, per degree in a wide register level. */
 export const MASTERY_MIN_PER_POSITION = 3;
 
 /** Gentle level change offered during an exercise; phase 2 (#134) adds `down` (decision D6). */
@@ -50,7 +52,11 @@ function passes(entries: readonly RecentAnswer[]): boolean {
 function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId, register: Register): boolean {
   const covered =
     register !== 'wide' ||
-    POSITIONS.every((position) => recent.filter((e) => e.asked === degree && e.right && e.position === position).length >= MASTERY_MIN_PER_POSITION);
+    POSITIONS.every(
+      (position) =>
+        recent.filter((e) => e.asked === degree && e.position === position).slice(-MASTERY_WINDOW).filter((e) => e.right).length >=
+        MASTERY_MIN_PER_POSITION,
+    );
   return covered && passes(recent.filter((e) => e.asked === degree)) && passes(recent.filter((e) => e.answered === degree));
 }
 

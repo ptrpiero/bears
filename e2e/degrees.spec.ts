@@ -175,3 +175,17 @@ for (const viewport of [
     });
   });
 }
+
+test('level 4 plays wide-register notes and their resolution on the real engine', async ({ page, seed }) => {
+  await seed({ features: { degrees: true }, functional: { level: 4 } });
+  await page.goto('/');
+  const degrees = await openDegrees(page);
+  await expect(degrees.chip(4)).toBeVisible();
+  await degrees.start.click();
+  const ex = degreesExercise(page);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[4].degrees.length);
+  await expect(ex.playing(en['functional.note'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
+  await ex.key('1').click();
+  await expect(ex.feedback).toBeVisible();
+  await expect(ex.next).toBeFocused();
+});
