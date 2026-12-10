@@ -33,7 +33,8 @@ import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
-import { useFunctionalStore } from './functional/app/useFunctionalStore';
+import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
+import FunctionalStats from './functional/components/FunctionalStats';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -50,21 +51,31 @@ export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
   const features = useFeatures();
-  // Load and save only for now: the functional data is not used by the screens yet. Its failed saves share
-  // the interval keys' `SaveNotice`.
-  useFunctionalStore(saveNotice.checkSaved);
+  // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
+  const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} saveNotice={saveNotice} features={features} />
+      <AppContent store={store} saveNotice={saveNotice} features={features} functional={functional} />
     </I18nProvider>
   );
 }
 
 /** Pager pages by index; the app opens on Training, and Degrees (last) exists only with the `degrees` flag. */
 const TRAINING_PAGE = 1;
+const DEGREES_PAGE = 3;
 
-/** `features.degrees` adds the Degrees page; the Stats switch (#129) will gate on it too. */
-function AppContent({ store, saveNotice, features }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
+/** `features.degrees` adds the Degrees page and gates the Degrees section of the Stats sheet. */
+function AppContent({
+  store,
+  saveNotice,
+  features,
+  functional,
+}: {
+  store: PersistentState;
+  saveNotice: SaveNoticeState;
+  features: Features;
+  functional: FunctionalStore;
+}) {
   const { settings, setSettings, history } = store;
   // The streak counts the days with an interval result (the functional days join them in story #130).
   const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);
@@ -77,6 +88,8 @@ function AppContent({ store, saveNotice, features }: { store: PersistentState; s
   // itself opens on Training). A functional exercise started from Degrees therefore returns there.
   const activePage = useRef(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
+  // Stats opens on Degrees from the Degrees page (read when the sheet opens; a functional exercise joins in #126).
+  const degreesContext = () => features.degrees && activePage.current === DEGREES_PAGE;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -317,7 +330,20 @@ function AppContent({ store, saveNotice, features }: { store: PersistentState; s
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        onReset={store.resetStats}
+        initialDomain={degreesContext() ? 'degrees' : 'intervals'}
+        functional={
+          features.degrees
+            ? {
+                hasData: functional.hasProgress,
+                content: <FunctionalStats history={functional.data.history} today={statsOpenedAt ?? new Date(0)} />,
+              }
+            : undefined
+        }
+        onReset={() => {
+          // Both domains' data, whatever the flag says; the functional level is kept.
+          store.resetStats();
+          functional.resetProgress();
+        }}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>

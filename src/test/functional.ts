@@ -31,4 +31,4 @@ export function functionalData({ level, answers = [] }: FunctionalSeed = {}): Fu
   );
 }
 
-export { FUNCTIONAL_KEY } from '../functional/storage';
+export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';

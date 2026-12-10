@@ -50,6 +50,20 @@ describe('Degrees page of the home pager', () => {
     };
     const selected = (label: string) => expect(screen.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
 
+    it('Stats opens on Degrees from the Degrees page and on Intervals from Training', async () => {
+      seedFeatures({ degrees: true });
+      const { user } = renderApp();
+      const sectionRadio = (name: string) => within(dialog(en['stats.title'])).getByRole('radio', { name });
+      await user.click(headerButton(en['stats.open']));
+      expect(sectionRadio(en['stats.section.intervals'])).toBeChecked();
+      await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
+
+      swipeTo(3);
+      selected(en['pager.degrees']);
+      await user.click(headerButton(en['stats.open']));
+      expect(sectionRadio(en['stats.section.degrees'])).toBeChecked();
+    });
+
     it('Training, after browsing Piano and coming back', async () => {
       seedFeatures({ degrees: true });
       const { user } = renderApp();
