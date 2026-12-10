@@ -131,6 +131,7 @@ const dictionary: Dictionary = {
   'functional.answers.group': 'Choisis le degré',
   'functional.was': 'C’était le degré {degree}',
   'functional.chosen': 'Tu as choisi\u202f: {degree}',
+  'functional.resolution': 'Résolution {path}',
   'stats.empty': 'Rien ici pour l’instant',
   'stats.reset': 'Réinitialiser les statistiques',
   'stats.resetConfirm': 'Réinitialiser toutes les statistiques\u202f?',

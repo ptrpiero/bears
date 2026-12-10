@@ -32,10 +32,34 @@ export function degreesExercise(page: Page) {
     keys: row.getByRole('button'),
     /** The key of a degree ("Degree 5", plus the correct / your-answer suffix after the answer). */
     key: (degree: string) => row.getByRole('button', { name: new RegExp(`^${escapeRegExp(t('functional.degree', { degree }))}(?!\\d)`) }),
+    /** The resolution replay in the feedback card ("Resolution 4, 3, 2, 1"). */
+    resolution: page.getByRole('button', { name: templatePattern('functional.resolution', true) }),
     skip: page.getByRole('button', { name: en['exercise.skip'] }),
     next: page.getByRole('button', { name: en['exercise.next'] }),
     home: page.getByRole('button', { name: en['exercise.home'], exact: true }),
     feedback,
+
+    /**
+     * Starts recording the degrees whose key lights up as sounding (`aria-current`), in order: `read()` gives them so
+     * far, `clear()` starts over. A `MutationObserver` in the page sees every change, however short the step.
+     */
+    async recordLit() {
+      const lit = await row.evaluateHandle((group) => {
+        const seen: string[] = [];
+        new MutationObserver((records) => {
+          for (const { target } of records) {
+            if (target instanceof HTMLElement && target.getAttribute('aria-current') === 'true') seen.push(target.textContent ?? '');
+          }
+        }).observe(group, { subtree: true, attributeFilter: ['aria-current'] });
+        return seen;
+      });
+      return {
+        read: () => lit.evaluate((seen) => [...seen]),
+        clear: () => lit.evaluate((seen) => void seen.splice(0)),
+      };
+    },
+    /** The keys lit as sounding now. */
+    lit: row.locator('[aria-current="true"]'),
 
     /** The degree asked, read from the feedback once answered ("It was 3"). */
     async answer(): Promise<string> {

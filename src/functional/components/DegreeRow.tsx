@@ -8,17 +8,36 @@ interface DegreeRowProps {
   /** The round's degree. */
   correct: DegreeId;
   answer: DegreeId | null;
+  /** The degree sounding now (a resolution step), lit in `accent`; null when none. */
+  sounding: DegreeId | null;
   onAnswer: (degree: DegreeId) => void;
   className?: string;
 }
 
 type State = 'idle' | 'correct' | 'wrong' | 'muted';
 
+const POP = 'animate-pop motion-reduce:animate-none';
+const SHAKE = 'animate-shake motion-reduce:animate-none';
+
 const STYLES: Record<State, string> = {
   idle: 'border-line bg-surface hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
-  correct: 'border-success bg-surface animate-pop motion-reduce:animate-none',
-  wrong: 'border-danger bg-surface animate-shake motion-reduce:animate-none',
+  correct: `border-success bg-surface ${POP}`,
+  wrong: `border-danger bg-surface ${SHAKE}`,
   muted: 'border-line bg-surface opacity-45',
+};
+
+/**
+ * A key while its degree sounds (designer §7.3): `accent-soft` fill and `accent-text` numeral; the border turns
+ * `accent-strong`, except on the outcome keys, which keep their `success` / `danger` border and get an inner
+ * `accent-strong` ring, so both the outcome and the playback show.
+ */
+const LIT = 'bg-accent-soft text-accent-text';
+const LIT_OUTCOME = `${LIT} ring-2 ring-accent-strong ring-inset`;
+const SOUNDING: Record<State, string> = {
+  idle: `border-accent-strong ${LIT}`,
+  correct: `border-success ${LIT_OUTCOME} ${POP}`,
+  wrong: `border-danger ${LIT_OUTCOME} ${SHAKE}`,
+  muted: `border-accent-strong ${LIT}`,
 };
 
 /** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape. */
@@ -33,19 +52,28 @@ const SLOT = 'flex h-28 items-center justify-center rounded-2xl border-2 lg:h-40
  * One answer per round: after it the keys are disabled (phase 1, decision D8), the right one gets a `success` border
  * and a check, a wrong pick a `danger` border and a cross, the others are muted (opacity is allowed on disabled keys).
  * The keys are 112 px tall in portrait and 160 px on wide screens; in short landscape the row takes the free height
- * of its column (`className`) and the keys stretch with it, down to the 44 px minimum. Story #127 adds the playback
- * highlight (`accent`) of the degree sounding during the resolution; it is not announced (designer §7.3).
+ * of its column (`className`) and the keys stretch with it, down to the 44 px minimum.
+ *
+ * The degree `sounding` (each step of the resolution, decision D10) lights in `accent` (`SOUNDING`), also on an empty
+ * slot, so a path through degrees outside the level (5 → 6 → 7 → 1 at level 1) still shows as a melody. The colour
+ * switches with a transition only when motion is allowed (reduced motion: colour change only). The highlight is not
+ * announced (designer §7.3); the lit key carries `aria-current="true"`, its state for whoever reaches it.
  */
-export default function DegreeRow({ degrees, correct, answer, onAnswer, className = '' }: DegreeRowProps) {
+export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer, className = '' }: DegreeRowProps) {
   const { t } = useI18n();
   const answered = answer !== null;
   return (
     <div role="group" aria-label={t('functional.answers.group')} className={`grid grid-cols-7 gap-1.5 sm:gap-2 ${className}`}>
       {DIATONIC_DEGREES.map((degree) => {
+        const lit = degree === sounding;
         if (!degrees.includes(degree)) {
           return (
-            <span key={degree} aria-hidden="true" className={`${SLOT} border-dashed border-line`}>
-              <span className="size-1.5 rounded-full bg-line" />
+            <span
+              key={degree}
+              aria-hidden="true"
+              className={`${SLOT} border-dashed motion-safe:transition-colors ${lit ? 'border-accent-strong bg-accent-soft' : 'border-line'}`}
+            >
+              <span className={`size-1.5 rounded-full ${lit ? 'bg-accent-strong' : 'bg-line'}`} />
             </span>
           );
         }
@@ -63,7 +91,8 @@ export default function DegreeRow({ degrees, correct, answer, onAnswer, classNam
             disabled={answered}
             onClick={() => onAnswer(degree)}
             aria-label={t('functional.degree', { degree }) + suffix}
-            className={`relative ${SLOT} transition ${STYLES[state]}`}
+            aria-current={lit ? 'true' : undefined}
+            className={`relative ${SLOT} motion-safe:transition ${lit ? SOUNDING[state] : STYLES[state]}`}
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 text-lg text-success" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 text-lg text-danger" />}

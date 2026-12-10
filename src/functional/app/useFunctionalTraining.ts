@@ -29,7 +29,7 @@ export interface FunctionalTraining {
   totals: FunctionalSessionTotals;
   /** The part sounding now (the Cadence and Note buttons' playing state). */
   playing: TimelinePart | null;
-  /** What is sounding now; story #127 lights the degree of a resolution step. */
+  /** What is sounding now: on a resolution step, its degree lights the matching key. */
   sounding: Sounding | null;
   audioError: boolean;
   /** The level change on offer: the next level once the round is answered and the level is mastered, else null. */
@@ -44,6 +44,8 @@ export interface FunctionalTraining {
   cadence: () => void;
   /** Replays the note, after the cadence when it has not sounded yet in this round. */
   note: () => void;
+  /** Plays the round's resolution again (after the answer only). */
+  resolution: () => void;
   /** Accepts the suggestion: chooses its level and starts a new round there. */
   acceptSuggestion: () => void;
   /** "Stay here": hides the suggestion for that level until the page is reloaded. */
@@ -70,8 +72,12 @@ export interface FunctionalTraining {
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
  * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
- *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the position of its note (`low` / `high`, `positionOf`). Story #127
- *   plays the resolution from here.
+ *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the
+ *   position of its note (`low` / `high`, `positionOf`). Then, right or wrong, with `autoPlay` on, the question
+ *   note goes home: its resolution path over the soft tonic triad (decision D10; after a wrong answer only the
+ *   correct path, never the chosen degree's). With it off nothing plays by itself; `resolution` replays it at any
+ *   time after the answer, interrupted like every playback by Cadence, Note, Next, Home, accepting the suggestion
+ *   or the app going to the background.
  * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered and the level is
  *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
  *   the level and starts a new round at it. The level-down suggestion is phase 2 (#134, decision D6).
@@ -140,12 +146,17 @@ export function useFunctionalTraining({
   function answer(degree: DegreeId): void {
     if (!round || round.answer) return;
     const { question } = round;
-    // What plays stops at the answer (designer §6.2); story #127 starts the resolution here.
+    // What plays stops at the answer (designer §6.2): a cadence cut here plays again before the next Note.
     playback.stop();
     dispatch({ type: 'answer', answer: degree });
     store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level, positionOf(question));
     const correct = isCorrect(question, degree);
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
+    if (settings.autoPlay) void playback.playResolution(question, settings);
+  }
+
+  function resolution(): void {
+    if (round?.answer) void playback.playResolution(round.question, settings);
   }
 
   function acceptSuggestion(): void {
@@ -200,6 +211,7 @@ export function useFunctionalTraining({
     answer,
     cadence,
     note,
+    resolution,
     acceptSuggestion,
     dismissSuggestion,
     home,
