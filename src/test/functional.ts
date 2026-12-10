@@ -35,3 +35,4 @@ export function functionalData({ level, answers = [] }: FunctionalSeed = {}): Fu
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE } from '../functional/logic/question';
 export { voiceCadence } from '../functional/logic/cadences';
+export { MASTERY_MIN_ANSWERS } from '../functional/logic/mastery';

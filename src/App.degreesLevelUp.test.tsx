@@ -1,8 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MASTERY_MIN_ANSWERS } from './functional/logic/mastery';
 import { degreeKey, degreesStart, renderApp } from './test/app';
-import { loadFunctional, rightAnswer, wrongAnswer } from './test/functional';
+import { loadFunctional, MASTERY_MIN_ANSWERS, rightAnswer, wrongAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
