@@ -32,3 +32,6 @@ export function functionalData({ level, answers = [] }: FunctionalSeed = {}): Fu
 }
 
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
+
+/** The functional data as the app saved it, read with the app's own load function. */
+export { loadFunctional as savedFunctional } from '../functional/storage';

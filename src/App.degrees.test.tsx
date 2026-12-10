@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadFunctional } from './functional/storage';
 import { engine } from './test/audio';
 import { dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
 import { en, t } from './test/i18n';
+import { savedFunctional } from './test/functional';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
@@ -139,7 +139,7 @@ describe('Degrees start page', () => {
       }),
     );
     expect(levelChip(homePage(en['pager.degrees']), 2)).toBeInTheDocument();
-    expect(loadFunctional().level).toBe(2);
+    expect(savedFunctional().level).toBe(2);
     unmount();
 
     seedSettings();
