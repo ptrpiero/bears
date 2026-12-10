@@ -107,6 +107,12 @@ function AppContent({
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
   const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degrees.round !== null);
+  // The Piano page's chip replays the last question of the most recent exercise, of either domain.
+  const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
+  const pianoReplay =
+    features.degrees && lastDomain === 'degrees' && degrees.hasLast
+      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      : null;
   const exerciseActive = round !== null || degrees.round !== null;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
@@ -149,6 +155,8 @@ function AppContent({
 
   function handleStart(): void {
     setHomePage(activePage);
+    setLastDomain('intervals');
+    degrees.stopReplay();
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
@@ -162,6 +170,7 @@ function AppContent({
   /** Degrees' Start: Home returns to the page it was started from (Degrees, decision D12). */
   function handleStartDegrees(): void {
     setHomePage(activePage);
+    setLastDomain('degrees');
     degrees.start();
   }
 
@@ -337,7 +346,7 @@ function AppContent({
               {
                 label: t('pager.piano'),
                 icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
+                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
               },
               ...(features.degrees
                 ? [
