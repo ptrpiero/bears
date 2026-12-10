@@ -26,6 +26,7 @@ const dictionary: Dictionary = {
   'update.reload': 'Ricarica',
 
   'pager.label': 'Sezioni',
+  'pager.degrees': 'Gradi',
   'pager.piano': 'Piano',
   'pager.train': 'Allenamento',
   'pager.tuner': 'Accordatore',

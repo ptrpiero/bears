@@ -28,10 +28,10 @@ test.describe('smoke @layout @engines', () => {
   });
 
   test('no page is wider than the viewport', async ({ page, seed }) => {
-    await seed();
+    await seed({ features: { degrees: true } });
     await page.goto('/');
     const h = home(page);
-    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);

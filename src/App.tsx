@@ -1,7 +1,7 @@
 import { useMemo, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
-import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
+import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import SingExercise from './components/SingExercise';
 import type { Aid } from './components/SingAids';
 import Settings from './components/Settings';
@@ -9,6 +9,7 @@ import Stats from './components/Stats';
 import Themes from './components/Themes';
 import Header from './components/Header';
 import HomePager from './components/HomePager';
+import DegreesPage from './functional/components/DegreesPage';
 import Piano from './components/Piano';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
@@ -59,8 +60,11 @@ export default function App() {
   );
 }
 
-/** `features` is not read yet: the Degrees page and Stats switch (#124, #129) will gate on `features.degrees`. */
-function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
+/** Pager pages by index; the app opens on Training, and Degrees (last) exists only with the `degrees` flag. */
+const TRAINING_PAGE = 1;
+
+/** `features.degrees` adds the Degrees page; the Stats switch (#129) will gate on it too. */
+function AppContent({ store, saveNotice, features }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
   const { settings, setSettings, history } = store;
   // The streak counts the days with an interval result (the functional days join them in story #130).
   const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);
@@ -69,6 +73,10 @@ function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice:
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
+  // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
+  // itself opens on Training). A functional exercise started from Degrees therefore returns there.
+  const activePage = useRef(TRAINING_PAGE);
+  const [homePage, setHomePage] = useState(TRAINING_PAGE);
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -110,6 +118,7 @@ function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice:
   }
 
   function handleStart(): void {
+    setHomePage(activePage.current);
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
@@ -250,8 +259,12 @@ function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice:
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
-            // Tuner, Training, Piano: it always opens on Training, also back from an exercise.
-            initialPage={1}
+            // Tuner, Training, Piano (and Degrees with the flag): it opens on Training, and back from an
+            // exercise on the page the exercise started from.
+            initialPage={homePage}
+            onPageChange={(index) => {
+              activePage.current = index;
+            }}
             pages={[
               {
                 label: t('pager.tuner'),
@@ -274,6 +287,9 @@ function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice:
                 icon: <PianoIcon />,
                 render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
               },
+              ...(features.degrees
+                ? [{ label: t('pager.degrees'), icon: <DegreeIcon />, render: () => <DegreesPage /> }]
+                : []),
             ]}
           />
         )}
