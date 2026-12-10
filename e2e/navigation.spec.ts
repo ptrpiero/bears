@@ -96,13 +96,14 @@ test.describe('home pager with the Degrees page @layout', () => {
     await page.goto('/');
     const h = home(page);
     const scroller = h.training.locator('..');
-    // The indicator is measured (the tabs differ in width): it covers the selected tab.
+    // The indicator is measured (the tabs differ in width): it covers the selected tab. It has no role, so
+    // it is the one structural query: the tablist's direct `aria-hidden` span.
     const expectIndicatorUnder = async (label: string) => {
       await expect
         .poll(() =>
           h.tab(label).evaluate((el) => {
             const tab = el as HTMLElement;
-            const bar = tab.parentElement?.querySelector<HTMLElement>('span[aria-hidden]');
+            const bar = tab.parentElement?.querySelector<HTMLElement>(':scope > span[aria-hidden]');
             return Math.abs((bar?.offsetLeft ?? -99) - tab.offsetLeft) + Math.abs((bar?.offsetWidth ?? -99) - tab.offsetWidth);
           }),
         )

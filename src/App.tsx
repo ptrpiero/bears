@@ -279,6 +279,7 @@ function AppContent({
             // Tuner, Training, Piano (and Degrees with the flag): it opens on Training, and back from an
             // exercise on the page the exercise started from.
             initialPage={homePage}
+            contentSized={features.degrees}
             onPageChange={(index) => {
               activePage.current = index;
             }}
