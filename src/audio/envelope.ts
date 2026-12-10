@@ -1,9 +1,11 @@
 /**
  * Envelopes and timing of the synthesized notes, pure: the engine (`engine.ts`) turns them into
- * AudioParam automation, so the points and durations here are what is heard.
+ * AudioParam automation, so the points and durations here are what is heard. Also the playback rules
+ * that need no Web Audio: the piano's partial budget by polyphony (live, or per note of a schedule
+ * planned up front), the total of a schedule, the chord voice gain and the cadence timbre.
  */
 import type { Timbre } from '../logic/settings';
-import { releaseTime } from './piano';
+import { MAX_PIANO_PARTIALS, releaseTime } from './piano';
 
 export interface Envelope {
   attack: number;
@@ -104,4 +106,60 @@ export function sequenceTiming(timbre: Timbre, midis: readonly number[], duratio
     offsets: midis.map((_, i) => i * (duration + GAP_BETWEEN_NOTES)),
     total: midis.length * (duration + GAP_BETWEEN_NOTES) - GAP_BETWEEN_NOTES + noteRelease(timbre, last),
   };
+}
+
+/**
+ * Piano partials for a note that starts while `sounding` other notes sound: all 10, 7 from 4 other
+ * notes, 4 from 8, to stay light on mobile.
+ */
+export function partialBudget(sounding: number): number {
+  if (sounding >= 8) return 4;
+  if (sounding >= 4) return 7;
+  return MAX_PIANO_PARTIALS;
+}
+
+/** A note placed in a schedule: onset and held time (s from the schedule's start); its release follows. */
+export interface TimedNote {
+  at: number;
+  duration: number;
+}
+
+/** When each note of a schedule has finished sounding (s from the schedule's start), release included. */
+function noteEnds<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number[] {
+  return notes.map((note) => note.at + note.duration + releaseOf(note));
+}
+
+/**
+ * The partial budget of each note of a schedule built up front: the other notes sounding at its onset
+ * (release tails included; one that ends exactly then does not count), mapped by `partialBudget`.
+ * Counting voices as they are created would also count every later note of the schedule, so a cadence
+ * would starve its last chords. Notes starting together count each other, whatever their order.
+ */
+export function overlapBudget<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number[] {
+  const ends = noteEnds(notes, releaseOf);
+  return notes.map((note, i) => {
+    const sounding = notes.filter((other, j) => j !== i && other.at <= note.at && note.at < (ends[j] ?? 0)).length;
+    return partialBudget(sounding);
+  });
+}
+
+/** How long a schedule sounds, from its start to the end of its last release (s; 0 when empty). */
+export function scheduleTotal<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number {
+  return Math.max(0, ...noteEnds(notes, releaseOf));
+}
+
+/**
+ * Relative gain of each voice of a four-voice chord (1/√4), and of a single note heard with such chords
+ * (the question note, at the soprano's level, so loudness gives nothing away). The resulting peak is
+ * worked out in `engine.ts`.
+ */
+export const CHORD_VOICE_GAIN = 1 / Math.sqrt(4);
+
+/**
+ * The timbre of a cadence's chords (decision D15): a sine bass (G2–C♯4) is nearly inaudible on phone
+ * speakers, so sine plays as triangle, whose harmonics carry it; piano and triangle stay. Only the
+ * cadence: the question note and every other note keep the user's timbre.
+ */
+export function cadenceTimbre(timbre: Timbre): Timbre {
+  return timbre === 'sine' ? 'triangle' : timbre;
 }
