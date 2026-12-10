@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { playSchedule, stopAll } from '../../audio/engine';
 import { cadenceTimbre, noteRelease } from '../../audio/envelope';
 import type { Settings } from '../../logic/settings';
@@ -31,9 +31,9 @@ export interface FunctionalPlayback {
   sounding: Sounding | null;
   /** The part sounding now, for the Cadence and Note buttons' playing state. */
   playing: TimelinePart | null;
-  /** The last playback failed (e.g. the audio context could not start). */
+  /** The latest playback failed (e.g. the audio context could not start); cleared by `stop` and the next success. */
   audioError: boolean;
-  /** Stops every sound and the pending highlight changes. */
+  /** Stops every sound and the pending highlight changes (also when the app goes to the background). */
   stop: () => void;
   /** Cadence, `CADENCE_GAP_S` of silence, then the note: a round's start. */
   playRound: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
@@ -46,62 +46,88 @@ export interface FunctionalPlayback {
 /**
  * Playback of the functional rounds through `engine.playSchedule`, mirroring the token pattern of the interval
  * domain's `app/usePlayback.ts` (not imported: decision D18). Every playback interrupts the previous one (the engine
- * stops what is playing: no queue) and gets a token; only the latest one may change `sounding`.
+ * stops what is playing: no queue) and gets a token; only the latest one may change `sounding` and `audioError`.
  *
  * `sounding` follows the timeline's segments: once the engine has scheduled the notes, one `setTimeout` per change of
  * `highlightPlan(segments, startsInMs)` sets it (a few per playback, never per frame). Until then it shows the first
  * segment, so a tap shows its playing state at once. The play functions resolve to true once the engine has scheduled
- * the notes, false when it failed (`audioError`) or had nothing to play. Story #127 adds `playResolution` on the same
- * `play`, whose resolution segments carry the degree to light.
+ * the notes of the latest playback, false when it failed (`audioError`), had nothing to play or was superseded.
+ *
+ * `stop` (Home, an answer, the app going to the background) calls `onCadenceCut` when it cuts a cadence before its
+ * segment has ended, so the round can play the cadence again before the note. A newer playback is not a cut: the
+ * user chose it. Story #127 adds `playResolution` on the same `play`, whose resolution segments carry the degree to light.
  */
-export function useFunctionalPlayback(): FunctionalPlayback {
+export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => void } = {}): FunctionalPlayback {
   const [sounding, setSounding] = useState<Sounding | null>(null);
   const [audioError, setAudioError] = useState(false);
   const playToken = useRef(0);
   const timers = useRef<number[]>([]);
+  /** A scheduled cadence has not reached the end of its segment yet. */
+  const cadencePending = useRef(false);
+  const cadenceCut = useRef(onCadenceCut);
 
-  function clearTimers(): void {
+  useEffect(() => {
+    cadenceCut.current = onCadenceCut;
+  }, [onCadenceCut]);
+
+  /** Bumps the token and drops the pending timers: no older playback may change the state any more. */
+  const supersede = useCallback((): number => {
     for (const timer of timers.current) window.clearTimeout(timer);
     timers.current = [];
-  }
+    cadencePending.current = false;
+    return ++playToken.current;
+  }, []);
 
-  useEffect(
-    () => () => {
-      stopAll();
-      for (const timer of timers.current) window.clearTimeout(timer);
-    },
-    [],
-  );
-
-  function stop(): void {
+  const stop = useCallback((): void => {
+    const cut = cadencePending.current;
     stopAll();
-    playToken.current += 1;
-    clearTimers();
+    supersede();
     setSounding(null);
-  }
+    setAudioError(false);
+    if (cut) cadenceCut.current?.();
+  }, [supersede]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') stop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      stopAll();
+      supersede();
+    };
+  }, [stop, supersede]);
 
   function play({ notes, segments }: Timeline, s: PlaybackSettings): Promise<boolean> {
-    const token = ++playToken.current;
-    clearTimers();
+    const token = supersede();
     setSounding(highlightPlan(segments, 0)[0]?.sounding ?? null);
     return playSchedule(notes, { volume: s.volume, timbre: s.timbre }).then(
       ({ total, startsInMs }) => {
+        if (token !== playToken.current) return false;
         setAudioError(false);
-        const latest = token === playToken.current;
         if (total <= 0) {
-          if (latest) setSounding(null);
+          setSounding(null);
           return false;
         }
-        if (latest) {
-          timers.current = highlightPlan(segments, startsInMs).map(({ atMs, sounding: next }) =>
-            window.setTimeout(() => setSounding(next), atMs),
+        timers.current = highlightPlan(segments, startsInMs).map(({ atMs, sounding: next }) =>
+          window.setTimeout(() => setSounding(next), atMs),
+        );
+        const cadence = segments.find((segment) => segment.part === 'cadence');
+        if (cadence) {
+          cadencePending.current = true;
+          timers.current.push(
+            window.setTimeout(() => {
+              cadencePending.current = false;
+            }, startsInMs + cadence.to * 1000),
           );
         }
         return true;
       },
       () => {
+        if (token !== playToken.current) return false;
         setAudioError(true);
-        if (token === playToken.current) setSounding(null);
+        setSounding(null);
         return false;
       },
     );

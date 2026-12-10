@@ -27,6 +27,14 @@ describe('functional round reducer', () => {
     expect(functionalRoundReducer(state, { type: 'cadenceHeard', question: fq('5') })).toBe(state);
   });
 
+  it('forgets the cadence when it was cut before its end', () => {
+    const question = fq('5');
+    const heard = functionalRoundReducer(started(question), { type: 'cadenceHeard', question });
+    expect(functionalRoundReducer(heard, { type: 'cadenceCut' }).round?.cadenceHeard).toBe(false);
+    const notHeard = started();
+    expect(functionalRoundReducer(notHeard, { type: 'cadenceCut' })).toBe(notHeard);
+  });
+
   it('leaves the exercise on home, keeping the id counter', () => {
     const question = fq('5');
     const home = functionalRoundReducer(started(question), { type: 'home' });

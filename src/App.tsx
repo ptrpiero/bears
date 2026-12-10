@@ -334,7 +334,8 @@ function AppContent({
                       icon: <DegreeIcon />,
                       render: () => (
                         <DegreesPage
-                          level={functional.level}
+                          // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
+                          level={degrees.level}
                           onLevelChange={functional.setLevel}
                           onStart={handleStartDegrees}
                         />

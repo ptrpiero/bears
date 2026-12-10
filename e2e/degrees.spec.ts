@@ -1,11 +1,13 @@
-import { FUNCTIONAL_LEVELS } from '../src/functional/logic/levels';
+import { NOTE_DURATION_MAX } from '../src/logic/settings';
+import { FUNCTIONAL_LEVELS } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 
 test('a round on the real engine: cadence, note, answer, replay, statistics and next @engines', async ({ page, seed }) => {
-  await seed({ features: { degrees: true } });
+  // The longest note: its playing state lasts long enough to be seen after the cadence's has ended.
+  await seed({ settings: { noteDuration: NOTE_DURATION_MAX }, features: { degrees: true } });
   await page.goto('/');
   const degrees = await openDegrees(page);
   await degrees.start.click();
