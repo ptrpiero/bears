@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { renderApp } from './test/app';
+import { dialog, headerButton, renderApp, trainingStart } from './test/app';
 import { en } from './test/i18n';
 import { seedFeatures, seedSettings } from './test/seed';
 
@@ -36,5 +36,44 @@ describe('Degrees page of the home pager', () => {
     renderApp();
     expect(pagerTabs()).toHaveLength(3);
     expect(screen.queryByRole('tab', { name: en['pager.degrees'] })).toBeNull();
+  });
+
+  describe('Home from an exercise reopens the page it started from', () => {
+    // happy-dom has no layout: give the scroller a width and scroll it, as a swipe does.
+    const swipeTo = (index: number) => {
+      const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
+      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
+      act(() => {
+        scroller.scrollLeft = index * 100;
+        fireEvent.scroll(scroller);
+      });
+    };
+    const selected = (label: string) => expect(screen.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
+
+    it('Training, after browsing Piano and coming back', async () => {
+      seedFeatures({ degrees: true });
+      const { user } = renderApp();
+      swipeTo(2);
+      selected(en['pager.piano']);
+      swipeTo(1);
+      selected(en['pager.train']);
+      await user.click(trainingStart());
+      await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+      selected(en['pager.train']);
+    });
+
+    it('Training, after browsing Piano and running the first setup again', async () => {
+      seedFeatures({ degrees: true });
+      const { user } = renderApp();
+      swipeTo(2);
+      selected(en['pager.piano']);
+      await user.click(headerButton(en['app.settings']));
+      await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.setup'] }));
+      await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
+      selected(en['pager.train']);
+      await user.click(trainingStart());
+      await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+      selected(en['pager.train']);
+    });
   });
 });

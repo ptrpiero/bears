@@ -12,8 +12,14 @@ interface HomePagerProps {
   pages: readonly PagerPage[];
   /** Page shown when the pager opens (every time it is mounted). */
   initialPage?: number;
-  /** Called with the index of the page in view whenever it changes (not for the initial one). */
+  /** Called with the index of the page in view: once on mount (the initial page) and whenever it changes. */
   onPageChange?: (index: number) => void;
+  /**
+   * Content-sized tab columns, icon above a 12 px label and a measured indicator (needed from four tabs on).
+   * Off: equal columns, icon beside a 14 px label (hidden below 379 px) and a translated indicator, as before
+   * the Degrees page. TODO(#141): drop the off branch.
+   */
+  contentSized?: boolean;
 }
 
 function prefersReducedMotion(): boolean {
@@ -25,14 +31,14 @@ function prefersReducedMotion(): boolean {
  * horizontal wheel without handling gestures by hand. The tabs above are the explicit (and
  * keyboard) alternative to swiping, and show which page is in view.
  *
- * The tabs are content-sized columns (`repeat(n, auto)`: the free space is shared equally), the icon
+ * With `contentSized` (the Degrees page is present) the tabs are content-sized columns (`repeat(n, auto)`: the free space is shared equally), the icon
  * above a 12 px label, so that no label is cut at 320 px in any language (four equal columns cut
  * Italian, French and German). The indicator is therefore measured: in `onScroll` its `left` and
  * `width` interpolate between the two neighbouring tabs' `offsetLeft` / `offsetWidth`, written through
  * a ref (CSSOM, no React state). A ResizeObserver on the tab list and the tabs re-measures it when the
  * font loads, the language changes or the window is resized.
  */
-export default function HomePager({ pages, initialPage = 0, onPageChange }: HomePagerProps) {
+export default function HomePager({ pages, initialPage = 0, onPageChange, contentSized = false }: HomePagerProps) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const tablist = useRef<HTMLDivElement>(null);
@@ -47,6 +53,10 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
   useEffect(() => {
     onPageChangeRef.current = onPageChange;
   });
+  // The owner learns the page the pager opened on (it may differ from its last report after a remount).
+  useEffect(() => {
+    onPageChangeRef.current?.(pageRef.current);
+  }, []);
 
   /** Places the indicator under the tabs for a (fractional) page position. */
   const placeIndicator = useCallback((progress: number) => {
@@ -63,17 +73,19 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
     const el = scroller.current;
     if (!el || el.clientWidth === 0) return;
     const progress = Math.min(count - 1, Math.max(0, el.scrollLeft / el.clientWidth));
-    placeIndicator(progress);
+    if (contentSized) placeIndicator(progress);
+    else if (indicator.current) indicator.current.style.transform = `translateX(${progress * 100}%)`;
     const next = Math.round(progress);
     if (next !== pageRef.current) {
       pageRef.current = next;
       setPage(next);
       onPageChangeRef.current?.(next);
     }
-  }, [count, placeIndicator]);
+  }, [count, placeIndicator, contentSized]);
 
   // The indicator starts under the initial tab and follows the tabs' size changes.
   useLayoutEffect(() => {
+    if (!contentSized) return;
     placeIndicator(pageRef.current);
     const list = tablist.current;
     if (!list) return;
@@ -81,7 +93,7 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
     observer.observe(list);
     for (const tab of tabs.current) if (tab) observer.observe(tab);
     return () => observer.disconnect();
-  }, [placeIndicator, count]);
+  }, [placeIndicator, count, contentSized]);
 
   // Opening, rotation or resize: stay on the current page (the first measure scrolls to `initialPage`).
   useEffect(() => {
@@ -117,12 +129,17 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
         aria-label={t('pager.label')}
         onKeyDown={onTabKeyDown}
         className="relative mx-auto grid w-full max-w-sm rounded-full bg-surface-2 p-1"
-        style={{ gridTemplateColumns: `repeat(${count}, auto)` }}
+        style={{ gridTemplateColumns: contentSized ? `repeat(${count}, auto)` : `repeat(${count}, minmax(0, 1fr))` }}
       >
         <span
           ref={indicator}
           aria-hidden="true"
-          className="absolute inset-y-1 rounded-full bg-surface shadow-sm"
+          className={`absolute inset-y-1 rounded-full bg-surface shadow-sm ${contentSized ? '' : 'left-1'}`}
+          style={
+            contentSized
+              ? undefined
+              : { width: `calc((100% - 0.5rem) / ${count})`, transform: `translateX(${startPage * 100}%)` }
+          }
         />
         {pages.map((item, i) => (
           <button
@@ -137,11 +154,15 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
             aria-controls={`pager-panel-${i}`}
             tabIndex={page === i ? 0 : -1}
             onClick={() => goTo(i)}
-            className={`relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-full px-1 py-1 text-xs font-semibold transition-colors ${
+            className={`relative min-h-11 rounded-full font-semibold transition-colors ${
+              contentSized
+                ? 'flex flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs'
+                : 'inline-flex min-w-0 items-center justify-center gap-1.5 px-1 text-sm max-[359px]:text-xs'
+            } ${
               page === i ? 'text-ink' : 'text-muted hover:text-ink'
             }`}
           >
-            <span className="shrink-0 text-base">{item.icon}</span>
+            <span className={`shrink-0 ${contentSized ? 'text-base' : 'max-[379px]:hidden'}`}>{item.icon}</span>
             <span className="truncate">{item.label}</span>
           </button>
         ))}
