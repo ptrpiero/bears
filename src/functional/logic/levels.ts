@@ -38,6 +38,14 @@ export function isFunctionalLevel(value: unknown): value is FunctionalLevel {
   return (FUNCTIONAL_LEVEL_IDS as readonly unknown[]).includes(value);
 }
 
+/**
+ * The level an exercise runs at for a stored level number: itself when it exists, else the highest existing level
+ * below it (the stored data accepts levels up to `MAX_LEVEL` of `data.ts`, which later phases add), at least level 1.
+ */
+export function playableLevel(level: number): FunctionalLevel {
+  return [...FUNCTIONAL_LEVEL_IDS].reverse().find((id) => id <= level) ?? FUNCTIONAL_LEVEL_IDS[0];
+}
+
 /** Positions of each degree in the narrow register, in semitones from the tonic (the diatonic degrees of phase 1). */
 export const NARROW_POSITIONS: Readonly<Partial<Record<DegreeId, readonly number[]>>> = {
   '1': [0, 12],
