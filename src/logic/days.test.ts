@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayKey, isValidDayKey, keyToDate, msUntilNextDay, streakFromDays } from './days';
+import { addDays, cumulativePoints, dayKey, isValidDayKey, keyToDate, msUntilNextDay, streakFromDays } from './days';
 
 const at = (key: string) => keyToDate(key);
 
@@ -56,5 +56,12 @@ describe('streakFromDays', () => {
   it('counts across a DST change and a year boundary', () => {
     expect(streakFromDays(new Set(['2026-03-28', '2026-03-29', '2026-03-30']), at('2026-03-30'))).toBe(3);
     expect(streakFromDays(new Set(['2025-12-31', '2026-01-01']), at('2026-01-01'))).toBe(2);
+  });
+});
+
+describe('cumulativePoints', () => {
+  it('adds the points day by day, oldest first', () => {
+    expect(cumulativePoints([{ points: 1 }, { points: 0 }, { points: 3 }])).toEqual([1, 1, 4]);
+    expect(cumulativePoints([])).toEqual([]);
   });
 });

@@ -212,6 +212,28 @@ describe('statistics: Degrees section', () => {
     expect(sheet.queryByText(en['stats.byInterval'])).not.toBeInTheDocument();
   });
 
+  it('the 30-day chart and its table show the functional right answers, cumulative, apart from the intervals', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFeatures({ degrees: true });
+    seedStats(ATTEMPTS);
+    const earlier = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 3, 12);
+    seedFunctional({
+      answers: [rightAnswer('1', earlier), rightAnswer('3', earlier), wrongAnswer('4', '5', earlier), rightAnswer('5')],
+    });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const table = within(sheet.getByRole('table', { name: en['stats.month'] }));
+    expect(table.getAllByRole('row')).toHaveLength(3);
+    expect(table.getByRole('row', { name: `${shortDate(earlier)} ${t.plural('stats.correct.choose', 2)}` })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: `${shortDate(TEST_NOW)} ${t.plural('stats.correct.choose', 3)}` })).toBeInTheDocument();
+
+    // The Intervals section keeps its own chart (7 attempts, 5 right today), not the degrees' one.
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.intervals'] }));
+    const intervals = within(sheet.getByRole('table', { name: en['stats.month'] }));
+    expect(intervals.getAllByRole('row')).toHaveLength(2);
+    expect(intervals.getByRole('row', { name: `${shortDate(TEST_NOW)} ${t.plural('stats.correct.choose', 5)}` })).toBeInTheDocument();
+  });
+
   it('the reset button shows with only functional data', async () => {
     seedSettings({ practice: 'choose' });
     seedFeatures({ degrees: true });

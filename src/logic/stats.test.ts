@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { streakFromDays } from './days';
+import { CHART_DAYS, cumulativePoints, streakFromDays } from './days';
 import {
   addDays,
   bestDay,
   dayPoints,
-  cumulativePoints,
   practiceDays,
   msUntilNextDay,
   dailySeries,
@@ -100,7 +99,7 @@ describe('stats', () => {
   it('daily series of the last 30 days and cumulative', () => {
     const h = withDays(['2026-11-01', '2026-12-04', '2026-12-04', '2026-12-05']);
     const series = dailySeries(h, 'choose', at('2026-12-05'));
-    expect(series).toHaveLength(30);
+    expect(series).toHaveLength(CHART_DAYS);
     expect(series[0]!.key).toBe('2026-11-06');
     expect(series.at(-1)).toEqual({ key: '2026-12-05', attempts: 1, correct: 1, points: 1, maxPoints: 1 });
     expect(cumulativePoints(series).at(-1)).toBe(3);

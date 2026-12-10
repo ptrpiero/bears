@@ -1,9 +1,9 @@
 import { useI18n } from '../../i18n';
 import { formatDecimal, formatPercent } from '../../i18n/format';
 import { dayKey, keyToDate } from '../../logic/days';
-import { Card, Empty, Tile } from '../../components/statsParts';
+import { Card, Empty, GrowthChart, Tile } from '../../components/statsParts';
 import { DIATONIC_DEGREES } from '../logic/degrees';
-import { bestDay, dayPoints, perDegree, totals, type FunctionalHistory } from '../logic/stats';
+import { bestDay, dailySeries, dayPoints, perDegree, totals, type FunctionalHistory } from '../logic/stats';
 
 interface FunctionalStatsProps {
   history: FunctionalHistory;
@@ -15,7 +15,8 @@ interface FunctionalStatsProps {
  * The Degrees section of the Stats sheet (decision D13): tiles Questions, Accuracy and Best day, and the
  * "By degree" card with one row per degree in scale order (never sorted by score; the diatonic degrees of
  * phase 1). An untried degree shows "–" and an empty track. No weakness colours: the bars are `accent-strong`
- * like the interval ones. The 30-day chart comes in phase 2. Built by `App` and handed to `Stats` as its
+ * like the interval ones. Between the tiles and the card sits the shared 30-day `GrowthChart` of the right
+ * answers per day (`dailySeries`), worded like the listening chart ("n correct"). Built by `App` and handed to `Stats` as its
  * functional section, so `Stats.tsx` imports no functional logic; the data are never merged with the intervals'.
  */
 export default function FunctionalStats({ history, today }: FunctionalStatsProps) {
@@ -68,43 +69,46 @@ export default function FunctionalStats({ history, today }: FunctionalStatsProps
           <Empty />
         </section>
       ) : (
-        <Card title={t('stats.byDegree')}>
-          <ul className="space-y-2.5">
-            {DIATONIC_DEGREES.map((degree) => {
-              const tally = byDegree[degree];
-              const pct = tally ? (tally.right / tally.total) * 100 : null;
-              const name = t('functional.degree', { degree });
-              return (
-                <li
-                  key={degree}
-                  className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
-                  aria-label={
-                    tally ? t('stats.degreeValue', {
-                          degree: name,
-                          correct: formatDecimal(language, tally.right, 0),
-                          n: formatDecimal(language, tally.total, 0),
-                        }) : name
-                  }
-                >
-                  <span aria-hidden="true" className="truncate font-medium">
-                    {degree}
-                  </span>
-                  <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-                    {pct !== null && (
-                      <span
-                        className="block h-full rounded-full bg-accent-strong"
-                        style={{ width: `${Math.max(pct, 2)}%` }}
-                      />
-                    )}
-                  </span>
-                  <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-                    {pct === null ? '–' : formatPercent(language, pct)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+        <>
+          <GrowthChart series={dailySeries(history, today)} label={(n) => t.plural('stats.correct.choose', n)} />
+          <Card title={t('stats.byDegree')}>
+            <ul className="space-y-2.5">
+              {DIATONIC_DEGREES.map((degree) => {
+                const tally = byDegree[degree];
+                const pct = tally ? (tally.right / tally.total) * 100 : null;
+                const name = t('functional.degree', { degree });
+                return (
+                  <li
+                    key={degree}
+                    className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
+                    aria-label={
+                      tally ? t('stats.degreeValue', {
+                            degree: name,
+                            correct: formatDecimal(language, tally.right, 0),
+                            n: formatDecimal(language, tally.total, 0),
+                          }) : name
+                    }
+                  >
+                    <span aria-hidden="true" className="truncate font-medium">
+                      {degree}
+                    </span>
+                    <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+                      {pct !== null && (
+                        <span
+                          className="block h-full rounded-full bg-accent-strong"
+                          style={{ width: `${Math.max(pct, 2)}%` }}
+                        />
+                      )}
+                    </span>
+                    <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+                      {pct === null ? '–' : formatPercent(language, pct)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </>
       )}
     </>
   );
