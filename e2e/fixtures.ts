@@ -4,6 +4,8 @@ import { emptyHistory, recordAttempt } from '../src/logic/stats';
 import { sanitizeSettings, type Settings } from '../src/logic/settings';
 import { sanitizeFeatures, type FeatureChoices } from '../src/logic/features';
 import { saveFeatures, saveSettings, saveStats } from '../src/storage';
+import { saveFunctional } from '../src/functional/storage';
+import { functionalData, type FunctionalSeed } from '../src/test/functional';
 
 /** Defaults of every seeded test: past the onboarding, in English, one fixed voice. */
 export const SEED_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en', voices: ['S'] };
@@ -14,6 +16,11 @@ export interface SeedOptions {
   stats?: readonly Attempt[];
   /** The device's feature flag choices (production builds start with every flag off). */
   features?: Partial<FeatureChoices>;
+  /**
+   * The functional (Degrees) key: the chosen level and the answers given, built with the app's own functions.
+   * An answer without a `date` counts as the day the seed is built: pass an explicit date when a test depends on "today".
+   */
+  functional?: FunctionalSeed;
 }
 
 /** Test-side handle of the fake microphone installed by the `voice` fixture. */
@@ -36,7 +43,7 @@ export interface FakeVoice {
 }
 
 interface Fixtures {
-  /** Writes settings, stats and feature flags into localStorage before the first navigation. */
+  /** Writes settings, stats, feature flags and functional data into localStorage before the first navigation. */
   seed: (options?: SeedOptions) => Promise<void>;
   /** Seed of the PRNG that replaces Math.random (override with `test.use`). */
   randomSeed: number;
@@ -47,12 +54,13 @@ interface Fixtures {
 }
 
 /** Builds the localStorage entries with the app's own storage functions (no hand-written JSON). */
-function storageEntries({ settings = {}, stats, features }: SeedOptions): Record<string, string> {
+function storageEntries({ settings = {}, stats, features, functional }: SeedOptions): Record<string, string> {
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value) };
   if (settings !== null) saveSettings(sanitizeSettings({ ...SEED_SETTINGS, ...settings }), storage);
   if (stats) saveStats(stats.reduce(recordAttempt, emptyHistory()), storage);
   if (features) saveFeatures(sanitizeFeatures(features), storage);
+  if (functional) saveFunctional(functionalData(functional), storage);
   return Object.fromEntries(map);
 }
 

@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState } from 'react';
+import { useMemo, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
 import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
@@ -31,6 +31,9 @@ import { useFeatures } from './app/useFeatures';
 import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
+import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
+import { useFunctionalStore } from './functional/app/useFunctionalStore';
+import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
 import { useSingRound } from './app/useSingRound';
@@ -43,18 +46,24 @@ import { useSingRound } from './app/useSingRound';
  * passed down so screens can be gated on it. The pure rules they use live in `logic/*`.
  */
 export default function App() {
-  const store = usePersistentState();
+  const saveNotice = useSaveNotice();
+  const store = usePersistentState(saveNotice.checkSaved);
   const features = useFeatures();
+  // Load and save only for now: the functional data is not used by the screens yet. Its failed saves share
+  // the interval keys' `SaveNotice`.
+  useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} features={features} />
+      <AppContent store={store} saveNotice={saveNotice} features={features} />
     </I18nProvider>
   );
 }
 
 /** `features` is not read yet: the Degrees page and Stats switch (#124, #129) will gate on `features.degrees`. */
-function AppContent({ store }: { store: PersistentState; features: Features }) {
+function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
   const { settings, setSettings, history } = store;
+  // The streak counts the days with an interval result (the functional days join them in story #130).
+  const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);
   const { t } = useI18n();
   const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -67,7 +76,7 @@ function AppContent({ store }: { store: PersistentState; features: Features }) {
   const playback = usePlayback();
   const { mic, registerFrameHandler } = useMicFrames();
   useTheme(settings.theme, settings.palette);
-  const { dayStreak, flamePops, markDay } = useDayStreak(history);
+  const { dayStreak, flamePops, markDay } = useDayStreak(intervalDays);
 
   /** A finished round: statistics, adaptive scores, day streak and session totals. */
   function recordResult(question: Question, result: RoundResult): void {
@@ -197,7 +206,7 @@ function AppContent({ store }: { store: PersistentState; features: Features }) {
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {store.saveNoticeShown && <SaveNotice onDismiss={store.dismissSaveNotice} />}
+      {saveNotice.shown && <SaveNotice onDismiss={saveNotice.dismiss} />}
 
       <main className="flex flex-1 flex-col">
         {round && singing ? (

@@ -3,6 +3,9 @@ import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../log
 import { sanitizeSettings, type Practice, type Settings } from '../logic/settings';
 import { sanitizeFeatures, type FeatureChoices } from '../logic/features';
 import { saveAdaptive, saveFeatures, saveSettings, saveStats } from '../storage';
+import type { FunctionalData } from '../functional/logic/data';
+import { saveFunctional } from '../functional/storage';
+import { functionalData, type FunctionalSeed } from './functional';
 
 /** A fixed local noon (the fake `Date` of every test): statistics are grouped by local day. */
 export const TEST_NOW = new Date(2026, 5, 15, 12, 0, 0);
@@ -36,4 +39,11 @@ export function seedFeatures(patch: Partial<FeatureChoices> = {}): FeatureChoice
   const choices = sanitizeFeatures(patch);
   saveFeatures(choices);
   return choices;
+}
+
+/** Writes functional data (level and answers) into the functional key, built with the app's own functions. */
+export function seedFunctional(seed: FunctionalSeed = {}): FunctionalData {
+  const data = functionalData(seed);
+  saveFunctional(data);
+  return data;
 }
