@@ -121,11 +121,11 @@ describe('Degrees start page', () => {
     expect(page.querySelector('p')).toBeNull();
   });
 
-  it('lists the three levels with their degrees as hints', async () => {
+  it('lists the four levels with their degrees as hints, level 4 telling its wide register apart from level 3', async () => {
     const { user, page } = openDegrees();
     await user.click(levelChip(page, 1));
     const sheet = within(dialog(en['start.level']));
-    expect(sheet.getAllByRole('radio')).toHaveLength(3);
+    expect(sheet.getAllByRole('radio')).toHaveLength(4);
     expect(
       sheet.getByRole('radio', {
         name: new RegExp(`${t('level.n', { n: 1 })}.*1 3 5`),
@@ -138,7 +138,12 @@ describe('Degrees start page', () => {
     ).toBeInTheDocument();
     expect(
       sheet.getByRole('radio', {
-        name: new RegExp(`${t('level.n', { n: 3 })}.*1–7`),
+        name: new RegExp(`${t('level.n', { n: 3 })}.*1–7$`),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      sheet.getByRole('radio', {
+        name: new RegExp(`${t('level.n', { n: 4 })}.*1–7 · ${en['functional.level.wide']}$`),
       }),
     ).toBeInTheDocument();
   });

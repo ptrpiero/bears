@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n';
 import OptionSheet from '../../components/OptionSheet';
 import StartButton from '../../components/StartButton';
 import { chipClass } from '../../components/chips';
-import { FUNCTIONAL_LEVEL_IDS, isFunctionalLevel, levelDegreesHint } from '../logic/levels';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, type FunctionalLevel } from '../logic/levels';
 
 interface DegreesPageProps {
   /** The chosen level (the functional store's). */
@@ -15,7 +15,7 @@ interface DegreesPageProps {
 /**
  * The Degrees page of the home pager (behind the `degrees` feature flag): an `sr-only` heading, the same Start
  * circle as Training (`StartButton`, which also shows the audio-unsupported alert) and one "Level N" chip that
- * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`). The page keeps
+ * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`), plus one word for a wide-register level. The page keeps
  * no state besides the sheet; the level lives in the functional store. In short landscape the circle and the chip
  * sit side by side, like Training's. No Listen/Sing toggle until phase 4.
  */
@@ -23,6 +23,9 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
   const { t } = useI18n();
   const [sheetOpen, setSheetOpen] = useState(false);
   const levelName = (n: number) => t('level.n', { n });
+  // The wide register's levels add one word to the degrees, so level 4 reads differently from level 3 (both `1–7`).
+  const levelHint = (l: FunctionalLevel) =>
+    FUNCTIONAL_LEVELS[l].register === 'wide' ? `${levelDegreesHint(l)} · ${t('functional.level.wide')}` : levelDegreesHint(l);
   return (
     <section
       aria-labelledby="degrees-title"
@@ -46,7 +49,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
         open={sheetOpen}
         title={t('start.level')}
         value={String(level)}
-        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelDegreesHint(l) }))}
+        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l) }))}
         onSelect={(v) => {
           const next = Number(v);
           if (isFunctionalLevel(next) && next !== level) onLevelChange(next);

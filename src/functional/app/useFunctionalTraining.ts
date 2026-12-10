@@ -1,11 +1,11 @@
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../audio/engine';
 import type { Settings } from '../../logic/settings';
-import type { DegreeId } from '../logic/degrees';
+import { positionOf, type DegreeId } from '../logic/degrees';
 import { isCorrect } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
 import { levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
-import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, NARROW_RANGE, type FunctionalQuestion } from '../logic/question';
+import { generateFunctionalQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, type FunctionalRound } from './round';
 import { useFunctionalPlayback } from './useFunctionalPlayback';
@@ -57,14 +57,14 @@ export interface FunctionalTraining {
  * and the session totals, and records answers in the functional store. `App` renders `FunctionalExercise` while
  * `round` is not null.
  *
- * - Start and Next generate a question (`generateFunctionalQuestion`, `NARROW_RANGE`, the previous round's question,
+ * - Start and Next generate a question (`generateFunctionalQuestion`, `listeningRange`, the previous round's question,
  *   the degrees asked lately: the store's recent log at the start, then every round asked, skipped ones included) and,
  *   with `autoPlay` on, play the cadence, a gap and the note. With it off nothing plays until Cadence or Note.
  * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
  * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
- *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at. Story #127
+ *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the position of its note (`low` / `high`, `positionOf`). Story #127
  *   plays the resolution from here.
  * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered and the level is
  *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
@@ -91,7 +91,7 @@ export function useFunctionalTraining({
   const suggestion = pickFunctionalSuggestion(null, levelUpFor(store.data.recent, level), round?.answer != null && !declined.has(level));
 
   function newQuestion(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): FunctionalQuestion {
-    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: NARROW_RANGE, rng: Math.random });
+    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: listeningRange(FUNCTIONAL_LEVELS[atLevel].register), rng: Math.random });
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     return question;
   }
@@ -127,7 +127,7 @@ export function useFunctionalTraining({
     // What plays stops at the answer (designer §6.2); story #127 starts the resolution here.
     playback.stop();
     dispatch({ type: 'answer', answer: degree });
-    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level);
+    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level, positionOf(question));
     const correct = isCorrect(question, degree);
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
   }

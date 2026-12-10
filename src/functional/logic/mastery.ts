@@ -8,6 +8,12 @@
  *   always answering one degree can never master it;
  * - and at least `MASTERY_MIN_ANSWERS` answers in the level.
  *
+ * Wide register (level 4, musicologist §5.1): on top of that, each degree needs at least `MASTERY_MIN_PER_POSITION`
+ * right answers to questions below the tonic (`low`) and as many at or above it (`high`), counted over the level's
+ * logged answers (`position` of the recent entry, written by the exercise; an entry without it counts for neither),
+ * so function is mastered across octaves. Degrees without a low (or high) position in some keys still get both over
+ * the twelve keys (degree 1 has a low position only from tonic 60 on).
+ *
  * There is no minimum number of days (lesson of #108). Only the answers logged at the level itself (`level` of the
  * recent entry, written by the exercise) count, for the answers total as for both windows: answers given at a lower
  * level, and entries logged before `level` existed, count for nothing, so a level is never offered on old evidence.
@@ -18,8 +24,8 @@
  * 46. Revisit the constants after the user test (C7).
  */
 import type { RecentAnswer } from './data';
-import type { DegreeId } from './degrees';
-import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel } from './levels';
+import { POSITIONS, type DegreeId } from './degrees';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type Register } from './levels';
 
 /** How many of a degree's latest questions (recall) and answers (precision) are looked at. */
 export const MASTERY_WINDOW = 8;
@@ -27,6 +33,9 @@ export const MASTERY_WINDOW = 8;
 export const MASTERY_MIN_RIGHT = 6;
 /** Answers needed in the level before it can be mastered. */
 export const MASTERY_MIN_ANSWERS = 20;
+
+/** Right answers needed below the tonic and at or above it, per degree, in a wide register level. */
+export const MASTERY_MIN_PER_POSITION = 3;
 
 /** Gentle level change offered during an exercise; phase 2 (#134) adds `down` (decision D6). */
 export interface FunctionalSuggestion {
@@ -38,19 +47,22 @@ function passes(entries: readonly RecentAnswer[]): boolean {
   return entries.slice(-MASTERY_WINDOW).filter((e) => e.right).length >= MASTERY_MIN_RIGHT;
 }
 
-function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId): boolean {
-  return passes(recent.filter((e) => e.asked === degree)) && passes(recent.filter((e) => e.answered === degree));
+function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId, register: Register): boolean {
+  const covered =
+    register !== 'wide' ||
+    POSITIONS.every((position) => recent.filter((e) => e.asked === degree && e.right && e.position === position).length >= MASTERY_MIN_PER_POSITION);
+  return covered && passes(recent.filter((e) => e.asked === degree)) && passes(recent.filter((e) => e.answered === degree));
 }
 
 /** Whether `level` is mastered: every degree of it passes recall and precision, over at least `MASTERY_MIN_ANSWERS` answers. */
 export function isLevelMastered(recent: readonly RecentAnswer[], level: number): boolean {
   if (!isFunctionalLevel(level)) return false;
-  const { mode, degrees } = FUNCTIONAL_LEVELS[level];
+  const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
   const inLevel = recent.filter((e) => e.level === level && e.mode === mode && e.kind === 'degree' && degrees.includes(e.asked));
-  return inLevel.length >= MASTERY_MIN_ANSWERS && degrees.every((d) => isDegreeMastered(inLevel, d));
+  return inLevel.length >= MASTERY_MIN_ANSWERS && degrees.every((d) => isDegreeMastered(inLevel, d, register));
 }
 
-/** The level to offer after `level` is mastered, or null: not mastered yet, or the last level (3 in phase 1). */
+/** The level to offer after `level` is mastered, or null: not mastered yet, or the last level. */
 export function levelUpFor(recent: readonly RecentAnswer[], level: number): number | null {
   const up = level + 1;
   return (FUNCTIONAL_LEVEL_IDS as readonly number[]).includes(up) && isLevelMastered(recent, level) ? up : null;

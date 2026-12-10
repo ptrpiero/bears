@@ -12,7 +12,7 @@ import { timelineOptions, type PlaybackSettings } from '../functional/app/useFun
  */
 export function fq(degree: DegreeId, options: Partial<Omit<FunctionalQuestion, 'degree' | 'kind'>> = {}): FunctionalQuestion {
   const { tonic = 60, mode = 'major', cadenceId = 'M-IVVI', position = 'A' } = options;
-  const midi = options.midi ?? tonic + (degreePositions(degree, 'narrow')[0] ?? 0);
+  const midi = options.midi ?? tonic + (degreePositions(degree)[0] ?? 0);
   return { mode, kind: 'degree', tonic, cadenceId, position, degree, midi };
 }
 

@@ -123,6 +123,7 @@ export const dictionary = {
   'stats.byDegree': 'By degree',
   'stats.degreeValue': '{degree}: {correct} of {n}',
   'functional.degree': 'Degree {degree}',
+  'functional.level.wide': 'Wide',
   'functional.question': 'Which degree did you hear?',
   'functional.cadence': 'Cadence',
   'functional.note': 'Note',

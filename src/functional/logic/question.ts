@@ -9,20 +9,21 @@
  * - the tonic, never the previous one nor a semitone away from it (`pickTonic`), among the tonics that leave at least
  *   one question note inside `range`;
  * - the degree, uniformly among the level's degrees, at most `MAX_DEGREE_REPEATS` times in a row (`recent`);
- * - its position in the level's register (uniform when it has two), inside `range` and never the previous MIDI note;
+ * - its position in the level's register (uniform among the positions: the two of a narrow degree, every octave of
+ *   a wide one inside `WIDE_BAND`, so low and high positions both come), inside `range` and never the previous MIDI note;
  * - the cadence and its voicing position, uniformly (`pickCadence`).
  *
  * The repeat rules (same MIDI note, degree run) give way, like the key rule in `pickTonic`, when no note inside
  * `range` satisfies them: only a degenerate range (a single note, a very narrow singing range) gets there. The
  * generator throws only when no note of the level fits `range` at all.
  *
- * `range` bounds the question notes only: listening passes `NARROW_RANGE` (the narrow register of every tonic, so no
- * note is ever excluded); singing (phase 4) passes the voice range. Phase 2 adds adaptive weights over the same pool.
+ * `range` bounds the question notes only: listening passes `listeningRange(register)` (`NARROW_RANGE` or `WIDE_RANGE`:
+ * the register of every tonic, so no note is ever excluded); singing (phase 4) passes the voice range. Phase 2 adds adaptive weights over the same pool.
  */
 import { pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
 import { pickTonic, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
-import { degreePositions, FUNCTIONAL_LEVELS, NARROW_POSITIONS, type FunctionalLevel } from './levels';
+import { FUNCTIONAL_LEVELS, NARROW_POSITIONS, registerPositions, WIDE_BAND, type FunctionalLevel, type Register } from './levels';
 import { pick, type Rng } from './random';
 
 /** A MIDI range, both ends included. */
@@ -35,6 +36,14 @@ const narrowOffsets = Object.values(NARROW_POSITIONS).flat();
 
 /** The fixed listening bounds: every narrow position of every tonic (`T-5 … T+12`), MIDI 50 … 78, D3 … F♯5. */
 export const NARROW_RANGE: NoteRange = { low: TONIC_MIN + Math.min(...narrowOffsets), high: TONIC_MAX + Math.max(...narrowOffsets) };
+
+/** The wide register's bounds: `WIDE_BAND`, MIDI 48 … 79, C3 … G5, for every tonic. */
+export const WIDE_RANGE: NoteRange = WIDE_BAND;
+
+/** The listening bounds of a register (the singing voice range replaces them in phase 4). */
+export function listeningRange(register: Register): NoteRange {
+  return register === 'wide' ? WIDE_RANGE : NARROW_RANGE;
+}
 
 /** The same degree is asked at most this many times in a row. */
 export const MAX_DEGREE_REPEATS = 2;
@@ -77,7 +86,7 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
         .filter((degree) => !strict || degree !== tooMany)
         .map((degree) => ({
           degree,
-          notes: degreePositions(degree, register)
+          notes: registerPositions(degree, register, tonic)
             .map((offset) => tonic + offset)
             .filter((midi) => midi >= range.low && midi <= range.high && (!strict || midi !== previous?.midi)),
         }))

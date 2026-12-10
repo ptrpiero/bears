@@ -49,3 +49,17 @@ export type QuestionKind = (typeof QUESTION_KINDS)[number];
 export function isQuestionKind(value: unknown): value is QuestionKind {
   return typeof value === 'string' && (QUESTION_KINDS as readonly string[]).includes(value);
 }
+
+/** Where a question note lies against the tonic: `low` below it, `high` at or above it (the wide register's mastery counts both). */
+export const POSITIONS = ['low', 'high'] as const;
+
+export type Position = (typeof POSITIONS)[number];
+
+export function isPosition(value: unknown): value is Position {
+  return typeof value === 'string' && (POSITIONS as readonly string[]).includes(value);
+}
+
+/** The position of a question note in its key: below the tonic is `low`, the tonic and above are `high`. */
+export function positionOf({ midi, tonic }: { midi: number; tonic: number }): Position {
+  return midi < tonic ? 'low' : 'high';
+}
