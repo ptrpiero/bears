@@ -41,7 +41,15 @@ const SOUNDING: Record<State, string> = {
 };
 
 /** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape. */
-const SLOT = 'flex h-28 items-center justify-center rounded-2xl border-2 lg:h-40 short-landscape:h-auto short-landscape:min-h-11';
+const SLOT = 'flex h-28 max-[21.75rem]:h-16 items-center justify-center rounded-2xl border-2 lg:h-40 short-landscape:h-auto short-landscape:min-h-11';
+
+/**
+ * Touch targets of at least 44 px (designer §10.4) on narrow phones: below 376 px the seven columns would be narrower
+ * than that, so the row takes 8 px of the page's padding on each side and closes the gaps to 4 px (down to 348 px);
+ * below 348 px (320 px phones) it wraps to two rows of four, the keys 64 px tall, still 1 to 7 in reading order.
+ */
+const NARROW =
+  'max-[23.5rem]:-mx-2 max-[23.5rem]:gap-1 max-[21.75rem]:mx-0 max-[21.75rem]:grid-cols-4 max-[21.75rem]:gap-1.5';
 
 /**
  * The answer keys of the Degrees exercise (designer §7.1): seven fixed slots, 1 to 7 from low to high, so a degree
@@ -63,7 +71,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
   const { t } = useI18n();
   const answered = answer !== null;
   return (
-    <div role="group" aria-label={t('functional.answers.group')} className={`grid grid-cols-7 gap-1.5 sm:gap-2 ${className}`}>
+    <div role="group" aria-label={t('functional.answers.group')} className={`grid grid-cols-7 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${className}`}>
       {DIATONIC_DEGREES.map((degree) => {
         const lit = degree === sounding;
         if (!degrees.includes(degree)) {
