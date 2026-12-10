@@ -60,6 +60,7 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
               {o.icon && <span className="shrink-0 text-lg">{o.icon}</span>}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-base font-semibold">{o.label}</span>
+                {o.hint && <span className="sr-only">, </span>}
                 {o.hint && <span className={`text-sm ${checked ? 'text-accent-text/80' : 'text-muted'}`}>{o.hint}</span>}
               </span>
               {checked && <CheckIcon className="shrink-0 text-xl" />}

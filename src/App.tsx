@@ -142,6 +142,11 @@ function AppContent({
     if (settings.autoPlay) playback.playOpening(question, settings);
   }
 
+  /** Placeholder until the functional exercise (#126): Degrees' Start only keeps the page it was started from. */
+  function handleStartDegrees(): void {
+    setHomePage(activePage);
+  }
+
   function handleReplay(): void {
     if (!round) return;
     dispatch({ type: 'played' });
@@ -300,7 +305,19 @@ function AppContent({
                 render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
               },
               ...(features.degrees
-                ? [{ label: t('pager.degrees'), icon: <DegreeIcon />, render: () => <DegreesPage /> }]
+                ? [
+                    {
+                      label: t('pager.degrees'),
+                      icon: <DegreeIcon />,
+                      render: () => (
+                        <DegreesPage
+                          level={functional.level}
+                          onLevelChange={functional.setLevel}
+                          onStart={handleStartDegrees}
+                        />
+                      ),
+                    },
+                  ]
                 : []),
             ]}
           />

@@ -12,7 +12,7 @@
  * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
  * Phase 2 adds levels 4–8 (minor, chromatic degrees, a `wide` register) to the same shapes.
  */
-import type { DegreeId, Mode } from './degrees';
+import { DIATONIC_DEGREES, type DegreeId, type Mode } from './degrees';
 
 export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3] as const;
 
@@ -58,4 +58,18 @@ export function degreePositions(degree: DegreeId, register: Register): readonly 
   const positions = REGISTER_POSITIONS[register][degree];
   if (!positions) throw new Error(`No ${register} position for degree ${degree}`);
   return positions;
+}
+
+/**
+ * The degrees of a level as a short list of numbers for the level picker's hint: `1 3 5`, `1 2 3 4 5` and, once
+ * exactly the seven major degrees are asked, the range `1–7`. Digits and an en dash only, so it is the same in every language.
+ */
+export function levelDegreesHint(level: FunctionalLevel): string {
+  return degreesHint(FUNCTIONAL_LEVELS[level].degrees);
+}
+
+/** The hint of a degree list: a range only for exactly the seven major degrees (a minor set must not read `1–7`). */
+export function degreesHint(degrees: readonly DegreeId[]): string {
+  const wholeScale = degrees.length === DIATONIC_DEGREES.length && degrees.every((d, i) => d === DIATONIC_DEGREES[i]);
+  return wholeScale ? `${degrees[0]}–${degrees[degrees.length - 1]}` : degrees.join(' ');
 }

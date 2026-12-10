@@ -82,6 +82,8 @@ describe('level', () => {
     expect(isFunctionalLevelNumber(MAX_LEVEL)).toBe(true);
     for (const bad of [0, MAX_LEVEL + 1, 1.5, '2', null, NaN]) expect(isFunctionalLevelNumber(bad)).toBe(false);
     expect(setLevel(emptyFunctionalData(), 99).level).toBe(DEFAULT_LEVEL);
+    const data = setLevel(emptyFunctionalData(), 2);
+    expect(setLevel(data, 2)).toBe(data);
   });
 });
 

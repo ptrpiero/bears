@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { isAudioSupported } from '../audio/engine';
 import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
@@ -7,10 +6,12 @@ import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSett
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import { PRACTICES, type Settings } from '../logic/settings';
-import { CheckIcon, MicIcon, PlayIcon, SpeakerIcon } from './icons';
+import { CheckIcon, MicIcon, SpeakerIcon } from './icons';
 import IntervalSheet from './IntervalSheet';
 import { ModeIcon } from './ModeIcon';
 import OptionSheet from './OptionSheet';
+import StartButton from './StartButton';
+import { chipBase, chipClass } from './chips';
 
 interface StartProps {
   settings: Settings;
@@ -20,11 +21,6 @@ interface StartProps {
 
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
 
-/** Chip layout without colours, so a variant can set its own without two conflicting utilities. */
-const chipBase = 'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors';
-const chipClass = `${chipBase} border-line bg-surface hover:border-accent`;
-
-const supported = isAudioSupported();
 const micSupported = isMicSupported();
 
 export default function Start({ settings, onStart, onChange }: StartProps) {
@@ -76,35 +72,10 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
         })}
       </div>
 
-      {supported ? (
-        <button
-          type="button"
-          onClick={onStart}
-          className="group relative grid size-44 shrink-0 place-items-center rounded-full outline-offset-8 short-landscape:size-36"
-        >
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-accent/25 motion-safe:animate-ring"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-accent/20 [animation-delay:1.2s] motion-safe:animate-ring"
-          />
-          <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover:brightness-110 group-active:scale-95">
-            <span className="flex flex-col items-center gap-1">
-              <PlayIcon className="ml-1.5 text-5xl" />
-              <span className="font-display text-xl font-bold">{t('start.begin')}</span>
-            </span>
-          </span>
-        </button>
-      ) : (
-        <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-danger-text">
-          {t('start.unsupported')}
-        </p>
-      )}
+      <StartButton onStart={onStart} />
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
-        <div className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
+        <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {showMode && (
             <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
               <ModeIcon mode={mode} className="text-accent-text" />
