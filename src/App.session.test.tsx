@@ -100,18 +100,10 @@ describe('save failures', () => {
     expect(notice()).not.toBeInTheDocument();
   });
 
-  it('shows the notice when only the functional data cannot be saved', async () => {
+  it('does not write the functional key until its data changes', async () => {
     seedSettings();
-    const real = window.localStorage;
-    const setItem = vi.fn((key: string, value: string) => {
-      if (key === FUNCTIONAL_KEY) throw new DOMException('Quota exceeded', 'QuotaExceededError');
-      real.setItem(key, value);
-    });
-    const partlyFull = { getItem: (key: string) => real.getItem(key), setItem } as unknown as Storage;
-    vi.spyOn(window, 'localStorage', 'get').mockReturnValue(partlyFull);
-
     renderApp();
-    expect(setItem).toHaveBeenCalledWith(FUNCTIONAL_KEY, expect.any(String));
-    expect(await screen.findByRole('status')).toHaveTextContent(en['app.saveFailed']);
+    await act(async () => {});
+    expect(window.localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
   });
 });

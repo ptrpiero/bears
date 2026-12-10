@@ -30,11 +30,14 @@ export interface FunctionalStore {
  * (the shared `useSaveNotice().checkSaved`, so a failure shows `SaveNotice`). Pass a stable function.
  */
 export function useFunctionalStore(onSaved: (saved: boolean) => void): FunctionalStore {
-  const [data, setData] = useState<FunctionalData>(loadFunctional);
+  // The loaded object stays as the baseline: nothing is written until the data changes, so an unknown or
+  // future version (loaded as empty) is never overwritten and users who never use Degrees get no key.
+  const [loaded] = useState<FunctionalData>(loadFunctional);
+  const [data, setData] = useState<FunctionalData>(loaded);
 
   useEffect(() => {
-    onSaved(saveFunctional(data));
-  }, [data, onSaved]);
+    if (data !== loaded) onSaved(saveFunctional(data));
+  }, [data, loaded, onSaved]);
 
   const setLevel = useCallback((level: number) => setData((prev) => setLevelOf(prev, level)), []);
   const recordAnswer = useCallback(

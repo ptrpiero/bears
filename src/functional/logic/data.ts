@@ -60,8 +60,9 @@ function sanitizeRecent(raw: unknown): RecentAnswer[] {
   const out: RecentAnswer[] = [];
   for (const e of raw as unknown[]) {
     if (!isRecord(e) || !isDegreeId(e.asked) || !isDegreeId(e.answered)) continue;
-    if (!isMode(e.mode) || !isQuestionKind(e.kind) || typeof e.right !== 'boolean') continue;
-    const entry: RecentAnswer = { asked: e.asked, answered: e.answered, right: e.right, mode: e.mode, kind: e.kind };
+    if (!isMode(e.mode) || !isQuestionKind(e.kind)) continue;
+    // `right` is derived, never trusted from storage.
+    const entry: RecentAnswer = { asked: e.asked, answered: e.answered, right: isRight({ asked: e.asked, answered: e.answered }), mode: e.mode, kind: e.kind };
     if (typeof e.day === 'string' && isValidDayKey(e.day)) entry.day = e.day;
     out.push(entry);
   }

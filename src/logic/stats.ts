@@ -2,7 +2,7 @@ import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from 
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import { PRACTICES, type Practice } from './settings';
-import { addDays, dayKey, isValidDayKey, streakFromDays } from './days';
+import { addDays, dayKey, isValidDayKey } from './days';
 
 // The day helpers live in `days.ts` (shared with the functional domain); re-exported for the interval code.
 export { addDays, dayKey, keyToDate, msUntilNextDay } from './days';
@@ -154,14 +154,6 @@ function isActive(history: StatsHistory, key: string): boolean {
 /** The days with at least one result, in no particular order. */
 export function practiceDays(history: StatsHistory): string[] {
   return Object.keys(history.days).filter((key) => isActive(history, key));
-}
-
-/**
- * Consecutive practice days up to today. If the user has not practised yet today,
- * the streak still holds up to yesterday.
- */
-export function currentStreak(history: StatsHistory, today: Date): number {
-  return streakFromDays(new Set(practiceDays(history)), today);
 }
 
 export interface BestDay {

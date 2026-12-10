@@ -1,6 +1,7 @@
 /**
- * `localStorage` persistence: three keys (settings, statistics, adaptive scores; the functional key lives in `functional/storage.ts`), each with its own
- * version and migrations table, validated on load by the guards of the logic modules.
+ * `localStorage` persistence: three keys (settings, statistics, adaptive scores), each with its own version and
+ * migrations table, validated on load by the guards of the logic modules. The functional key lives in
+ * `functional/storage.ts`, on the same `versionedStore`.
  */
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
 import { sanitizeSettings, type Settings } from './logic/settings';
@@ -75,8 +76,8 @@ export interface StoreSpec<T> {
 /**
  * Load and save for one versioned key. `load` never throws: missing or blocked storage, invalid JSON
  * and anything but an object give `empty()`; a known version is migrated and sanitized. `save`
- * returns false when the storage is missing, full or blocked: `usePersistentState` then shows
- * `SaveNotice`.
+ * returns false when the storage is missing, full or blocked: the caller reports it to
+ * `useSaveNotice().checkSaved`, which shows `SaveNotice`.
  */
 export function versionedStore<T>(spec: StoreSpec<T>): {
   load: (storage?: StorageLike | null) => T;
@@ -138,7 +139,8 @@ export function loadSettings(storage: StorageLike | null = defaultStorage()): Se
 
 /**
  * Saves the settings. Like `saveStats` and `saveAdaptive`, returns false when the storage is missing,
- * full or blocked: `usePersistentState` then shows `SaveNotice`.
+ * full or blocked: the caller reports it to `useSaveNotice().checkSaved`
+ * (`SaveNotice`).
  */
 export function saveSettings(settings: Settings, storage: StorageLike | null = defaultStorage()): boolean {
   return settingsStore.save(settings, storage);

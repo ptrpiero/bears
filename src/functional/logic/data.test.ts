@@ -134,17 +134,20 @@ describe('sanitizeFunctionalData', () => {
         { ...entry(0), asked: 'x' },
         { ...entry(0), mode: 'lydian' },
         { ...entry(0), kind: 'rhythm' },
-        { ...entry(0), right: 'yes' },
         null,
         { ...entry(0), day: '2026-02-30' },
         { ...entry(1), day: '2026-06-14' },
       ],
     });
     expect(out.history).toEqual({});
+    // `right` is recomputed from asked and answered, not read from storage.
+    expect(out.recent.every((r) => r.right === (r.asked === r.answered))).toBe(true);
     expect(out.recent).toEqual([
-      { mode: 'major', kind: 'degree', asked: '1', answered: '2', right: true },
+      { mode: 'major', kind: 'degree', asked: '1', answered: '2', right: false },
       { mode: 'major', kind: 'degree', asked: '1', answered: '2', right: false, day: '2026-06-14' },
     ]);
+    const flipped = sanitizeFunctionalData({ recent: [{ ...entry(0), answered: '1', right: false }, { ...entry(0), right: true }] });
+    expect(flipped.recent.map((r) => r.right)).toEqual([true, false]);
     const many = Array.from({ length: RECENT_CAP + 10 }, (_, i) => entry(i));
     expect(sanitizeFunctionalData({ recent: many }).recent).toHaveLength(RECENT_CAP);
   });
