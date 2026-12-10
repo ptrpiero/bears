@@ -257,7 +257,7 @@ describe('Degrees with a screen reader', () => {
       );
       const region = resultRegions(tl('functional.was', { degree: '3' }))[0];
       expect(region?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-        `${tl('exercise.wrong')} ${tl('functional.was', { degree: '3' })}. ${tl('functional.chosen', { degree: '5' })}`.replace(/\s+/g, ' '),
+        `${tl('exercise.wrong')} ${tl('functional.was', { degree: '3' })} ${tl('functional.chosen', { degree: '5' })}`.replace(/\s+/g, ' '),
       );
     });
   });

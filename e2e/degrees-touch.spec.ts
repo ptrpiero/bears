@@ -18,10 +18,17 @@ async function expectTouchTargets(page: Page): Promise<void> {
     expect(box.width, `${name}: width`).toBeGreaterThanOrEqual(MIN_TARGET);
     expect(box.height, `${name}: height`).toBeGreaterThanOrEqual(MIN_TARGET);
   }
+  // Nothing widens the document (mobile browsers would zoom the app out).
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
+  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
 }
 
 for (const viewport of [
   { width: 320, height: 640 },
+  { width: 348, height: 640 },
+  { width: 360, height: 640 },
+  { width: 375, height: 667 },
+  { width: 568, height: 320 },
   { width: 667, height: 375 },
 ]) {
   test.describe(`Degrees exercise touch targets ${viewport.width}x${viewport.height}`, () => {
