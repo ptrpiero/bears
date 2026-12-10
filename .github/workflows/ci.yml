@@ -164,6 +164,13 @@ jobs:
           key: playwright-firefox-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       # Downloads Firefox only on a cache miss; the system dependencies are installed every time.
       - run: npx playwright install --with-deps firefox
+      # Firefox's AudioContext never leaves `suspended` without an audio output (resume() never settles), so the
+      # runner gets one: PulseAudio with its null sink. Chromium and WebKit run their contexts without a device.
+      - name: Audio output for Firefox
+        run: |
+          sudo apt-get install -y --no-install-recommends pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: dist
