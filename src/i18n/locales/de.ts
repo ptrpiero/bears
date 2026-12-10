@@ -29,6 +29,7 @@ const dictionary: Dictionary = {
   'update.reload': 'Neu laden',
 
   'pager.label': 'Bereiche',
+  'pager.degrees': 'Stufen',
   'pager.piano': 'Klavier',
   'pager.train': 'Training',
   'pager.tuner': 'Stimmgerät',

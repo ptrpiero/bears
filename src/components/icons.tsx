@@ -139,6 +139,13 @@ export const PianoIcon = (p: IconProps) => (
   </Base>
 );
 
+/** The scale-degree notation ^1: a caret over a 1. */
+export const DegreeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 8l4-4 4 4" />
+    <path d="M10.5 12.5 12 12v8M10 20h4" />
+  </Base>
+);
 
 export const ChartIcon = (p: IconProps) => (
   <Base {...p}>

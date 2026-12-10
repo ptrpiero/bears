@@ -33,7 +33,11 @@ test.describe('narrow phone (320 px)', () => {
 
   test('home, header with the streak, exercises and sheets fit the width', async ({ page, seed }) => {
     const now = new Date();
-    await seed({ settings: { practice: 'choose' }, stats: [{ practice: 'choose', intervalId: 'M3', correct: true, date: now }] });
+    await seed({
+      settings: { practice: 'choose' },
+      stats: [{ practice: 'choose', intervalId: 'M3', correct: true, date: now }],
+      features: { degrees: true },
+    });
     await page.goto('/');
     const h = home(page);
     await expect(page.getByRole('img', { name: /streak/ })).toBeVisible();
@@ -46,7 +50,7 @@ test.describe('narrow phone (320 px)', () => {
     expect(wordmark).toHaveLength(2);
     for (const part of wordmark) expect((await part.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
 
-    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);
@@ -163,11 +167,11 @@ test.describe('short landscape after an answer @landscape', () => {
   });
 
   test('no home page scrolls vertically, with or without the last-question chip', async ({ page, seed }) => {
-    await seed({ settings: { practice: 'choose' } });
+    await seed({ settings: { practice: 'choose' }, features: { degrees: true } });
     await page.goto('/');
     const h = home(page);
     const check = async () => {
-      for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+      for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
         await h.tab(label).click();
         await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
         const overflow = await h.panel(label).evaluate((el) => el.scrollHeight - el.clientHeight);

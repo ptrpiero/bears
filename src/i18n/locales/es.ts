@@ -30,6 +30,7 @@ const dictionary: Dictionary = {
   'update.reload': 'Recargar',
 
   'pager.label': 'Secciones',
+  'pager.degrees': 'Grados',
   'pager.piano': 'Piano',
   'pager.train': 'Práctica',
   'pager.tuner': 'Afinador',

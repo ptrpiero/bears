@@ -1,7 +1,7 @@
 import { useMemo, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
-import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
+import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import SingExercise from './components/SingExercise';
 import type { Aid } from './components/SingAids';
 import Settings from './components/Settings';
@@ -9,6 +9,7 @@ import Stats from './components/Stats';
 import Themes from './components/Themes';
 import Header from './components/Header';
 import HomePager from './components/HomePager';
+import DegreesPage from './functional/components/DegreesPage';
 import Piano from './components/Piano';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
@@ -59,7 +60,11 @@ export default function App() {
   );
 }
 
-/** `features.degrees` gates the Degrees section of the Stats sheet (the Degrees page, #124, will gate on it too). */
+/** Pager pages by index; the app opens on Training, and Degrees (last) exists only with the `degrees` flag. */
+const TRAINING_PAGE = 1;
+const DEGREES_PAGE = 3;
+
+/** `features.degrees` adds the Degrees page and gates the Degrees section of the Stats sheet. */
 function AppContent({
   store,
   saveNotice,
@@ -79,8 +84,12 @@ function AppContent({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
-  // Whether the Degrees page is active or a functional exercise is running: Stats then opens on Degrees.
-  const degreesContext = false;
+  // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
+  // itself opens on Training). A functional exercise started from Degrees therefore returns there.
+  const [activePage, setActivePage] = useState(TRAINING_PAGE);
+  const [homePage, setHomePage] = useState(TRAINING_PAGE);
+  // Stats opens on Degrees from the Degrees page (a functional exercise joins in #126).
+  const degreesContext = features.degrees && activePage === DEGREES_PAGE;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -122,6 +131,7 @@ function AppContent({
   }
 
   function handleStart(): void {
+    setHomePage(activePage);
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
@@ -262,8 +272,11 @@ function AppContent({
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
-            // Tuner, Training, Piano: it always opens on Training, also back from an exercise.
-            initialPage={1}
+            // Tuner, Training, Piano (and Degrees with the flag): it opens on Training, and back from an
+            // exercise on the page the exercise started from.
+            initialPage={homePage}
+            contentSized={features.degrees}
+            onPageChange={setActivePage}
             pages={[
               {
                 label: t('pager.tuner'),
@@ -286,6 +299,9 @@ function AppContent({
                 icon: <PianoIcon />,
                 render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
               },
+              ...(features.degrees
+                ? [{ label: t('pager.degrees'), icon: <DegreeIcon />, render: () => <DegreesPage /> }]
+                : []),
             ]}
           />
         )}

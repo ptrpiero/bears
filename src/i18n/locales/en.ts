@@ -29,6 +29,7 @@ export const dictionary = {
   'update.reload': 'Reload',
 
   'pager.label': 'Sections',
+  'pager.degrees': 'Degrees',
   'pager.piano': 'Piano',
   'pager.train': 'Training',
   'pager.tuner': 'Tuner',
