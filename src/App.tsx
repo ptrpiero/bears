@@ -21,11 +21,13 @@ import { generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
+import type { Features } from './logic/features';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
+import { useFeatures } from './app/useFeatures';
 import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
@@ -40,22 +42,25 @@ import { useSingRound } from './app/useSingRound';
  * State lives here and in `src/app/*`. `App` holds what is persisted (`usePersistentState`: settings,
  * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
  * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
- * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
+ * level suggestion, day streak and microphone hooks. `features` (`useFeatures`: runtime flags, no UI) is
+ * passed down so screens can be gated on it. The pure rules they use live in `logic/*`.
  */
 export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
+  const features = useFeatures();
   // Load and save only for now: the functional data is not used by the screens yet. Its failed saves share
   // the interval keys' `SaveNotice`.
   useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} saveNotice={saveNotice} />
+      <AppContent store={store} saveNotice={saveNotice} features={features} />
     </I18nProvider>
   );
 }
 
-function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice: SaveNoticeState }) {
+/** `features` is not read yet: the Degrees page and Stats switch (#124, #129) will gate on `features.degrees`. */
+function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
   const { settings, setSettings, history } = store;
   // The streak counts the days with an interval result (the functional days join them in story #130).
   const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);

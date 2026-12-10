@@ -1,7 +1,8 @@
 import { emptyHistory, recordAttempt, type Attempt, type StatsHistory } from '../logic/stats';
 import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../logic/adaptive';
 import { sanitizeSettings, type Practice, type Settings } from '../logic/settings';
-import { saveAdaptive, saveSettings, saveStats } from '../storage';
+import { sanitizeFeatures, type FeatureChoices } from '../logic/features';
+import { saveAdaptive, saveFeatures, saveSettings, saveStats } from '../storage';
 import type { FunctionalData } from '../functional/logic/data';
 import { saveFunctional } from '../functional/storage';
 import { functionalData, type FunctionalSeed } from './functional';
@@ -31,6 +32,13 @@ export function seedAdaptive(practice: Practice, items: readonly Item[]): Adapti
   const scores = items.reduce((acc, item) => updateScore(acc, practice, item, 1, TEST_NOW), emptyScores(TEST_NOW.getTime()));
   saveAdaptive(scores);
   return scores;
+}
+
+/** Writes the feature flags (the device's choices), e.g. `seedFeatures({ degrees: true })`. */
+export function seedFeatures(patch: Partial<FeatureChoices> = {}): FeatureChoices {
+  const choices = sanitizeFeatures(patch);
+  saveFeatures(choices);
+  return choices;
 }
 
 /** Writes functional data (level and answers) into the functional key, built with the app's own functions. */

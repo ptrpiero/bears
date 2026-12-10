@@ -2,7 +2,8 @@ import { test as base, expect, type Page } from '@playwright/test';
 import type { Attempt } from '../src/logic/stats';
 import { emptyHistory, recordAttempt } from '../src/logic/stats';
 import { sanitizeSettings, type Settings } from '../src/logic/settings';
-import { saveSettings, saveStats } from '../src/storage';
+import { sanitizeFeatures, type FeatureChoices } from '../src/logic/features';
+import { saveFeatures, saveSettings, saveStats } from '../src/storage';
 import { saveFunctional } from '../src/functional/storage';
 import { functionalData, type FunctionalSeed } from '../src/test/functional';
 
@@ -13,6 +14,8 @@ export interface SeedOptions {
   /** Merged over SEED_SETTINGS; `null` leaves the settings out (a first run). */
   settings?: Partial<Settings> | null;
   stats?: readonly Attempt[];
+  /** The device's feature flag choices (production builds start with every flag off). */
+  features?: Partial<FeatureChoices>;
   /**
    * The functional (Degrees) key: the chosen level and the answers given, built with the app's own functions.
    * An answer without a `date` counts as the day the seed is built: pass an explicit date when a test depends on "today".
@@ -40,7 +43,7 @@ export interface FakeVoice {
 }
 
 interface Fixtures {
-  /** Writes settings, stats and functional data into localStorage before the first navigation. */
+  /** Writes settings, stats, feature flags and functional data into localStorage before the first navigation. */
   seed: (options?: SeedOptions) => Promise<void>;
   /** Seed of the PRNG that replaces Math.random (override with `test.use`). */
   randomSeed: number;
@@ -51,11 +54,12 @@ interface Fixtures {
 }
 
 /** Builds the localStorage entries with the app's own storage functions (no hand-written JSON). */
-function storageEntries({ settings = {}, stats, functional }: SeedOptions): Record<string, string> {
+function storageEntries({ settings = {}, stats, features, functional }: SeedOptions): Record<string, string> {
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value) };
   if (settings !== null) saveSettings(sanitizeSettings({ ...SEED_SETTINGS, ...settings }), storage);
   if (stats) saveStats(stats.reduce(recordAttempt, emptyHistory()), storage);
+  if (features) saveFeatures(sanitizeFeatures(features), storage);
   if (functional) saveFunctional(functionalData(functional), storage);
   return Object.fromEntries(map);
 }
