@@ -1,5 +1,5 @@
 import { NOTE_DURATION_MAX } from '../src/logic/settings';
-import { FUNCTIONAL_LEVELS } from '../src/test/functional';
+import { FUNCTIONAL_LEVELS, resolutionDegrees } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
@@ -23,9 +23,19 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[1].degrees.length);
 
   const chosen = FUNCTIONAL_LEVELS[1].degrees[0] ?? '1';
+  const lit = await ex.recordLit();
   await ex.key(chosen).click();
   const asked = await ex.answer();
-  expect(FUNCTIONAL_LEVELS[1].degrees).toContain(asked);
+  const degree = FUNCTIONAL_LEVELS[1].degrees.find((d) => d === asked);
+  expect(degree, `${asked} is a degree of level 1`).toBeDefined();
+
+  // The resolution plays by itself, right or wrong: the keys of its path light up in turn, the steps on degrees
+  // outside the level as empty slots (not in the accessibility tree), then nothing stays lit.
+  const path = resolutionDegrees('major', degree!);
+  const litKeys = path.filter((degree) => FUNCTIONAL_LEVELS[1].degrees.includes(degree));
+  await expect.poll(lit.read).toEqual(litKeys);
+  await expect(ex.lit).toHaveCount(0);
+  await expect(ex.resolution).toHaveAccessibleName(t('functional.resolution', { path: path.join(', ') }));
   if (asked === chosen) {
     await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: asked })}`);
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.correctSuffix']);
@@ -37,6 +47,12 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   }
   await expect(ex.next).toBeFocused();
   for (const key of await ex.keys.all()) await expect(key).toBeDisabled();
+
+  // The resolution button plays it again, lighting the same keys.
+  await lit.clear();
+  await ex.resolution.click();
+  await expect.poll(lit.read).toEqual(litKeys);
+  await expect(ex.lit).toHaveCount(0);
 
   // A replay after the answer plays again and changes nothing.
   await ex.cadence.click();
@@ -72,7 +88,7 @@ async function expectRoundFits(page: Page): Promise<void> {
   }
   await ex.keys.first().click();
   await expect(ex.feedback).toBeVisible();
-  for (const control of [ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.next]) {
+  for (const control of [ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next]) {
     await expect(control).toBeInViewport({ ratio: 1 });
     await expectNotCovered(control);
   }
