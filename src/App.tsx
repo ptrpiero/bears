@@ -112,7 +112,7 @@ function AppContent({
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const replayDegrees = features.degrees && lastDomain === 'degrees' && degrees.hasLast ? degrees.replayLast : null;
   // A replay from the Piano page stops when the page leaves the view (an exercise's own sounds are its own).
-  const stopDegrees = degrees.stop;
+  const stopDegrees = degrees.stop; // stable: the playback's `stop` is a useCallback
   const replaying = degrees.playing !== null && degrees.round === null;
   useEffect(() => {
     if (activePage !== PIANO_PAGE && replaying) stopDegrees();
