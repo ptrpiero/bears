@@ -4,7 +4,7 @@
  * melodies, chords) add buckets instead of migrating. Pure; imports only the functional vocabulary and the
  * shared day helpers (never the interval domain's `logic/stats.ts`, decision D18).
  */
-import { addDays, dayKey, isValidDayKey } from '../../logic/days';
+import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
 import { isDegreeId, isMode, isQuestionKind, type DegreeId, type Mode, type QuestionKind } from './degrees';
 
 /** Answers to one degree: how many were right out of how many. */
@@ -126,7 +126,7 @@ export interface DayPoint {
 }
 
 /** The last `days` days up to `today`, oldest first, empty days included: points = right answers of the day. */
-export function dailySeries(history: FunctionalHistory, today: Date, days = 30): DayPoint[] {
+export function dailySeries(history: FunctionalHistory, today: Date, days = CHART_DAYS): DayPoint[] {
   const end = dayKey(today);
   const out: DayPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {

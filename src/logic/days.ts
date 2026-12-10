@@ -56,3 +56,12 @@ export function streakFromDays(days: ReadonlySet<string>, today: Date): number {
   }
   return count;
 }
+
+/** Length of the statistics charts, in days. */
+export const CHART_DAYS = 30;
+
+/** Points accumulated day by day along a series (one entry per day, oldest first). */
+export function cumulativePoints(series: readonly { points: number }[]): number[] {
+  let total = 0;
+  return series.map((p) => (total += p.points));
+}

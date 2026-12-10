@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayKey } from '../../logic/days';
+import { addDays, CHART_DAYS, dayKey } from '../../logic/days';
 import { dailySeries, emptyHistory, recordInHistory, type Answer, type FunctionalHistory } from './stats';
 
 const TODAY = new Date(2026, 5, 15, 12);
@@ -18,9 +18,9 @@ function history(...entries: [Date, Answer][]): FunctionalHistory {
 describe('dailySeries', () => {
   it('has one entry per day, oldest first, ending today, with the empty days included', () => {
     const series = dailySeries(emptyHistory(), TODAY);
-    expect(series).toHaveLength(30);
-    expect(series[29]!.key).toBe(dayKey(TODAY));
-    expect(series[0]!.key).toBe(addDays(dayKey(TODAY), -29));
+    expect(series).toHaveLength(CHART_DAYS);
+    expect(series[CHART_DAYS - 1]!.key).toBe(dayKey(TODAY));
+    expect(series[0]!.key).toBe(addDays(dayKey(TODAY), -(CHART_DAYS - 1)));
     expect(series.every((p) => p.attempts === 0 && p.points === 0)).toBe(true);
   });
 
@@ -41,8 +41,8 @@ describe('dailySeries', () => {
   });
 
   it('drops the days before the window', () => {
-    const h = history([daysAgo(30), answer('1', '1')]);
+    const h = history([daysAgo(CHART_DAYS), answer('1', '1')]);
     expect(dailySeries(h, TODAY).every((p) => p.attempts === 0)).toBe(true);
-    expect(dailySeries(h, TODAY, 31)[0]!.attempts).toBe(1);
+    expect(dailySeries(h, TODAY, CHART_DAYS + 1)[0]!.attempts).toBe(1);
   });
 });

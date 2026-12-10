@@ -1,6 +1,6 @@
 import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { keyToDate } from '../logic/days';
+import { cumulativePoints, keyToDate } from '../logic/days';
 
 /**
  * Building blocks of the statistics sheet, shared by the interval section (`Stats.tsx`) and the functional
@@ -68,7 +68,7 @@ export function GrowthChart({ series, label }: { series: readonly ChartDay[]; la
   const { t, locale } = useI18n();
   const [active, setActive] = useState<number | null>(null);
   const gradientId = useId();
-  const values = series.reduce<number[]>((acc, p) => [...acc, (acc.at(-1) ?? 0) + p.points], []);
+  const values = cumulativePoints(series);
   const total = values.at(-1) ?? 0;
   const practiced = series.some((p) => p.attempts > 0);
   const yMax = Math.max(total, 1);
