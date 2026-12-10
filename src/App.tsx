@@ -32,7 +32,8 @@ import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
-import { useFunctionalStore } from './functional/app/useFunctionalStore';
+import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
+import FunctionalStats from './functional/components/FunctionalStats';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -49,18 +50,27 @@ export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
   const features = useFeatures();
-  // Load and save only for now: the functional data is not used by the screens yet. Its failed saves share
-  // the interval keys' `SaveNotice`.
-  useFunctionalStore(saveNotice.checkSaved);
+  // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
+  const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} saveNotice={saveNotice} features={features} />
+      <AppContent store={store} saveNotice={saveNotice} features={features} functional={functional} />
     </I18nProvider>
   );
 }
 
-/** `features` is not read yet: the Degrees page and Stats switch (#124, #129) will gate on `features.degrees`. */
-function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
+/** `features.degrees` gates the Degrees section of the Stats sheet (the Degrees page, #124, will gate on it too). */
+function AppContent({
+  store,
+  saveNotice,
+  features,
+  functional,
+}: {
+  store: PersistentState;
+  saveNotice: SaveNoticeState;
+  features: Features;
+  functional: FunctionalStore;
+}) {
   const { settings, setSettings, history } = store;
   // The streak counts the days with an interval result (the functional days join them in story #130).
   const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);
@@ -69,6 +79,8 @@ function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice:
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
+  // Whether the Degrees page is active or a functional exercise is running: Stats then opens on Degrees.
+  const degreesContext = false;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -300,6 +312,15 @@ function AppContent({ store, saveNotice }: { store: PersistentState; saveNotice:
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
+        initialDomain={degreesContext ? 'degrees' : 'intervals'}
+        functional={
+          features.degrees
+            ? {
+                hasData: functional.hasProgress,
+                content: <FunctionalStats history={functional.data.history} today={statsOpenedAt ?? new Date(0)} />,
+              }
+            : undefined
+        }
         onReset={store.resetStats}
         onClose={() => setStatsOpenedAt(null)}
       />

@@ -1,0 +1,106 @@
+import { useI18n } from '../../i18n';
+import { formatDecimal, formatPercent } from '../../i18n/format';
+import { dayKey, keyToDate } from '../../logic/days';
+import { Card, Empty, Tile } from '../../components/statsParts';
+import { DIATONIC_DEGREES } from '../logic/degrees';
+import { bestDay, dayPoints, perDegree, totals, type FunctionalHistory } from '../logic/stats';
+
+interface FunctionalStatsProps {
+  history: FunctionalHistory;
+  /** When the sheet was opened: fixes "today" for the best-day highlight. */
+  today: Date;
+}
+
+/**
+ * The Degrees section of the Stats sheet (decision D13): tiles Questions, Accuracy and Best day, and the
+ * "By degree" card with one row per degree in scale order (never sorted by score; the diatonic degrees of
+ * phase 1). An untried degree shows "–" and an empty track. No weakness colours: the bars are `accent-strong`
+ * like the interval ones. The 30-day chart comes in phase 2. Built by `App` and handed to `Stats` as its
+ * functional section, so `Stats.tsx` imports no functional logic; the data are never merged with the intervals'.
+ */
+export default function FunctionalStats({ history, today }: FunctionalStatsProps) {
+  const { t, language, locale } = useI18n();
+  const all = totals(history);
+  const best = bestDay(history);
+  const isToday = best !== null && best.key === dayKey(today) && dayPoints(history, today) === best.points;
+  const bestDate =
+    best === null
+      ? null
+      : best.key === dayKey(today)
+        ? t('stats.today')
+        : new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(keyToDate(best.key));
+  const byDegree = perDegree(history);
+
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2">
+        <Tile label={t('stats.answers')} value={formatDecimal(language, all.total, 0)} />
+        <Tile
+          label={t('stats.accuracy')}
+          value={all.total === 0 ? '–' : formatPercent(language, (all.right / all.total) * 100)}
+        />
+        <Tile
+          label={t('stats.bestDay')}
+          value={
+            best === null ? (
+              '–'
+            ) : (
+              <>
+                <span aria-hidden="true">{formatDecimal(language, best.points, 0)}</span>
+                <span className="sr-only">{t.plural('stats.correct.choose', best.points)}</span>
+              </>
+            )
+          }
+          extra={
+            bestDate && (
+              <span className={`truncate text-xs ${isToday ? 'font-semibold text-secondary-text' : 'text-muted'}`}>
+                {bestDate}
+              </span>
+            )
+          }
+          highlight={isToday}
+        />
+      </div>
+
+      {all.total === 0 ? (
+        <section className="rounded-2xl border border-line bg-surface">
+          <Empty />
+        </section>
+      ) : (
+        <Card title={t('stats.byDegree')}>
+          <ul className="space-y-2.5">
+            {DIATONIC_DEGREES.map((degree) => {
+              const tally = byDegree[degree];
+              const pct = tally ? (tally.right / tally.total) * 100 : null;
+              const name = t('functional.degree', { degree });
+              return (
+                <li
+                  key={degree}
+                  className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
+                  aria-label={
+                    tally ? t('stats.degreeValue', { degree: name, correct: tally.right, n: tally.total }) : name
+                  }
+                >
+                  <span aria-hidden="true" className="truncate font-medium">
+                    {degree}
+                  </span>
+                  <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+                    {pct !== null && (
+                      <span
+                        className="block h-full rounded-full bg-accent-strong"
+                        style={{ width: `${Math.max(pct, 2)}%` }}
+                      />
+                    )}
+                  </span>
+                  <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+                    {pct === null ? '–' : formatPercent(language, pct)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+    </>
+  );
+}

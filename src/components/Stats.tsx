@@ -1,4 +1,4 @@
-import { useId, useState, type PointerEvent } from 'react';
+import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { formatPercent } from '../i18n/format';
 import { intervalName, intervalShort } from '../i18n/labels';
@@ -20,35 +20,59 @@ import { PRACTICES, type Practice } from '../logic/settings';
 import ConfirmDialog from './ConfirmDialog';
 import { MicIcon, SpeakerIcon, StarIcon } from './icons';
 import Modal from './Modal';
+import Segmented from './Segmented';
 import { Card, Empty, Tile } from './statsParts';
+
+export type StatsDomain = 'intervals' | 'degrees';
 
 interface StatsProps {
   /** When it was opened (null = closed): fixes "today" for the whole view. */
   openedAt: Date | null;
   history: StatsHistory;
   practice: Practice;
+  /** Domain shown first; only meaningful with `functional`. */
+  initialDomain?: StatsDomain;
+  /**
+   * The Degrees section, built by `App` (feature flag on): `content` is its body (tiles and cards), `hasData`
+   * keeps the reset button visible when only functional data exist. Absent: the sheet is intervals only.
+   */
+  functional?: { hasData: boolean; content: ReactNode };
   onReset: () => void;
   onClose: () => void;
 }
 
 /**
- * Statistics sheet (header button), per practice: totals, the best day, a 30-day cumulative chart of
+ * Statistics sheet (header button). With the Degrees feature on, an "Intervals / Degrees" switch tops it and
+ * the Degrees section is the `functional` slot (nothing of the functional domain is imported here; the two
+ * domains are never merged). The intervals section is, per practice: totals, the best day, a 30-day cumulative chart of
  * points (hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
- * sits behind `ConfirmDialog` and clears statistics and adaptive scores, never the settings.
+ * button shows when either domain has data and sits behind `ConfirmDialog`; it clears statistics and adaptive
+ * scores, never the settings.
  */
-export default function Stats({ openedAt, history, practice: initialPractice, onReset, onClose }: StatsProps) {
+export default function Stats({
+  openedAt,
+  history,
+  practice: initialPractice,
+  initialDomain = 'intervals',
+  functional,
+  onReset,
+  onClose,
+}: StatsProps) {
   const { t, language, locale } = useI18n();
   const nameBase = useId();
   const [chosen, setChosen] = useState<Practice | null>(null);
+  const [chosenDomain, setChosenDomain] = useState<StatsDomain | null>(null);
   const [confirming, setConfirming] = useState(false);
   const open = openedAt !== null;
 
   function close(): void {
     setChosen(null);
+    setChosenDomain(null);
     setConfirming(false);
     onClose();
   }
 
+  const domain: StatsDomain = functional ? (chosenDomain ?? initialDomain) : 'intervals';
   const practice = chosen ?? initialPractice;
   const today = openedAt ?? new Date(0);
   // Record of the practice: the day with the most points; highlighted when today matches it.
@@ -79,115 +103,134 @@ export default function Stats({ openedAt, history, practice: initialPractice, on
       >
         {open && (
           <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
-            <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
-              {PRACTICES.map((p) => {
-                const checked = p === practice;
-                return (
-                  <label
-                    key={p}
-                    className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
-                      checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`${nameBase}-practice`}
-                      className="sr-only"
-                      checked={checked}
-                      onChange={() => setChosen(p)}
-                    />
-                    {p === 'sing' ? <MicIcon /> : <SpeakerIcon />}
-                    {t(`practice.${p}`)}
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              <Tile label={t('stats.answers')} value={totals.attempts} />
-              <Tile
-                label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
-                value={score === null ? '–' : formatPercent(language, score)}
+            {functional && (
+              <Segmented
+                name={`${nameBase}-domain`}
+                label={t('stats.section')}
+                value={domain}
+                options={[
+                  { id: 'intervals', label: t('stats.section.intervals') },
+                  { id: 'degrees', label: t('stats.section.degrees') },
+                ]}
+                onChange={setChosenDomain}
               />
-              <Tile
-                label={t('stats.bestDay')}
-                value={
-                  best === null ? (
-                    '–'
-                  ) : (
-                    <>
-                      <span className="inline-flex items-center gap-1" aria-hidden="true">
-                        {best.points}
-                        {practice === 'sing' && <StarIcon filled className="text-lg text-secondary" />}
-                      </span>
-                      <span className="sr-only">
-                        {t.plural(`stats.correct.${practice}`, best.points)}
-                      </span>
-                    </>
-                  )
-                }
-                extra={
-                  bestDate && (
-                    <span className={`truncate text-xs ${todayPoints === best?.points ? 'font-semibold text-secondary-text' : 'text-muted'}`}>
-                      {bestDate}
-                    </span>
-                  )
-                }
-                highlight={best !== null && todayPoints === best.points}
-              />
-            </div>
+            )}
 
-            {totals.attempts === 0 ? (
-              <section className="rounded-2xl border border-line bg-surface">
-                <Empty />
-              </section>
+            {domain === 'degrees' ? (
+              functional?.content
             ) : (
               <>
-                <GrowthChart series={series} practice={practice} />
+                <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
+                  {PRACTICES.map((p) => {
+                    const checked = p === practice;
+                    return (
+                      <label
+                        key={p}
+                        className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
+                          checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`${nameBase}-practice`}
+                          className="sr-only"
+                          checked={checked}
+                          onChange={() => setChosen(p)}
+                        />
+                        {p === 'sing' ? <MicIcon /> : <SpeakerIcon />}
+                        {t(`practice.${p}`)}
+                      </label>
+                    );
+                  })}
+                </div>
 
-                <Card title={t('stats.byInterval')}>
-                  <ul className="space-y-2.5">
-                    {byInterval.map((row) => {
-                      const pct = scorePercent(row) ?? 0;
-                      return (
-                        <li
-                          key={row.id}
-                          className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
-                          aria-label={
-                            practice === 'sing'
-                              ? t('stats.intervalValue.sing', {
-                                  name: intervalName(t, row.id),
-                                  points: row.points,
-                                  max: row.maxPoints,
-                                })
-                              : t('stats.intervalValue', {
-                                  name: intervalName(t, row.id),
-                                  correct: row.correct,
-                                  n: row.attempts,
-                                })
-                          }
-                        >
-                          <span aria-hidden="true" className="truncate font-medium">
-                            {intervalShort(t, row.id)}
+                <div className="grid grid-cols-3 gap-2">
+                  <Tile label={t('stats.answers')} value={totals.attempts} />
+                  <Tile
+                    label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
+                    value={score === null ? '–' : formatPercent(language, score)}
+                  />
+                  <Tile
+                    label={t('stats.bestDay')}
+                    value={
+                      best === null ? (
+                        '–'
+                      ) : (
+                        <>
+                          <span className="inline-flex items-center gap-1" aria-hidden="true">
+                            {best.points}
+                            {practice === 'sing' && <StarIcon filled className="text-lg text-secondary" />}
                           </span>
-                          <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-                            <span
-                              className="block h-full rounded-full bg-accent-strong"
-                              style={{ width: `${Math.max(pct, 2)}%` }}
-                            />
+                          <span className="sr-only">
+                            {t.plural(`stats.correct.${practice}`, best.points)}
                           </span>
-                          <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-                            {formatPercent(language, pct)}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </Card>
+                        </>
+                      )
+                    }
+                    extra={
+                      bestDate && (
+                        <span className={`truncate text-xs ${todayPoints === best?.points ? 'font-semibold text-secondary-text' : 'text-muted'}`}>
+                          {bestDate}
+                        </span>
+                      )
+                    }
+                    highlight={best !== null && todayPoints === best.points}
+                  />
+                </div>
+
+                {totals.attempts === 0 ? (
+                  <section className="rounded-2xl border border-line bg-surface">
+                    <Empty />
+                  </section>
+                ) : (
+                  <>
+                    <GrowthChart series={series} practice={practice} />
+
+                    <Card title={t('stats.byInterval')}>
+                      <ul className="space-y-2.5">
+                        {byInterval.map((row) => {
+                          const pct = scorePercent(row) ?? 0;
+                          return (
+                            <li
+                              key={row.id}
+                              className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
+                              aria-label={
+                                practice === 'sing'
+                                  ? t('stats.intervalValue.sing', {
+                                      name: intervalName(t, row.id),
+                                      points: row.points,
+                                      max: row.maxPoints,
+                                    })
+                                  : t('stats.intervalValue', {
+                                      name: intervalName(t, row.id),
+                                      correct: row.correct,
+                                      n: row.attempts,
+                                    })
+                              }
+                            >
+                              <span aria-hidden="true" className="truncate font-medium">
+                                {intervalShort(t, row.id)}
+                              </span>
+                              <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+                                <span
+                                  className="block h-full rounded-full bg-accent-strong"
+                                  style={{ width: `${Math.max(pct, 2)}%` }}
+                                />
+                              </span>
+                              <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+                                {formatPercent(language, pct)}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </Card>
+                  </>
+                )}
               </>
             )}
 
-            {!empty && (
+            {(!empty || functional?.hasData) && (
               <div className="flex justify-center pt-2">
                 <button
                   type="button"
