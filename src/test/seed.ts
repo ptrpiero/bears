@@ -1,7 +1,8 @@
 import { emptyHistory, recordAttempt, type Attempt, type StatsHistory } from '../logic/stats';
 import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../logic/adaptive';
 import { sanitizeSettings, type Practice, type Settings } from '../logic/settings';
-import { saveAdaptive, saveSettings, saveStats } from '../storage';
+import { sanitizeFeatures, type FeatureChoices } from '../logic/features';
+import { saveAdaptive, saveFeatures, saveSettings, saveStats } from '../storage';
 
 /** A fixed local noon (the fake `Date` of every test): statistics are grouped by local day. */
 export const TEST_NOW = new Date(2026, 5, 15, 12, 0, 0);
@@ -28,4 +29,11 @@ export function seedAdaptive(practice: Practice, items: readonly Item[]): Adapti
   const scores = items.reduce((acc, item) => updateScore(acc, practice, item, 1, TEST_NOW), emptyScores(TEST_NOW.getTime()));
   saveAdaptive(scores);
   return scores;
+}
+
+/** Writes the feature flags (the device's choices), e.g. `seedFeatures({ degrees: true })`. */
+export function seedFeatures(patch: Partial<FeatureChoices> = {}): FeatureChoices {
+  const choices = sanitizeFeatures(patch);
+  saveFeatures(choices);
+  return choices;
 }

@@ -21,11 +21,13 @@ import { generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
+import type { Features } from './logic/features';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
+import { useFeatures } from './app/useFeatures';
 import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
@@ -37,18 +39,21 @@ import { useSingRound } from './app/useSingRound';
  * State lives here and in `src/app/*`. `App` holds what is persisted (`usePersistentState`: settings,
  * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
  * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
- * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
+ * level suggestion, day streak and microphone hooks. `features` (`useFeatures`: runtime flags, no UI) is
+ * passed down so screens can be gated on it. The pure rules they use live in `logic/*`.
  */
 export default function App() {
   const store = usePersistentState();
+  const features = useFeatures();
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} />
+      <AppContent store={store} features={features} />
     </I18nProvider>
   );
 }
 
-function AppContent({ store }: { store: PersistentState }) {
+/** `features` is not read yet: the Degrees page and Stats switch (#124, #129) will gate on `features.degrees`. */
+function AppContent({ store }: { store: PersistentState; features: Features }) {
   const { settings, setSettings, history } = store;
   const { t } = useI18n();
   const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
