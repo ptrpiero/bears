@@ -4,6 +4,19 @@
  * all. `unlockAudio` must run inside a user gesture (mobile autoplay policy). Timbres are `sine`,
  * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
  * to stay light on mobile). Tested only end to end: component tests replace this module with a fake.
+ *
+ * `playSchedule` plays any set of overlapping notes (a cadence's chords, then the question note) with
+ * one call; the caller builds the notes, the engine knows nothing about cadences. Its notes are voices
+ * from the moment they are scheduled, even those starting seconds later, so `stopAll` (Home, page
+ * leave, the next playback) and the `visibilitychange` handler (background) cancel them too: a stop
+ * time before a source's start means it never sounds.
+ *
+ * Gain staging: a single note peaks at `peakGain(volume, 1)` (0.9 at volume 1), then `master` (0.8) and
+ * the compressor (threshold −12 dB, knee 12 dB, ratio 4:1, automatic makeup gain). A four-voice chord at
+ * `CHORD_VOICE_GAIN` (0.5) per voice sums at worst (all voices in phase) to 4 · 0.5 · 0.9 · 0.8 = 1.44
+ * (+3.2 dBFS) before the compressor, which brings it to about −3 dBFS: no hard clipping at volume 1.
+ * That is less than a five-finger chord on the Piano page (5 · 0.45 · 0.8 = 1.8). The question note at
+ * the same 0.5 peaks at 0.36, the soprano's level.
  */
 import type { Timbre } from '../logic/settings';
 import { getAudioContextCtor, setAudioSession } from './context';
@@ -14,11 +27,15 @@ import {
   noteRelease,
   noteSchedule,
   noteTotal,
+  overlapBudget,
+  partialBudget,
+  scheduleTotal,
   sequenceTiming,
   type AttackSchedule,
+  type TimedNote,
 } from './envelope';
 import { midiToFrequency } from './midi';
-import { MAX_PIANO_PARTIALS, pianoVoice } from './piano';
+import { pianoVoice } from './piano';
 
 export interface PlayOptions {
   /** 0–1 */
@@ -29,6 +46,25 @@ export interface PlayOptions {
 }
 
 export type IntervalPlayback = 'ascending' | 'descending' | 'harmonic';
+
+/**
+ * A note of `playSchedule`: onset `at` and held time `duration` (s from the schedule's start, the release
+ * follows). Any number of them may overlap (chords, sequences of chords).
+ */
+export interface ScheduledNote extends TimedNote {
+  midi: number;
+  /** Level relative to a single note, 0–1 (default 1): `CHORD_VOICE_GAIN` for four-voice chords. */
+  gain?: number;
+  /** Replaces the call's timbre for this note (a cadence's chords: `cadenceTimbre(timbre)`). */
+  timbre?: Timbre;
+}
+
+export interface ScheduleResult {
+  /** How long the schedule sounds, last release included (s). */
+  total: number;
+  /** When its start reaches the speaker (ms from the call's resolution): lead plus output latency. */
+  startsInMs: number;
+}
 
 interface Voice {
   /** Sources (oscillators, noise) started and stopped together. */
@@ -52,6 +88,8 @@ const HARMONIC_HEADROOM = 1.6;
 /** `stopAll`: the fade-out, and when the sources stop (s from now). */
 const STOP_ALL_FADE = 0.03;
 const STOP_ALL_END = 0.04;
+/** Playback that first stops every note starts this long from now (s), after the `stopAll` fade. */
+const STOPPED_LEAD = 0.06;
 /** The sources of a note stop this long after its gain has faded out (s). */
 const STOP_AFTER_FADE = 0.02;
 
@@ -177,29 +215,20 @@ function getNoiseBuffer(context: AudioContext): AudioBuffer {
   return buffer;
 }
 
-/** Reduces the partials when many notes sound together, to limit the load on mobile. */
-function partialBudget(): number {
-  const active = voices.size;
-  if (active >= 8) return 4;
-  if (active >= 4) return 7;
-  return MAX_PIANO_PARTIALS;
-}
-
 /**
  * Piano: inharmonic partials with their own decay (the timbre darkens over time),
  * slightly detuned choirs on the first partials and a short hammer knock.
- * The `gain` envelope handles only the attack and the dampers.
+ * The `gain` envelope handles only the attack and the dampers. Without `maxPartials` the budget
+ * follows the voices sounding now, which suits notes that start at once.
  */
 function buildPianoSources(
   context: AudioContext,
   gain: GainNode,
   midi: number,
   start: number,
+  maxPartials = partialBudget(voices.size),
 ): VoiceSources {
-  const spec = pianoVoice(midi, midiToFrequency(midi), {
-    sampleRate: context.sampleRate,
-    maxPartials: partialBudget(),
-  });
+  const spec = pianoVoice(midi, midiToFrequency(midi), { sampleRate: context.sampleRate, maxPartials });
   const sources: AudioScheduledSourceNode[] = [];
   const nodes: AudioNode[] = [];
 
@@ -253,8 +282,9 @@ function buildSources(
   midi: number,
   timbre: Timbre,
   start: number,
+  maxPartials?: number,
 ): VoiceSources {
-  if (timbre === 'piano') return buildPianoSources(context, gain, midi, start);
+  if (timbre === 'piano') return buildPianoSources(context, gain, midi, start, maxPartials);
   const osc = context.createOscillator();
   osc.type = timbre;
   osc.frequency.value = midiToFrequency(midi);
@@ -303,6 +333,7 @@ function scheduleNote(
   duration: number,
   peak: number,
   timbre: Timbre,
+  maxPartials?: number,
 ): void {
   const { sustain } = ENVELOPES[timbre];
   const gain = context.createGain();
@@ -319,7 +350,7 @@ function scheduleNote(
   g.exponentialRampToValueAtTime(MIN_GAIN, schedule.end);
   gain.connect(destination);
 
-  startVoice(buildSources(context, gain, midi, timbre, start), gain, start, schedule.end + STOP_AFTER_FADE);
+  startVoice(buildSources(context, gain, midi, timbre, start, maxPartials), gain, start, schedule.end + STOP_AFTER_FADE);
 }
 
 /** Plays a single note. Returns the total duration in seconds. */
@@ -357,7 +388,7 @@ export async function playInterval(
   const harmonic = playback === 'harmonic';
   const { offsets, length, total } = intervalTiming(timbre, firstMidi, secondMidi, harmonic, duration);
   const peak = peakGain(volume, harmonic ? HARMONIC_HEADROOM : 1);
-  const t0 = context.currentTime + 0.06;
+  const t0 = context.currentTime + STOPPED_LEAD;
   scheduleNote(context, master, firstMidi, t0 + offsets[0], length, peak, timbre);
   scheduleNote(context, master, secondMidi, t0 + offsets[1], length, peak, timbre);
   return total;
@@ -376,11 +407,49 @@ export async function playSequence(midis: readonly number[], options: PlayOption
   const { duration, timbre, volume } = options;
   const { offsets, total } = sequenceTiming(timbre, midis, duration);
   const peak = peakGain(volume, 1);
-  const t0 = context.currentTime + 0.06;
+  const t0 = context.currentTime + STOPPED_LEAD;
   midis.forEach((midi, i) => {
     scheduleNote(context, master as GainNode, midi, t0 + (offsets[i] ?? 0), duration, peak, timbre);
   });
   return total;
+}
+
+/** Seconds from the audio clock to the speaker: `outputLatency` where the browser reports it, else `baseLatency`. */
+function outputLatency(context: AudioContext): number {
+  const { outputLatency: output, baseLatency: base } = context as Partial<Pick<AudioContext, 'outputLatency' | 'baseLatency'>>;
+  const latency = output ?? base ?? 0;
+  return Number.isFinite(latency) && latency > 0 ? latency : 0;
+}
+
+/**
+ * Plays any set of notes, overlapping or not (chords, sequences of chords), scheduled up front from one
+ * start. Stops any notes already playing. Each note gets its own piano partial budget from the notes
+ * sounding at its onset (`overlapBudget`), so the last chords of a long schedule are not starved.
+ */
+export async function playSchedule(
+  notes: readonly ScheduledNote[],
+  options: Pick<PlayOptions, 'volume' | 'timbre'>,
+): Promise<ScheduleResult> {
+  const context = getContext();
+  stopAll();
+  await ensureRunning(context);
+  const destination = master;
+  if (!destination || notes.length === 0) return { total: 0, startsInMs: 0 };
+
+  const timbreOf = (note: ScheduledNote): Timbre => note.timbre ?? options.timbre;
+  const releaseOf = (note: ScheduledNote): number => noteRelease(timbreOf(note), note.midi);
+  const budgets = overlapBudget(notes, releaseOf);
+  const peak = peakGain(options.volume, 1);
+  const t0 = context.currentTime + STOPPED_LEAD;
+  notes.forEach((note, i) => {
+    const gain = Math.min(1, Math.max(0, note.gain ?? 1));
+    const notePeak = Math.max(MIN_GAIN, peak * gain);
+    scheduleNote(context, destination, note.midi, t0 + note.at, note.duration, notePeak, timbreOf(note), budgets[i]);
+  });
+  return {
+    total: scheduleTotal(notes, releaseOf),
+    startsInMs: (STOPPED_LEAD + outputLatency(context)) * 1000,
+  };
 }
 
 /** A note held until it is released (piano keyboard). */
