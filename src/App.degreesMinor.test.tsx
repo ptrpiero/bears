@@ -3,9 +3,9 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeKey, degreesStart, renderApp } from './test/app';
 import { engine } from './test/audio';
-import { FUNCTIONAL_LEVELS, loadFunctional, NARROW_RANGE, voiceCadence } from './test/functional';
+import { degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { degreeName, en, t } from './test/i18n';
+import { degreeName, en, spokenDegree, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -43,7 +43,7 @@ describe('Degrees exercise in minor', () => {
     functionalQuestions.push(fq('b3', { mode: 'minor' }));
     await startDegrees();
     expect(functionalQuestions.lastCall()).toMatchObject({ level: 6, range: NARROW_RANGE });
-    expect(keys().map((key) => key.textContent)).toEqual(['1', '2', '♭3', '4', '5', '♭6', '♭7', '7']);
+    expect(keys().map((key) => key.textContent)).toEqual(['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'].map(degreeSymbol));
     expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(
       ['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'].map(degreeName),
     );
@@ -60,7 +60,7 @@ describe('Degrees exercise in minor', () => {
     seedFunctional({ level: 5 });
     functionalQuestions.push(fq('2', { mode: 'minor' }));
     await startDegrees();
-    expect(keys().map((key) => key.textContent)).toEqual(['1', '2', '♭3', '4', '5']);
+    expect(keys().map((key) => key.textContent)).toEqual(['1', '2', 'b3', '4', '5'].map(degreeSymbol));
   });
 
   it('badges the mode in minor, and leaves the major levels as they were', async () => {
@@ -96,14 +96,19 @@ describe('Degrees exercise in minor', () => {
     const user = await startDegrees();
     await user.click(degreeKey('b3'));
     expect(visible(en['exercise.correct'])).toBeInTheDocument();
-    expect(visible(t('functional.was', { degree: '♭3' }))).toBeInTheDocument();
+    expect(visible(t('functional.was', { degree: degreeSymbol('b3') }))).toBeInTheDocument();
+    // Screen readers get the spoken form once, and not the glyph.
+    expect(screen.getByText(t('functional.was', { degree: spokenDegree('b3') }))).toHaveClass('sr-only');
+    expect(visible(t('functional.was', { degree: degreeSymbol('b3') }))).toHaveAttribute('aria-hidden', 'true');
     expect(degreeKey('b3')).toHaveAccessibleName(t('functional.degree.flat', { n: '3' }) + en['answers.correctSuffix']);
 
     await user.click(next());
     // The raised 7 for the subtonic: the confusion the cadence's leading tone invites.
     await user.click(degreeKey('7'));
     expect(visible(en['exercise.wrong'])).toBeInTheDocument();
-    expect(visible(t('functional.was', { degree: '♭7' }))).toBeInTheDocument();
+    expect(visible(t('functional.was', { degree: degreeSymbol('b7') }))).toBeInTheDocument();
+    expect(screen.getByText(t('functional.was', { degree: spokenDegree('b7') }))).toHaveClass('sr-only');
+    expect(screen.getByText(t('functional.chosen', { degree: spokenDegree('7') }), { selector: ':not([aria-hidden])' })).toBeInTheDocument();
     expect(visible(t('functional.chosen', { degree: '7' }))).toBeInTheDocument();
     expect(degreeKey('b7')).toHaveAccessibleName(t('functional.degree.flat', { n: '7' }) + en['answers.correctSuffix']);
     expect(degreeKey('7')).toHaveAccessibleName(t('functional.degree', { degree: '7' }) + en['answers.wrongSuffix']);
@@ -119,8 +124,18 @@ describe('Degrees exercise in minor', () => {
     expect(scheduled).toEqual(notes.resolution(question));
     expect(scheduled?.map((n) => n.midi)).toEqual([68, 67, 72, 60, 63, 67]);
     const replay = button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
-    expect(replay).toHaveTextContent('♭6→1');
-    expect(replay).toHaveAccessibleName(t('exercise.playing', { label: t('functional.resolution', { path: '♭6, 5, 1' }) }));
+    expect(replay).toHaveTextContent(`${degreeSymbol('b6')}→${degreeSymbol('1')}`);
+    expect(replay).toHaveAccessibleName(t('exercise.playing', { label: t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('minor', 'b6'), spokenDegree) }) }));
+  });
+
+  it('says the flat degrees in words in the live region, the glyph hidden from screen readers', async () => {
+    seedFunctional({ level: 6 });
+    functionalQuestions.push(fq('b7', { mode: 'minor' }));
+    const user = await startDegrees();
+    await user.click(degreeKey('b3'));
+    const live = visible(t('functional.was', { degree: degreeSymbol('b7') })).closest('[aria-live]') as HTMLElement;
+    expect(live).toHaveTextContent(spokenDegree('b7'));
+    expect(live.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(2);
   });
 
   it('records minor answers in the minor bucket, against major, at the level', async () => {

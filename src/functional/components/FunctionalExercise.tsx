@@ -9,10 +9,12 @@ import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect } from '../logic/evaluate';
+import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
 import type { FunctionalQuestion } from '../logic/question';
 import { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../logic/resolution';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
+import { useSpokenDegree } from './useDegreeName';
 
 interface FunctionalExerciseProps {
   round: FunctionalRound;
@@ -78,6 +80,17 @@ function PlayButton({
   );
 }
 
+/** Visible text with a different spoken form: the visible one is hidden from screen readers, which get the other once. */
+function Spoken({ visible, spoken }: { visible: string; spoken: string }) {
+  if (visible === spoken) return <>{visible}</>;
+  return (
+    <>
+      <span aria-hidden="true">{visible}</span>
+      <span className="sr-only">{spoken}</span>
+    </>
+  );
+}
+
 /**
  * The resolution replay at the feedback card's right edge, rendered once the round is answered (the path is looked up
  * only then): a play icon above the path's ends ("4→1"), named with every degree ("Resolution 4, 3, 2, 1"). While the
@@ -86,8 +99,9 @@ function PlayButton({
  */
 function ResolutionButton({ question, playing, onClick }: { question: FunctionalQuestion; playing: boolean; onClick: () => void }) {
   const { t } = useI18n();
+  const spokenDegree = useSpokenDegree();
   const path = resolutionDegrees(question.mode, question.degree);
-  const label = t('functional.resolution', { path: resolutionSpoken(path) });
+  const label = t('functional.resolution', { path: resolutionSpoken(path, spokenDegree) });
   return (
     <button
       type="button"
@@ -155,7 +169,16 @@ export default function FunctionalExercise({
   const answered = answer !== null;
   const correct = answer !== null && isCorrect(question, answer);
   const noteLabel = t('functional.note');
+  const spokenDegree = useSpokenDegree();
   // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
+  // A level up that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
+  const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
+  const suggestionMessage =
+    suggestion === null
+      ? ''
+      : suggestion.kind === 'up' && offered && offered.mode !== question.mode
+        ? t('exercise.levelUpMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
+        : t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level });
   const levelBadge = question.mode === 'minor' ? `${t('functional.mode.minor')} · ${t('level.n', { n: level })}` : t('level.n', { n: level });
 
   useEffect(() => {
@@ -181,7 +204,7 @@ export default function FunctionalExercise({
           <SuggestionBanner
             key={`${suggestion.kind}${suggestion.level}`}
             suggestion={suggestion}
-            message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
+            message={suggestionMessage}
             onAccept={onAcceptSuggestion}
             onDismiss={() => {
               onDismissSuggestion();
@@ -256,8 +279,18 @@ export default function FunctionalExercise({
                   </span>
                   <p className="leading-snug">
                     <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
-                    {t('functional.was', { degree: degreeSymbol(question.degree) })}
-                    {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: degreeSymbol(answer) })}</span>}
+                    <Spoken
+                      visible={t('functional.was', { degree: degreeSymbol(question.degree) })}
+                      spoken={t('functional.was', { degree: spokenDegree(question.degree) })}
+                    />
+                    {!correct && (
+                      <span className="block text-sm text-muted">
+                        <Spoken
+                          visible={t('functional.chosen', { degree: degreeSymbol(answer) })}
+                          spoken={t('functional.chosen', { degree: spokenDegree(answer) })}
+                        />
+                      </span>
+                    )}
                   </p>
                 </div>
               )}

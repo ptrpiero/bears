@@ -9,8 +9,7 @@ import {
   rightAnswer,
 } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { degreeName } from '../src/test/i18n';
-import { en, escapeRegExp, expectNotCovered, t } from './helpers';
+import { degreeName, degreeSymbol, en, escapeRegExp, expectNotCovered, spokenDegree, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 
@@ -306,11 +305,13 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
   await ex.key('7').click();
   const asked = await ex.answer();
   expect(FUNCTIONAL_LEVELS[6].degrees).toContain(asked);
-  const symbol = asked.replace('b', '♭');
-  if (asked === '7') {
-    await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: symbol })}`);
-  } else {
-    await expect(ex.feedback).toHaveText(`${en['exercise.wrong']} ${t('functional.was', { degree: symbol })}${t('functional.chosen', { degree: '7' })}`);
+  // The glyph is visible and hidden from screen readers, which get the degree in words once.
+  await expect(ex.feedback).toContainText(t('functional.was', { degree: degreeSymbol(asked) }));
+  if (asked.startsWith('b')) {
+    await expect(ex.feedback.locator('span[aria-hidden="true"]').first()).toHaveText(t('functional.was', { degree: degreeSymbol(asked) }));
+    await expect(ex.feedback.locator('.sr-only').first()).toHaveText(t('functional.was', { degree: spokenDegree(asked) }));
+  }
+  if (asked !== '7') {
     await expect(ex.key(asked)).toHaveAccessibleName(degreeName(asked) + en['answers.correctSuffix']);
   }
   await expect(ex.next).toBeFocused();

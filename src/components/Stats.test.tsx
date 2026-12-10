@@ -8,7 +8,7 @@ import { emptyHistory } from '../logic/stats';
 import { loadAdaptive, loadSettings, loadStats } from '../storage';
 import { dialog, headerButton, renderApp } from '../test/app';
 import { degreeName, en, t } from '../test/i18n';
-import { loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
+import { degreeSymbol, loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
 import { seedAdaptive, seedFeatures, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../test/seed';
 
 const choose = (intervalId: Attempt['intervalId'], correct: boolean): Attempt => ({
@@ -250,7 +250,7 @@ describe('statistics: Degrees section', () => {
       row('b7', 1, 1),
       degreeName('7'),
     ]);
-    expect(minor[2]).toHaveTextContent('♭3');
+    expect(minor[2]).toHaveTextContent(degreeSymbol('b3'));
     // The tiles total both modes.
     const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
     expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 5, 0))).toBeInTheDocument();

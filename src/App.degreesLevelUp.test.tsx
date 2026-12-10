@@ -82,7 +82,7 @@ describe('Degrees level-up suggestion', () => {
     const { user } = renderApp();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
-    expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 5 }));
+    expect(banner()).toHaveTextContent(t('exercise.levelUpMode', { n: 5, mode: en['functional.mode.minor'] }));
     await user.click(accept(5) as HTMLElement);
     expect(loadFunctional().level).toBe(5);
     expect(functionalQuestions.lastCall().level).toBe(5);
@@ -97,6 +97,7 @@ describe('Degrees level-up suggestion', () => {
     const first = renderApp();
     await first.user.click(degreesStart());
     await first.user.click(degreeKey('5'));
+    // Same mode: the plain message.
     expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 6 }));
     first.unmount();
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
+import { useSpokenDegree } from './useDegreeName';
 import OptionSheet from '../../components/OptionSheet';
 import StartButton from '../../components/StartButton';
 import { chipClass } from '../../components/chips';
@@ -21,15 +22,19 @@ interface DegreesPageProps {
  */
 export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPageProps) {
   const { t } = useI18n();
+  const spokenDegree = useSpokenDegree();
   const [sheetOpen, setSheetOpen] = useState(false);
   const levelName = (n: number) => t('level.n', { n });
   // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for level 4 (level 3
   // has the same `1–7`).
-  const levelHint = (l: FunctionalLevel) => {
+  const levelHint = (l: FunctionalLevel, degrees: string) => {
     const { mode, register } = FUNCTIONAL_LEVELS[l];
     const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];
-    return [levelDegreesHint(l), ...words.filter((w) => w !== null)].join(' · ');
+    return [degrees, ...words.filter((w) => w !== null)].join(' · ');
   };
+  // Screen readers get the flat degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ glyph.
+  const hasFlat = (l: FunctionalLevel) => FUNCTIONAL_LEVELS[l].degrees.some((d) => d.startsWith('b'));
+  const spokenHint = (l: FunctionalLevel) => levelHint(l, FUNCTIONAL_LEVELS[l].degrees.map(spokenDegree).join(', '));
   return (
     <section
       aria-labelledby="degrees-title"
@@ -53,7 +58,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
         open={sheetOpen}
         title={t('start.level')}
         value={String(level)}
-        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l) }))}
+        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasFlat(l) && { hintSpoken: spokenHint(l) }) }))}
         onSelect={(v) => {
           const next = Number(v);
           if (isFunctionalLevel(next) && next !== level) onLevelChange(next);

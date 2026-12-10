@@ -2,8 +2,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from './test/audio';
 import { dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
-import { en, t } from './test/i18n';
-import { FUNCTIONAL_KEY, loadFunctional } from './test/functional';
+import { en, spokenDegree, t } from './test/i18n';
+import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from './test/functional';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
@@ -147,16 +147,15 @@ describe('Degrees start page', () => {
       }),
     ).toBeInTheDocument();
     // The minor levels: flat degrees as symbols, and the mode word, so they never read like a major level.
-    expect(
-      sheet.getByRole('radio', {
-        name: new RegExp(`${t('level.n', { n: 5 })}.*1 2 ♭3 4 5 · ${en['functional.mode.minor']}$`),
-      }),
-    ).toBeInTheDocument();
-    expect(
-      sheet.getByRole('radio', {
-        name: new RegExp(`${t('level.n', { n: 6 })}.*1 2 ♭3 4 5 ♭6 ♭7 7 · ${en['functional.mode.minor']}$`),
-      }),
-    ).toBeInTheDocument();
+    // The accessible name has the flat degrees in words; the glyph is visible text only.
+    const spoken = (degrees: readonly string[]) => degrees.map(spokenDegree).join(', ');
+    const symbols = (degrees: readonly string[]) => degrees.map(degreeSymbol).join(' ');
+    for (const level of [5, 6] as const) {
+      const { degrees } = FUNCTIONAL_LEVELS[level];
+      const radio = sheet.getByRole('radio', { name: new RegExp(`^${t('level.n', { n: level })} ?, ${spoken(degrees)} · ${en['functional.mode.minor']}$`) });
+      expect(radio).toBeInTheDocument();
+      expect(radio.parentElement).toHaveTextContent(`${symbols(degrees)} · ${en['functional.mode.minor']}`);
+    }
   });
 
   it('saves the pick in the functional key and restores it after a reload', async () => {

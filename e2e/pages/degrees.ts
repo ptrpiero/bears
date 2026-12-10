@@ -22,7 +22,7 @@ const playButton = (page: Page, label: string) => page.getByRole('button', { nam
 export function degreesExercise(page: Page) {
   const row = page.getByRole('group', { name: en['functional.answers.group'] });
   // The visible feedback line ("Not quite. It was 3 / You chose 5"), found by its text.
-  const feedback = page.getByText(templatePattern('functional.was')).and(page.locator(':not([aria-live])'));
+  const feedback = page.getByText(templatePattern('functional.was')).and(page.locator(':not([aria-live]):not(.sr-only)'));
   return {
     heading: page.getByRole('heading', { name: en['functional.question'] }),
     cadence: playButton(page, en['functional.cadence']),

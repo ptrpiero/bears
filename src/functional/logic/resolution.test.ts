@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
+import { degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, WIDE_BAND, widePositions } from './levels';
 import { resolutionDegrees, resolutionLabel, resolutionPath, resolutionSpoken } from './resolution';
@@ -122,20 +122,15 @@ describe('resolution labels', () => {
     }
   });
 
-  it('writes the minor paths with the flat sign, for every minor degree', () => {
-    const expected: Record<string, [string, string]> = {
-      1: ['1', '1'],
-      2: ['2→1', '2, 1'],
-      b3: ['♭3→1', '♭3, 2, 1'],
-      4: ['4→1', '4, ♭3, 2, 1'],
-      5: ['5→1', '5, 1'],
-      b6: ['♭6→1', '♭6, 5, 1'],
-      b7: ['♭7→1', '♭7, 1'],
-      7: ['7→1', '7, 1'],
-    };
+  it('shows a minor path by its ends in symbols and names it with the caller\'s spoken degrees', () => {
     for (const degree of MINOR_DEGREES) {
       const degrees = resolutionDegrees('minor', degree);
-      expect([resolutionLabel(degrees), resolutionSpoken(degrees)]).toEqual(expected[degree]);
+      const ends = degrees.length > 1 ? `${degreeSymbol(degrees[0]!)}→${degreeSymbol(degrees.at(-1)!)}` : degreeSymbol(degrees[0]!);
+      expect(resolutionLabel(degrees)).toBe(ends);
+      expect(resolutionSpoken(degrees, (d) => `<${d}>`)).toBe(degrees.map((d) => `<${d}>`).join(', '));
+      // Without a speaker the ids are joined as they are.
+      expect(resolutionSpoken(degrees)).toBe(degrees.join(', '));
     }
+    expect(resolutionLabel(resolutionDegrees('minor', 'b6'))).toContain(degreeSymbol('b6'));
   });
 });
