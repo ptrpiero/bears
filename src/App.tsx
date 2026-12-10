@@ -51,7 +51,8 @@ import { useSingRound } from './app/useSingRound';
  *
  * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercise
  * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs), its page and its
- * Stats section. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
+ * Stats section. The day streak counts the practised days of both domains (a functional answer calls `markDay`),
+ * and the Stats reset clears both. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
  */
 export default function App() {
   const saveNotice = useSaveNotice();
@@ -83,8 +84,8 @@ function AppContent({
   functional: FunctionalStore;
 }) {
   const { settings, setSettings, history } = store;
-  // The streak counts the days with an interval result (the functional days join them in story #130).
-  const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);
+  // One streak over the practised days of both domains: the header only ever sees day keys.
+  const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays]), [history, functional.practiceDays]);
   const { t } = useI18n();
   const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -94,7 +95,19 @@ function AppContent({
   // itself opens on Training). A functional exercise started from Degrees therefore returns there.
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
-  const degrees = useFunctionalTraining({ settings, store: functional });
+  const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
+  // A functional answer counts for the streak the moment it is recorded, like an interval result.
+  const degreesStore = useMemo(
+    () => ({
+      ...functional,
+      recordAnswer: (answer: Parameters<FunctionalStore['recordAnswer']>[0], date: Date) => {
+        functional.recordAnswer(answer, date);
+        markDay(date);
+      },
+    }),
+    [functional, markDay],
+  );
+  const degrees = useFunctionalTraining({ settings, store: degreesStore });
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
   const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degrees.round !== null);
   const exerciseActive = round !== null || degrees.round !== null;
@@ -105,7 +118,6 @@ function AppContent({
   const playback = usePlayback();
   const { mic, registerFrameHandler } = useMicFrames();
   useTheme(settings.theme, settings.palette);
-  const { dayStreak, flamePops, markDay } = useDayStreak(intervalDays);
 
   /** A finished round: statistics, adaptive scores, day streak and session totals. */
   function recordResult(question: Question, result: RoundResult): void {
