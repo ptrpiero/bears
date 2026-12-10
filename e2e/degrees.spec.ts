@@ -1,8 +1,11 @@
-import { NOTE_DURATION_MAX } from '../src/logic/settings';
-import { FUNCTIONAL_LEVELS, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, rightAnswer } from '../src/test/functional';
+import { DEFAULT_SETTINGS, NOTE_DURATION_MAX } from '../src/logic/settings';
+import { FUNCTIONAL_LEVELS, longestCadenceMs, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, rightAnswer } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
+
+/** Playwright's default `expect` timeout (the config does not change it). */
+const EXPECT_TIMEOUT_MS = 5_000;
 import { home } from './pages/home';
 
 test('a round on the real engine: cadence, note, answer, replay, statistics and next @engines', async ({ page, seed }) => {
@@ -17,7 +20,9 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
 
   // The engine plays the cadence, then (after the gap) the note: each button shows its part while it sounds.
   await expect(ex.playing(cadence)).toBeVisible();
-  await expect(ex.playing(cadence)).toHaveCount(0);
+  // The playing state shows from the tap; it ends once the engine has started (resume, output latency: slow on some
+  // engines) and the cadence has sounded, so the wait is the cadence's real length on top of the default timeout.
+  await expect(ex.playing(cadence)).toHaveCount(0, { timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
   await expect(ex.playing(note)).toBeVisible();
   await expect(ex.note).toBeFocused();
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[1].degrees.length);

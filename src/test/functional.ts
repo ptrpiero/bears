@@ -1,6 +1,12 @@
 import { emptyFunctionalData, recordAnswer, setLevel, type FunctionalData } from '../functional/logic/data';
 import type { DegreeId } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
+import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
+import { TONIC_MAX, TONIC_MIN } from '../functional/logic/keys';
+import type { FunctionalQuestion } from '../functional/logic/question';
+import { cadenceTimeline } from '../functional/logic/timeline';
+import { cadenceTimbre, noteRelease } from '../audio/envelope';
+import type { Settings } from '../logic/settings';
 
 /** What a test seeds into the functional key: the chosen level and the answers given (oldest first). */
 export interface FunctionalSeed {
@@ -29,6 +35,27 @@ export function functionalData({ level, answers = [] }: FunctionalSeed = {}): Fu
       recordAnswer(data, { mode, kind, asked, answered }, date, answerLevel),
     withLevel,
   );
+}
+
+/**
+ * How long the longest cadence the app can play lasts, in ms, release included, for the user's `timbre` and over every
+ * cadence, voicing position and tonic: what an E2E test waits for a cadence's playing state to end, on top of the
+ * engine's start-up (resuming the audio, output latency).
+ */
+export function longestCadenceMs(timbre: Settings['timbre']): number {
+  // As `timelineOptions` of useFunctionalPlayback (not imported: it would pull the engine into Node).
+  const played = cadenceTimbre(timbre);
+  const options = { cadenceTimbre: played, release: (midi: number) => noteRelease(played, midi) };
+  let longest = 0;
+  for (const cadenceId of CADENCE_IDS) {
+    for (const position of CADENCE_POSITIONS) {
+      for (let tonic = TONIC_MIN; tonic <= TONIC_MAX; tonic++) {
+        const question = { cadenceId, position, tonic } as Pick<FunctionalQuestion, 'cadenceId' | 'position' | 'tonic'> as FunctionalQuestion;
+        longest = Math.max(longest, ...cadenceTimeline(question, options).segments.map((s) => s.to));
+      }
+    }
+  }
+  return longest * 1000;
 }
 
 // What tests outside src/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
