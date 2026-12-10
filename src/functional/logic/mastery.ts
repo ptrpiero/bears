@@ -16,14 +16,16 @@
  * Function is thus mastered across octaves. Degrees without a low (or high) position in some keys still get both over
  * the twelve keys (degree 1 has a low position only from tonic 60 on).
  *
- * There is no minimum number of days (lesson of #108). Only the answers logged at the level itself (`level` of the
- * recent entry, written by the exercise) count, for the answers total as for both windows: answers given at a lower
- * level, and entries logged before `level` existed, count for nothing, so a level is never offered on old evidence.
- * A degree never asked or answered enough fails on its own (6 right need 6 entries).
+ * There is no minimum number of days (lesson of #108). Both rules read only the current stint at the level
+ * (`currentStint`: the trailing run of the log logged at that level; `level` is written by the exercise): answers
+ * given at another level, entries logged before `level` existed, and everything before the last such entry count for
+ * nothing, for the answers total as for every window. A level is never offered on old evidence: going down and up
+ * again, or returning to a level days later, starts afresh. A degree never asked or answered enough fails on its own
+ * (6 right need 6 entries).
  *
- * Level down (musicologist §5.1, pm FE2-02, decision D6): at level 2 or above, when at least `LEVEL_DOWN_MIN_WRONG` of
- * the last `LEVEL_DOWN_WINDOW` answers logged at the level itself are wrong, the previous level of the level order is
- * offered (`levelDownFor`); entries without `level`, or from another level, count for nothing.
+ * Level down (musicologist §5.1, pm FE2-02, decision D6): at level 2 or above, when the stint has at least
+ * `LEVEL_DOWN_WINDOW` answers and at least `LEVEL_DOWN_MIN_WRONG` of the last `LEVEL_DOWN_WINDOW` are wrong, the
+ * previous level of the level order is offered (`levelDownFor`), reading the same evidence as the level-up.
  *
  * No user test took place (the product owner waived it): the D5 values stay as they are and no multi-day
  * requirement is added.
@@ -34,7 +36,7 @@
  */
 import type { RecentAnswer } from './data';
 import { POSITIONS, type DegreeId } from './degrees';
-import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type Register } from './levels';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type FunctionalLevel, type Register } from './levels';
 
 /** How many of a degree's latest questions (recall) and answers (precision) are looked at. */
 export const MASTERY_WINDOW = 8;
@@ -67,11 +69,28 @@ function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId, reg
   return covered && passes(recent.filter((e) => e.asked === degree)) && passes(recent.filter((e) => e.answered === degree));
 }
 
+/**
+ * The current stint at `level`: the trailing run of `recent` logged at that level, that is, everything after the last
+ * entry logged at a different level (or without one). Both offers read only this evidence, so it is never old:
+ * going down and up again starts afresh, and so does returning to a level after days.
+ */
+export function currentStint(recent: readonly RecentAnswer[], level: number): RecentAnswer[] {
+  let start = recent.length;
+  while (start > 0 && recent[start - 1]?.level === level) start--;
+  return recent.slice(start);
+}
+
+/** The answers both rules read: the current stint at the level, of the level's mode and degrees. */
+function levelEvidence(recent: readonly RecentAnswer[], level: FunctionalLevel): RecentAnswer[] {
+  const { mode, degrees } = FUNCTIONAL_LEVELS[level];
+  return currentStint(recent, level).filter((e) => e.mode === mode && e.kind === 'degree' && degrees.includes(e.asked));
+}
+
 /** Whether `level` is mastered: every degree of it passes recall and precision, over at least `MASTERY_MIN_ANSWERS` answers. */
 export function isLevelMastered(recent: readonly RecentAnswer[], level: number): boolean {
   if (!isFunctionalLevel(level)) return false;
-  const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
-  const inLevel = recent.filter((e) => e.level === level && e.mode === mode && e.kind === 'degree' && degrees.includes(e.asked));
+  const { degrees, register } = FUNCTIONAL_LEVELS[level];
+  const inLevel = levelEvidence(recent, level);
   return inLevel.length >= MASTERY_MIN_ANSWERS && degrees.every((d) => isDegreeMastered(inLevel, d, register));
 }
 
@@ -81,17 +100,18 @@ export function levelUpFor(recent: readonly RecentAnswer[], level: number): numb
   return (FUNCTIONAL_LEVEL_IDS as readonly number[]).includes(up) && isLevelMastered(recent, level) ? up : null;
 }
 
-/** How many of the latest answers logged at the level are looked at for the level-down offer. */
+/** How many of the latest answers of the stint are looked at for the level-down offer (and the least it needs). */
 export const LEVEL_DOWN_WINDOW = 8;
 /** Wrong answers among them that offer the lower level. */
 export const LEVEL_DOWN_MIN_WRONG = 5;
 
-/** The level to offer after repeated errors at `level`, or null: level 1 (no lower level), or not enough recent errors. */
+/** The level to offer after repeated errors at `level`, or null: level 1 (no lower level), a stint shorter than the window, or too few errors. */
 export function levelDownFor(recent: readonly RecentAnswer[], level: number): number | null {
   const index = (FUNCTIONAL_LEVEL_IDS as readonly number[]).indexOf(level);
   if (index <= 0) return null;
-  const latest = recent.filter((e) => e.level === level).slice(-LEVEL_DOWN_WINDOW);
-  return latest.filter((e) => !e.right).length >= LEVEL_DOWN_MIN_WRONG ? (FUNCTIONAL_LEVEL_IDS[index - 1] as number) : null;
+  const evidence = levelEvidence(recent, level as FunctionalLevel);
+  if (evidence.length < LEVEL_DOWN_WINDOW) return null;
+  return evidence.slice(-LEVEL_DOWN_WINDOW).filter((e) => !e.right).length >= LEVEL_DOWN_MIN_WRONG ? (FUNCTIONAL_LEVEL_IDS[index - 1] as number) : null;
 }
 
 /**

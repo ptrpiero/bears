@@ -5,7 +5,6 @@ import {
   LEVEL_DOWN_MIN_WRONG,
   LEVEL_DOWN_WINDOW,
   loadFunctional,
-  MASTERY_MIN_ANSWERS,
   MASTERY_MIN_RIGHT,
   rightAnswer,
   wrongAnswer,
@@ -123,22 +122,73 @@ describe('Degrees level-down suggestion', () => {
     expect(banner()).toBeNull();
   });
 
-  it('wins over the level-up and never shows together with it', async () => {
-    // Level 1 mastered and level 2 struggling, both at once: only the lower level is offered.
-    const rounds = Math.max(MASTERY_MIN_RIGHT, Math.ceil(MASTERY_MIN_ANSWERS / 3));
+  it('accepting and answering a round at the lower level offers nothing, and old errors at the higher level stay out of sight', async () => {
+    seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);
+    functionalQuestions.push(fq('3'), fq('3'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('1'));
+    await user.click(accept(1) as HTMLElement);
+    await user.click(degreeKey('1'));
+    expect(banner()).toBeNull();
+  });
+
+  it('wins over a pending level-up and never shows together with it', async () => {
+    // Level 2 mastered (every degree right, then one miss each on four degrees) and the 5th miss of the last 8 is the live one.
+    const degrees = ['1', '2', '3', '4', '5'] as const;
     seedFunctional({
       level: 2,
       answers: [
-        ...Array.from({ length: rounds }, () => (['1', '3', '5'] as const).map((d) => rightAnswer(d))).flat(),
-        ...Array.from({ length: LEVEL_DOWN_MIN_WRONG - 1 }, () => wrongAnswer('3', '1')),
+        ...Array.from({ length: Math.max(MASTERY_MIN_RIGHT, LEVEL_DOWN_WINDOW) }, () => degrees.map((d) => rightAnswer(d))).flat(),
+        ...degrees.slice(0, LEVEL_DOWN_MIN_WRONG - 1).map((d, i) => wrongAnswer(d, degrees[i + 1] as (typeof degrees)[number])),
       ],
     });
-    functionalQuestions.push(fq('3'));
+    functionalQuestions.push(fq('5'));
     const { user } = renderApp();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     expect(banner()).toHaveTextContent(t('exercise.suggestion', { n: 1 }));
     expect(screen.getAllByRole('status')).toHaveLength(1);
     expect(accept(3)).toBeNull();
+  });
+
+  it('"Stay here" on the lower level does not hide a later level-up at that level', async () => {
+    const degrees = ['1', '2', '3', '4', '5'] as const;
+    seedFunctional({
+      level: 2,
+      answers: [
+        ...Array.from({ length: Math.max(MASTERY_MIN_RIGHT, LEVEL_DOWN_WINDOW) }, () => degrees.map((d) => rightAnswer(d))).flat(),
+        ...degrees.slice(0, LEVEL_DOWN_MIN_WRONG - 1).map((d, i) => wrongAnswer(d, degrees[i + 1] as (typeof degrees)[number])),
+      ],
+    });
+    functionalQuestions.push(fq('5'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('1'));
+    await user.click(stay() as HTMLElement);
+    // The lower level is declined; the level-up it was hiding is now on offer, for it was never declined.
+    expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 3 }));
+  });
+
+  it('"Stay here" on the level-up does not hide a later lower-level offer', async () => {
+    const degrees = ['1', '2', '3', '4', '5'] as const;
+    seedFunctional({
+      level: 2,
+      answers: Array.from({ length: Math.max(MASTERY_MIN_RIGHT, LEVEL_DOWN_WINDOW) }, () => degrees.map((d) => rightAnswer(d))).flat(),
+    });
+    functionalQuestions.push(fq('5'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('5'));
+    expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 3 }));
+    await user.click(stay() as HTMLElement);
+    expect(banner()).toBeNull();
+
+    for (let i = 0; i < LEVEL_DOWN_MIN_WRONG; i++) {
+      functionalQuestions.push(fq('3'));
+      await user.click(next());
+      await user.click(degreeKey('1'));
+    }
+    expect(banner()).toHaveTextContent(t('exercise.suggestion', { n: 1 }));
   });
 });

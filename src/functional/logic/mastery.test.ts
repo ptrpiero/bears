@@ -6,6 +6,7 @@ import {
   isLevelMastered,
   LEVEL_DOWN_MIN_WRONG,
   LEVEL_DOWN_WINDOW,
+  currentStint,
   levelDownFor,
   levelUpFor,
   MASTERY_MIN_ANSWERS,
@@ -179,17 +180,62 @@ describe('levelDownFor', () => {
     expect(levelDownFor([...old, ...window(0)], 2)).toBeNull();
   });
 
-  it('counts only the answers logged at the level, never an old streak at another level or entries without a level', () => {
+  it('counts only the current stint: errors from before a stay at another level, or without a level, count for nothing', () => {
     const bad = window(LEVEL_DOWN_WINDOW);
     expect(levelDownFor(bad, 3)).toBeNull();
     expect(levelDownFor([...bad, ...window(0, 3)], 3)).toBeNull();
-    // Right answers at another level in between do not dilute the level's own window.
-    expect(levelDownFor([...bad, ...window(0, 3)], 2)).toBe(1);
     expect(levelDownFor(bad.map((e): RecentAnswer => ({ asked: e.asked, answered: e.answered, right: e.right, mode: e.mode, kind: e.kind })), 2)).toBeNull();
+    // Going down, answering a round there and coming back: the old errors at level 2 are not evidence any more.
+    expect(levelDownFor([...bad, entry('1', '1', 1), ...window(1, 2).slice(-1)], 2)).toBeNull();
+    // Accepting the lower level and answering one round offers nothing at it either.
+    expect(levelDownFor([...bad, entry('1', '1', 1)], 1)).toBeNull();
+    // Returning days later: nothing until a full window of new answers, and then only the new ones count.
+    const back = [...bad, ...window(0, 1), ...window(LEVEL_DOWN_MIN_WRONG - 1)];
+    expect(levelDownFor(back, 2)).toBeNull();
+    expect(levelDownFor([...bad, ...window(0, 1), ...window(LEVEL_DOWN_MIN_WRONG)], 2)).toBe(1);
   });
 
-  it('offers it on fewer answers than the window when they are all wrong', () => {
-    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG).slice(0, LEVEL_DOWN_MIN_WRONG), 2)).toBe(1);
+  it('needs a full window of answers in the stint', () => {
+    expect(levelDownFor(window(LEVEL_DOWN_WINDOW).slice(-(LEVEL_DOWN_WINDOW - 1)), 2)).toBeNull();
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG).slice(0, LEVEL_DOWN_MIN_WRONG), 2)).toBeNull();
+  });
+
+  it('reads the same evidence as the level-up: the level mode and degrees', () => {
+    const minor = window(LEVEL_DOWN_WINDOW).map((e): RecentAnswer => ({ ...e, mode: 'minor' }));
+    expect(levelDownFor(minor, 2)).toBeNull();
+    const outside = window(LEVEL_DOWN_WINDOW).map((e): RecentAnswer => ({ ...e, asked: '7', answered: '6' }));
+    expect(levelDownFor(outside, 2)).toBeNull();
+  });
+
+  it('can co-exist with a mastered level: both rules are non-null and the lower wins', () => {
+    const degrees = FUNCTIONAL_LEVELS[2].degrees;
+    const wrong = degrees.slice(0, LEVEL_DOWN_MIN_WRONG - 1).map((d, i) => entry(d, degrees[i + 1] as DegreeId, 2));
+    const log = [...allRight(MASTERY_WINDOW, degrees, 2), ...wrong, entry('5', '1', 2)];
+    expect(levelUpFor(log, 2)).toBe(3);
+    expect(levelDownFor(log, 2)).toBe(1);
+    expect(pickFunctionalSuggestion(levelDownFor(log, 2), levelUpFor(log, 2), true)).toEqual({ level: 1, kind: 'down' });
+  });
+});
+
+describe('currentStint', () => {
+  it('is the trailing run logged at the level', () => {
+    const log = [entry('1', '1', 2), entry('3', '3', 1), entry('1', '1', 2), entry('5', '5', 2)];
+    expect(currentStint(log, 2)).toEqual(log.slice(2));
+    expect(currentStint(log, 1)).toEqual([]);
+    expect(currentStint([], 2)).toEqual([]);
+  });
+
+  it('stops at an entry without a level', () => {
+    const noLevel: RecentAnswer = { mode: 'major', kind: 'degree', asked: '1', answered: '1', right: true };
+    const log = [entry('1', '1', 2), noLevel, entry('3', '3', 2)];
+    expect(currentStint(log, 2)).toEqual([log[2]]);
+  });
+
+  it('keeps mastery evidence of an earlier stint out: going down and up again starts afresh', () => {
+    const mastered = allRight(10);
+    expect(isLevelMastered(mastered, 1)).toBe(true);
+    expect(isLevelMastered([...mastered, entry('1', '1', 2), ...allRight(2)], 1)).toBe(false);
+    expect(isLevelMastered([...mastered, entry('1', '1', 2), ...allRight(10)], 1)).toBe(true);
   });
 });
 
