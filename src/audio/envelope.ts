@@ -2,7 +2,7 @@
  * Envelopes and timing of the synthesized notes, pure: the engine (`engine.ts`) turns them into
  * AudioParam automation, so the points and durations here are what is heard. Also the playback rules
  * that need no Web Audio: the piano's partial budget by polyphony (live, or per note of a schedule
- * planned up front), the total of a schedule, the chord voice gain and the cadence timbre.
+ * planned up front), the total of a schedule and the cadence timbre.
  */
 import type { Timbre } from '../logic/settings';
 import { MAX_PIANO_PARTIALS, releaseTime } from './piano';
@@ -147,13 +147,6 @@ export function overlapBudget<N extends TimedNote>(notes: readonly N[], releaseO
 export function scheduleTotal<N extends TimedNote>(notes: readonly N[], releaseOf: (note: N) => number): number {
   return Math.max(0, ...noteEnds(notes, releaseOf));
 }
-
-/**
- * Relative gain of each voice of a four-voice chord (1/√4), and of a single note heard with such chords
- * (the question note, at the soprano's level, so loudness gives nothing away). The resulting peak is
- * worked out in `engine.ts`.
- */
-export const CHORD_VOICE_GAIN = 1 / Math.sqrt(4);
 
 /**
  * The timbre of a cadence's chords (decision D15): a sine bass (G2–C♯4) is nearly inaudible on phone

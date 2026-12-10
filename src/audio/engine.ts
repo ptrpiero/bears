@@ -12,11 +12,12 @@
  * time before a source's start means it never sounds.
  *
  * Gain staging: a single note peaks at `peakGain(volume, 1)` (0.9 at volume 1), then `master` (0.8) and
- * the compressor (threshold −12 dB, knee 12 dB, ratio 4:1, automatic makeup gain). A four-voice chord at
- * `CHORD_VOICE_GAIN` (0.5) per voice sums at worst (all voices in phase) to 4 · 0.5 · 0.9 · 0.8 = 1.44
- * (+3.2 dBFS) before the compressor, which brings it to about −3 dBFS: no hard clipping at volume 1.
- * That is less than a five-finger chord on the Piano page (5 · 0.45 · 0.8 = 1.8). The question note at
- * the same 0.5 peaks at 0.36, the soprano's level.
+ * the compressor (threshold −12 dB, knee 12 dB, ratio 4:1, automatic makeup gain). The caller sets the
+ * content gains; the functional domain gives each voice of a four-voice chord a `gain` of 0.5 (1/√4),
+ * which sums at worst (all voices in phase) to 4 · 0.5 · 0.9 · 0.8 = 1.44 (+3.2 dBFS) before the
+ * compressor, which brings it to about −3 dBFS: no hard clipping at volume 1. That is less than a
+ * five-finger chord on the Piano page (5 · 0.45 · 0.8 = 1.8). A question note at the same 0.5 peaks at
+ * 0.36, the soprano's level. `gain` is clamped to 0–1, so no note is louder than a single note.
  */
 import type { Timbre } from '../logic/settings';
 import { getAudioContextCtor, setAudioSession } from './context';
@@ -53,7 +54,7 @@ export type IntervalPlayback = 'ascending' | 'descending' | 'harmonic';
  */
 export interface ScheduledNote extends TimedNote {
   midi: number;
-  /** Level relative to a single note, 0–1 (default 1): `CHORD_VOICE_GAIN` for four-voice chords. */
+  /** Level relative to a single note, 0–1 (default 1; 0.5 per voice of a four-voice chord). */
   gain?: number;
   /** Replaces the call's timbre for this note (a cadence's chords: `cadenceTimbre(timbre)`). */
   timbre?: Timbre;
