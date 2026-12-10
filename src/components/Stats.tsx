@@ -1,10 +1,9 @@
-import { useId, useState, type PointerEvent, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { formatDecimal, formatPercent } from '../i18n/format';
 import { intervalName, intervalShort } from '../i18n/labels';
 import {
   bestDay,
-  cumulativePoints,
   dailySeries,
   dayKey,
   dayPoints,
@@ -13,7 +12,6 @@ import {
   keyToDate,
   practiceTotals,
   scorePercent,
-  type DayPoint,
   type StatsHistory,
 } from '../logic/stats';
 import { PRACTICES, type Practice } from '../logic/settings';
@@ -21,7 +19,7 @@ import ConfirmDialog from './ConfirmDialog';
 import { MicIcon, SpeakerIcon, StarIcon } from './icons';
 import Modal from './Modal';
 import Segmented from './Segmented';
-import { Card, Empty, Tile } from './statsParts';
+import { Card, Empty, GrowthChart, Tile } from './statsParts';
 
 export type StatsDomain = 'intervals' | 'degrees';
 
@@ -45,7 +43,7 @@ interface StatsProps {
  * Statistics sheet (header button). With the Degrees feature on, an "Intervals / Degrees" switch tops it and
  * the Degrees section is the `functional` slot (nothing of the functional domain is imported here; the two
  * domains are never merged). The intervals section is, per practice: totals, the best day, a 30-day cumulative chart of
- * points (hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
+ * points (the shared `GrowthChart` of `statsParts.tsx`: hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
  * button shows when either domain has data and sits behind `ConfirmDialog`; it clears statistics and adaptive
  * scores, never the settings.
  */
@@ -184,7 +182,7 @@ export default function Stats({
                   </section>
                 ) : (
                   <>
-                    <GrowthChart series={series} practice={practice} />
+                    <GrowthChart series={series} label={(n) => t.plural(`stats.correct.${practice}`, n)} />
 
                     <Card title={t('stats.byInterval')}>
                       <ul className="space-y-2.5">
@@ -258,113 +256,5 @@ export default function Stats({
         }}
       />
     </>
-  );
-}
-
-/* Internal size of the chart: the SVG stretches in width, the strokes stay 2px. */
-const W = 300;
-const H = 100;
-const PAD_TOP = 6;
-
-function GrowthChart({ series, practice }: { series: readonly DayPoint[]; practice: Practice }) {
-  const { t, locale } = useI18n();
-  const [active, setActive] = useState<number | null>(null);
-  const values = cumulativePoints(series);
-  const total = values.at(-1) ?? 0;
-  const practiced = series.some((p) => p.attempts > 0);
-  const yMax = Math.max(total, 1);
-  const last = series.length - 1;
-  const xPct = (i: number) => (last > 0 ? (i / last) * 100 : 0);
-  const yPct = (v: number) => 100 - (v / yMax) * (100 - (PAD_TOP / H) * 100);
-  const points = values.map((v, i) => `${(xPct(i) / 100) * W},${(yPct(v) / 100) * H}`);
-  const line = `M${points.join('L')}`;
-  const area = `${line}L${W},${H}L0,${H}Z`;
-  const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
-  const dateLabel = (key: string) => fmt.format(keyToDate(key));
-  const correctLabel = (n: number) => t.plural(`stats.correct.${practice}`, n);
-
-  function pick(e: PointerEvent<HTMLDivElement>): void {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width === 0) return;
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    setActive(Math.round(ratio * last));
-  }
-
-  const shown = active ?? last;
-  const point = series[shown];
-
-  return (
-    <Card title={t('stats.month')}>
-      {!practiced ? (
-        <Empty />
-      ) : (
-        <>
-          <p className="-mt-1 mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums" aria-hidden="true">
-            <span className="font-display text-lg font-bold">{correctLabel(values[shown] ?? 0)}</span>
-            {active !== null && point && (
-              <span className="text-sm text-muted">{active === last ? t('stats.today') : dateLabel(point.key)}</span>
-            )}
-          </p>
-          <div
-            className="relative h-32 touch-none select-none"
-            onPointerDown={pick}
-            onPointerMove={pick}
-            onPointerLeave={() => setActive(null)}
-            onPointerCancel={() => setActive(null)}
-            aria-hidden="true"
-          >
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-              <defs>
-                <linearGradient id="stats-area" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.28} />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <line x1={0} x2={W} y1={H} y2={H} stroke="var(--line)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-              <path d={area} fill="url(#stats-area)" />
-              <path
-                d={line}
-                fill="none"
-                stroke="var(--accent-strong)"
-                strokeWidth={2}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-            {active !== null && (
-              <span className="absolute inset-y-0 w-px bg-line" style={{ left: `${xPct(shown)}%` }} />
-            )}
-            <span
-              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-strong ring-2 ring-surface"
-              style={{ left: `${xPct(shown)}%`, top: `${yPct(values[shown] ?? 0)}%` }}
-            />
-          </div>
-          <div className="mt-2 flex justify-between text-xs text-muted" aria-hidden="true">
-            <span>{dateLabel(series[0]!.key)}</span>
-            <span>{t('stats.today')}</span>
-          </div>
-          <table className="sr-only">
-            <caption>{t('stats.month')}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('stats.day')}</th>
-                <th scope="col">{t('stats.total')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {series.map((p, i) =>
-                p.attempts > 0 ? (
-                  <tr key={p.key}>
-                    <th scope="row">{dateLabel(p.key)}</th>
-                    <td>{correctLabel(values[i] ?? 0)}</td>
-                  </tr>
-                ) : null,
-              )}
-            </tbody>
-          </table>
-        </>
-      )}
-    </Card>
   );
 }
