@@ -50,6 +50,12 @@ export interface FunctionalTraining {
   dismissSuggestion: () => void;
   /** Leaves the exercise: stops the audio and records nothing for the round in progress. */
   home: () => void;
+  /** Whether an exercise of this session left a question to replay from outside it (the Piano page's chip). */
+  hasLast: boolean;
+  /** Replays the last question asked in this session (cadence, then note) in the user's settings; no-op without one. */
+  replayLast: () => void;
+  /** Stops a replay of `replayLast` still in flight (even in the silence between its cadence and its note); no-op otherwise. */
+  stopReplay: () => void;
 }
 
 /**
@@ -70,6 +76,9 @@ export interface FunctionalTraining {
  *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
  *   the level and starts a new round at it. The level-down suggestion is phase 2 (#134, decision D6).
  *
+ * The last question asked stays in memory after Home (`hasLast`, `replayLast`): the Piano page's chip replays it
+ * through the same playback, without recording anything. A replay is not an exercise: `round` stays null.
+ *
  * `settings` and `store` are read at each call, so a change made during the exercise applies to the next playback.
  */
 export function useFunctionalTraining({
@@ -87,6 +96,9 @@ export function useFunctionalTraining({
   const recent = useRef<DegreeId[]>([]);
   // Levels whose level-up offer the user declined in this session (in memory only: reset by a reload).
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
+  /** A replay from outside the exercise was started and not stopped since (its note may still be to come). */
+  const replaying = useRef(false);
+  const [last, setLast] = useState<FunctionalQuestion | null>(null);
   const level = playableLevel(store.level);
   const suggestion = pickFunctionalSuggestion(null, levelUpFor(store.data.recent, level), round?.answer != null && !declined.has(level));
 
@@ -106,6 +118,8 @@ export function useFunctionalTraining({
 
   function begin(question: FunctionalQuestion): void {
     dispatch({ type: 'new', question });
+    setLast(question);
+    replaying.current = false;
     if (settings.autoPlay) playWithCadence(question, true);
     else playback.stop();
   }
@@ -114,6 +128,8 @@ export function useFunctionalTraining({
     void unlockAudio();
     recent.current = store.data.recent.map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
     setTotals(EMPTY_TOTALS);
+    // Clears what an earlier replay (from the Piano page) left, such as its audio error.
+    playback.stop();
     begin(newQuestion(null));
   }
 
@@ -152,6 +168,19 @@ export function useFunctionalTraining({
     else playWithCadence(round.question, true);
   }
 
+  function replayLast(): void {
+    if (!last) return;
+    void unlockAudio();
+    replaying.current = true;
+    void playback.playRound(last, settings);
+  }
+
+  function stopReplay(): void {
+    if (!replaying.current) return;
+    replaying.current = false;
+    playback.stop();
+  }
+
   function home(): void {
     playback.stop();
     dispatch({ type: 'home' });
@@ -174,5 +203,8 @@ export function useFunctionalTraining({
     acceptSuggestion,
     dismissSuggestion,
     home,
+    hasLast: last !== null,
+    replayLast,
+    stopReplay,
   };
 }

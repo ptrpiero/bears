@@ -16,7 +16,16 @@ interface PianoProps {
   active: boolean;
   /** Last question of the latest exercise, to replay and explore on the keyboard. */
   lastQuestion: Question | null;
+  /**
+   * A chip that replays the last question of another kind of exercise, labelled `label` (App passes it instead of
+   * `lastQuestion`, so there is one chip: that of the most recent exercise). `onStop` is called when the page leaves
+   * the view or unmounts, so a replay never sounds on another page.
+   */
+  replay?: { label: string; onReplay: () => void; onStop: () => void } | null;
 }
+
+/** The look of the replay chip. */
+const CHIP = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent';
 
 /** Width of a white key (rem): the whole keyboard scrolls horizontally. */
 const WHITE_REM = 2.75;
@@ -42,7 +51,7 @@ function keyCenter(midi: number): number {
   return (Math.max(0, index) + 0.5) / LAYOUT.whites.length;
 }
 
-export default function Piano({ settings, active, lastQuestion }: PianoProps) {
+export default function Piano({ settings, active, lastQuestion, replay = null }: PianoProps) {
   const { t, language } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const centered = useRef(false);
@@ -89,6 +98,16 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
   const releaseAll = useCallback(() => {
     for (const midi of [...held.current.keys()]) release(midi);
   }, [release]);
+
+  // A replay of the other domain stops with the page: out of view or unmounted (e.g. the first setup re-run).
+  const onStopRef = useRef(replay?.onStop);
+  useEffect(() => {
+    onStopRef.current = replay?.onStop;
+  }, [replay?.onStop]);
+  useEffect(() => {
+    if (!active) onStopRef.current?.();
+  }, [active]);
+  useEffect(() => () => onStopRef.current?.(), []);
 
   // Out of view, in the background or on unmount no note is left hanging.
   useEffect(() => {
@@ -232,12 +251,26 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
             </span>
           )}
         </p>
+        {replay && (
+          <button
+            type="button"
+            onClick={() => {
+              releaseAll();
+              replay.onReplay();
+            }}
+            aria-label={t('piano.replayLast', { name: replay.label })}
+            className={CHIP}
+          >
+            <PlayIcon className="text-accent-text" />
+            {replay.label}
+          </button>
+        )}
         {lastQuestion && (
           <button
             type="button"
             onClick={replayLast}
             aria-label={t('piano.replayLast', { name: intervalName(t, lastQuestion.intervalId) })}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
+            className={CHIP}
           >
             <PlayIcon className="text-accent-text" />
             <ModeIcon mode={lastQuestion.direction} className="text-accent-text" />
