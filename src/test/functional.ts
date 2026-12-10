@@ -36,3 +36,5 @@ export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE } from '../functional/logic/question';
 export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
 export { voiceCadence } from '../functional/logic/cadences';
+export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
+export { resolutionDegrees } from '../functional/logic/resolution';

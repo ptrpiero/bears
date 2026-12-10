@@ -6,7 +6,15 @@ import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
 import { degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
 import { engine } from './test/audio';
-import { FUNCTIONAL_KEY, loadFunctional, NARROW_RANGE, rightAnswer, voiceCadence, wrongAnswer } from './test/functional';
+import {
+  FUNCTIONAL_KEY,
+  loadFunctional,
+  NARROW_RANGE,
+  RESOLUTION_TRIAD_OFFSETS,
+  rightAnswer,
+  voiceCadence,
+  wrongAnswer,
+} from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { pwa } from './test/pwa';
@@ -28,6 +36,11 @@ const sessionScore = (correct: number, answered: number) =>
   within(screen.getByRole('region', { name: en['functional.question'] })).getByText(`${correct}/${answered}`, { exact: false });
 
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
+/** "Resolution 4, 3, 2, 1", whatever the path. */
+const resolutionName = new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `);
+const resolutionButton = () => button(resolutionName);
+/** The key lit as sounding (`aria-current`), if any. */
+const litKeys = () => within(degreeGroup()).queryAllByRole('button', { current: true });
 
 // happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
 function swipeTo(index: number): void {
@@ -151,7 +164,8 @@ describe('Degrees exercise', () => {
 
     expect(functionalQuestions.lastCall()).toMatchObject({ previous: first, recent: ['5'] });
     expect(lastSchedule()?.[0]).toEqual(notes.round(second, settings));
-    expect(engine.playSchedule).toHaveBeenCalledTimes(2);
+    // The first round, the resolution after the answer, the second round.
+    expect(engine.playSchedule).toHaveBeenCalledTimes(3);
     expect(screen.queryByText(was('5'))).toBeNull();
     for (const key of within(degreeGroup()).getAllByRole('button')) expect(key).toBeEnabled();
     expect(skip()).toBeInTheDocument();
@@ -324,5 +338,112 @@ describe('Degrees exercise', () => {
     await startDegrees();
     expect(functionalQuestions.lastCall().level).toBe(3);
     expect(within(degreeGroup()).getAllByRole('button')).toHaveLength(7);
+  });
+
+  describe('resolution (D10)', () => {
+    it('after a right answer plays the note, then its path home over the soft tonic triad, lighting the first step', async () => {
+      const question = fq('3', { tonic: 60, midi: 64 });
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      await user.click(degreeKey('3'));
+
+      const [scheduled, options] = lastSchedule() ?? [];
+      expect(options).toEqual({ volume: 0.6, timbre: 'sine' });
+      expect(scheduled).toEqual(notes.resolution(question));
+      // 3 → 2 → 1 from the question note, and the triad under the arrival tonic.
+      const triad = RESOLUTION_TRIAD_OFFSETS.major!.map((offset) => 60 + offset);
+      expect(scheduled?.map((n) => n.midi)).toEqual([64, 62, 60, ...triad]);
+      expect(litKeys()).toEqual([degreeKey('3')]);
+      expect(cadenceButton()).toHaveAccessibleName(en['functional.cadence']);
+      expect(noteButton()).toHaveAccessibleName(en['functional.note']);
+
+      expect(resolutionButton()).toHaveAccessibleName(t('functional.resolution', { path: '3, 2, 1' }));
+      expect(resolutionButton()).toHaveTextContent('3→1');
+      // The button is not part of the announced feedback.
+      expect(liveRegionOf(visible(was('3')))).not.toContainElement(resolutionButton());
+    });
+
+    it('after a wrong answer plays only the correct note’s path, never the chosen one’s', async () => {
+      const question = fq('5', { tonic: 60, midi: 67 });
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      await user.click(degreeKey('3'));
+
+      expect(lastSchedule()?.[0]).toEqual(notes.resolution(question));
+      expect(lastSchedule()?.[0].slice(0, 4).map((n) => n.midi)).toEqual([67, 69, 71, 72]);
+      expect(litKeys()).toEqual([degreeKey('5')]);
+      expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.correctSuffix']);
+      expect(degreeKey('3')).toHaveAccessibleName(t('functional.degree', { degree: '3' }) + en['answers.wrongSuffix']);
+      expect(resolutionButton()).toHaveAccessibleName(t('functional.resolution', { path: '5, 6, 7, 1' }));
+      expect(resolutionButton()).toHaveTextContent('5→1');
+    });
+
+    it('the tonic resolves to itself: the button shows 1 alone', async () => {
+      functionalQuestions.push(fq('1'));
+      const user = await startDegrees();
+      await user.click(degreeKey('1'));
+      expect(resolutionButton()).toHaveAccessibleName(t('functional.resolution', { path: '1' }));
+      expect(resolutionButton()).toHaveTextContent(/^1$/);
+    });
+
+    it('with autoPlay off nothing plays by itself; the button plays the resolution', async () => {
+      settings = seedSettings({ autoPlay: false });
+      const question = fq('3');
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      expect(engine.playSchedule).not.toHaveBeenCalled();
+      expect(litKeys()).toEqual([]);
+
+      await user.click(resolutionButton());
+      expect(engine.playSchedule).toHaveBeenCalledTimes(1);
+      expect(lastSchedule()?.[0]).toEqual(notes.resolution(question));
+      expect(litKeys()).toEqual([degreeKey('3')]);
+      // A replay changes nothing.
+      expect(loadFunctional().recent).toHaveLength(1);
+      expect(sessionScore(0, 1)).toBeInTheDocument();
+    });
+
+    it('Cadence, Note, the background and Next stop it and clear the lit key', async () => {
+      const question = fq('3');
+      functionalQuestions.push(question, fq('5', { tonic: 63 }));
+      const user = await startDegrees();
+      await user.click(degreeKey('3'));
+      expect(litKeys()).toHaveLength(1);
+
+      await user.click(cadenceButton());
+      expect(lastSchedule()?.[0]).toEqual(notes.cadence(question, settings));
+      expect(litKeys()).toEqual([]);
+
+      await user.click(resolutionButton());
+      expect(litKeys()).toHaveLength(1);
+      await user.click(noteButton());
+      expect(litKeys()).toEqual([]);
+
+      await user.click(resolutionButton());
+      engine.stopAll.mockClear();
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(engine.stopAll).toHaveBeenCalled();
+      expect(litKeys()).toEqual([]);
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+
+      await user.click(resolutionButton());
+      expect(litKeys()).toHaveLength(1);
+      await user.click(next());
+      expect(litKeys()).toEqual([]);
+      expect(screen.queryByRole('button', { name: resolutionName })).toBeNull();
+    });
+
+    it('Home stops it', async () => {
+      functionalQuestions.push(fq('3'));
+      const user = await startDegrees();
+      await user.click(degreeKey('3'));
+      engine.stopAll.mockClear();
+      await user.click(button(en['exercise.home']));
+      expect(engine.stopAll).toHaveBeenCalled();
+    });
   });
 });

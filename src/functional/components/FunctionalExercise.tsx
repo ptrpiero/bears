@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
-import { ArrowRightIcon, CadenceIcon, CheckIcon, CrossIcon, NoteIcon } from '../../components/icons';
+import { ArrowRightIcon, CadenceIcon, CheckIcon, CrossIcon, NoteIcon, PlayIcon } from '../../components/icons';
 import SessionBar from '../../components/SessionBar';
 import Waveform from '../../components/Waveform';
 import { useI18n } from '../../i18n';
@@ -7,7 +7,8 @@ import type { FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import type { DegreeId } from '../logic/degrees';
 import { isCorrect } from '../logic/evaluate';
-import type { TimelinePart } from '../logic/timeline';
+import { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../logic/resolution';
+import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
 
 interface FunctionalExerciseProps {
@@ -18,9 +19,12 @@ interface FunctionalExerciseProps {
   totals: FunctionalSessionTotals;
   /** The part sounding now: its button shows the playing state. */
   playing: TimelinePart | null;
+  /** What is sounding now: the degree of a resolution step lights its key. */
+  sounding: Sounding | null;
   audioError: boolean;
   onCadence: () => void;
   onNote: () => void;
+  onResolution: () => void;
   onAnswer: (degree: DegreeId) => void;
   onNext: () => void;
   onHome: () => void;
@@ -74,8 +78,10 @@ function PlayButton({
  *
  * - Focus: Note on every new round (with autoPlay on or off, designer §10.2), Next after the answer.
  * - Feedback (decision D9): "Correct! It was 7" / "Not quite. It was 3" + "You chose 4", no note or key name, inside a
- *   polite atomic live region (announced once); `success` / `danger` only for the outcome. Story #127 puts the
- *   resolution replay button at the card's right edge.
+ *   polite atomic live region (announced once); `success` / `danger` only for the outcome.
+ * - Resolution (decision D10): at the card's right edge, outside the live region (so the announcement stays the
+ *   feedback alone), a small replay button whose visible label is the path by its ends ("▶ 4→1") and whose name lists
+ *   every degree ("Resolution 4, 3, 2, 1"). While the path sounds, `DegreeRow` lights the key of each step.
  * - Layout: one column on phones (no sticky bar: the bottom area follows the row, so nothing covers the keys);
  *   two columns on wide screens; in short landscape a `5fr | 7fr` grid that fits the screen (designer §9): the card
  *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next.
@@ -86,9 +92,11 @@ export default function FunctionalExercise({
   degrees,
   totals,
   playing,
+  sounding,
   audioError,
   onCadence,
   onNote,
+  onResolution,
   onAnswer,
   onNext,
   onHome,
@@ -100,6 +108,7 @@ export default function FunctionalExercise({
   const answered = answer !== null;
   const correct = answer !== null && isCorrect(question, answer);
   const noteLabel = t('functional.note');
+  const path = resolutionDegrees(question.mode, question.degree);
 
   useEffect(() => {
     noteRef.current?.focus();
@@ -157,31 +166,49 @@ export default function FunctionalExercise({
           degrees={degrees}
           correct={question.degree}
           answer={answer}
+          sounding={sounding?.degree ?? null}
           onAnswer={onAnswer}
           className="short-landscape:flex-1"
         />
 
         <div className="mt-auto flex flex-col gap-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] short-landscape:gap-2 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)] lg:mt-2 lg:pb-0">
-          <div aria-live="polite" aria-atomic="true">
-            {answered ? (
-              <div
-                className={`flex animate-rise items-center gap-3 rounded-2xl border bg-surface p-3 pr-4 text-ink motion-reduce:animate-none short-landscape:py-2 ${
-                  correct ? 'border-success/50' : 'border-danger/50'
-                }`}
+          <div
+            className={
+              answered
+                ? `flex animate-rise items-center gap-3 rounded-2xl border bg-surface p-3 text-ink motion-reduce:animate-none short-landscape:py-2 ${
+                    correct ? 'border-success/50' : 'border-danger/50'
+                  }`
+                : undefined
+            }
+          >
+            <div aria-live="polite" aria-atomic="true" className="min-w-0 flex-1">
+              {answered ? (
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xl ${correct ? 'text-success' : 'text-danger'}`}
+                  >
+                    {correct ? <CheckIcon /> : <CrossIcon />}
+                  </span>
+                  <p className="leading-snug">
+                    <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
+                    {t('functional.was', { degree: question.degree })}
+                    {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: answer })}</span>}
+                  </p>
+                </div>
+              ) : (
+                <div aria-hidden="true" className="min-h-15 short-landscape:min-h-13" />
+              )}
+            </div>
+            {answered && (
+              <button
+                type="button"
+                onClick={onResolution}
+                aria-label={t('functional.resolution', { path: resolutionSpoken(path) })}
+                className="flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-line px-2 text-xs font-bold text-accent-text transition-colors hover:border-accent short-landscape:min-h-11"
               >
-                <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xl ${correct ? 'text-success' : 'text-danger'}`}
-                >
-                  {correct ? <CheckIcon /> : <CrossIcon />}
-                </span>
-                <p className="leading-snug">
-                  <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
-                  {t('functional.was', { degree: question.degree })}
-                  {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: answer })}</span>}
-                </p>
-              </div>
-            ) : (
-              <div aria-hidden="true" className="min-h-15 short-landscape:min-h-13" />
+                <PlayIcon className="text-base" />
+                {resolutionLabel(path)}
+              </button>
             )}
           </div>
 

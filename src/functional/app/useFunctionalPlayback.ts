@@ -7,6 +7,7 @@ import {
   cadenceTimeline,
   highlightPlan,
   noteTimeline,
+  resolutionTimeline,
   roundTimeline,
   type Sounding,
   type Timeline,
@@ -41,6 +42,8 @@ export interface FunctionalPlayback {
   playCadence: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
   /** The question note alone. */
   playNote: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
+  /** The question note's resolution path over the soft tonic triad; `sounding.degree` follows its steps. */
+  playResolution: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
 }
 
 /**
@@ -55,7 +58,9 @@ export interface FunctionalPlayback {
  *
  * `stop` (Home, an answer, the app going to the background) calls `onCadenceCut` when it cuts a cadence before its
  * segment has ended, so the round can play the cadence again before the note. A newer playback is not a cut: the
- * user chose it. Story #127 adds `playResolution` on the same `play`, whose resolution segments carry the degree to light.
+ * user chose it. `playResolution` goes through the same `play`: its segments carry the degree of each step, so
+ * `sounding.degree` lights the key of the note sounding (the round's segments never carry one: no key lights before
+ * the answer). The path plays in the user's timbre; the engine's `startsInMs` includes the output latency.
  */
 export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => void } = {}): FunctionalPlayback {
   const [sounding, setSounding] = useState<Sounding | null>(null);
@@ -141,5 +146,6 @@ export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => v
     playRound: (question, s) => play(roundTimeline(question, timelineOptions(s)), s),
     playCadence: (question, s) => play(cadenceTimeline(question, timelineOptions(s)), s),
     playNote: (question, s) => play(noteTimeline(question, timelineOptions(s)), s),
+    playResolution: (question, s) => play(resolutionTimeline(question), s),
   };
 }
