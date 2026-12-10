@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { DIATONIC_DEGREES } from './degrees';
+import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel } from './levels';
+
+describe('functional levels', () => {
+  it('asks 1 3 5, then 1–5, then 1–7, all in major and in the narrow register', () => {
+    expect(FUNCTIONAL_LEVELS[1].degrees).toEqual(['1', '3', '5']);
+    expect(FUNCTIONAL_LEVELS[2].degrees).toEqual(['1', '2', '3', '4', '5']);
+    expect(FUNCTIONAL_LEVELS[3].degrees).toEqual(DIATONIC_DEGREES);
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      expect(FUNCTIONAL_LEVELS[level].mode).toBe('major');
+      expect(FUNCTIONAL_LEVELS[level].register).toBe('narrow');
+    }
+  });
+
+  it('builds each level on the previous one', () => {
+    for (const level of [2, 3] as const) {
+      const lower = FUNCTIONAL_LEVELS[(level - 1) as 1 | 2].degrees;
+      expect(FUNCTIONAL_LEVELS[level].degrees).toEqual(expect.arrayContaining([...lower]));
+    }
+  });
+
+  it('places each degree at its fixed narrow positions, within T-5…T+12', () => {
+    const positions = Object.fromEntries(DIATONIC_DEGREES.map((d) => [d, degreePositions(d, 'narrow')]));
+    expect(positions).toEqual({ 1: [0, 12], 2: [2], 3: [4], 4: [5], 5: [-5, 7], 6: [-3, 9], 7: [-1, 11] });
+  });
+
+  it('has no narrow position for chromatic degrees yet', () => {
+    expect(() => degreePositions('#4', 'narrow')).toThrow();
+  });
+
+  it('guards level ids', () => {
+    expect(isFunctionalLevel(1)).toBe(true);
+    expect(isFunctionalLevel(3)).toBe(true);
+    expect(isFunctionalLevel(4)).toBe(false);
+    expect(isFunctionalLevel('1')).toBe(false);
+  });
+});
