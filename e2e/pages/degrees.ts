@@ -1,0 +1,49 @@
+import type { Page } from '@playwright/test';
+import { escapeRegExp, en, t, templatePattern } from '../helpers';
+import { expect } from '../fixtures';
+import { home } from './home';
+
+/** Opens the Degrees page by its tab and waits until it is the selected one (the pager follows the scroll). */
+export async function openDegrees(page: Page) {
+  const h = home(page);
+  await h.tab(en['pager.degrees']).click();
+  await expect(h.tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+  return {
+    start: h.degrees.getByRole('button', { name: en['start.begin'] }),
+    chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
+  };
+}
+
+/** A play button by its fixed label, also while it shows the playing state ("Note (playing)"). */
+const playButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}( |$)`) });
+
+/** The Degrees exercise: play buttons, degree keys, feedback and Skip / Next. */
+export function degreesExercise(page: Page) {
+  const row = page.getByRole('group', { name: en['functional.answers.group'] });
+  // The visible feedback line ("Not quite. It was 3 / You chose 5"), found by its text.
+  const feedback = page.getByText(templatePattern('functional.was')).and(page.locator(':not([aria-live])'));
+  return {
+    heading: page.getByRole('heading', { name: en['functional.question'] }),
+    cadence: playButton(page, en['functional.cadence']),
+    note: playButton(page, en['functional.note']),
+    /** A play button while its part sounds. */
+    playing: (label: string) => page.getByRole('button', { name: t('exercise.playing', { label }) }),
+    row,
+    keys: row.getByRole('button'),
+    /** The key of a degree ("Degree 5", plus the correct / your-answer suffix after the answer). */
+    key: (degree: string) => row.getByRole('button', { name: new RegExp(`^${escapeRegExp(t('functional.degree', { degree }))}(?!\\d)`) }),
+    skip: page.getByRole('button', { name: en['exercise.skip'] }),
+    next: page.getByRole('button', { name: en['exercise.next'] }),
+    home: page.getByRole('button', { name: en['exercise.home'], exact: true }),
+    feedback,
+
+    /** The degree asked, read from the feedback once answered ("It was 3"). */
+    async answer(): Promise<string> {
+      await expect(feedback).toBeVisible();
+      // The lazy placeholder takes one character: a degree of phase 1 (1–7).
+      const degree = templatePattern('functional.was').exec((await feedback.textContent()) ?? '')?.[1];
+      if (!degree) throw new Error(`No degree in the feedback: ${await feedback.textContent()}`);
+      return degree;
+    },
+  };
+}

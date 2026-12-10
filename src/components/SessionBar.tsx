@@ -1,16 +1,27 @@
 import { useI18n } from '../i18n';
 import { formatPercent } from '../i18n/format';
-import type { SessionTotals } from '../logic/session';
 import { ArrowLeftIcon, StarIcon } from './icons';
 
+/**
+ * The score of an exercise session, structural so that both domains pass their own totals (the interval
+ * `SessionTotals`, the functional session totals) without this shared component importing either.
+ */
+export interface SessionScore {
+  answered: number;
+  correct: number;
+  /** Singing only: the stars collected and the most that could have been. */
+  points?: number;
+  maxPoints?: number;
+}
+
 interface SessionBarProps {
-  stats: SessionTotals;
-  /** Singing: the stars collected are shown instead of the right answers. */
+  stats: SessionScore;
+  /** Singing: the stars collected (`points` of `maxPoints`) are shown instead of the right answers. */
   stars?: boolean;
   onHome: () => void;
 }
 
-/** Top bar of the exercises: back to the start and session score. */
+/** Top bar of the exercises (intervals and degrees): back to the start and session score. */
 export default function SessionBar({ stats, stars = false, onHome }: SessionBarProps) {
   const { t, language } = useI18n();
   const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : null;
@@ -30,8 +41,8 @@ export default function SessionBar({ stats, stars = false, onHome }: SessionBarP
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
             <StarIcon filled className="text-secondary" />
             <span>
-              {stats.points}
-              <span className="font-normal text-muted">/{stats.maxPoints}</span>
+              {stats.points ?? 0}
+              <span className="font-normal text-muted">/{stats.maxPoints ?? 0}</span>
             </span>
           </span>
         ) : (

@@ -1,13 +1,15 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
+import { functionalQuestions } from './functionalQuestions';
 import { mic } from './mic';
 import { pwa } from './pwa';
 import { questions } from './questions';
 import { TEST_NOW } from './seed';
 
 // No Web Audio and no microphone in happy-dom: the engine and the mic hook are replaced in every
-// component test. `generateQuestion` keeps its real behaviour unless a test queues questions.
+// component test. `generateQuestion` and `generateFunctionalQuestion` keep their real behaviour unless a test
+// queues questions (`questions`, `functionalQuestions`).
 vi.mock('../audio/engine', async () => (await import('./audio')).engine);
 vi.mock('../audio/useMicPitch', async () => (await import('./mic')).micModule);
 // No service worker either: `pwa.newVersion()` stands for a deploy (see `./pwa`).
@@ -16,6 +18,11 @@ vi.mock('../logic/question', async (importOriginal) => {
   const real = await importOriginal<typeof import('../logic/question')>();
   const { wrapGenerateQuestion } = await import('./questions');
   return { ...real, generateQuestion: wrapGenerateQuestion(real.generateQuestion) };
+});
+vi.mock('../functional/logic/question', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../functional/logic/question')>();
+  const { wrapGenerateFunctionalQuestion } = await import('./functionalQuestions');
+  return { ...real, generateFunctionalQuestion: wrapGenerateFunctionalQuestion(real.generateFunctionalQuestion) };
 });
 
 beforeEach(() => {
@@ -26,6 +33,7 @@ beforeEach(() => {
   mic.reset();
   pwa.reset();
   questions.reset();
+  functionalQuestions.reset();
   // SingExercise times attempts with performance.now(): it follows the fake microphone's clock.
   vi.spyOn(performance, 'now').mockImplementation(() => mic.now);
   vi.useFakeTimers({ toFake: ['Date'], now: TEST_NOW });

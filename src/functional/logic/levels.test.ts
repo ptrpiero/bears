@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIATONIC_DEGREES } from './degrees';
-import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, degreesHint } from './levels';
+import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, degreesHint, playableLevel } from './levels';
 
 describe('functional levels', () => {
   it('asks 1 3 5, then 1–5, then 1–7, all in major and in the narrow register', () => {
@@ -23,6 +23,12 @@ describe('functional levels', () => {
   it('places each degree at its fixed narrow positions, within T-5…T+12', () => {
     const positions = Object.fromEntries(DIATONIC_DEGREES.map((d) => [d, degreePositions(d, 'narrow')]));
     expect(positions).toEqual({ 1: [0, 12], 2: [2], 3: [4], 4: [5], 5: [-5, 7], 6: [-3, 9], 7: [-1, 11] });
+  });
+
+  it('runs a stored level that does not exist yet at the highest level below it', () => {
+    expect(FUNCTIONAL_LEVEL_IDS.map(playableLevel)).toEqual([...FUNCTIONAL_LEVEL_IDS]);
+    expect(playableLevel(8)).toBe(3);
+    expect(playableLevel(0)).toBe(1);
   });
 
   it('has no narrow position for chromatic degrees yet', () => {

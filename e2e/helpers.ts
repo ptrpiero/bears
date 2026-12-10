@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { createT, DICTIONARIES, type TranslationKey } from '../src/i18n/translations';
 import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
 import { noteName } from '../src/i18n/format';
@@ -23,6 +23,16 @@ export async function waitForAppFont(page: Page): Promise<void> {
       }),
     )
     .toBe(true);
+}
+
+/** The element at the centre of `locator` is the locator itself or inside it: nothing covers it. */
+export async function expectNotCovered(locator: Locator): Promise<void> {
+  const onTop = await locator.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && el.contains(hit);
+  });
+  expect(onTop, 'covered by another element').toBe(true);
 }
 
 /** Escapes a string for use inside a RegExp. */

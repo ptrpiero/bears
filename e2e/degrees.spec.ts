@@ -1,0 +1,112 @@
+import { NOTE_DURATION_MAX } from '../src/logic/settings';
+import { FUNCTIONAL_LEVELS } from '../src/test/functional';
+import { test, expect, type Page } from './fixtures';
+import { en, escapeRegExp, expectNotCovered, t } from './helpers';
+import { degreesExercise, openDegrees } from './pages/degrees';
+import { home } from './pages/home';
+
+test('a round on the real engine: cadence, note, answer, replay, statistics and next @engines', async ({ page, seed }) => {
+  // The longest note: its playing state lasts long enough to be seen after the cadence's has ended.
+  await seed({ settings: { noteDuration: NOTE_DURATION_MAX }, features: { degrees: true } });
+  await page.goto('/');
+  const degrees = await openDegrees(page);
+  await degrees.start.click();
+  const ex = degreesExercise(page);
+  const cadence = en['functional.cadence'];
+  const note = en['functional.note'];
+
+  // The engine plays the cadence, then (after the gap) the note: each button shows its part while it sounds.
+  await expect(ex.playing(cadence)).toBeVisible();
+  await expect(ex.playing(cadence)).toHaveCount(0);
+  await expect(ex.playing(note)).toBeVisible();
+  await expect(ex.note).toBeFocused();
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[1].degrees.length);
+
+  const chosen = FUNCTIONAL_LEVELS[1].degrees[0] ?? '1';
+  await ex.key(chosen).click();
+  const asked = await ex.answer();
+  expect(FUNCTIONAL_LEVELS[1].degrees).toContain(asked);
+  if (asked === chosen) {
+    await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: asked })}`);
+    await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.correctSuffix']);
+  } else {
+    await expect(ex.feedback).toHaveText(
+      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })}${t('functional.chosen', { degree: chosen })}`,
+    );
+    await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.wrongSuffix']);
+  }
+  await expect(ex.next).toBeFocused();
+  for (const key of await ex.keys.all()) await expect(key).toBeDisabled();
+
+  // A replay after the answer plays again and changes nothing.
+  await ex.cadence.click();
+  await expect(ex.playing(cadence)).toBeVisible();
+
+  // Statistics open on Degrees during the exercise, with the degree asked counted once.
+  await home(page).headerButton(en['stats.open']).click();
+  const stats = page.getByRole('dialog', { name: en['stats.title'] });
+  await expect(stats.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
+  const right = asked === chosen ? 1 : 0;
+  const row = t('stats.degreeValue', { degree: t('functional.degree', { degree: asked }), correct: right, n: 1 });
+  await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(row)}$`) })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(stats).toBeHidden();
+
+  await ex.next.click();
+  await expect(ex.feedback).toHaveCount(0);
+  await expect(ex.skip).toBeVisible();
+  await expect(ex.keys.first()).toBeEnabled();
+
+  await ex.home.click();
+  await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+});
+
+/** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */
+async function expectRoundFits(page: Page): Promise<void> {
+  const ex = degreesExercise(page);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[3].degrees.length);
+  const controls = [ex.cadence, ex.note, ...(await ex.keys.all()), ex.skip];
+  for (const control of controls) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(control);
+  }
+  await ex.keys.first().click();
+  await expect(ex.feedback).toBeVisible();
+  for (const control of [ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.next]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(control);
+  }
+}
+
+test.describe('Degrees exercise layout @layout', () => {
+  test('the play buttons, all seven keys and Skip / Next are in view and not covered', async ({ page, seed }) => {
+    await seed({ features: { degrees: true }, functional: { level: 3 } });
+    await page.goto('/');
+    await (await openDegrees(page)).start.click();
+    await expectRoundFits(page);
+  });
+});
+
+// Two short phone heights: a phone turned sideways and an iPhone SE turned sideways (designer §9).
+for (const viewport of [
+  { width: 844, height: 390 },
+  { width: 667, height: 375 },
+]) {
+  test.describe(`Degrees exercise, short landscape ${viewport.width}x${viewport.height} @landscape`, () => {
+    test.use({ viewport });
+
+    test('everything fits without scrolling: the card beside the keys, Skip / Next under them', async ({ page, seed }) => {
+      await seed({ features: { degrees: true }, functional: { level: 3 } });
+      await page.goto('/');
+      await (await openDegrees(page)).start.click();
+      const ex = degreesExercise(page);
+      await expectRoundFits(page);
+      const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+      expect(noScroll, 'the page scrolls').toBe(true);
+      // Two columns: the keys sit to the right of the question card.
+      const note = await ex.note.boundingBox();
+      const firstKey = await ex.keys.first().boundingBox();
+      expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
+    });
+  });
+}

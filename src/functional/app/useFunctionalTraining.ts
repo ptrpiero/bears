@@ -1,0 +1,152 @@
+import { useCallback, useReducer, useRef, useState } from 'react';
+import { unlockAudio } from '../../audio/engine';
+import type { Settings } from '../../logic/settings';
+import type { DegreeId } from '../logic/degrees';
+import { isCorrect } from '../logic/evaluate';
+import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
+import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, NARROW_RANGE, type FunctionalQuestion } from '../logic/question';
+import type { Sounding, TimelinePart } from '../logic/timeline';
+import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, type FunctionalRound } from './round';
+import { useFunctionalPlayback } from './useFunctionalPlayback';
+import type { FunctionalStore } from './useFunctionalStore';
+
+/** Right answers out of the answers of the running exercise, in memory only. */
+export interface FunctionalSessionTotals {
+  answered: number;
+  correct: number;
+}
+
+const EMPTY_TOTALS: FunctionalSessionTotals = { answered: 0, correct: 0 };
+
+export interface FunctionalTraining {
+  /** The running round, or null when no functional exercise is running. */
+  round: FunctionalRound | null;
+  /** The level the exercise asks (the store's, `playableLevel`). */
+  level: FunctionalLevel;
+  /** The level's degrees: the keys of the degree row. */
+  degrees: readonly DegreeId[];
+  totals: FunctionalSessionTotals;
+  /** The part sounding now (the Cadence and Note buttons' playing state). */
+  playing: TimelinePart | null;
+  /** What is sounding now; story #127 lights the degree of a resolution step. */
+  sounding: Sounding | null;
+  audioError: boolean;
+  /** Starts an exercise (inside the Start tap: it unlocks the audio). */
+  start: () => void;
+  /** A new round in a new key; also Skip, since an unanswered round records nothing. */
+  next: () => void;
+  /** The first answer of the round: recorded once, with today's day key. */
+  answer: (degree: DegreeId) => void;
+  /** Replays the cadence. */
+  cadence: () => void;
+  /** Replays the note, after the cadence when it has not sounded yet in this round. */
+  note: () => void;
+  /** Leaves the exercise: stops the audio and records nothing for the round in progress. */
+  home: () => void;
+}
+
+/**
+ * The functional (Degrees) exercise: composes the round reducer (`round.ts`), the playback (`useFunctionalPlayback`)
+ * and the session totals, and records answers in the functional store. `App` renders `FunctionalExercise` while
+ * `round` is not null.
+ *
+ * - Start and Next generate a question (`generateFunctionalQuestion`, `NARROW_RANGE`, the previous round's question,
+ *   the degrees asked lately: the store's recent log at the start, then every round asked, skipped ones included) and,
+ *   with `autoPlay` on, play the cadence, a gap and the note. With it off nothing plays until Cadence or Note.
+ * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
+ *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
+ *   again after a stop cut it short (the app in the background, an answer).
+ * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
+ *   it as `{ mode, kind: 'degree', asked, answered }` on today's date. Story #127 plays the resolution from here; #128 adds
+ *   the level suggestion over the totals and the store's recent log.
+ *
+ * `settings` and `store` are read at each call, so a change made during the exercise applies to the next playback.
+ */
+export function useFunctionalTraining({
+  settings,
+  store,
+}: {
+  settings: Settings;
+  store: Pick<FunctionalStore, 'level' | 'data' | 'recordAnswer'>;
+}): FunctionalTraining {
+  const [{ round }, dispatch] = useReducer(functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE);
+  const [totals, setTotals] = useState<FunctionalSessionTotals>(EMPTY_TOTALS);
+  const onCadenceCut = useCallback(() => dispatch({ type: 'cadenceCut' }), []);
+  const playback = useFunctionalPlayback({ onCadenceCut });
+  /** Degrees asked lately, oldest first: the generator asks none more than `MAX_DEGREE_REPEATS` times in a row. */
+  const recent = useRef<DegreeId[]>([]);
+  const level = playableLevel(store.level);
+
+  function newQuestion(previous: FunctionalQuestion | null): FunctionalQuestion {
+    const question = generateFunctionalQuestion({ level, previous, recent: recent.current, range: NARROW_RANGE, rng: Math.random });
+    recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
+    return question;
+  }
+
+  /** Plays the cadence (then the note when `withNote`) and marks it heard once the engine has scheduled it. */
+  function playWithCadence(question: FunctionalQuestion, withNote: boolean): void {
+    const played = withNote ? playback.playRound(question, settings) : playback.playCadence(question, settings);
+    void played.then((ok) => {
+      if (ok) dispatch({ type: 'cadenceHeard', question });
+    });
+  }
+
+  function begin(question: FunctionalQuestion): void {
+    dispatch({ type: 'new', question });
+    if (settings.autoPlay) playWithCadence(question, true);
+    else playback.stop();
+  }
+
+  function start(): void {
+    void unlockAudio();
+    recent.current = store.data.recent.map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
+    setTotals(EMPTY_TOTALS);
+    begin(newQuestion(null));
+  }
+
+  function next(): void {
+    begin(newQuestion(round?.question ?? null));
+  }
+
+  function answer(degree: DegreeId): void {
+    if (!round || round.answer) return;
+    const { question } = round;
+    // What plays stops at the answer (designer §6.2); story #127 starts the resolution here.
+    playback.stop();
+    dispatch({ type: 'answer', answer: degree });
+    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date());
+    const correct = isCorrect(question, degree);
+    setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
+  }
+
+  function cadence(): void {
+    if (round) playWithCadence(round.question, false);
+  }
+
+  function note(): void {
+    if (!round) return;
+    if (round.cadenceHeard) void playback.playNote(round.question, settings);
+    else playWithCadence(round.question, true);
+  }
+
+  function home(): void {
+    playback.stop();
+    dispatch({ type: 'home' });
+  }
+
+  return {
+    round,
+    level,
+    degrees: FUNCTIONAL_LEVELS[level].degrees,
+    totals,
+    playing: playback.playing,
+    sounding: playback.sounding,
+    audioError: playback.audioError,
+    start,
+    next,
+    answer,
+    cadence,
+    note,
+    home,
+  };
+}

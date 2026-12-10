@@ -31,4 +31,8 @@ export function functionalData({ level, answers = [] }: FunctionalSeed = {}): Fu
   );
 }
 
+// What tests outside src/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
+export { NARROW_RANGE } from '../functional/logic/question';
+export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
+export { voiceCadence } from '../functional/logic/cadences';

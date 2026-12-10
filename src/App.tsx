@@ -35,6 +35,8 @@ import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
 import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
 import FunctionalStats from './functional/components/FunctionalStats';
+import FunctionalExercise from './functional/components/FunctionalExercise';
+import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -46,6 +48,10 @@ import { useSingRound } from './app/useSingRound';
  * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
  * level suggestion, day streak and microphone hooks. `features` (`useFeatures`: runtime flags, no UI) is
  * passed down so screens can be gated on it. The pure rules they use live in `logic/*`.
+ *
+ * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercise
+ * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs), its page and its
+ * Stats section. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
  */
 export default function App() {
   const saveNotice = useSaveNotice();
@@ -88,8 +94,10 @@ function AppContent({
   // itself opens on Training). A functional exercise started from Degrees therefore returns there.
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
-  // Stats opens on Degrees from the Degrees page (a functional exercise joins in #126).
-  const degreesContext = features.degrees && activePage === DEGREES_PAGE;
+  const degrees = useFunctionalTraining({ settings, store: functional });
+  // Stats opens on Degrees from the Degrees page and during a functional exercise.
+  const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degrees.round !== null);
+  const exerciseActive = round !== null || degrees.round !== null;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -142,9 +150,10 @@ function AppContent({
     if (settings.autoPlay) playback.playOpening(question, settings);
   }
 
-  /** Placeholder until the functional exercise (#126): Degrees' Start only keeps the page it was started from. */
+  /** Degrees' Start: Home returns to the page it was started from (Degrees, decision D12). */
   function handleStartDegrees(): void {
     setHomePage(activePage);
+    degrees.start();
   }
 
   function handleReplay(): void {
@@ -206,7 +215,7 @@ function AppContent({
   }
 
   // First run: a short setup before the home screen (also re-run from Settings).
-  const onboarding = !settings.onboarded && round === null;
+  const onboarding = !settings.onboarded && !exerciseActive;
 
   function goHome(): void {
     sing.leave();
@@ -218,15 +227,15 @@ function AppContent({
   return (
     <div
       className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 short-landscape:max-w-none short-landscape:pl-[max(env(safe-area-inset-left),1rem)] short-landscape:pr-[max(env(safe-area-inset-right),1rem)] short-landscape:pt-[max(env(safe-area-inset-top),0.25rem)] ${
-        // During an exercise the bottom bar is sticky and handles the safe area itself.
-        round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
+        // During an exercise the bottom area handles the safe area itself.
+        exerciseActive ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}
     >
       <Header
         palette={settings.palette}
         dayStreak={dayStreak}
         flamePops={flamePops}
-        onHome={round ? goHome : null}
+        onHome={round ? goHome : degrees.round ? degrees.home : null}
         actionsHidden={onboarding}
         onStats={() => setStatsOpenedAt(new Date())}
         onThemes={() => setThemesOpen(true)}
@@ -236,7 +245,21 @@ function AppContent({
       {saveNotice.shown && <SaveNotice onDismiss={saveNotice.dismiss} />}
 
       <main className="flex flex-1 flex-col">
-        {round && singing ? (
+        {degrees.round ? (
+          <FunctionalExercise
+            round={degrees.round}
+            level={degrees.level}
+            degrees={degrees.degrees}
+            totals={degrees.totals}
+            playing={degrees.playing}
+            audioError={degrees.audioError}
+            onCadence={degrees.cadence}
+            onNote={degrees.note}
+            onAnswer={degrees.answer}
+            onNext={degrees.next}
+            onHome={degrees.home}
+          />
+        ) : round && singing ? (
           <SingExercise
             round={round}
             settings={settings}
@@ -311,7 +334,8 @@ function AppContent({
                       icon: <DegreeIcon />,
                       render: () => (
                         <DegreesPage
-                          level={functional.level}
+                          // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
+                          level={degrees.level}
                           onLevelChange={functional.setLevel}
                           onStart={handleStartDegrees}
                         />
@@ -324,7 +348,7 @@ function AppContent({
         )}
       </main>
 
-      <UpdateNotice hidden={round !== null} />
+      <UpdateNotice hidden={exerciseActive} />
 
       <Settings
         open={settingsOpen}
