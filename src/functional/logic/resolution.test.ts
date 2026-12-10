@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIATONIC_DEGREES, type DegreeId } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
-import { degreePositions } from './levels';
+import { degreePositions, WIDE_BAND, widePositions } from './levels';
 import { resolutionPath } from './resolution';
 
 const path = (degree: DegreeId, offset: number, tonic = TONIC_MIN) =>
@@ -25,7 +25,7 @@ describe('resolutionPath', () => {
   it('starts on the question note and ends on the nearest tonic, in every key', () => {
     for (const tonic of TONICS) {
       for (const degree of DIATONIC_DEGREES) {
-        for (const offset of degreePositions(degree, 'narrow')) {
+        for (const offset of degreePositions(degree)) {
           const midi = tonic + offset;
           const steps = resolutionPath({ mode: 'major', degree, midi, tonic });
           expect(steps[0]).toEqual({ degree, midi });
@@ -39,6 +39,27 @@ describe('resolutionPath', () => {
             expect(degreeOfMidi(step.midi, tonic)).toBe(step.degree);
             if (i > 0) expect(Math.abs(step.midi - steps[i - 1]!.midi)).toBeLessThanOrEqual(2);
           }
+        }
+      }
+    }
+  });
+
+  it('stays sane for the wide register: nearest-note steps, ending on a tonic within six semitones of the band', () => {
+    for (const tonic of TONICS) {
+      for (const degree of DIATONIC_DEGREES) {
+        for (const offset of widePositions(degree, tonic)) {
+          const midi = tonic + offset;
+          const steps = resolutionPath({ mode: 'major', degree, midi, tonic });
+          expect(steps[0]).toEqual({ degree, midi });
+          for (const [i, step] of steps.entries()) {
+            expect(degreeOfMidi(step.midi, tonic)).toBe(step.degree);
+            expect(step.midi).toBeGreaterThanOrEqual(WIDE_BAND.low - 6);
+            expect(step.midi).toBeLessThanOrEqual(WIDE_BAND.high + 6);
+            if (i > 0) expect(Math.abs(step.midi - steps[i - 1]!.midi)).toBeLessThanOrEqual(2);
+          }
+          const last = steps.at(-1)!;
+          expect(degreeOfMidi(last.midi, tonic)).toBe('1');
+          expect(Math.abs(last.midi - midi)).toBeLessThanOrEqual(6);
         }
       }
     }

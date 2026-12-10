@@ -136,6 +136,20 @@ describe('sanitizeFunctionalData', () => {
     expect(out.recent.every((r) => !('level' in r) || r.level === 2)).toBe(true);
   });
 
+  it('keeps a valid position on a recent entry and drops an invalid one without dropping the entry', () => {
+    const entry = { mode: 'major', kind: 'degree', asked: '1', answered: '1' };
+    const out = sanitizeFunctionalData({
+      recent: [{ ...entry, position: 'low' }, { ...entry, position: 'high' }, { ...entry, position: 'middle' }, { ...entry, position: 3 }, entry],
+    });
+    expect(out.recent.map((r) => r.position)).toEqual(['low', 'high', undefined, undefined, undefined]);
+    expect(out.recent.every((r) => !('position' in r) || r.position === 'low' || r.position === 'high')).toBe(true);
+  });
+
+  it('logs the position of the question note of an answer', () => {
+    expect(recordAnswer(emptyFunctionalData(), right('5'), day1, 4, 'low').recent[0]).toMatchObject({ level: 4, position: 'low' });
+    expect('position' in (recordAnswer(emptyFunctionalData(), right('5'), day1, 4).recent[0] ?? {})).toBe(false);
+  });
+
   it('logs the level an answer was given at', () => {
     const data = recordAnswer(emptyFunctionalData(), right('5'), day1, 2);
     expect(data.recent[0]?.level).toBe(2);

@@ -8,7 +8,10 @@
  * - `CADENCE_GAP_S` 0.9 s of real silence between the end of the final chord's release and the question note;
  * - the question note lasts the user's `noteDuration` (`DEFAULT_NOTE_S` 1.0 s without one);
  * - resolution steps `PATH_STEP_S` 0.3 s, the final tonic `FINAL_TONIC_S` 0.8 s over a soft tonic triad voiced under
- *   the arrival note (`RESOLUTION_TRIAD_OFFSETS`).
+ *   the arrival note (`RESOLUTION_TRIAD_OFFSETS`); when that would sound below `RESOLUTION_BAND` (an arrival in the low
+ *   octaves of the wide register, where a bass is inaudible on phone speakers) the whole triad moves up an octave, so
+ *   it sits on and above the arrival. The band's floor is the cadence bass floor (musicologist §2.5); with it, every
+ *   resolution note of every question of every level (path and triad) lies inside `RESOLUTION_BAND`.
  *
  * Gains are relative to a single note: each of the 4 chord voices `CHORD_VOICE_GAIN` (1/√4), the question note and
  * the path at the soprano's level (`QUESTION_NOTE_GAIN`, so loudness hints at nothing), the triad under the final
@@ -36,6 +39,9 @@ export const FINAL_TONIC_S = 0.8;
 export const CHORD_VOICE_GAIN = 1 / Math.sqrt(4);
 export const QUESTION_NOTE_GAIN = CHORD_VOICE_GAIN;
 export const RESOLUTION_TRIAD_GAIN = CHORD_VOICE_GAIN / 2;
+
+/** The playable band of every resolution note, path and triad: the cadence bass floor (G2) up to a wide-register arrival plus a triad above it. */
+export const RESOLUTION_BAND = { low: 43, high: 96 } as const;
 
 /** The soft tonic triad under the resolution's arrival note, in semitones from it (phase 2: minor `[-12, -9, -5]`). */
 export const RESOLUTION_TRIAD_OFFSETS: Readonly<Partial<Record<Mode, readonly number[]>>> = { major: [-12, -8, -5] };
@@ -127,7 +133,8 @@ export function resolutionTimeline(question: FunctionalQuestion): Timeline {
   const arrival = path.at(-1)?.midi ?? question.tonic;
   const offsets = RESOLUTION_TRIAD_OFFSETS[question.mode];
   if (!offsets) throw new Error(`No ${question.mode} resolution triad`);
-  const triad = offsets.map((offset) => arrival + offset);
+  const under = offsets.map((offset) => arrival + offset);
+  const triad = Math.min(...under) < RESOLUTION_BAND.low ? under.map((midi) => midi + 12) : under;
   return {
     notes: [
       ...path.map(({ midi }, i) => ({

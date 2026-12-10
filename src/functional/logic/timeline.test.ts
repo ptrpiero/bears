@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CADENCE_IDS, CADENCE_POSITIONS, voiceCadence } from './cadences';
-import { TONIC_MIN } from './keys';
+import { TONIC_MIN, TONICS } from './keys';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, registerPositions } from './levels';
 import type { FunctionalQuestion } from './question';
 import {
   CADENCE_GAP_S,
@@ -13,6 +14,7 @@ import {
   highlightPlan,
   noteTimeline,
   PATH_STEP_S,
+  RESOLUTION_BAND,
   QUESTION_NOTE_GAIN,
   RESOLUTION_TRIAD_GAIN,
   RESOLUTION_TRIAD_OFFSETS,
@@ -104,6 +106,32 @@ describe('roundTimeline', () => {
 
   it('never names the question degree in its segments', () => {
     expect(roundTimeline(question()).segments.every((s) => s.degree === undefined)).toBe(true);
+  });
+});
+
+describe('resolution band', () => {
+  it('keeps every resolution note, path and triad, inside RESOLUTION_BAND for every key, degree and position', () => {
+    for (const tonic of TONICS) {
+      for (const level of FUNCTIONAL_LEVEL_IDS) {
+        const { degrees, register } = FUNCTIONAL_LEVELS[level];
+        for (const degree of degrees) {
+          for (const offset of registerPositions(degree, register, tonic)) {
+            const asked = question({ tonic, degree, midi: tonic + offset });
+            for (const note of resolutionTimeline(asked).notes) {
+              expect(note.midi).toBeGreaterThanOrEqual(RESOLUTION_BAND.low);
+              expect(note.midi).toBeLessThanOrEqual(RESOLUTION_BAND.high);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('voices the triad above a low arrival and under a high one', () => {
+    const low = resolutionTimeline(question({ tonic: 55, degree: '4', midi: 48 })).notes.map((n) => n.midi);
+    expect(low.slice(-3)).toEqual([43, 47, 50]);
+    const high = resolutionTimeline(question({ tonic: 60, degree: '5', midi: 67 })).notes.map((n) => n.midi);
+    expect(high.slice(-3)).toEqual([60, 64, 67]);
   });
 });
 

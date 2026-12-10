@@ -7,6 +7,7 @@ import {
   setLevel as setLevelOf,
   type FunctionalData,
 } from '../logic/data';
+import type { Position } from '../logic/degrees';
 import type { Answer } from '../logic/stats';
 import { loadFunctional, saveFunctional } from '../storage';
 
@@ -15,8 +16,8 @@ export interface FunctionalStore {
   /** The chosen level: a preference kept by the reset. */
   level: number;
   setLevel: (level: number) => void;
-  /** Adds an answer given on `date` at `level` to the history and the recent log. */
-  recordAnswer: (answer: Answer, date: Date, level: number) => void;
+  /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log. */
+  recordAnswer: (answer: Answer, date: Date, level: number, position: Position) => void;
   /** Clears the history and the recent log, keeps the level. */
   resetProgress: () => void;
   /** Local days with at least one answer (for the day streak). */
@@ -41,7 +42,7 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
 
   const setLevel = useCallback((level: number) => setData((prev) => setLevelOf(prev, level)), []);
   const recordAnswer = useCallback(
-    (answer: Answer, date: Date, level: number) => setData((prev) => recordAnswerIn(prev, answer, date, level)),
+    (answer: Answer, date: Date, level: number, position: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
     [],
   );
   const resetProgress = useCallback(() => setData(resetProgressOf), []);

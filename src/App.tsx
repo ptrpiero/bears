@@ -99,8 +99,8 @@ function AppContent({
   // A functional answer counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
-    recordAnswer: (answer, date, level) => {
-      functional.recordAnswer(answer, date, level);
+    recordAnswer: (answer, date, level, position) => {
+      functional.recordAnswer(answer, date, level, position);
       markDay(date);
     },
   };

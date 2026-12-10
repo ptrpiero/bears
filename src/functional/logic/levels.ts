@@ -1,25 +1,27 @@
 /**
- * Levels of the functional domain (musicologist §1.1, §1.2; decision D4). Phase 1 ships levels 1–3, all in major
- * and in the narrow register; the sets are cumulative and follow the tonal hierarchy:
+ * Levels of the functional domain (musicologist §1.1, §1.2; decision D4). Levels 1–3 are in major
+ * and the narrow register; the sets are cumulative and follow the tonal hierarchy:
  *
  * | level | degrees asked (= answer buttons) |
  * |---|---|
  * | 1 | `1 3 5` |
  * | 2 | `1 2 3 4 5` |
  * | 3 | `1 2 3 4 5 6 7` |
+ * | 4 | `1 2 3 4 5 6 7`, wide register (#135) |
  *
  * Narrow register: each degree has fixed positions (`NARROW_POSITIONS`, semitones from the tonic), within `T-5 … T+12`.
  * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
- * Phase 2 adds levels 4–8 (minor, chromatic degrees, a `wide` register) to the same shapes.
+ * Wide register (level 4): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
+ * (`widePositions`). Phase 2 adds levels 5–8 (minor, chromatic degrees) to the same shapes.
  */
-import { DIATONIC_DEGREES, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, DIATONIC_DEGREES, type DegreeId, type Mode } from './degrees';
 
-export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3] as const;
+export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4] as const;
 
 export type FunctionalLevel = (typeof FUNCTIONAL_LEVEL_IDS)[number];
 
-/** Where the question notes of a level lie (phase 2 adds `wide`: any octave in a fixed band). */
-export type Register = 'narrow';
+/** Where the question notes of a level lie: `narrow` (fixed positions around the tonic) or `wide` (any octave in `WIDE_BAND`). */
+export type Register = 'narrow' | 'wide';
 
 export interface FunctionalLevelSpec {
   mode: Mode;
@@ -32,6 +34,7 @@ export const FUNCTIONAL_LEVELS: Readonly<Record<FunctionalLevel, FunctionalLevel
   1: { mode: 'major', degrees: ['1', '3', '5'], register: 'narrow' },
   2: { mode: 'major', degrees: ['1', '2', '3', '4', '5'], register: 'narrow' },
   3: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], register: 'narrow' },
+  4: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], register: 'wide' },
 };
 
 export function isFunctionalLevel(value: unknown): value is FunctionalLevel {
@@ -57,15 +60,31 @@ export const NARROW_POSITIONS: Readonly<Partial<Record<DegreeId, readonly number
   '7': [-1, 11],
 };
 
-const REGISTER_POSITIONS: Readonly<Record<Register, Readonly<Partial<Record<DegreeId, readonly number[]>>>>> = {
-  narrow: NARROW_POSITIONS,
-};
+/** The fixed band of the wide register's question notes, MIDI 48 … 79 (C3 … G5), whatever the tonic (musicologist §2.5). */
+export const WIDE_BAND = { low: 48, high: 79 } as const;
 
-/** The positions of `degree` in `register`, in semitones from the tonic. */
-export function degreePositions(degree: DegreeId, register: Register): readonly number[] {
-  const positions = REGISTER_POSITIONS[register][degree];
-  if (!positions) throw new Error(`No ${register} position for degree ${degree}`);
+/** The positions of `degree` in the narrow register, in semitones from the tonic. Throws for a degree without one. */
+export function degreePositions(degree: DegreeId): readonly number[] {
+  const positions = NARROW_POSITIONS[degree];
+  if (!positions) throw new Error(`No narrow position for degree ${degree}`);
   return positions;
+}
+
+/**
+ * The positions of `degree` in the wide register for a key, in semitones from `tonic`: every octave of the degree
+ * inside `WIDE_BAND`, low to high (two or three of them, on both sides of the tonic for most keys).
+ */
+export function widePositions(degree: DegreeId, tonic: number): number[] {
+  const offsets: number[] = [];
+  for (let midi = WIDE_BAND.low; midi <= WIDE_BAND.high; midi++) {
+    if ((((midi - tonic - DEGREE_SEMITONES[degree]) % 12) + 12) % 12 === 0) offsets.push(midi - tonic);
+  }
+  return offsets;
+}
+
+/** The positions of `degree` in `register` for a key, in semitones from `tonic`. */
+export function registerPositions(degree: DegreeId, register: Register, tonic: number): readonly number[] {
+  return register === 'wide' ? widePositions(degree, tonic) : degreePositions(degree);
 }
 
 /**
