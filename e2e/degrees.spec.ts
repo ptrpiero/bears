@@ -3,14 +3,45 @@ import { FUNCTIONAL_LEVELS, longestCadenceMs, MASTERY_MIN_ANSWERS, MASTERY_MIN_R
 import { test, expect, type Page } from './fixtures';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
+import { home } from './pages/home';
 
 /** Playwright's default `expect` timeout (the config does not change it). */
 const EXPECT_TIMEOUT_MS = 5_000;
-import { home } from './pages/home';
+
+/**
+ * Diagnostic for engines where the cadence's playing state never ends (Firefox on CI): records, test-side only, the
+ * playback AudioContext's state changes, how its `resume()` settles and the latencies it reports.
+ */
+function recordAudioContext(): void {
+  const log: string[] = [];
+  (window as unknown as { audioLog: string[] }).audioLog = log;
+  const Native = window.AudioContext;
+  if (!Native) return;
+  const start = performance.now();
+  const at = () => `${Math.round(performance.now() - start)}ms`;
+  window.AudioContext = class extends Native {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      log.push(`${at()} new ${this.state} rate=${this.sampleRate} base=${this.baseLatency} output=${this.outputLatency}`);
+      this.addEventListener('statechange', () => log.push(`${at()} state ${this.state} t=${this.currentTime.toFixed(2)}`));
+    }
+    override resume(): Promise<void> {
+      log.push(`${at()} resume() from ${this.state}`);
+      return super.resume().then(
+        () => void log.push(`${at()} resume ok ${this.state} t=${this.currentTime.toFixed(2)} output=${this.outputLatency}`),
+        (error: unknown) => {
+          log.push(`${at()} resume failed ${String(error)}`);
+          throw error;
+        },
+      );
+    }
+  };
+}
 
 test('a round on the real engine: cadence, note, answer, replay, statistics and next @engines', async ({ page, seed }) => {
   // The longest note: its playing state lasts long enough to be seen after the cadence's has ended.
   await seed({ settings: { noteDuration: NOTE_DURATION_MAX }, features: { degrees: true } });
+  await page.addInitScript(recordAudioContext);
   await page.goto('/');
   const degrees = await openDegrees(page);
   await degrees.start.click();
@@ -22,7 +53,12 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   await expect(ex.playing(cadence)).toBeVisible();
   // The playing state shows from the tap; it ends once the engine has started (resume, output latency: slow on some
   // engines) and the cadence has sounded, so the wait is the cadence's real length on top of the default timeout.
-  await expect(ex.playing(cadence)).toHaveCount(0, { timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
+  try {
+    await expect(ex.playing(cadence)).toHaveCount(0, { timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
+  } catch (error) {
+    const log = await page.evaluate(() => (window as unknown as { audioLog?: string[] }).audioLog ?? []);
+    throw new Error(`The cadence's playing state did not end. AudioContext log:\n${log.join('\n')}`, { cause: error });
+  }
   await expect(ex.playing(note)).toBeVisible();
   await expect(ex.note).toBeFocused();
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[1].degrees.length);
