@@ -8,10 +8,10 @@
  *   always answering one degree can never master it;
  * - and at least `MASTERY_MIN_ANSWERS` answers in the level.
  *
- * There is no minimum number of days (lesson of #108). "Answers in the level" are the logged answers of the level's
- * mode whose degree asked belongs to the level's set: the log keeps no level number, so the answers given at a lower
- * level (a subset of the set, levels are cumulative) count too, which also is the retention the cumulative levels
- * ask for. A degree never asked or answered enough fails on its own (6 right need 6 entries).
+ * There is no minimum number of days (lesson of #108). Only the answers logged at the level itself (`level` of the
+ * recent entry, written by the exercise) count, for the answers total as for both windows: answers given at a lower
+ * level, and entries logged before `level` existed, count for nothing, so a level is never offered on old evidence.
+ * A degree never asked or answered enough fails on its own (6 right need 6 entries).
  *
  * Tuning, simulated by engineering §1.10 (uniform degrees, about 10 s a round, 85% right): the offer comes after
  * a median of about 6, 12 and 19 minutes at levels 1, 2 and 3. The musicologist's recall of 7 of 8 would take 8, 21 and
@@ -46,9 +46,8 @@ function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId): bo
 export function isLevelMastered(recent: readonly RecentAnswer[], level: number): boolean {
   if (!isFunctionalLevel(level)) return false;
   const { mode, degrees } = FUNCTIONAL_LEVELS[level];
-  const inMode = recent.filter((e) => e.mode === mode && e.kind === 'degree');
-  const inLevel = inMode.filter((e) => degrees.includes(e.asked));
-  return inLevel.length >= MASTERY_MIN_ANSWERS && degrees.every((d) => isDegreeMastered(inMode, d));
+  const inLevel = recent.filter((e) => e.level === level && e.mode === mode && e.kind === 'degree' && degrees.includes(e.asked));
+  return inLevel.length >= MASTERY_MIN_ANSWERS && degrees.every((d) => isDegreeMastered(inLevel, d));
 }
 
 /** The level to offer after `level` is mastered, or null: not mastered yet, or the last level (3 in phase 1). */

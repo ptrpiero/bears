@@ -127,6 +127,21 @@ describe('sanitizeFunctionalData', () => {
     expect(out.history).toEqual({ [key]: { major: { degree: { '5': { right: 1, total: 2 } } } } });
   });
 
+  it('keeps a valid level on a recent entry and drops an invalid one without dropping the entry', () => {
+    const entry = { mode: 'major', kind: 'degree', asked: '1', answered: '1' };
+    const out = sanitizeFunctionalData({
+      recent: [{ ...entry, level: 2 }, { ...entry, level: 0 }, { ...entry, level: MAX_LEVEL + 1 }, { ...entry, level: '2' }, entry],
+    });
+    expect(out.recent.map((r) => r.level)).toEqual([2, undefined, undefined, undefined, undefined]);
+    expect(out.recent.every((r) => !('level' in r) || r.level === 2)).toBe(true);
+  });
+
+  it('logs the level an answer was given at', () => {
+    const data = recordAnswer(emptyFunctionalData(), right('5'), day1, 2);
+    expect(data.recent[0]?.level).toBe(2);
+    expect('level' in (recordAnswer(emptyFunctionalData(), right('5'), day1).recent[0] ?? {})).toBe(false);
+  });
+
   it('drops invalid recent entries one by one, keeps the newest within the cap', () => {
     const entry = (i: number) => ({ mode: 'major', kind: 'degree', asked: '1', answered: '2', right: i % 2 === 0 });
     const out = sanitizeFunctionalData({

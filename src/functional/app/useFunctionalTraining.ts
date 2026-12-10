@@ -122,7 +122,7 @@ export function useFunctionalTraining({
     if (!round || round.answer) return;
     const { question } = round;
     dispatch({ type: 'answer', answer: degree });
-    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date());
+    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level);
     const correct = isCorrect(question, degree);
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
   }

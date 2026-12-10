@@ -1,10 +1,13 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeKey, degreesStart, renderApp } from './test/app';
-import { loadFunctional, MASTERY_MIN_ANSWERS, rightAnswer, wrongAnswer } from './test/functional';
+import { loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+
+const LEVEL_1 = ['1', '3', '5'] as const;
+const LEVEL_3 = ['1', '2', '3', '4', '5', '6', '7'] as const;
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
@@ -13,10 +16,10 @@ const banner = () => screen.queryByRole('status');
 const accept = (n: number) => screen.queryByRole('button', { name: t('exercise.suggestionAccept', { n }) });
 const stay = () => screen.queryByRole('button', { name: en['exercise.suggestionDismiss'] });
 
-/** Level 1 mastered: enough answers, every degree of `1 3 5` right (the 20th is right too). */
+/** Level 1 mastered: enough answers, and enough right ones of every degree of `1 3 5`. */
 function seedMasteredLevel1(): void {
-  const rounds = Math.ceil(MASTERY_MIN_ANSWERS / 3);
-  seedFunctional({ answers: Array.from({ length: rounds }, () => (['1', '3', '5'] as const).map((d) => rightAnswer(d))).flat() });
+  const rounds = Math.max(MASTERY_MIN_RIGHT, Math.ceil(MASTERY_MIN_ANSWERS / LEVEL_1.length));
+  seedFunctional({ answers: Array.from({ length: rounds }, () => LEVEL_1.map((d) => rightAnswer(d))).flat() });
 }
 
 describe('Degrees level-up suggestion', () => {
@@ -44,8 +47,8 @@ describe('Degrees level-up suggestion', () => {
   it('is not offered while the level is not mastered, nor when a degree keeps being missed', async () => {
     seedFunctional({
       answers: [
-        ...Array.from({ length: 10 }, () => [rightAnswer('1'), rightAnswer('5')]).flat(),
-        ...Array.from({ length: 4 }, () => wrongAnswer('3', '1')),
+        ...Array.from({ length: MASTERY_WINDOW }, () => [rightAnswer('1'), rightAnswer('5')]).flat(),
+        ...Array.from({ length: MASTERY_WINDOW - MASTERY_MIN_RIGHT + 1 }, () => wrongAnswer('3', '1')),
       ],
     });
     functionalQuestions.push(fq('5'));
@@ -56,8 +59,7 @@ describe('Degrees level-up suggestion', () => {
   });
 
   it('is never offered at the last level', async () => {
-    const all = ['1', '2', '3', '4', '5', '6', '7'] as const;
-    seedFunctional({ level: 3, answers: Array.from({ length: 6 }, () => all.map((d) => rightAnswer(d))).flat() });
+    seedFunctional({ level: 3, answers: Array.from({ length: MASTERY_MIN_RIGHT }, () => LEVEL_3.map((d) => rightAnswer(d))).flat() });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
     await user.click(degreesStart());
@@ -90,6 +92,7 @@ describe('Degrees level-up suggestion', () => {
     await first.user.click(degreeKey('5'));
     await first.user.click(stay() as HTMLElement);
     expect(banner()).toBeNull();
+    expect(next()).toHaveFocus();
     expect(loadFunctional().level).toBe(1);
 
     await first.user.click(next());

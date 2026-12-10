@@ -11,13 +11,14 @@ import {
   pickFunctionalSuggestion,
 } from './mastery';
 
-function entry(asked: DegreeId, answered: DegreeId = asked): RecentAnswer {
-  return { mode: 'major', kind: 'degree', asked, answered, right: asked === answered };
+/** A logged answer at `level` (default 1). */
+function entry(asked: DegreeId, answered: DegreeId = asked, level = 1): RecentAnswer {
+  return { mode: 'major', kind: 'degree', asked, answered, right: asked === answered, level };
 }
 
-/** `rounds` full passes over `degrees` (default: level 1), every answer right. */
-function allRight(rounds: number, degrees: readonly DegreeId[] = FUNCTIONAL_LEVELS[1].degrees): RecentAnswer[] {
-  return Array.from({ length: rounds }, () => degrees.map((d) => entry(d))).flat();
+/** `rounds` full passes over `degrees` (default: level 1), every answer right, logged at `level`. */
+function allRight(rounds: number, degrees: readonly DegreeId[] = FUNCTIONAL_LEVELS[1].degrees, level = 1): RecentAnswer[] {
+  return Array.from({ length: rounds }, () => degrees.map((d) => entry(d, d, level))).flat();
 }
 
 describe('isLevelMastered', () => {
@@ -62,10 +63,17 @@ describe('isLevelMastered', () => {
     expect(isLevelMastered(faded, 1)).toBe(true);
   });
 
-  it('counts the answers given at a lower level but needs every degree of the level', () => {
-    const level1Only = allRight(10);
-    expect(isLevelMastered(level1Only, 2)).toBe(false);
-    expect(isLevelMastered([...level1Only, ...allRight(MASTERY_MIN_RIGHT, ['2', '4'])], 2)).toBe(true);
+  it('counts only the answers logged at the level: lower levels and entries without a level count for nothing', () => {
+    const level2 = FUNCTIONAL_LEVELS[2].degrees;
+    const atLevel2 = allRight(MASTERY_MIN_RIGHT, level2, 2);
+    expect(atLevel2.length).toBeGreaterThanOrEqual(MASTERY_MIN_ANSWERS);
+    expect(isLevelMastered(atLevel2, 2)).toBe(true);
+    // The same answers logged at level 1 (or before levels were logged) do not master level 2.
+    expect(isLevelMastered(allRight(MASTERY_MIN_RIGHT, level2, 1), 2)).toBe(false);
+    expect(isLevelMastered(atLevel2.map(({ level: _level, ...rest }) => rest), 2)).toBe(false);
+    // Level 1 answers do not fill the windows of level 2 either.
+    expect(isLevelMastered([...allRight(10), ...allRight(MASTERY_MIN_RIGHT - 1, ['2', '4'], 2)], 2)).toBe(false);
+    expect(isLevelMastered([...allRight(10), ...allRight(MASTERY_MIN_RIGHT, ['2', '4'], 2)], 2)).toBe(false);
   });
 
   it('ignores answers of another mode and levels that do not exist', () => {
@@ -87,7 +95,7 @@ describe('levelUpFor', () => {
   });
 
   it('never offers anything at the last level', () => {
-    const log = allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[3].degrees);
+    const log = allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[3].degrees, 3);
     expect(isLevelMastered(log, 3)).toBe(true);
     expect(levelUpFor(log, 3)).toBeNull();
   });

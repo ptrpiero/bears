@@ -8,8 +8,8 @@ export interface FunctionalSeed {
   answers?: readonly SeedAnswer[];
 }
 
-/** An answer to a degree: major / degree unless said otherwise, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
-export type SeedAnswer = Pick<Answer, 'asked' | 'answered'> & Partial<Pick<Answer, 'mode' | 'kind'>> & { date?: Date };
+/** An answer to a degree: major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
+export type SeedAnswer = Pick<Answer, 'asked' | 'answered'> & Partial<Pick<Answer, 'mode' | 'kind'>> & { date?: Date; level?: number };
 
 /** A right answer to `degree`. */
 export function rightAnswer(degree: DegreeId, date?: Date): SeedAnswer {
@@ -25,8 +25,8 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 export function functionalData({ level, answers = [] }: FunctionalSeed = {}): FunctionalData {
   const withLevel = level === undefined ? emptyFunctionalData() : setLevel(emptyFunctionalData(), level);
   return answers.reduce(
-    (data, { date = new Date(), mode = 'major', kind = 'degree', asked, answered }) =>
-      recordAnswer(data, { mode, kind, asked, answered }, date),
+    (data, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level }) =>
+      recordAnswer(data, { mode, kind, asked, answered }, date, answerLevel),
     withLevel,
   );
 }
@@ -35,4 +35,4 @@ export function functionalData({ level, answers = [] }: FunctionalSeed = {}): Fu
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE } from '../functional/logic/question';
 export { voiceCadence } from '../functional/logic/cadences';
-export { MASTERY_MIN_ANSWERS } from '../functional/logic/mastery';
+export { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
