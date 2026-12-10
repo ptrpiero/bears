@@ -1,0 +1,52 @@
+# Functional ear training (epic #109): requirements
+
+Requirements for the functional ear training domain (recognising scale degrees in a key), written by four independent agents and merged into one decision log. The user stories are GitHub issues, sub-issues of epic #109.
+
+| File | Author role | Content |
+|---|---|---|
+| [pm.md](pm.md) | Product manager | Goals, scope per phase, user stories, risks, phase 1 user test plan |
+| [musicologist.md](musicologist.md) | Musicologist and ear-training pedagogue | Levels, cadences and voicings, keys and ranges, question design, resolution paths, mastery and adaptivity, sources |
+| [designer.md](designer.md) | UX/UI designer | Page, exercise, degree row, Stats section, short landscape, accessibility, colour roles, strings. Mockups in [mockups/](mockups/); screenshots of the current UI in [screens/](screens/) |
+| [engineering.md](engineering.md) | Front-end engineer | Feasibility, conflicts, module structure under `src/functional/`, touch points in existing code, technical breakdown, verification of the designer's claims. The scratch scripts it mentions are not included; the short-landscape screenshots are in [eng-scratch/](eng-scratch/) |
+
+The four documents are inputs. **Where they disagree, this decision log wins.**
+
+## Decisions taken by the product owner
+
+- A separate domain: own code (`src/functional/`) and own storage key. Shared infrastructure only, no shared domain logic.
+- The 4th page of the home pager, after Piano. The app opens on Training.
+- A cadence sets the key, then one note plays, and the user answers with the degree as a number (1–7, no solfège).
+- Cadences vary, the key changes between rounds, and the user can replay the cadence at any time without penalty.
+- Range: fixed limits for listening; the voice range for singing.
+- One shared day streak. The functional statistics go in their own section of the Stats sheet. The statistics reset clears both domains.
+
+## Decisions taken in the synthesis
+
+Fixed rules applied when the inputs disagree:
+- Simplicity first, and a minimal phase 1, over additions.
+- Decisions the product owner has already taken are not reopened.
+- On a tie: the musicologist decides content, the designer the interface, the PM scope.
+
+| # | Topic | Decision | Inputs |
+|---|---|---|---|
+| D1 | Cadences in phase 1 | Vary from phase 1: I–IV–V–I, I–ii6–V–I, I–V7–I, each in two voicing positions (final soprano note 1 or 5). | musicologist §2, PM, engineering C1 |
+| D2 | Key change | A new key and a cadence every round. The tonic is never the previous one, nor a semitone away from it. Tonic MIDI 55–66. | musicologist §2.4, engineering C2, C3 |
+| D3 | "New key" pill | Dropped: the key changes every round, so it would always show. | engineering C2 |
+| D4 | Levels in phase 1 | 1 `1 3 5` → 2 `1 2 3 4 5` → 3 `1–7`. Narrow register, with fixed positions per degree. | musicologist §1 |
+| D5 | Mastery (level up) | Per degree: recall at least 6 of the last 8, precision at least 6 of the last 8, and at least 20 answers in the level. No minimum number of days. Named constants, tuned after the user test (simulated: about 6, 12 and 19 min at 85% right). | musicologist §5.1, PM FE1-09, engineering C7 |
+| D6 | Level-down suggestion | Phase 2. | PM (scope) over musicologist and designer |
+| D7 | Adaptive selection and confusion memory | Phase 2, but the log of recent answers is stored from storage v1. | PM, engineering C5 |
+| D8 | Comparing degrees by tapping after the answer | Phase 2 (its own story, recommended). In phase 1 the keys are disabled after the answer, as in listening. | PM (scope) over musicologist, designer, engineering |
+| D9 | Feedback text | "Correct! It was 7" / "Not quite. It was 3" + "You chose 4". No note or key name (locales spell notes with sharps only). | engineering C11, musicologist §4 |
+| D10 | Resolution | Played after every answer, right or wrong, with the keys lit in time. Plays by itself only with autoPlay on; it can always be replayed. On a wrong answer, only the correct note and its path play. | musicologist §4, engineering C12 |
+| D11 | Tab label and layout | "Degrees" (it "Gradi"…). Content-sized tab columns with the icon above and a 12 px label. No label cut at 320 px in any language. "Training" keeps its name. | designer §4, engineering §1.3, C8, C9 |
+| D12 | Pager after a functional exercise | Home returns to the Degrees page, the page the exercise started from, as the interval exercises return to Training. The app still opens on Training. | PM FE1-05, engineering C10 |
+| D13 | Stats in phase 1 | An "Intervals / Degrees" switch. Degrees section: Questions, Accuracy and Best day tiles, plus a "By degree" card in scale order. The 30-day chart comes in phase 2. Opened from the Degrees page or exercise, the sheet shows Degrees first. | designer §8, PM FE1-10, engineering C13 |
+| D14 | Digit shortcuts 1–7 | Phase 2 (gated ideas). | PM, engineering C14 |
+| D15 | Sine timbre | The cadence spike decides; if a sine bass is inaudible on phones, only the cadence overrides it. | musicologist §2.3, engineering C15 |
+| D16 | Note duration | Fixed cadence tempo. The question note uses the user's `noteDuration`. | engineering C16 |
+| D17 | Playback when a sheet opens | Same as today in both domains (no change). | engineering C17 |
+| D18 | Domain boundary | Enforced with an ESLint `no-restricted-imports` rule from the first code in `src/functional/`. | engineering §3.1 |
+| D19 | Phase 1 release | **Product owner:** production behind a runtime feature flag `degrees`, off by default; testers opt in once with `/?degrees=on`. The flag and the presentation pages wait for the user test's go. | PO; PM Q4, FE2-08 |
+
+Outside the epic: the engineering review confirmed a bug in the interval exercise in short landscape (answers covered by the sticky bar and not tappable, Skip below the fold). See [engineering.md §5.1](engineering.md) and [eng-scratch/](eng-scratch/).

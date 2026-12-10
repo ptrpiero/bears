@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Stats</title><link rel="stylesheet" href="mockup.css"><style>.app{width:390px;height:844px}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:92%;background:var(--bg);border-radius:28px 28px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.shead{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+.shead h2{font-family:var(--font-display);font-size:20px}
+.sbody{padding:16px;display:flex;flex-direction:column;gap:14px}
+.seg{display:flex;background:var(--surface-2);border-radius:12px;padding:4px}
+.seg span{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:var(--muted);border-radius:8px}
+.seg span.on{background:var(--surface);color:var(--accent-text);box-shadow:0 1px 2px rgb(0 0 0 / .08)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column}
+.tile b{font-family:var(--font-display);font-size:24px}
+.tile span{font-size:12px;color:var(--muted);font-weight:500}
+.tile em{font-style:normal;font-size:12px;font-weight:600;color:var(--secondary-text)}
+.tile.hl{background:var(--secondary-soft);border-color:rgb(210 112 4 / .4)}
+.scard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.scard h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.big{font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:6px}
+.bars{list-style:none;display:flex;flex-direction:column;gap:9px}
+.bars li{display:grid;grid-template-columns:2rem 1fr 2.75rem;gap:12px;align-items:center;font-size:14px}
+.dl{font-weight:700;font-size:17px}
+.track{height:10px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent-strong);border-radius:999px}
+.pv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}</style></head><body><div class="app" style="padding:0">
+<div style="position:absolute;inset:0;background:rgb(10 8 6 / .55)"></div>
+<div class="sheet">
+  <div class="shead"><h2>Statistics</h2><span style="font-size:22px;color:var(--muted)"><svg class="i" viewBox="0 0 24 24" ><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+  <div class="sbody">
+    <div class="seg"><span>Intervals</span><span class="on">Degrees</span></div>
+    <div class="tiles">
+      <div class="tile"><b>148</b><span>Questions</span></div>
+      <div class="tile"><b>77%</b><span>Accuracy</span></div>
+      <div class="tile hl"><b>23</b><span>Best day</span><em>Today</em></div>
+    </div>
+    <section class="scard">
+      <h3>Last 30 days</h3>
+      <p class="big">84 correct</p>
+      <svg viewBox="0 0 300 100" preserveAspectRatio="none" style="width:100%;height:100px;overflow:visible">
+        <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#00aeff" stop-opacity=".28"/><stop offset="1" stop-color="#00aeff" stop-opacity=".02"/></linearGradient></defs>
+        <line x1="0" x2="300" y1="100" y2="100" stroke="#cfe3f1"/>
+        <path d="M0,100L10.344827586206897,100L20.689655172413794,100L31.03448275862069,100L41.37931034482759,100L51.724137931034484,100L62.06896551724138,100L72.41379310344828,100L82.75862068965517,100L93.10344827586208,100L103.44827586206897,100L113.79310344827586,96.64285714285714L124.13793103448276,96.64285714285714L134.48275862068965,96.64285714285714L144.82758620689657,89.92857142857143L155.17241379310346,89.92857142857143L165.51724137931035,84.33333333333333L175.86206896551724,84.33333333333333L186.20689655172416,84.33333333333333L196.55172413793102,77.61904761904762L206.89655172413794,69.78571428571428L217.24137931034483,69.78571428571428L227.58620689655172,63.07142857142857L237.93103448275863,55.23809523809524L248.27586206896552,46.28571428571429L258.6206896551724,46.28571428571429L268.9655172413793,35.0952380952381L279.3103448275862,26.14285714285714L289.65517241379314,17.19047619047619L300,6L300,100L0,100Z" fill="url(#g)"/>
+        <path d="M0,100L10.344827586206897,100L20.689655172413794,100L31.03448275862069,100L41.37931034482759,100L51.724137931034484,100L62.06896551724138,100L72.41379310344828,100L82.75862068965517,100L93.10344827586208,100L103.44827586206897,100L113.79310344827586,96.64285714285714L124.13793103448276,96.64285714285714L134.48275862068965,96.64285714285714L144.82758620689657,89.92857142857143L155.17241379310346,89.92857142857143L165.51724137931035,84.33333333333333L175.86206896551724,84.33333333333333L186.20689655172416,84.33333333333333L196.55172413793102,77.61904761904762L206.89655172413794,69.78571428571428L217.24137931034483,69.78571428571428L227.58620689655172,63.07142857142857L237.93103448275863,55.23809523809524L248.27586206896552,46.28571428571429L258.6206896551724,46.28571428571429L268.9655172413793,35.0952380952381L279.3103448275862,26.14285714285714L289.65517241379314,17.19047619047619L300,6" fill="none" stroke="#008fd2" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px"><span>Nov 10</span><span>Today</span></div>
+    </section>
+    <section class="scard">
+      <h3>By degree</h3>
+      <ul class="bars">
+        <li><span class="dl display">1</span><span class="track"><i style="width:91%"></i></span><span class="pv">91%</span></li><li><span class="dl display">2</span><span class="track"><i style="width:60%"></i></span><span class="pv">60%</span></li><li><span class="dl display">3</span><span class="track"><i style="width:86%"></i></span><span class="pv">86%</span></li><li><span class="dl display">4</span><span class="track"><i style="width:50%"></i></span><span class="pv">50%</span></li><li><span class="dl display">5</span><span class="track"><i style="width:90%"></i></span><span class="pv">90%</span></li><li><span class="dl display">6</span><span class="track"><i style="width:59%"></i></span><span class="pv">59%</span></li><li><span class="dl display">7</span><span class="track"></span><span class="pv">–</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+<div class="note" style="top:14px;left:16px;max-width:340px">Domain switch on top (Intervals | Degrees); the Listen/Sing switch appears below it only for a domain with two practices</div>
+<div class="note" style="top:790px;left:16px;max-width:340px">Degrees in scale order, never sorted by score; untried = "–", no bar; bars accent-strong, no warning colours</div>
+</div></body></html>
