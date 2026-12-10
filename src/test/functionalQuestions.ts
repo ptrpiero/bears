@@ -1,7 +1,7 @@
 import type { DegreeId } from '../functional/logic/degrees';
 import { degreePositions } from '../functional/logic/levels';
 import type { FunctionalQuestion, FunctionalQuestionOptions } from '../functional/logic/question';
-import { cadenceTimeline, noteTimeline, roundTimeline } from '../functional/logic/timeline';
+import { CADENCE_GAP_S, cadenceTimeline, noteTimeline, roundTimeline } from '../functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
 
 // Only types come from `functional/logic/question`: `setup.ts` wraps that module and imports this one.
@@ -56,3 +56,10 @@ export const scheduledNotes = {
   cadence: (question: FunctionalQuestion, s: PlaybackSettings) => cadenceTimeline(question, timelineOptions(s)).notes,
   note: (question: FunctionalQuestion, s: PlaybackSettings) => noteTimeline(question, timelineOptions(s)).notes,
 };
+
+/** The `startsInMs` that puts a round's playback in the silence between its cadence and its note (the cadence has ended). */
+export function startsInCadenceGapMs(question: FunctionalQuestion, s: PlaybackSettings): number {
+  const segments = roundTimeline(question, timelineOptions(s)).segments;
+  const cadenceEnd = segments.find((segment) => segment.part === 'cadence')?.to ?? 0;
+  return -Math.round((cadenceEnd + CADENCE_GAP_S / 2) * 1000);
+}
