@@ -13,7 +13,10 @@ export interface SeedOptions {
   /** Merged over SEED_SETTINGS; `null` leaves the settings out (a first run). */
   settings?: Partial<Settings> | null;
   stats?: readonly Attempt[];
-  /** The functional (Degrees) key: the chosen level and the answers given, built with the app's own functions. */
+  /**
+   * The functional (Degrees) key: the chosen level and the answers given, built with the app's own functions.
+   * An answer without a `date` counts as the day the seed is built: pass an explicit date when a test depends on "today".
+   */
   functional?: FunctionalSeed;
 }
 
