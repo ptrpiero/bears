@@ -4,6 +4,30 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
+/**
+ * Domain boundary (docs/functional decision D18): the functional (degrees) domain under src/functional/ uses only
+ * shared infrastructure, and the rest of the app imports nothing from it (App.tsx is the bridge, plus the test
+ * helpers). `up` is the relative prefix that leaves src/functional/ from the files the block applies to, so the
+ * functional domain's own `logic/` and `app/` folders are not caught.
+ */
+const functionalBoundary = (up) => ({
+  'no-restricted-imports': [
+    'error',
+    {
+      patterns: [
+        {
+          regex: `^${up}logic/(?!days$|settings$)`,
+          message: 'The functional domain imports no interval-domain logic: only logic/days and logic/settings.',
+        },
+        {
+          regex: `^${up}app/(round|useLevelSuggestion|usePlayback|useSingAttempt|useSingRound)$`,
+          message: 'The functional domain imports no interval-domain hooks.',
+        },
+      ],
+    },
+  ],
+});
+
 export default tseslint.config(
   { ignores: ['dist', 'dev-dist', 'node_modules', 'playwright-report', 'test-results', 'blob-report'] },
   {
@@ -14,6 +38,25 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+    },
+  },
+  { files: ['src/functional/*.{ts,tsx}'], rules: functionalBoundary('(\\.\\./)+') },
+  { files: ['src/functional/*/**/*.{ts,tsx}'], rules: functionalBoundary('(\\.\\./){2,}') },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/functional/**', 'src/App.tsx', 'src/test/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)functional/',
+              message: 'Only App.tsx and the test helpers may import from src/functional/ (decision D18).',
+            },
+          ],
+        },
+      ],
     },
   },
   {

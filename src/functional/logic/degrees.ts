@@ -1,0 +1,51 @@
+/**
+ * Vocabulary of the functional (scale degree) domain, shared by its logic, storage and UI.
+ *
+ * - `DegreeId`: a scale degree relative to the tonic, do-based (the tonic is always `1`). The seven diatonic
+ *   degrees of major are `DIATONIC_DEGREES`; the chromatic set (`CHROMATIC_DEGREES`, phase 2) adds `b2 b3 #4 b6 b7`.
+ *   Minor degrees are written against major (`b3`, `b6`, `b7`), so one id set serves both modes and stored data
+ *   never needs an "unknown" bucket when later phases add them.
+ * - `Mode`: the key's mode (`major` from phase 1, `minor` from phase 2).
+ * - `QuestionKind`: what a round asks (`degree` from phase 1, `melody` and `chord` in phase 3).
+ *
+ * The functional domain imports nothing from the interval domain's logic (ESLint boundary rule in
+ * `eslint.config.js`, decision D18), so these types are its own.
+ */
+
+/** Every degree, in pitch order from the tonic. */
+export const CHROMATIC_DEGREES = ['1', 'b2', '2', 'b3', '3', '4', '#4', '5', 'b6', '6', 'b7', '7'] as const;
+
+export type DegreeId = (typeof CHROMATIC_DEGREES)[number];
+
+/** The seven degrees of the major scale, in scale order. */
+export const DIATONIC_DEGREES = ['1', '2', '3', '4', '5', '6', '7'] as const satisfies readonly DegreeId[];
+
+/** Semitones above the tonic, within one octave (0–11). */
+export const DEGREE_SEMITONES: Readonly<Record<DegreeId, number>> = Object.fromEntries(
+  CHROMATIC_DEGREES.map((id, semitones) => [id, semitones]),
+) as Record<DegreeId, number>;
+
+export function isDegreeId(value: unknown): value is DegreeId {
+  return typeof value === 'string' && (CHROMATIC_DEGREES as readonly string[]).includes(value);
+}
+
+/** The degree a pitch class `semitones` above the tonic belongs to (octave-folded, any integer). */
+export function degreeOfSemitones(semitones: number): DegreeId {
+  return CHROMATIC_DEGREES[((semitones % 12) + 12) % 12];
+}
+
+export const MODES = ['major', 'minor'] as const;
+
+export type Mode = (typeof MODES)[number];
+
+export function isMode(value: unknown): value is Mode {
+  return typeof value === 'string' && (MODES as readonly string[]).includes(value);
+}
+
+export const QUESTION_KINDS = ['degree', 'melody', 'chord'] as const;
+
+export type QuestionKind = (typeof QUESTION_KINDS)[number];
+
+export function isQuestionKind(value: unknown): value is QuestionKind {
+  return typeof value === 'string' && (QUESTION_KINDS as readonly string[]).includes(value);
+}
