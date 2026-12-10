@@ -2,7 +2,7 @@ import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from 
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import { PRACTICES, type Practice } from './settings';
-import { addDays, dayKey, isValidDayKey } from './days';
+import { addDays, CHART_DAYS, dayKey, isValidDayKey } from './days';
 
 // The day helpers live in `days.ts` (shared with the functional domain); re-exported for the interval code.
 export { addDays, dayKey, keyToDate, msUntilNextDay } from './days';
@@ -180,7 +180,7 @@ export function dayPoints(history: StatsHistory, practice: Practice, date: Date)
 }
 
 /** One point per day, from the oldest up to and including today. */
-export function dailySeries(history: StatsHistory, practice: Practice, today: Date, days = 30): DayPoint[] {
+export function dailySeries(history: StatsHistory, practice: Practice, today: Date, days = CHART_DAYS): DayPoint[] {
   const end = dayKey(today);
   const out: DayPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
@@ -188,12 +188,6 @@ export function dailySeries(history: StatsHistory, practice: Practice, today: Da
     out.push({ key, ...dayTotal(history.days[key], [practice]) });
   }
   return out;
-}
-
-/** Points accumulated day by day along the series (listening: right answers; singing: stars). */
-export function cumulativePoints(series: readonly DayPoint[]): number[] {
-  let total = 0;
-  return series.map((p) => (total += p.points));
 }
 
 /** Totals per interval over the whole history, in order of size; only the intervals tried. */
