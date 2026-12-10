@@ -1,6 +1,6 @@
 import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { formatPercent } from '../i18n/format';
+import { formatDecimal, formatPercent } from '../i18n/format';
 import { intervalName, intervalShort } from '../i18n/labels';
 import {
   bestDay,
@@ -145,7 +145,7 @@ export default function Stats({
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
-                  <Tile label={t('stats.answers')} value={totals.attempts} />
+                  <Tile label={t('stats.answers')} value={formatDecimal(language, totals.attempts, 0)} />
                   <Tile
                     label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
                     value={score === null ? '–' : formatPercent(language, score)}
@@ -158,7 +158,7 @@ export default function Stats({
                       ) : (
                         <>
                           <span className="inline-flex items-center gap-1" aria-hidden="true">
-                            {best.points}
+                            {formatDecimal(language, best.points, 0)}
                             {practice === 'sing' && <StarIcon filled className="text-lg text-secondary" />}
                           </span>
                           <span className="sr-only">

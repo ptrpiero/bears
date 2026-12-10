@@ -22,7 +22,8 @@ export default function FunctionalStats({ history, today }: FunctionalStatsProps
   const { t, language, locale } = useI18n();
   const all = totals(history);
   const best = bestDay(history);
-  const isToday = best !== null && best.key === dayKey(today) && dayPoints(history, today) === best.points;
+  // Like the intervals: highlighted when today's points equal the record (also a tie with an earlier day).
+  const isToday = best !== null && dayPoints(history, today) === best.points;
   const bestDate =
     best === null
       ? null
@@ -78,7 +79,11 @@ export default function FunctionalStats({ history, today }: FunctionalStatsProps
                   key={degree}
                   className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
                   aria-label={
-                    tally ? t('stats.degreeValue', { degree: name, correct: tally.right, n: tally.total }) : name
+                    tally ? t('stats.degreeValue', {
+                          degree: name,
+                          correct: formatDecimal(language, tally.right, 0),
+                          n: formatDecimal(language, tally.total, 0),
+                        }) : name
                   }
                 >
                   <span aria-hidden="true" className="truncate font-medium">

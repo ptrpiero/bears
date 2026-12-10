@@ -321,7 +321,11 @@ function AppContent({
               }
             : undefined
         }
-        onReset={store.resetStats}
+        onReset={() => {
+          // Both domains' data, whatever the flag says; the functional level is kept.
+          store.resetStats();
+          functional.resetProgress();
+        }}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>
