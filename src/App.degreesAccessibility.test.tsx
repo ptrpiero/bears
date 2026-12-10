@@ -1,0 +1,264 @@
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
+import type { Settings } from './logic/settings';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LANGUAGES, createT, DICTIONARIES, type Language } from './i18n/translations';
+import { degreeKey, renderApp } from './test/app';
+import { engine } from './test/audio';
+import { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, resolutionSpoken, rightAnswer } from './test/functional';
+import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
+import { en, t } from './test/i18n';
+import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+
+/**
+ * Degrees with a screen reader and with `autoPlay` off (story #131, designer §10): names, focus, one announcement
+ * of the result, the playing state in the buttons' names. happy-dom has no layout: sizes are in the E2E suite.
+ */
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
+const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
+const next = () => button(new RegExp(en['exercise.next']));
+const skip = () => button(new RegExp(en['exercise.skip']));
+const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
+const group = () => screen.getByRole('group', { name: en['functional.answers.group'] });
+const lastSchedule = () => engine.playSchedule.mock.calls.at(-1)?.[0];
+
+/** Every live region currently in the document. */
+const liveRegions = () => Array.from(document.querySelectorAll('[aria-live], [role="status"], [role="alert"]'));
+/** The live regions whose text carries the result ("It was …"). */
+const resultRegions = (wasText: string) => liveRegions().filter((region) => region.textContent?.includes(wasText));
+
+const LEVEL_1 = ['1', '3', '5'] as const;
+function seedMasteredLevel1(): void {
+  const rounds = Math.max(MASTERY_MIN_RIGHT, Math.ceil(MASTERY_MIN_ANSWERS / LEVEL_1.length));
+  seedFunctional({ answers: Array.from({ length: rounds }, () => LEVEL_1.map((d) => rightAnswer(d))).flat() });
+}
+
+// happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
+function swipeTo(index: number, language: Language): void {
+  const scroller = screen.getByRole('tabpanel', { name: createT(language)('pager.train'), hidden: true }).parentElement as HTMLElement;
+  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
+  act(() => {
+    scroller.scrollLeft = index * 100;
+    fireEvent.scroll(scroller);
+  });
+}
+
+/** Renders the app, brings the Degrees page into view and starts its exercise (the page's names in `language`). */
+async function startDegrees(language: Language = 'en'): Promise<UserEvent> {
+  const tl = createT(language);
+  const { user } = renderApp();
+  swipeTo(3, language);
+  const page = screen.getByRole('tabpanel', { name: tl('pager.degrees') });
+  await user.click(within(page).getByRole('button', { name: tl('start.begin') }));
+  return user;
+}
+
+/** `a` comes before `b` in the document (the tab order of buttons without tabindex). */
+const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('Degrees with a screen reader', () => {
+  let settings: Settings;
+
+  beforeEach(() => {
+    settings = seedSettings({ autoPlay: false });
+    seedFeatures({ degrees: true });
+  });
+
+  describe('autoPlay off', () => {
+    it('Next plays nothing and moves the focus to Note; Note plays the cadence, then the note alone', async () => {
+      const second = fq('3');
+      functionalQuestions.push(fq('5'), second);
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      expect(next()).toHaveFocus();
+      await user.click(next());
+
+      expect(engine.playSchedule).not.toHaveBeenCalled();
+      expect(noteButton()).toHaveFocus();
+      await user.click(noteButton());
+      expect(lastSchedule()).toEqual(notes.round(second, settings));
+      await user.click(noteButton());
+      expect(lastSchedule()).toEqual(notes.note(second, settings));
+    });
+
+    it('Skip also plays nothing and focuses Note of the new round', async () => {
+      functionalQuestions.push(fq('5'), fq('3'));
+      const user = await startDegrees();
+      await user.click(skip());
+      expect(engine.playSchedule).not.toHaveBeenCalled();
+      expect(noteButton()).toHaveFocus();
+    });
+
+    it('Note plays the cadence again when the answer cut it before the engine scheduled it', async () => {
+      const question = fq('5');
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      // The engine never answers: the cadence is not heard yet when the answer stops it.
+      engine.playSchedule.mockImplementationOnce(() => new Promise(() => {}));
+      await user.click(noteButton());
+      await user.click(degreeKey('3'));
+      await user.click(noteButton());
+      expect(lastSchedule()).toEqual(notes.round(question, settings));
+    });
+
+    it('announces nothing by itself: no live region has text before the answer', async () => {
+      functionalQuestions.push(fq('5'));
+      await startDegrees();
+      for (const region of liveRegions()) expect(region).toBeEmptyDOMElement();
+    });
+  });
+
+  describe('focus', () => {
+    it('with autoPlay on, Start, Next and Skip focus Note too', async () => {
+      seedSettings({ autoPlay: true });
+      functionalQuestions.push(fq('5'), fq('3'), fq('1'));
+      const user = await startDegrees();
+      expect(noteButton()).toHaveFocus();
+      await user.click(degreeKey('5'));
+      expect(next()).toHaveFocus();
+      await user.click(next());
+      expect(noteButton()).toHaveFocus();
+      await user.click(skip());
+      expect(noteButton()).toHaveFocus();
+    });
+
+    it('goes Cadence, Note, the degree keys, then Skip, in the tab order', async () => {
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      expect(noteButton()).toHaveFocus();
+      // Shift+Tab reaches Cadence, which comes before Note; Tab then walks the keys and ends on Skip.
+      await user.tab({ shift: true });
+      expect(cadenceButton()).toHaveFocus();
+      await user.tab();
+      await user.tab();
+      for (const degree of LEVEL_1) {
+        expect(degreeKey(degree)).toHaveFocus();
+        await user.tab();
+      }
+      expect(skip()).toHaveFocus();
+    });
+
+    it('after the answer the order is Cadence, Note, the keys, the resolution button, Next; the offer comes first', async () => {
+      seedMasteredLevel1();
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      await user.click(degreeKey('3'));
+      const accept = button(t('exercise.suggestionAccept', { n: 2 }));
+      const stay = button(en['exercise.suggestionDismiss']);
+      const ordered = [accept, stay, cadenceButton(), noteButton(), ...within(group()).getAllByRole('button'), resolutionButton(), next()];
+      for (let i = 1; i < ordered.length; i++) expect(before(ordered[i - 1] as HTMLElement, ordered[i] as HTMLElement)).toBe(true);
+    });
+
+    it('"Stay here" focuses Next; accepting focuses Note of the new round', async () => {
+      seedMasteredLevel1();
+      functionalQuestions.push(fq('5'), fq('3'));
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      await user.click(button(en['exercise.suggestionDismiss']));
+      expect(next()).toHaveFocus();
+      await user.click(next());
+      expect(noteButton()).toHaveFocus();
+    });
+
+    it('accepting the offer moves the focus to Note, with autoPlay off and nothing played', async () => {
+      seedMasteredLevel1();
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      await user.click(button(t('exercise.suggestionAccept', { n: 2 })));
+      expect(noteButton()).toHaveFocus();
+      expect(engine.playSchedule).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('names', () => {
+    it('the group and the keys are named from the dictionary; empty slots are not in the accessibility tree', async () => {
+      functionalQuestions.push(fq('5'));
+      await startDegrees();
+      expect(group()).toHaveAccessibleName(en['functional.answers.group']);
+      const keys = within(group()).getAllByRole('button');
+      expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(LEVEL_1.map((degree) => t('functional.degree', { degree })));
+      // The seven slots hold three buttons; the four empty ones are hidden from assistive technology.
+      const hidden = Array.from(group().children).filter((slot) => slot.getAttribute('aria-hidden') === 'true');
+      expect(group().children).toHaveLength(7);
+      expect(hidden).toHaveLength(4);
+    });
+
+    it('the Cadence and Note buttons carry the playing state in their names', async () => {
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      let resolveFirst: (result: { total: number; startsInMs: number }) => void = () => {};
+      engine.playSchedule.mockImplementationOnce(() => new Promise((r) => (resolveFirst = r)));
+      await user.click(noteButton());
+      // The first Note plays the cadence first: the Cadence button shows its playing state.
+      expect(cadenceButton()).toHaveAccessibleName(t('exercise.playing', { label: en['functional.cadence'] }));
+      await act(async () => resolveFirst({ total: 0.05, startsInMs: 0 }));
+    });
+  });
+
+  describe('the result is announced once', () => {
+    it('is in one polite atomic live region, whatever plays or lights afterwards', async () => {
+      settings = seedSettings({ autoPlay: true });
+      functionalQuestions.push(fq('3'));
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+
+      const was = t('functional.was', { degree: '3' });
+      const regions = resultRegions(was);
+      expect(regions).toHaveLength(1);
+      expect(regions[0]).toHaveAttribute('aria-live', 'polite');
+      expect(regions[0]).toHaveAttribute('aria-atomic', 'true');
+      const text = regions[0]?.textContent;
+      expect(text).toContain(en['exercise.wrong']);
+      expect(text).toContain(t('functional.chosen', { degree: '5' }));
+
+      // The resolution plays and lights keys, a replay is asked: the announced text does not change.
+      await user.click(resolutionButton());
+      expect(resolutionButton()).toHaveAccessibleName(
+        t('exercise.playing', { label: t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('major', '3')) }) }),
+      );
+      expect(resultRegions(was)).toEqual(regions);
+      expect(regions[0]?.textContent).toBe(text);
+      // The keys carry their state in `aria-current`, never in a live region.
+      expect(within(group()).queryByRole('status')).toBeNull();
+      expect(group().closest('[aria-live]')).toBeNull();
+    });
+
+    it('the level offer is its own status and never repeats the result', async () => {
+      seedMasteredLevel1();
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      const banner = screen.getByRole('status');
+      expect(banner).toHaveTextContent(t('exercise.levelUp', { n: 2 }));
+      expect(banner).not.toHaveTextContent(t('functional.was', { degree: '5' }));
+      expect(resultRegions(t('functional.was', { degree: '5' }))).toHaveLength(1);
+      expect(banner.contains(button(t('exercise.suggestionAccept', { n: 2 })))).toBe(true);
+    });
+
+    it('a right answer says only "Correct! It was 5", with no second sentence', async () => {
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      const region = resultRegions(t('functional.was', { degree: '5' }))[0];
+      expect(region?.textContent?.trim()).toBe(`${en['exercise.correct']} ${t('functional.was', { degree: '5' })}`);
+    });
+
+    it.each(LANGUAGES)('a wrong answer reads as two separate sentences in %s', async (language) => {
+      seedSettings({ autoPlay: false, language });
+      const tl = createT(language);
+      expect(DICTIONARIES[language]['exercise.wrong']).toMatch(/[.!?]$/);
+      functionalQuestions.push(fq('3'));
+      const user = await startDegrees(language);
+      await user.click(
+        within(screen.getByRole('group', { name: tl('functional.answers.group') })).getByRole('button', { name: new RegExp(`^${tl('functional.degree', { degree: '5' })}`) }),
+      );
+      const region = resultRegions(tl('functional.was', { degree: '3' }))[0];
+      expect(region?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        `${tl('exercise.wrong')} ${tl('functional.was', { degree: '3' })}. ${tl('functional.chosen', { degree: '5' })}`.replace(/\s+/g, ' '),
+      );
+    });
+  });
+});

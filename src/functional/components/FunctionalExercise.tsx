@@ -118,7 +118,8 @@ function ResolutionButton({ question, playing, onClick }: { question: Functional
  * - The level suggestion (`SuggestionBanner`, `secondary`) sits under the session bar once the round is answered.
  * - Focus: Note on every new round (with autoPlay on or off, designer §10.2), Next after the answer and after "Stay here".
  * - Feedback (decision D9): "Correct! It was 7" / "Not quite. It was 3" + "You chose 4", no note or key name, inside a
- *   polite atomic live region (announced once); `success` / `danger` only for the outcome.
+ *   polite atomic live region (announced once; a visually hidden full stop after "It was 3" keeps it and "You chose 4"
+ *   two sentences in every language); `success` / `danger` only for the outcome.
  * - Resolution (decision D10): at the card's right edge, outside the live region (so the announcement stays the
  *   feedback alone), a small replay button whose visible label is the path by its ends ("▶ 4→1") and whose name lists
  *   every degree ("Resolution 4, 3, 2, 1"), with the playing state while it sounds. While the path sounds,
@@ -127,8 +128,8 @@ function ResolutionButton({ question, playing, onClick }: { question: Functional
  * - Layout: one column on phones (no sticky bar: the bottom area follows the row, so nothing covers the keys);
  *   two columns on wide screens; in short landscape a `5fr | 7fr` grid that fits the screen (designer §9): the card
  *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next. With the
- *   suggestion banner the columns are even, so its text and buttons wrap less (French, German) and the left
- *   column still fits at 667×375 (the keys shrink instead).
+ *   suggestion banner the right column is a fixed 21 rem (seven 44 px keys and 4 px gaps), the card and banner take
+ *   the rest and still fit at 667×375.
  */
 export default function FunctionalExercise({
   round,
@@ -169,7 +170,7 @@ export default function FunctionalExercise({
     <section
       aria-labelledby="functional-exercise-title"
       className={`flex flex-1 flex-col gap-4 py-3 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:py-2 ${
-        suggestion !== null ? 'short-landscape:grid-cols-[1fr_1fr]' : 'short-landscape:grid-cols-[5fr_7fr]'
+        suggestion !== null ? 'short-landscape:grid-cols-[1fr_21rem]' : 'short-landscape:grid-cols-[5fr_7fr]'
       }`}
     >
       <div className="flex flex-col gap-4 short-landscape:gap-2">
@@ -255,7 +256,13 @@ export default function FunctionalExercise({
                   <p className="leading-snug">
                     <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
                     {t('functional.was', { degree: question.degree })}
-                    {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: answer })}</span>}
+                    {!correct && (
+                      <>
+                        {/* A full stop for the screen reader: the two sentences are read apart, not run together. */}
+                        <span className="sr-only">. </span>
+                        <span className="block text-sm text-muted">{t('functional.chosen', { degree: answer })}</span>
+                      </>
+                    )}
                   </p>
                 </div>
               )}

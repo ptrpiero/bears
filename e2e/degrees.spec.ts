@@ -90,7 +90,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.correctSuffix']);
   } else {
     await expect(ex.feedback).toHaveText(
-      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })}${t('functional.chosen', { degree: chosen })}`,
+      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })}. ${t('functional.chosen', { degree: chosen })}`,
     );
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.wrongSuffix']);
   }
