@@ -9,6 +9,7 @@ import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import type { DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect } from '../logic/evaluate';
+import type { FunctionalQuestion } from '../logic/question';
 import { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../logic/resolution';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
@@ -78,6 +79,38 @@ function PlayButton({
 }
 
 /**
+ * The resolution replay at the feedback card's right edge, rendered once the round is answered (the path is looked up
+ * only then): a play icon above the path's ends ("4→1"), named with every degree ("Resolution 4, 3, 2, 1"). While the
+ * resolution sounds it shows the playing state as the Cadence and Note buttons do (brand fill, waveform, "(playing)").
+ * 44 px tall, so the answered card is as tall as the placeholder before it.
+ */
+function ResolutionButton({ question, playing, onClick }: { question: FunctionalQuestion; playing: boolean; onClick: () => void }) {
+  const { t } = useI18n();
+  const path = resolutionDegrees(question.mode, question.degree);
+  const label = t('functional.resolution', { path: resolutionSpoken(path) });
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={playing ? t('exercise.playing', { label }) : label}
+      className={`flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-2 text-xs font-bold transition-colors ${
+        playing ? 'border-transparent bg-brand text-accent-ink' : 'border-line text-accent-text hover:border-accent'
+      }`}
+    >
+      {playing ? (
+        // The waveform at the play icon's size (it is sized for the big play buttons).
+        <span className="flex h-4 items-center [&>span]:h-4 [&>span]:gap-0.5">
+          <Waveform />
+        </span>
+      ) : (
+        <PlayIcon className="text-base" />
+      )}
+      {resolutionLabel(path)}
+    </button>
+  );
+}
+
+/**
  * The Degrees exercise (designer §6, phase 1): `SessionBar`, the question card (level badge, question, the Cadence
  * and Note buttons with fixed labels, the audio error alert), the `DegreeRow`, then the feedback live region and
  * Skip / Next. State and handlers come from `useFunctionalTraining` through `App`.
@@ -88,10 +121,14 @@ function PlayButton({
  *   polite atomic live region (announced once); `success` / `danger` only for the outcome.
  * - Resolution (decision D10): at the card's right edge, outside the live region (so the announcement stays the
  *   feedback alone), a small replay button whose visible label is the path by its ends ("▶ 4→1") and whose name lists
- *   every degree ("Resolution 4, 3, 2, 1"). While the path sounds, `DegreeRow` lights the key of each step.
+ *   every degree ("Resolution 4, 3, 2, 1"), with the playing state while it sounds. While the path sounds,
+ *   `DegreeRow` lights the key of each step. The feedback area keeps one height before and after the answer, so Next
+ *   lands where Skip was.
  * - Layout: one column on phones (no sticky bar: the bottom area follows the row, so nothing covers the keys);
  *   two columns on wide screens; in short landscape a `5fr | 7fr` grid that fits the screen (designer §9): the card
- *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next.
+ *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next. With the
+ *   suggestion banner the columns are even, so its text and buttons wrap less (French, German) and the left
+ *   column still fits at 667×375 (the keys shrink instead).
  */
 export default function FunctionalExercise({
   round,
@@ -118,7 +155,6 @@ export default function FunctionalExercise({
   const answered = answer !== null;
   const correct = answer !== null && isCorrect(question, answer);
   const noteLabel = t('functional.note');
-  const path = resolutionDegrees(question.mode, question.degree);
 
   useEffect(() => {
     noteRef.current?.focus();
@@ -132,7 +168,9 @@ export default function FunctionalExercise({
   return (
     <section
       aria-labelledby="functional-exercise-title"
-      className="flex flex-1 flex-col gap-4 py-3 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:py-6 short-landscape:grid short-landscape:grid-cols-[5fr_7fr] short-landscape:gap-x-5 short-landscape:py-2"
+      className={`flex flex-1 flex-col gap-4 py-3 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:py-2 ${
+        suggestion !== null ? 'short-landscape:grid-cols-[1fr_1fr]' : 'short-landscape:grid-cols-[5fr_7fr]'
+      }`}
     >
       <div className="flex flex-col gap-4 short-landscape:gap-2">
         <SessionBar stats={totals} onHome={onHome} />
@@ -196,17 +234,18 @@ export default function FunctionalExercise({
         />
 
         <div className="mt-auto flex flex-col gap-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] short-landscape:gap-2 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)] lg:mt-2 lg:pb-0">
+          {/* The same height before and after the answer (the card fits the 44 px button), so Next does not move. */}
           <div
-            className={
+            className={`min-h-18 short-landscape:min-h-16 ${
               answered
                 ? `flex animate-rise items-center gap-3 rounded-2xl border bg-surface p-3 text-ink motion-reduce:animate-none short-landscape:py-2 ${
                     correct ? 'border-success/50' : 'border-danger/50'
                   }`
-                : undefined
-            }
+                : ''
+            }`}
           >
             <div aria-live="polite" aria-atomic="true" className="min-w-0 flex-1">
-              {answered ? (
+              {answered && (
                 <div className="flex items-center gap-3">
                   <span
                     className={`grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-xl ${correct ? 'text-success' : 'text-danger'}`}
@@ -219,21 +258,9 @@ export default function FunctionalExercise({
                     {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: answer })}</span>}
                   </p>
                 </div>
-              ) : (
-                <div aria-hidden="true" className="min-h-15 short-landscape:min-h-13" />
               )}
             </div>
-            {answered && (
-              <button
-                type="button"
-                onClick={onResolution}
-                aria-label={t('functional.resolution', { path: resolutionSpoken(path) })}
-                className="flex min-h-12 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-line px-2 text-xs font-bold text-accent-text transition-colors hover:border-accent short-landscape:min-h-11"
-              >
-                <PlayIcon className="text-base" />
-                {resolutionLabel(path)}
-              </button>
-            )}
+            {answered && <ResolutionButton question={question} playing={playing === 'resolution'} onClick={onResolution} />}
           </div>
 
           {answered ? (

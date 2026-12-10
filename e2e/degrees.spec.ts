@@ -3,8 +3,9 @@ import {
   FUNCTIONAL_LEVELS,
   longestCadenceMs,
   MASTERY_MIN_ANSWERS,
-  MASTERY_MIN_RIGHT,
+  MASTERY_WINDOW,
   resolutionDegrees,
+  resolutionSpoken,
   rightAnswer,
 } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
@@ -83,7 +84,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   const litKeys = path.filter((degree) => FUNCTIONAL_LEVELS[1].degrees.includes(degree));
   await expect.poll(lit.read).toEqual(litKeys);
   await expect(ex.lit).toHaveCount(0);
-  await expect(ex.resolution).toHaveAccessibleName(t('functional.resolution', { path: path.join(', ') }));
+  await expect(ex.resolution).toHaveAccessibleName(t('functional.resolution', { path: resolutionSpoken(path) }));
   if (asked === chosen) {
     await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: asked })}`);
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.correctSuffix']);
@@ -134,8 +135,11 @@ async function expectRoundFits(page: Page): Promise<void> {
     await expect(control).toBeInViewport({ ratio: 1 });
     await expectNotCovered(control);
   }
+  // The feedback area keeps its height: Next lands where Skip was.
+  const skipBox = await ex.skip.boundingBox();
   await ex.keys.first().click();
   await expect(ex.feedback).toBeVisible();
+  expect((await ex.next.boundingBox())?.y).toBeCloseTo(skipBox?.y ?? NaN, 0);
   for (const control of [ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next]) {
     await expect(control).toBeInViewport({ ratio: 1 });
     await expectNotCovered(control);
@@ -173,9 +177,13 @@ for (const viewport of [
       expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
     });
 
-    test('with the level-up offer shown, the banner, the keys, the resolution button and Skip / Next all stay in view and uncovered', async ({ page, seed }) => {
+    test('with the level-up offer and a wrong answer shown, the banner, the keys, the feedback, the resolution button and Next all stay in view and uncovered', async ({
+      page,
+      seed,
+    }) => {
+      // A full window of right answers per degree: one wrong answer keeps level 1 mastered, so the offer still shows.
       const level1 = FUNCTIONAL_LEVELS[1].degrees;
-      const rounds = Math.max(MASTERY_MIN_RIGHT, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
+      const rounds = Math.max(MASTERY_WINDOW, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
       await seed({
         features: { degrees: true },
         functional: { answers: Array.from({ length: rounds }, () => level1.map((d) => rightAnswer(d))).flat() },
@@ -183,7 +191,17 @@ for (const viewport of [
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
-      await ex.keys.first().click();
+      // The worst case is a wrong answer, whose feedback has two lines: answer the first key until it is wrong (the
+      // generator asks no degree more than twice in a row, so a few rounds are enough).
+      const chosen = level1[0] ?? '1';
+      for (let round = 0; ; round++) {
+        expect(round, 'a wrong answer within a few rounds').toBeLessThan(MASTERY_WINDOW);
+        await ex.key(chosen).click();
+        if ((await ex.answer()) !== chosen) break;
+        await ex.next.click();
+        await expect(ex.feedback).toHaveCount(0);
+      }
+      await expect(ex.feedback).toContainText(t('functional.chosen', { degree: chosen }));
       const banner = page.getByRole('status');
       await expect(banner).toBeVisible();
       const accept = banner.getByRole('button', { name: t('exercise.suggestionAccept', { n: 2 }) });

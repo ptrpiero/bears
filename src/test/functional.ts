@@ -64,5 +64,5 @@ export { NARROW_RANGE } from '../functional/logic/question';
 export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
 export { voiceCadence } from '../functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
-export { resolutionDegrees } from '../functional/logic/resolution';
+export { resolutionDegrees, resolutionSpoken } from '../functional/logic/resolution';
 export { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
