@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { degreeName } from '../../src/test/i18n';
 import { escapeRegExp, en, t, templatePattern } from '../helpers';
 import { expect } from '../fixtures';
 import { home } from './home';
@@ -31,19 +32,20 @@ export function degreesExercise(page: Page) {
     row,
     keys: row.getByRole('button'),
     /** The key of a degree ("Degree 5", plus the correct / your-answer suffix after the answer). */
-    key: (degree: string) => row.getByRole('button', { name: new RegExp(`^${escapeRegExp(t('functional.degree', { degree }))}(?!\\d)`) }),
+    key: (degree: string) => row.getByRole('button', { name: new RegExp(`^${escapeRegExp(degreeName(degree))}(?!\\d)`) }),
     skip: page.getByRole('button', { name: en['exercise.skip'] }),
     next: page.getByRole('button', { name: en['exercise.next'] }),
     home: page.getByRole('button', { name: en['exercise.home'], exact: true }),
     feedback,
 
-    /** The degree asked, read from the feedback once answered ("It was 3"). */
+    /** The degree asked, read from the feedback once answered ("It was 3", "It was ♭3" for the id `b3`). */
     async answer(): Promise<string> {
       await expect(feedback).toBeVisible();
-      // The lazy placeholder takes one character: a degree of phase 1 (1–7).
-      const degree = templatePattern('functional.was').exec((await feedback.textContent()) ?? '')?.[1];
+      // One digit, with the flat sign of a minor degree before it.
+      const was = new RegExp(escapeRegExp(en['functional.was']).replace(escapeRegExp('{degree}'), '(♭?\\d)'));
+      const degree = was.exec((await feedback.textContent()) ?? '')?.[1];
       if (!degree) throw new Error(`No degree in the feedback: ${await feedback.textContent()}`);
-      return degree;
+      return degree.replace('♭', 'b');
     },
   };
 }

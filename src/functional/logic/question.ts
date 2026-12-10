@@ -1,7 +1,7 @@
 /**
  * Question generation of the functional domain (musicologist §3; decisions D1, D2, D4).
  *
- * A round is a `FunctionalQuestion`: a key (`tonic`, `mode`), the cadence that sets it (`cadenceId`, `position`), and
+ * A round is a `FunctionalQuestion`: a key (`tonic`, `mode`, the level's: minor at levels 5–6), the cadence that sets it (`cadenceId`, `position`), and
  * one note (`midi`) whose `degree` the user names. The question is fixed for the whole round: replaying the cadence
  * or the note reuses it.
  *
@@ -11,7 +11,7 @@
  * - the degree, uniformly among the level's degrees, at most `MAX_DEGREE_REPEATS` times in a row (`recent`);
  * - its position in the level's register (uniform among the positions: the two of a narrow degree, every octave of
  *   a wide one inside `WIDE_BAND`, so low and high positions both come), inside `range` and never the previous MIDI note;
- * - the cadence and its voicing position, uniformly (`pickCadence`).
+ * - the cadence (of the level's mode) and its voicing position, uniformly (`pickCadence`).
  *
  * The repeat rules (same MIDI note, degree run) give way, like the key rule in `pickTonic`, when no note inside
  * `range` satisfies them: only a degenerate range (a single note, a very narrow singing range) gets there. The

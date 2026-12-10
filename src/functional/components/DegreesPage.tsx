@@ -15,7 +15,7 @@ interface DegreesPageProps {
 /**
  * The Degrees page of the home pager (behind the `degrees` feature flag): an `sr-only` heading, the same Start
  * circle as Training (`StartButton`, which also shows the audio-unsupported alert) and one "Level N" chip that
- * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`), plus one word for a wide-register level. The page keeps
+ * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ for the minor ones), plus one word for a minor or a wide-register level. The page keeps
  * no state besides the sheet; the level lives in the functional store. In short landscape the circle and the chip
  * sit side by side, like Training's. No Listen/Sing toggle until phase 4.
  */
@@ -23,9 +23,13 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
   const { t } = useI18n();
   const [sheetOpen, setSheetOpen] = useState(false);
   const levelName = (n: number) => t('level.n', { n });
-  // The wide register's levels add one word to the degrees, so level 4 reads differently from level 3 (both `1–7`).
-  const levelHint = (l: FunctionalLevel) =>
-    FUNCTIONAL_LEVELS[l].register === 'wide' ? `${levelDegreesHint(l)} · ${t('functional.level.wide')}` : levelDegreesHint(l);
+  // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for level 4 (level 3
+  // has the same `1–7`).
+  const levelHint = (l: FunctionalLevel) => {
+    const { mode, register } = FUNCTIONAL_LEVELS[l];
+    const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];
+    return [levelDegreesHint(l), ...words.filter((w) => w !== null)].join(' · ');
+  };
   return (
     <section
       aria-labelledby="degrees-title"

@@ -121,11 +121,11 @@ describe('Degrees start page', () => {
     expect(page.querySelector('p')).toBeNull();
   });
 
-  it('lists the four levels with their degrees as hints, level 4 telling its wide register apart from level 3', async () => {
+  it('lists the six levels with their degrees as hints, level 4 telling its wide register apart from level 3 and the minor levels saying so', async () => {
     const { user, page } = openDegrees();
     await user.click(levelChip(page, 1));
     const sheet = within(dialog(en['start.level']));
-    expect(sheet.getAllByRole('radio')).toHaveLength(4);
+    expect(sheet.getAllByRole('radio')).toHaveLength(6);
     expect(
       sheet.getByRole('radio', {
         name: new RegExp(`${t('level.n', { n: 1 })}.*1 3 5`),
@@ -144,6 +144,17 @@ describe('Degrees start page', () => {
     expect(
       sheet.getByRole('radio', {
         name: new RegExp(`${t('level.n', { n: 4 })}.*1–7 · ${en['functional.level.wide']}$`),
+      }),
+    ).toBeInTheDocument();
+    // The minor levels: flat degrees as symbols, and the mode word, so they never read like a major level.
+    expect(
+      sheet.getByRole('radio', {
+        name: new RegExp(`${t('level.n', { n: 5 })}.*1 2 ♭3 4 5 · ${en['functional.mode.minor']}$`),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      sheet.getByRole('radio', {
+        name: new RegExp(`${t('level.n', { n: 6 })}.*1 2 ♭3 4 5 ♭6 ♭7 7 · ${en['functional.mode.minor']}$`),
       }),
     ).toBeInTheDocument();
   });

@@ -7,7 +7,7 @@ import Stats from './Stats';
 import { emptyHistory } from '../logic/stats';
 import { loadAdaptive, loadSettings, loadStats } from '../storage';
 import { dialog, headerButton, renderApp } from '../test/app';
-import { en, t } from '../test/i18n';
+import { degreeName, en, t } from '../test/i18n';
 import { loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
 import { seedAdaptive, seedFeatures, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../test/seed';
 
@@ -210,6 +210,60 @@ describe('statistics: Degrees section', () => {
     expect(rows[3]).toHaveTextContent(formatPercent('en', 50));
     expect(rows[1]).toHaveTextContent('–');
     expect(sheet.queryByText(en['stats.byInterval'])).not.toBeInTheDocument();
+  });
+
+  it('shows minor apart from major: one card per mode, minor degrees flat in the names, phase 1 data as major', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFeatures({ degrees: true });
+    seedFunctional({
+      answers: [
+        rightAnswer('3'),
+        rightAnswer('3'),
+        { ...rightAnswer('b3'), mode: 'minor' },
+        { ...wrongAnswer('b3', '2'), mode: 'minor' },
+        { ...rightAnswer('b7'), mode: 'minor' },
+      ],
+    });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const card = (mode: 'major' | 'minor') =>
+      within(sheet.getByText(`${en['stats.byDegree']} · ${en[`functional.mode.${mode}`]}`).parentElement as HTMLElement);
+    const row = (n: string, correct: number, total: number) =>
+      t('stats.degreeValue', { degree: degreeName(n), correct, n: total });
+    expect(card('major').getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      row('3', 2, 2),
+      degreeName('4'),
+      degreeName('5'),
+      degreeName('6'),
+      degreeName('7'),
+    ]);
+    const minor = card('minor').getAllByRole('listitem');
+    expect(minor.map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      row('b3', 1, 2),
+      degreeName('4'),
+      degreeName('5'),
+      degreeName('b6'),
+      row('b7', 1, 1),
+      degreeName('7'),
+    ]);
+    expect(minor[2]).toHaveTextContent('♭3');
+    // The tiles total both modes.
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 5, 0))).toBeInTheDocument();
+  });
+
+  it('keeps the plain "By degree" title while only major has answers', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFeatures({ degrees: true });
+    seedFunctional({ answers: [rightAnswer('3')] });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    expect(sheet.getByText(en['stats.byDegree'])).toBeInTheDocument();
+    expect(sheet.queryByText(new RegExp(en['functional.mode.minor']))).not.toBeInTheDocument();
   });
 
   it('the 30-day chart and its table show the functional right answers, cumulative, apart from the intervals', async () => {

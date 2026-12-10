@@ -51,9 +51,10 @@ export function recordInHistory(history: FunctionalHistory, answer: Answer, date
   };
 }
 
-/** Every degree tally of a day record. */
-function* tallies(day: DayRecord | undefined): Generator<[DegreeId, Tally]> {
-  for (const kinds of Object.values(day ?? {})) {
+/** Every degree tally of a day record, of one `mode` or of all. */
+function* tallies(day: DayRecord | undefined, mode?: Mode): Generator<[DegreeId, Tally]> {
+  for (const [m, kinds] of Object.entries(day ?? {}) as [Mode, KindTallies][]) {
+    if (mode !== undefined && m !== mode) continue;
     for (const degrees of Object.values(kinds)) {
       for (const entry of Object.entries(degrees) as [DegreeId, Tally][]) yield entry;
     }
@@ -85,11 +86,11 @@ export function totals(history: FunctionalHistory): Tally {
   return sum;
 }
 
-/** Answers per degree over the whole history; only the degrees asked. */
-export function perDegree(history: FunctionalHistory): DegreeTallies {
+/** Answers per degree over the whole history, of one `mode` (the Degrees stats show major and minor apart) or of all; only the degrees asked. */
+export function perDegree(history: FunctionalHistory, mode?: Mode): DegreeTallies {
   const out: DegreeTallies = {};
   for (const day of Object.values(history)) {
-    for (const [degree, tally] of tallies(day)) {
+    for (const [degree, tally] of tallies(day, mode)) {
       const before = out[degree] ?? { right: 0, total: 0 };
       out[degree] = { right: before.right + tally.right, total: before.total + tally.total };
     }

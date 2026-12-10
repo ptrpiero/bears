@@ -5,7 +5,8 @@
  * 2–4 go down, 5–7 go up, 1 is the tonic itself (repeated with the tonic triad, which the timeline adds under the
  * last note). `RESOLUTION_PATHS` lists the degrees of each path; `resolutionPath` places them: every next note is
  * the nearest note of its degree to the one before, so a 5 at `T-5` resolves to `T` and a 5 at `T+7` to `T+12`.
- * Phase 2 adds the minor and chromatic paths (which include leaps, e.g. ♭6 – 5 – 1) to the same table.
+ * The minor paths (musicologist §4.1, #136) avoid the raised 6 and include leaps: 5 – 1, ♭6 – 5 – 1, ♭7 – 1' (subtonic,
+ * a whole step up). Phase 2 adds the chromatic paths to the same table.
  */
 import { DEGREE_SEMITONES, type DegreeId, type Mode } from './degrees';
 
@@ -18,6 +19,16 @@ export const RESOLUTION_PATHS: Readonly<Partial<Record<Mode, Readonly<Partial<Re
     '4': ['4', '3', '2', '1'],
     '5': ['5', '6', '7', '1'],
     '6': ['6', '7', '1'],
+    '7': ['7', '1'],
+  },
+  minor: {
+    '1': ['1'],
+    '2': ['2', '1'],
+    b3: ['b3', '2', '1'],
+    '4': ['4', 'b3', '2', '1'],
+    '5': ['5', '1'],
+    b6: ['b6', '5', '1'],
+    b7: ['b7', '1'],
     '7': ['7', '1'],
   },
 };

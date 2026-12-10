@@ -16,6 +16,9 @@
  * Function is thus mastered across octaves. Degrees without a low (or high) position in some keys still get both over
  * the twelve keys (degree 1 has a low position only from tonic 60 on).
  *
+ * The minor levels 5 and 6 (#136) are narrow, so no position split; their answers count only in minor (`mode` of the
+ * entry), and level 6's `b7` and raised `7` are separate degrees with their own recall and precision.
+ *
  * There is no minimum number of days (lesson of #108). Only the answers logged at the level itself (`level` of the
  * recent entry, written by the exercise) count, for the answers total as for both windows: answers given at a lower
  * level, and entries logged before `level` existed, count for nothing, so a level is never offered on old evidence.

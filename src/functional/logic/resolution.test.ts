@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIATONIC_DEGREES, type DegreeId } from './degrees';
+import { DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, WIDE_BAND, widePositions } from './levels';
 import { resolutionPath } from './resolution';
@@ -65,7 +65,42 @@ describe('resolutionPath', () => {
     }
   });
 
-  it('has no minor path yet', () => {
-    expect(() => resolutionPath({ mode: 'minor', degree: '2', midi: TONIC_MIN + 2, tonic: TONIC_MIN })).toThrow();
+  it('has no minor path for a degree the minor levels do not ask', () => {
+    expect(() => resolutionPath({ mode: 'minor', degree: '3', midi: TONIC_MIN + 4, tonic: TONIC_MIN })).toThrow();
+    expect(() => resolutionPath({ mode: 'major', degree: 'b3', midi: TONIC_MIN + 3, tonic: TONIC_MIN })).toThrow();
+  });
+
+  it('goes home along the minor paths of the musicologist, from each narrow position', () => {
+    const minor = (degree: DegreeId, offset: number) =>
+      resolutionPath({ mode: 'minor', degree, midi: TONIC_MIN + offset, tonic: TONIC_MIN }).map((step) => [step.degree, step.midi - TONIC_MIN]);
+    expect(minor('2', 2)).toEqual([['2', 2], ['1', 0]]);
+    expect(minor('b3', 3)).toEqual([['b3', 3], ['2', 2], ['1', 0]]);
+    expect(minor('4', 5)).toEqual([['4', 5], ['b3', 3], ['2', 2], ['1', 0]]);
+    // 5 leaps to the nearest tonic (the bass's V–I), avoiding the raised 6.
+    expect(minor('5', 7)).toEqual([['5', 7], ['1', 12]]);
+    expect(minor('5', -5)).toEqual([['5', -5], ['1', 0]]);
+    // b6 falls a half step to 5, then leaps; b7 (subtonic) steps up a whole step to the tonic.
+    expect(minor('b6', 8)).toEqual([['b6', 8], ['5', 7], ['1', 12]]);
+    expect(minor('b6', -4)).toEqual([['b6', -4], ['5', -5], ['1', 0]]);
+    expect(minor('b7', 10)).toEqual([['b7', 10], ['1', 12]]);
+    expect(minor('b7', -2)).toEqual([['b7', -2], ['1', 0]]);
+    expect(minor('7', 11)).toEqual([['7', 11], ['1', 12]]);
+    expect(minor('7', -1)).toEqual([['7', -1], ['1', 0]]);
+  });
+
+  it('starts on the note and ends on the nearest tonic in every key, for every minor degree and position', () => {
+    for (const tonic of TONICS) {
+      for (const degree of MINOR_DEGREES) {
+        for (const offset of degreePositions(degree)) {
+          const midi = tonic + offset;
+          const steps = resolutionPath({ mode: 'minor', degree, midi, tonic });
+          expect(steps[0]).toEqual({ degree, midi });
+          const last = steps.at(-1)!;
+          expect(degreeOfMidi(last.midi, tonic)).toBe('1');
+          expect(Math.abs(last.midi - midi)).toBeLessThanOrEqual(5);
+          for (const step of steps) expect(degreeOfMidi(step.midi, tonic)).toBe(step.degree);
+        }
+      }
+    }
   });
 });

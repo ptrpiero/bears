@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS, NOTE_DURATION_MAX } from '../src/logic/settings';
 import { FUNCTIONAL_LEVELS, longestCadenceMs, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, rightAnswer } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
+import { degreeName } from '../src/test/i18n';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
@@ -103,9 +104,9 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
 });
 
 /** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */
-async function expectRoundFits(page: Page): Promise<void> {
+async function expectRoundFits(page: Page, level: 3 | 6 = 3): Promise<void> {
   const ex = degreesExercise(page);
-  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[3].degrees.length);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[level].degrees.length);
   const controls = [ex.cadence, ex.note, ...(await ex.keys.all()), ex.skip];
   for (const control of controls) {
     await expect(control).toBeInViewport({ ratio: 1 });
@@ -150,6 +151,16 @@ for (const viewport of [
       expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
     });
 
+    test('level 6: the eight keys in two rows, the card, Skip and Next all fit and are not covered', async ({ page, seed }) => {
+      await seed({ features: { degrees: true }, functional: { level: 6 } });
+      await page.goto('/');
+      await (await openDegrees(page)).start.click();
+      await expectRoundFits(page, 6);
+      const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+      expect(noScroll, 'the page scrolls').toBe(true);
+      for (const key of await degreesExercise(page).keys.all()) expect((await key.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    });
+
     test('with the level-up offer shown, the banner, the keys and Skip / Next all stay in view and uncovered', async ({ page, seed }) => {
       const level1 = FUNCTIONAL_LEVELS[1].degrees;
       const rounds = Math.max(MASTERY_MIN_RIGHT, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
@@ -188,4 +199,85 @@ test('level 4 plays wide-register notes and their resolution on the real engine'
   await ex.key('1').click();
   await expect(ex.feedback).toBeVisible();
   await expect(ex.next).toBeFocused();
+});
+
+/** The keys of the level-6 row: pitch order in the DOM, the flat ones on a row above the others. */
+async function expectMinorRow(page: Page): Promise<void> {
+  const ex = degreesExercise(page);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[6].degrees.length);
+  const boxes = await Promise.all((await ex.keys.all()).map((key) => key.boundingBox()));
+  const rows = FUNCTIONAL_LEVELS[6].degrees.map((degree, i) => ({ degree, box: boxes[i]! }));
+  const flat = rows.filter(({ degree }) => degree.startsWith('b'));
+  const plain = rows.filter(({ degree }) => !degree.startsWith('b'));
+  expect(flat.length + plain.length).toBe(8);
+  // The flat keys sit above the bottom row, each between its neighbours (b7 between 5-or-6 side and 7), none overlapping a key.
+  for (const { box } of flat) for (const other of plain) expect(box.y + box.height).toBeLessThanOrEqual(other.box.y + 0.5);
+  for (const [i, a] of rows.entries()) {
+    for (const b of rows.slice(i + 1)) {
+      const apart = a.box.x + a.box.width <= b.box.x + 0.5 || b.box.x + b.box.width <= a.box.x + 0.5 || a.box.y + a.box.height <= b.box.y + 0.5 || b.box.y + b.box.height <= a.box.y + 0.5;
+      expect(apart, `${a.degree} and ${b.degree} overlap`).toBe(true);
+    }
+  }
+}
+
+test('level 6 on a 320 px portrait screen: eight keys at least 44 px tall, in view and not covered', async ({ page, seed }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await page.goto('/');
+  await (await openDegrees(page)).start.click();
+  const ex = degreesExercise(page);
+  await expectMinorRow(page);
+  for (const key of await ex.keys.all()) {
+    await expect(key).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(key);
+    const box = await key.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(30);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow, 'horizontal overflow').toBe(false);
+});
+
+test('level 6 at the phone width: the keys are at least 44 px each way', async ({ page, seed }) => {
+  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await page.goto('/');
+  await (await openDegrees(page)).start.click();
+  await expectMinorRow(page);
+  for (const key of await degreesExercise(page).keys.all()) {
+    const box = await key.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('a minor level 6 round on the real engine: badge, minor cadence and note, answer, ♭ feedback, statistics', async ({ page, seed }) => {
+  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await page.goto('/');
+  const degrees = await openDegrees(page);
+  await expect(degrees.chip(6)).toBeVisible();
+  await degrees.start.click();
+  const ex = degreesExercise(page);
+  await expect(page.getByText(`${en['functional.mode.minor']} · ${t('level.n', { n: 6 })}`)).toBeVisible();
+  await expect(ex.playing(en['functional.note'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[6].degrees.length);
+
+  // The raised 7 for the answer: right only in one round of seven, and either way the feedback names the degree asked.
+  await ex.key('7').click();
+  const asked = await ex.answer();
+  expect(FUNCTIONAL_LEVELS[6].degrees).toContain(asked);
+  const symbol = asked.replace('b', '♭');
+  if (asked === '7') {
+    await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: symbol })}`);
+  } else {
+    await expect(ex.feedback).toHaveText(`${en['exercise.wrong']} ${t('functional.was', { degree: symbol })}${t('functional.chosen', { degree: '7' })}`);
+    await expect(ex.key(asked)).toHaveAccessibleName(degreeName(asked) + en['answers.correctSuffix']);
+  }
+  await expect(ex.next).toBeFocused();
+
+  // The statistics keep the minor answer in its own card.
+  await home(page).headerButton(en['stats.open']).click();
+  const stats = page.getByRole('dialog', { name: en['stats.title'] });
+  await expect(stats.getByText(`${en['stats.byDegree']} · ${en['functional.mode.minor']}`)).toBeVisible();
+  const row = t('stats.degreeValue', { degree: degreeName(asked), correct: asked === '7' ? 1 : 0, n: 1 });
+  await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(row)}$`) })).toBeVisible();
 });

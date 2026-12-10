@@ -5,7 +5,9 @@
  *   degrees of major are `DIATONIC_DEGREES`; the chromatic set (`CHROMATIC_DEGREES`, phase 2) adds `b2 b3 #4 b6 b7`.
  *   Minor degrees are written against major (`b3`, `b6`, `b7`), so one id set serves both modes and stored data
  *   never needs an "unknown" bucket when later phases add them.
- * - `Mode`: the key's mode (`major` from phase 1, `minor` from phase 2).
+ * - `Mode`: the key's mode (`major` from phase 1, `minor` from phase 2). The minor degrees (`MINOR_DEGREES`) are the
+ *   composite minor of level 6: `1 2 b3 4 5 b6 b7 7`, the raised 7 of the cadence's dominant included.
+ * - `degreeSymbol`: how a degree is written on screen (`b3` is `♭3`); the ids stay plain ASCII.
  * - `QuestionKind`: what a round asks (`degree` from phase 1, `melody` and `chord` in phase 3).
  *
  * The functional domain imports nothing from the interval domain's logic (ESLint boundary rule in
@@ -19,6 +21,17 @@ export type DegreeId = (typeof CHROMATIC_DEGREES)[number];
 
 /** The seven degrees of the major scale, in scale order. */
 export const DIATONIC_DEGREES = ['1', '2', '3', '4', '5', '6', '7'] as const satisfies readonly DegreeId[];
+
+/** The degrees of the composite minor (levels 5–6 ask a subset), do-based: the tonic is `1`, in scale order. */
+export const MINOR_DEGREES = ['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'] as const satisfies readonly DegreeId[];
+
+/** The scale order of the degrees a mode asks. */
+export const MODE_DEGREES: Readonly<Record<Mode, readonly DegreeId[]>> = { major: DIATONIC_DEGREES, minor: MINOR_DEGREES };
+
+/** How a degree is written on screen: `b3` is `♭3`, `#4` is `♯4`, the diatonic ones unchanged. */
+export function degreeSymbol(degree: DegreeId): string {
+  return degree.replace('b', '♭').replace('#', '♯');
+}
 
 /** Semitones above the tonic, within one octave (0–11). */
 export const DEGREE_SEMITONES: Readonly<Record<DegreeId, number>> = Object.fromEntries(

@@ -6,7 +6,7 @@ import Waveform from '../../components/Waveform';
 import { useI18n } from '../../i18n';
 import type { FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
-import type { DegreeId } from '../logic/degrees';
+import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect } from '../logic/evaluate';
 import type { TimelinePart } from '../logic/timeline';
@@ -74,7 +74,7 @@ function PlayButton({
 }
 
 /**
- * The Degrees exercise (designer §6, phase 1): `SessionBar`, the question card (level badge, question, the Cadence
+ * The Degrees exercise (designer §6, phase 1): `SessionBar`, the question card (level badge, with the mode word in minor, question, the Cadence
  * and Note buttons with fixed labels, the audio error alert), the `DegreeRow`, then the feedback live region and
  * Skip / Next. State and handlers come from `useFunctionalTraining` through `App`.
  *
@@ -110,6 +110,8 @@ export default function FunctionalExercise({
   const answered = answer !== null;
   const correct = answer !== null && isCorrect(question, answer);
   const noteLabel = t('functional.note');
+  // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
+  const levelBadge = question.mode === 'minor' ? `${t('functional.mode.minor')} · ${t('level.n', { n: level })}` : t('level.n', { n: level });
 
   useEffect(() => {
     noteRef.current?.focus();
@@ -144,7 +146,7 @@ export default function FunctionalExercise({
 
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 short-landscape:py-3">
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null ? 'short-landscape:sr-only' : ''}`}>
-            <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{t('level.n', { n: level })}</p>
+            <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
               {t('functional.question')}
             </h2>
@@ -200,8 +202,8 @@ export default function FunctionalExercise({
                 </span>
                 <p className="leading-snug">
                   <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
-                  {t('functional.was', { degree: question.degree })}
-                  {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: answer })}</span>}
+                  {t('functional.was', { degree: degreeSymbol(question.degree) })}
+                  {!correct && <span className="block text-sm text-muted">{t('functional.chosen', { degree: degreeSymbol(answer) })}</span>}
                 </p>
               </div>
             ) : (

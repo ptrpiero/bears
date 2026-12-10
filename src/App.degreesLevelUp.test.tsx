@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeKey, degreesStart, renderApp } from './test/app';
-import { loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
+import { FUNCTIONAL_LEVELS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
@@ -70,7 +70,7 @@ describe('Degrees level-up suggestion', () => {
     expect(functionalQuestions.lastCall().level).toBe(4);
   });
 
-  it('is never offered at the last level, mastered across both octaves', async () => {
+  it('proposes the first minor level from a level 4 mastered across both octaves', async () => {
     const positions = ['low', 'high'] as const;
     seedFunctional({
       level: 4,
@@ -79,6 +79,38 @@ describe('Degrees level-up suggestion', () => {
       ),
     });
     functionalQuestions.push(fq('5'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('5'));
+    expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 5 }));
+    await user.click(accept(5) as HTMLElement);
+    expect(loadFunctional().level).toBe(5);
+    expect(functionalQuestions.lastCall().level).toBe(5);
+    expect(screen.getByText(`${en['functional.mode.minor']} · ${t('level.n', { n: 5 })}`)).toBeInTheDocument();
+  });
+
+  it('proposes level 6 from a mastered minor level 5 and nothing from level 6', async () => {
+    const minor = (degrees: (typeof FUNCTIONAL_LEVELS)[5]['degrees']) =>
+      Array.from({ length: MASTERY_MIN_RIGHT }, () => degrees.map((d) => ({ ...rightAnswer(d), mode: 'minor' as const }))).flat();
+    seedFunctional({ level: 5, answers: minor(FUNCTIONAL_LEVELS[5].degrees) });
+    functionalQuestions.push(fq('5', { mode: 'minor' }));
+    const first = renderApp();
+    await first.user.click(degreesStart());
+    await first.user.click(degreeKey('5'));
+    expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 6 }));
+    first.unmount();
+
+    seedFunctional({ level: 6, answers: minor(FUNCTIONAL_LEVELS[6].degrees) });
+    functionalQuestions.push(fq('5', { mode: 'minor' }));
+    const second = renderApp();
+    await second.user.click(degreesStart());
+    await second.user.click(degreeKey('5'));
+    expect(banner()).toBeNull();
+  });
+
+  it('does not count major answers towards a minor level', async () => {
+    seedFunctional({ level: 5, answers: Array.from({ length: MASTERY_MIN_RIGHT }, () => FUNCTIONAL_LEVELS[5].degrees.map((d) => rightAnswer(d))).flat() });
+    functionalQuestions.push(fq('5', { mode: 'minor' }));
     const { user } = renderApp();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
