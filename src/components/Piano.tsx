@@ -16,7 +16,15 @@ interface PianoProps {
   active: boolean;
   /** Last question of the latest exercise, to replay and explore on the keyboard. */
   lastQuestion: Question | null;
+  /**
+   * Replays the last Degrees question (cadence, then note), or null when there is none. App passes it instead of
+   * `lastQuestion` when the latest exercise was a Degrees one: a single chip, that of the most recent exercise.
+   */
+  replayDegrees?: (() => void) | null;
 }
+
+/** The look of the replay chip. */
+const CHIP = 'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent';
 
 /** Width of a white key (rem): the whole keyboard scrolls horizontally. */
 const WHITE_REM = 2.75;
@@ -42,7 +50,7 @@ function keyCenter(midi: number): number {
   return (Math.max(0, index) + 0.5) / LAYOUT.whites.length;
 }
 
-export default function Piano({ settings, active, lastQuestion }: PianoProps) {
+export default function Piano({ settings, active, lastQuestion, replayDegrees = null }: PianoProps) {
   const { t, language } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const centered = useRef(false);
@@ -232,12 +240,26 @@ export default function Piano({ settings, active, lastQuestion }: PianoProps) {
             </span>
           )}
         </p>
+        {replayDegrees && (
+          <button
+            type="button"
+            onClick={() => {
+              releaseAll();
+              replayDegrees();
+            }}
+            aria-label={t('piano.replayLast', { name: t('pager.degrees') })}
+            className={CHIP}
+          >
+            <PlayIcon className="text-accent-text" />
+            {t('pager.degrees')}
+          </button>
+        )}
         {lastQuestion && (
           <button
             type="button"
             onClick={replayLast}
             aria-label={t('piano.replayLast', { name: intervalName(t, lastQuestion.intervalId) })}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold transition-colors hover:border-accent"
+            className={CHIP}
           >
             <PlayIcon className="text-accent-text" />
             <ModeIcon mode={lastQuestion.direction} className="text-accent-text" />
