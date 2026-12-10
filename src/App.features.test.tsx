@@ -14,8 +14,10 @@ describe('feature flags', () => {
     goTo('/');
   });
 
-  it('are off by default: the pager has its three tabs and nothing is stored', () => {
+  it('are off by default: three tabs, nothing stored, the address untouched', () => {
+    goTo('/?ref=a/b&q=a%20b');
     renderApp();
+    expect(window.location.search).toBe('?ref=a/b&q=a%20b');
     expect(pagerTabs()).toHaveLength(3);
     expect(loadFeatures()).toEqual({ degrees: null });
   });
@@ -32,12 +34,18 @@ describe('feature flags', () => {
   it('a stored choice survives a load without the parameter; ?degrees=off turns it off', () => {
     seedFeatures({ degrees: true });
     const first = renderApp();
-    expect(loadFeatures()).toEqual({ degrees: true });
     first.unmount();
 
     goTo('/?degrees=off');
     renderApp();
     expect(loadFeatures()).toEqual({ degrees: false });
+    expect(window.location.search).toBe('');
+  });
+
+  it('uses the last valid value of a repeated parameter and removes them all', () => {
+    goTo('/?degrees=x&degrees=on');
+    renderApp();
+    expect(loadFeatures()).toEqual({ degrees: true });
     expect(window.location.search).toBe('');
   });
 

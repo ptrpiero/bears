@@ -6,6 +6,7 @@ import {
   parseSwitch,
   resolveFeatures,
   sanitizeFeatures,
+  urlWithoutDegrees,
   withoutDegreesParam,
 } from './features';
 
@@ -39,9 +40,28 @@ describe('features', () => {
     for (const bad of [null, 'on', 3, [], { degrees: 'on' }, {}]) expect(sanitizeFeatures(bad)).toEqual(NO_CHOICES);
   });
 
-  it('removes only the degrees parameter', () => {
+  it('leaves a search without the parameter byte for byte as it was', () => {
+    for (const search of ['', '?ref=a/b', '?flag', '?q=a%20b', '?x=1;y=2', '?degreesx=on', '?a=1&&b']) {
+      expect(withoutDegreesParam(search)).toBe(search);
+    }
+  });
+
+  it('removes every degrees pair and nothing else', () => {
     expect(withoutDegreesParam('?degrees=on')).toBe('');
     expect(withoutDegreesParam('?a=1&degrees=on&b=2')).toBe('?a=1&b=2');
-    expect(withoutDegreesParam('?a=1')).toBe('?a=1');
+    expect(withoutDegreesParam('?degrees=x&q=a%20b&degrees=on&flag')).toBe('?q=a%20b&flag');
+  });
+
+  it('builds an absolute same-origin URL, or null when there is nothing to remove', () => {
+    expect(urlWithoutDegrees('https://getbears.app/?degrees=on#top')).toBe('https://getbears.app/#top');
+    expect(urlWithoutDegrees('https://getbears.app/en/?a=1&degrees=off')).toBe('https://getbears.app/en/?a=1');
+    expect(urlWithoutDegrees('https://getbears.app//evil.com/?degrees=on')).toBe('https://getbears.app//evil.com/');
+    expect(urlWithoutDegrees('https://getbears.app/?a=1')).toBeNull();
+  });
+
+  it('uses the last valid value of a repeated parameter', () => {
+    expect(degreesFromSearch('?degrees=x&degrees=on')).toBe(true);
+    expect(degreesFromSearch('?degrees=on&degrees=off')).toBe(false);
+    expect(degreesFromSearch('?degrees=on&degrees=x')).toBe(true);
   });
 });

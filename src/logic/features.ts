@@ -35,9 +35,20 @@ export function parseSwitch(value: string | null | undefined): boolean | null {
   return v === 'on' ? true : v === 'off' ? false : null;
 }
 
-/** The choice carried by a URL query string (`location.search`): null when absent or not on / off. */
+/** Decoded name of a raw `name=value` query pair (as `URLSearchParams` reads it). */
+function pairName(pair: string): string {
+  const name = pair.split('=', 1)[0] ?? '';
+  try {
+    return decodeURIComponent(name.replaceAll('+', ' '));
+  } catch {
+    return name;
+  }
+}
+
+/** The choice carried by a URL query string (`location.search`): the last valid value, null when none. */
 export function degreesFromSearch(search: string): boolean | null {
-  return parseSwitch(new URLSearchParams(search).get(DEGREES_PARAM));
+  const values = new URLSearchParams(search).getAll(DEGREES_PARAM).map(parseSwitch);
+  return values.filter((v) => v !== null).at(-1) ?? null;
 }
 
 /** The build default from `VITE_FEATURE_DEGREES`: only `on` turns the flag on. */
@@ -50,10 +61,26 @@ export function resolveFeatures(choices: FeatureChoices, defaults: Features): Fe
   return { degrees: choices.degrees ?? defaults.degrees };
 }
 
-/** A query string without the flag's parameter (other parameters are kept); '' when nothing is left. */
+/**
+ * A query string without the flag's `name=value` pairs. Every other byte stays as it was (no
+ * re-encoding); a search without the parameter is returned as is. '' when nothing is left.
+ */
 export function withoutDegreesParam(search: string): string {
-  const params = new URLSearchParams(search);
-  params.delete(DEGREES_PARAM);
-  const rest = params.toString();
-  return rest ? `?${rest}` : '';
+  const pairs = search.replace(/^\?/, '').split('&');
+  const kept = pairs.filter((pair) => pairName(pair) !== DEGREES_PARAM);
+  if (kept.length === pairs.length) return search;
+  return kept.length > 0 ? `?${kept.join('&')}` : '';
+}
+
+/**
+ * The same-origin absolute URL of `href` without the flag's parameter, or null when there is nothing to
+ * remove (the address must then stay untouched). Absolute, so a path such as `//host/` is never read as
+ * another origin by `history.replaceState`.
+ */
+export function urlWithoutDegrees(href: string): string | null {
+  const url = new URL(href);
+  const rest = withoutDegreesParam(url.search);
+  if (rest === url.search) return null;
+  url.search = rest;
+  return url.href;
 }

@@ -27,11 +27,12 @@ test('?degrees=off turns it off', async ({ page, seed }) => {
   expect(new URL(page.url()).search).toBe('');
 });
 
-test('without a parameter the production build has no choice stored: the default is off', async ({ page, seed }) => {
+test('without the parameter nothing is stored and the address is untouched', async ({ page, seed }) => {
   await seed();
-  await page.goto('/');
+  await page.goto('/?ref=a/b&q=a%20b');
   await expect(home(page).startButton).toBeVisible();
-  expect(await stored(page)).toMatchObject({ degrees: null });
+  expect(await stored(page)).toBeNull();
+  expect(new URL(page.url()).search).toBe('?ref=a/b&q=a%20b');
 });
 
 test('the service worker serves /?degrees=on offline', async ({ page, context, seed }) => {
