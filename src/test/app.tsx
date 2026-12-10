@@ -21,6 +21,21 @@ export function trainingStart(): HTMLElement {
   return within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] });
 }
 
+/** The Start button of the Degrees page (the `degrees` feature flag must be seeded on). */
+export function degreesStart(): HTMLElement {
+  return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
+}
+
+/**
+ * A key of the degree row, by its degree: its name is "Degree N", followed after the answer by the correct /
+ * your-answer suffix. Empty slots are not in the accessibility tree, so they are never found.
+ */
+export function degreeKey(degree: string): HTMLElement {
+  return within(screen.getByRole('group', { name: en['functional.answers.group'] })).getByRole('button', {
+    name: new RegExp(`^${t('functional.degree', { degree })}(\\b|$)`),
+  });
+}
+
 /** A header button (statistics, themes, settings). */
 export function headerButton(label: string): HTMLElement {
   return within(screen.getByRole('banner')).getByRole('button', { name: label });

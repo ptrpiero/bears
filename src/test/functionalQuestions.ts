@@ -1,0 +1,58 @@
+import type { DegreeId } from '../functional/logic/degrees';
+import { degreePositions } from '../functional/logic/levels';
+import type { FunctionalQuestion, FunctionalQuestionOptions } from '../functional/logic/question';
+import { cadenceTimeline, noteTimeline, roundTimeline } from '../functional/logic/timeline';
+import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
+
+// Only types come from `functional/logic/question`: `setup.ts` wraps that module and imports this one.
+
+/**
+ * A functional question: `degree` in the key of `tonic` (default C4, MIDI 60), played at its first narrow position
+ * unless `midi` is given, after the I–IV–V–I cadence in position A unless said otherwise.
+ */
+export function fq(degree: DegreeId, options: Partial<Omit<FunctionalQuestion, 'degree' | 'kind'>> = {}): FunctionalQuestion {
+  const { tonic = 60, mode = 'major', cadenceId = 'M-IVVI', position = 'A' } = options;
+  const midi = options.midi ?? tonic + (degreePositions(degree, 'narrow')[0] ?? 0);
+  return { mode, kind: 'degree', tonic, cadenceId, position, degree, midi };
+}
+
+/**
+ * Queue of the next functional questions the app will ask: `generateFunctionalQuestion` (wrapped by `setup.ts`)
+ * returns them in order, then falls back to the real generator. Every call's options are kept (`lastCall()`), so a
+ * test can check the level, previous question and recent degrees the app passed.
+ */
+export const functionalQuestions = {
+  queue: [] as FunctionalQuestion[],
+  calls: [] as FunctionalQuestionOptions[],
+
+  push(...items: FunctionalQuestion[]): void {
+    functionalQuestions.queue.push(...items);
+  },
+
+  reset(): void {
+    functionalQuestions.queue = [];
+    functionalQuestions.calls = [];
+  },
+
+  lastCall(): FunctionalQuestionOptions {
+    const call = functionalQuestions.calls.at(-1);
+    if (!call) throw new Error('generateFunctionalQuestion was never called');
+    return call;
+  },
+};
+
+export function wrapGenerateFunctionalQuestion(
+  real: (options: FunctionalQuestionOptions) => FunctionalQuestion,
+): (options: FunctionalQuestionOptions) => FunctionalQuestion {
+  return (options) => {
+    functionalQuestions.calls.push(options);
+    return functionalQuestions.queue.shift() ?? real(options);
+  };
+}
+
+/** The notes the app hands `engine.playSchedule` for a round's start, its cadence and its note, with these settings. */
+export const scheduledNotes = {
+  round: (question: FunctionalQuestion, s: PlaybackSettings) => roundTimeline(question, timelineOptions(s)).notes,
+  cadence: (question: FunctionalQuestion, s: PlaybackSettings) => cadenceTimeline(question, timelineOptions(s)).notes,
+  note: (question: FunctionalQuestion, s: PlaybackSettings) => noteTimeline(question, timelineOptions(s)).notes,
+};
