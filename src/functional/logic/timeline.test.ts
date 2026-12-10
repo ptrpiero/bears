@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CADENCE_IDS, CADENCE_POSITIONS, voiceCadence } from './cadences';
+import { DIATONIC_DEGREES } from './degrees';
 import { TONIC_MIN } from './keys';
+import { degreePositions } from './levels';
+import { resolutionDegrees } from './resolution';
 import type { FunctionalQuestion } from './question';
 import {
   CADENCE_GAP_S,
@@ -159,6 +162,17 @@ describe('highlightPlan', () => {
       { atMs: ms(note.from), sounding: { part: 'note' } },
       { atMs: ms(note.to), sounding: null },
     ]);
+  });
+
+  it('lights the path of every degree in order, and never a degree while a round plays', () => {
+    for (const degree of DIATONIC_DEGREES) {
+      for (const offset of degreePositions(degree, 'narrow')) {
+        const q = question({ degree, midi: T + offset });
+        const lit = highlightPlan(resolutionTimeline(q).segments, 0).flatMap(({ sounding }) => (sounding ? [sounding.degree] : []));
+        expect(lit).toEqual(resolutionDegrees('major', degree));
+        expect(highlightPlan(roundTimeline(q).segments, 0).every(({ sounding }) => sounding?.degree === undefined)).toBe(true);
+      }
+    }
   });
 
   it('is empty without segments', () => {
