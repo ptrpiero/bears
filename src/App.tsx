@@ -33,7 +33,7 @@ import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
-import { useFunctionalStore } from './functional/app/useFunctionalStore';
+import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -50,12 +50,11 @@ export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
   const features = useFeatures();
-  // Load and save only for now: the functional data is not used by the screens yet. Its failed saves share
-  // the interval keys' `SaveNotice`.
-  useFunctionalStore(saveNotice.checkSaved);
+  // The functional data (the Degrees level for now); its failed saves share the interval keys' `SaveNotice`.
+  const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} saveNotice={saveNotice} features={features} />
+      <AppContent store={store} functional={functional} saveNotice={saveNotice} features={features} />
     </I18nProvider>
   );
 }
@@ -64,7 +63,17 @@ export default function App() {
 const TRAINING_PAGE = 1;
 
 /** `features.degrees` adds the Degrees page; the Stats switch (#129) will gate on it too. */
-function AppContent({ store, saveNotice, features }: { store: PersistentState; saveNotice: SaveNoticeState; features: Features }) {
+function AppContent({
+  store,
+  functional,
+  saveNotice,
+  features,
+}: {
+  store: PersistentState;
+  functional: FunctionalStore;
+  saveNotice: SaveNoticeState;
+  features: Features;
+}) {
   const { settings, setSettings, history } = store;
   // The streak counts the days with an interval result (the functional days join them in story #130).
   const intervalDays = useMemo(() => new Set(practiceDays(history)), [history]);
@@ -127,6 +136,11 @@ function AppContent({ store, saveNotice, features }: { store: PersistentState; s
     setStats(EMPTY_SESSION);
     dispatch({ type: 'new', question, played: settings.autoPlay });
     if (settings.autoPlay) playback.playOpening(question, settings);
+  }
+
+  /** Placeholder until the functional exercise (#126): Degrees' Start only keeps the page it was started from. */
+  function handleStartDegrees(): void {
+    setHomePage(activePage.current);
   }
 
   function handleReplay(): void {
@@ -288,7 +302,19 @@ function AppContent({ store, saveNotice, features }: { store: PersistentState; s
                 render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
               },
               ...(features.degrees
-                ? [{ label: t('pager.degrees'), icon: <DegreeIcon />, render: () => <DegreesPage /> }]
+                ? [
+                    {
+                      label: t('pager.degrees'),
+                      icon: <DegreeIcon />,
+                      render: () => (
+                        <DegreesPage
+                          level={functional.level}
+                          onLevelChange={functional.setLevel}
+                          onStart={handleStartDegrees}
+                        />
+                      ),
+                    },
+                  ]
                 : []),
             ]}
           />

@@ -31,6 +31,7 @@ const dictionary: Dictionary = {
 
   'pager.label': 'Seções',
   'pager.degrees': 'Graus',
+  'functional.title': 'Treine os graus em uma tonalidade',
   'pager.piano': 'Piano',
   'pager.train': 'Treino',
   'pager.tuner': 'Afinador',
