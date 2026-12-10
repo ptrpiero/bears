@@ -35,14 +35,14 @@ export default function SuggestionBanner({ suggestion, message, onAccept, onDism
         <button
           type="button"
           onClick={onAccept}
-          className="min-h-11 rounded-xl bg-accent px-4 short-landscape:min-h-11 short-landscape:px-3 short-landscape:text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+          className="min-h-11 rounded-xl bg-accent px-4 short-landscape:px-3 short-landscape:text-sm font-semibold text-accent-ink hover:bg-accent-hover"
         >
           {t('exercise.suggestionAccept', { n: suggestion.level })}
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="min-h-11 rounded-xl px-4 short-landscape:min-h-11 short-landscape:px-3 short-landscape:text-sm font-semibold text-muted hover:bg-ink/5 hover:text-ink"
+          className="min-h-11 rounded-xl px-4 short-landscape:px-3 short-landscape:text-sm font-semibold text-muted hover:bg-ink/5 hover:text-ink"
         >
           {t('exercise.suggestionDismiss')}
         </button>
