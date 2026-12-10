@@ -124,6 +124,7 @@ const dictionary: Dictionary = {
   'stats.byDegree': 'Par degré',
   'stats.degreeValue': '{degree}\u202f: {correct} sur {n}',
   'functional.degree': 'Degré {degree}',
+  'functional.level.wide': 'Large',
   'functional.question': 'Quel est ce degré\u202f?',
   'functional.cadence': 'Cadence',
   'functional.note': 'Note',

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { appendRecent, emptyFunctionalData, type RecentAnswer } from './data';
-import type { DegreeId } from './degrees';
+import type { DegreeId, Position } from './degrees';
 import { FUNCTIONAL_LEVELS } from './levels';
 import {
   isLevelMastered,
   levelUpFor,
   MASTERY_MIN_ANSWERS,
+  MASTERY_MIN_PER_POSITION,
   MASTERY_MIN_RIGHT,
   MASTERY_WINDOW,
   pickFunctionalSuggestion,
@@ -88,16 +89,66 @@ describe('isLevelMastered', () => {
   });
 });
 
+describe('wide register mastery (level 4)', () => {
+  const degrees = FUNCTIONAL_LEVELS[4].degrees;
+  /** `rounds` passes over the level's degrees, every answer right, each at `position`. */
+  const at = (rounds: number, position: Position | undefined, skip?: DegreeId): RecentAnswer[] =>
+    Array.from({ length: rounds }, () => degrees.filter((d) => d !== skip).map((d) => ({ ...entry(d, d, 4), ...(position && { position }) }))).flat();
+
+  it('passes with enough right answers below and at or above the tonic for every degree', () => {
+    expect(isLevelMastered([...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')], 4)).toBe(true);
+    expect(levelUpFor([...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')], 4)).toBeNull();
+  });
+
+  it('fails when one degree has fewer low or fewer high right answers', () => {
+    const enough = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')];
+    expect(isLevelMastered(enough, 4)).toBe(true);
+    // One low answer less per degree, one high more: the D5 rule (6 of 8 right) holds, the split does not.
+    const fewLow = [...at(MASTERY_MIN_PER_POSITION - 1, 'low'), ...at(MASTERY_MIN_PER_POSITION + 1, 'high')];
+    expect(isLevelMastered(fewLow, 4)).toBe(false);
+    const fewHigh = [...at(MASTERY_MIN_PER_POSITION + 1, 'low'), ...at(MASTERY_MIN_PER_POSITION - 1, 'high')];
+    expect(isLevelMastered(fewHigh, 4)).toBe(false);
+    // A single degree short of high answers is enough to fail.
+    const oneShort = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high', '5'), ...at(MASTERY_MIN_PER_POSITION - 1, 'high').filter((e) => e.asked === '5')];
+    expect(isLevelMastered(oneShort, 4)).toBe(false);
+  });
+
+  it('judges each position on its latest questions: old hits on one side do not outlast recent misses', () => {
+    const enough = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')];
+    const missesLow = Array.from({ length: MASTERY_WINDOW }, (): RecentAnswer => ({ ...entry('3', '1', 4), position: 'low' }));
+    expect(isLevelMastered([...enough, ...missesLow], 4)).toBe(false);
+  });
+
+  it('counts wrong answers for nothing and entries without a position for neither side', () => {
+    const noPosition = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, undefined)];
+    expect(isLevelMastered(noPosition, 4)).toBe(false);
+    const wrongHigh = [...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high').map((e) => ({ ...e, answered: '2' as DegreeId, right: false }))];
+    expect(isLevelMastered(wrongHigh, 4)).toBe(false);
+  });
+
+  it('does not ask for the split at narrow levels', () => {
+    expect(isLevelMastered(allRight(10), 1)).toBe(true);
+    expect(isLevelMastered(allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[3].degrees, 3), 3)).toBe(true);
+  });
+});
+
 describe('levelUpFor', () => {
   it('offers the next level once the level is mastered', () => {
     expect(levelUpFor(allRight(10), 1)).toBe(2);
     expect(levelUpFor(allRight(2), 1)).toBeNull();
   });
 
+  it('offers level 4 from level 3', () => {
+    expect(levelUpFor(allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[3].degrees, 3), 3)).toBe(4);
+  });
+
   it('never offers anything at the last level', () => {
-    const log = allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[3].degrees, 3);
-    expect(isLevelMastered(log, 3)).toBe(true);
-    expect(levelUpFor(log, 3)).toBeNull();
+    const degrees = FUNCTIONAL_LEVELS[4].degrees;
+    const log = (['low', 'high'] as const).flatMap((position) =>
+      Array.from({ length: MASTERY_MIN_RIGHT }, () => degrees.map((d): RecentAnswer => ({ ...entry(d, d, 4), position }))).flat(),
+    );
+    expect(isLevelMastered(log, 4)).toBe(true);
+    expect(levelUpFor(log, 4)).toBeNull();
   });
 });
 

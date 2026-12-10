@@ -5,15 +5,16 @@
  * - `history`: results per local day → mode → kind → degree (`stats.ts`);
  * - `recent`: the newest answers, newest last, capped at `RECENT_CAP`: what the mastery rule and (phase 2) the
  *   adaptive selection read, and what day-aggregated tallies cannot give (decision D7). `mode` and `kind` are
- *   stored from v1; `day` and `level` (the level the exercise ran at) are optional: entries logged before `level`
- *   existed lack it and count for no level in the mastery rule.
+ *   stored from v1; `day`, `level` (the level the exercise ran at) and `position` (`low` / `high`: the question note
+ *   below / at or above the tonic) are optional: entries logged before `level` existed lack it and count for no level
+ *   in the mastery rule, entries without `position` count for neither side of the wide register's split.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
  * this module does not depend on the level definitions.
  */
 import { dayKey, isValidDayKey } from '../../logic/days';
-import { isDegreeId, isMode, isQuestionKind } from './degrees';
+import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
 import {
   emptyHistory,
   isRight,
@@ -42,6 +43,8 @@ export interface RecentAnswer extends Answer {
   day?: string;
   /** The level the answer was given at (a valid level number), when known. */
   level?: number;
+  /** Where the question note lay against the tonic (the wide register's mastery counts both), when known. */
+  position?: Position;
 }
 
 export interface FunctionalData {
@@ -68,6 +71,7 @@ function sanitizeRecent(raw: unknown): RecentAnswer[] {
     const entry: RecentAnswer = { asked: e.asked, answered: e.answered, right: isRight({ asked: e.asked, answered: e.answered }), mode: e.mode, kind: e.kind };
     if (typeof e.day === 'string' && isValidDayKey(e.day)) entry.day = e.day;
     if (isFunctionalLevelNumber(e.level)) entry.level = e.level;
+    if (isPosition(e.position)) entry.position = e.position;
     out.push(entry);
   }
   return out.slice(-RECENT_CAP);
@@ -88,12 +92,12 @@ export function appendRecent(recent: readonly RecentAnswer[], entry: RecentAnswe
   return [...recent, entry].slice(-RECENT_CAP);
 }
 
-/** Records an answer given on `date` at `level`: the day's tally under the degree asked, and the recent log. */
-export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, level?: number): FunctionalData {
+/** Records an answer given on `date` at `level`, on a question note in `position`: the day's tally under the degree asked, and the recent log. */
+export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, level?: number, position?: Position): FunctionalData {
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),
-    recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }) }),
+    recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }), ...(position && { position }) }),
   };
 }
 

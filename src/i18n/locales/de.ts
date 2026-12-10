@@ -123,6 +123,7 @@ const dictionary: Dictionary = {
   'stats.byDegree': 'Nach Stufe',
   'stats.degreeValue': '{degree}: {correct} von {n}',
   'functional.degree': 'Stufe {degree}',
+  'functional.level.wide': 'Weit',
   'functional.question': 'Welche Stufe war das?',
   'functional.cadence': 'Kadenz',
   'functional.note': 'Ton',

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeKey, degreesStart, renderApp } from './test/app';
-import { loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
+import { loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
@@ -58,8 +58,26 @@ describe('Degrees level-up suggestion', () => {
     expect(banner()).toBeNull();
   });
 
-  it('is never offered at the last level', async () => {
+  it('proposes level 4 from a mastered level 3, and accepting asks the wide register', async () => {
     seedFunctional({ level: 3, answers: Array.from({ length: MASTERY_MIN_RIGHT }, () => LEVEL_3.map((d) => rightAnswer(d))).flat() });
+    functionalQuestions.push(fq('5'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('5'));
+    expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 4 }));
+    await user.click(accept(4) as HTMLElement);
+    expect(loadFunctional().level).toBe(4);
+    expect(functionalQuestions.lastCall().level).toBe(4);
+  });
+
+  it('is never offered at the last level, mastered across both octaves', async () => {
+    const positions = ['low', 'high'] as const;
+    seedFunctional({
+      level: 4,
+      answers: positions.flatMap((position) =>
+        Array.from({ length: Math.max(MASTERY_MIN_RIGHT, MASTERY_MIN_PER_POSITION) }, () => LEVEL_3.map((d) => ({ ...rightAnswer(d), position }))).flat(),
+      ),
+    });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
     await user.click(degreesStart());

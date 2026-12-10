@@ -15,6 +15,7 @@ import {
   resolutionSpoken,
   rightAnswer,
   voiceCadence,
+  WIDE_RANGE,
   wrongAnswer,
 } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
@@ -124,6 +125,20 @@ describe('Degrees exercise', () => {
     expect(within(degreeGroup()).getAllByRole('button').map((key) => key.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
   });
 
+  it('asks level 4 in the wide band and logs whether the note lay below or at or above the tonic', async () => {
+    seedFunctional({ level: 4 });
+    functionalQuestions.push(fq('5', { tonic: 60, midi: 79 }), fq('3', { tonic: 62, midi: 52 }));
+    const user = await startDegrees();
+    expect(functionalQuestions.lastCall()).toMatchObject({ level: 4, range: WIDE_RANGE });
+    await user.click(degreeKey('5'));
+    await user.click(next());
+    await user.click(degreeKey('3'));
+    expect(loadFunctional().recent.map(({ asked, level, position }) => ({ asked, level, position }))).toEqual([
+      { asked: '5', level: 4, position: 'high' },
+      { asked: '3', level: 4, position: 'low' },
+    ]);
+  });
+
   it('records a right answer once, with today’s day key, and locks the keys', async () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
@@ -142,7 +157,7 @@ describe('Degrees exercise', () => {
     await user.click(degreeKey('3'));
     const data = loadFunctional();
     expect(data.history[dayKey(TEST_NOW)]).toEqual({ major: { degree: { 5: { right: 1, total: 1 } } } });
-    expect(data.recent).toEqual([{ asked: '5', answered: '5', right: true, mode: 'major', kind: 'degree', day: dayKey(TEST_NOW), level: 1 }]);
+    expect(data.recent).toEqual([{ asked: '5', answered: '5', right: true, mode: 'major', kind: 'degree', day: dayKey(TEST_NOW), level: 1, position: 'low' }]);
   });
 
   it('records a wrong answer once and says which degree it was and which was chosen', async () => {
@@ -343,7 +358,7 @@ describe('Degrees exercise', () => {
   it('a stored level that does not exist yet runs at the highest level', async () => {
     seedFunctional({ level: 8 });
     await startDegrees();
-    expect(functionalQuestions.lastCall().level).toBe(3);
+    expect(functionalQuestions.lastCall().level).toBe(4);
     expect(within(degreeGroup()).getAllByRole('button')).toHaveLength(7);
   });
 

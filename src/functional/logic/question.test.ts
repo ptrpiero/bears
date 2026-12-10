@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
 import { CADENCE_IDS, CADENCE_POSITIONS } from './cadences';
-import type { DegreeId } from './degrees';
+import { positionOf, type DegreeId } from './degrees';
 import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
-import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, NARROW_POSITIONS, type FunctionalLevel } from './levels';
+import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, NARROW_POSITIONS, WIDE_BAND, type FunctionalLevel } from './levels';
 import {
   generateFunctionalQuestion,
+  listeningRange,
   MAX_DEGREE_REPEATS,
   NARROW_RANGE,
+  WIDE_RANGE,
   type FunctionalQuestion,
   type NoteRange,
 } from './question';
@@ -17,7 +19,7 @@ const NARROW_LOW = Math.min(...narrowOffsets);
 const NARROW_HIGH = Math.max(...narrowOffsets);
 
 /** `rounds` consecutive questions, each generated after the previous one as the app does. */
-function play(level: FunctionalLevel, rounds: number, seed: number, range: NoteRange = NARROW_RANGE): FunctionalQuestion[] {
+function play(level: FunctionalLevel, rounds: number, seed: number, range: NoteRange = listeningRange(FUNCTIONAL_LEVELS[level].register)): FunctionalQuestion[] {
   const rng = seededRng(seed);
   const out: FunctionalQuestion[] = [];
   for (let i = 0; i < rounds; i++) {
@@ -37,14 +39,14 @@ const longestRun = (degrees: readonly DegreeId[]) =>
   ).best;
 
 describe('generateFunctionalQuestion', () => {
-  it('asks only the degrees of the level, in their narrow positions, in major', () => {
+  it('asks only the degrees of the level, in their register, in major', () => {
     for (const level of FUNCTIONAL_LEVEL_IDS) {
       const asked = new Set<string>();
       for (const q of play(level, 600, level)) {
         expect(q.kind).toBe('degree');
         expect(q.mode).toBe('major');
         expect(FUNCTIONAL_LEVELS[level].degrees).toContain(q.degree);
-        expect(degreePositions(q.degree, 'narrow')).toContain(q.midi - q.tonic);
+        if (FUNCTIONAL_LEVELS[level].register === 'narrow') expect(degreePositions(q.degree)).toContain(q.midi - q.tonic);
         expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
         asked.add(q.degree);
       }
@@ -60,7 +62,7 @@ describe('generateFunctionalQuestion', () => {
       offsets.set(q.degree, set);
     }
     for (const degree of FUNCTIONAL_LEVELS[3].degrees) {
-      expect([...(offsets.get(degree) ?? [])].sort((a, b) => a - b)).toEqual(degreePositions(degree, 'narrow'));
+      expect([...(offsets.get(degree) ?? [])].sort((a, b) => a - b)).toEqual(degreePositions(degree));
     }
   });
 
@@ -76,7 +78,7 @@ describe('generateFunctionalQuestion', () => {
     for (const level of FUNCTIONAL_LEVEL_IDS) {
       const rng = seededRng(90 + level);
       const recent: DegreeId[] = [];
-      for (let i = 0; i < 500; i++) recent.push(generateFunctionalQuestion({ level, previous: null, recent, range: NARROW_RANGE, rng }).degree);
+      for (let i = 0; i < 500; i++) recent.push(generateFunctionalQuestion({ level, previous: null, recent, range: listeningRange(FUNCTIONAL_LEVELS[level].register), rng }).degree);
       expect(longestRun(recent)).toBeLessThanOrEqual(MAX_DEGREE_REPEATS);
     }
   });
@@ -111,6 +113,46 @@ describe('generateFunctionalQuestion', () => {
       expect(q.midi).toBeGreaterThanOrEqual(NARROW_RANGE.low);
       expect(q.midi).toBeLessThanOrEqual(NARROW_RANGE.high);
     }
+  });
+
+  it('asks the wide register in any octave inside the band, for every tonic, low and high positions both', () => {
+    expect(WIDE_RANGE).toEqual({ low: 48, high: 79 });
+    expect(listeningRange('wide')).toEqual(WIDE_RANGE);
+    expect(FUNCTIONAL_LEVELS[4].register).toBe('wide');
+    const byTonic = new Map<number, Set<string>>();
+    const positions = new Map<string, Set<string>>();
+    const octaves = new Set<number>();
+    for (const q of play(4, 6000, 4)) {
+      expect(q.midi).toBeGreaterThanOrEqual(WIDE_BAND.low);
+      expect(q.midi).toBeLessThanOrEqual(WIDE_BAND.high);
+      expect(q.tonic).toBeGreaterThanOrEqual(TONIC_MIN);
+      expect(q.tonic).toBeLessThanOrEqual(TONIC_MAX);
+      expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
+      octaves.add(Math.floor(q.midi / 12));
+      const seen = byTonic.get(q.tonic) ?? new Set<string>();
+      seen.add(q.degree);
+      byTonic.set(q.tonic, seen);
+      const sides = positions.get(q.degree) ?? new Set<string>();
+      sides.add(positionOf(q));
+      positions.set(q.degree, sides);
+    }
+    expect(byTonic.size).toBe(TONICS.length);
+    for (const seen of byTonic.values()) expect(seen.size).toBe(7);
+    // Every degree comes below the tonic and at or above it, and in every octave of the band.
+    for (const sides of positions.values()) expect([...sides].sort()).toEqual(['high', 'low']);
+    expect(octaves.size).toBe(3);
+  });
+
+  it('uses every position of a degree inside the band in the wide register', () => {
+    const rng = seededRng(5);
+    const seen = new Set<number>();
+    let previous: FunctionalQuestion | null = null;
+    for (let i = 0; i < 4000; i++) {
+      const q = generateFunctionalQuestion({ level: 4, previous, recent: [], range: WIDE_RANGE, rng });
+      if (q.tonic === 60 && q.degree === '1') seen.add(q.midi);
+      previous = q;
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([48, 60, 72]);
   });
 
   it('keeps every note inside a given range, choosing keys that fit it', () => {

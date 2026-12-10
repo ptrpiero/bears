@@ -1,11 +1,11 @@
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../audio/engine';
 import type { Settings } from '../../logic/settings';
-import type { DegreeId } from '../logic/degrees';
+import { positionOf, type DegreeId } from '../logic/degrees';
 import { isCorrect } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
 import { levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
-import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, NARROW_RANGE, type FunctionalQuestion } from '../logic/question';
+import { generateFunctionalQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, type FunctionalRound } from './round';
 import { useFunctionalPlayback } from './useFunctionalPlayback';
@@ -52,6 +52,12 @@ export interface FunctionalTraining {
   dismissSuggestion: () => void;
   /** Leaves the exercise: stops the audio and records nothing for the round in progress. */
   home: () => void;
+  /** Whether an exercise of this session left a question to replay from outside it (the Piano page's chip). */
+  hasLast: boolean;
+  /** Replays the last question asked in this session (cadence, then note) in the user's settings; no-op without one. */
+  replayLast: () => void;
+  /** Stops a replay of `replayLast` still in flight (even in the silence between its cadence and its note); no-op otherwise. */
+  stopReplay: () => void;
 }
 
 /**
@@ -59,21 +65,25 @@ export interface FunctionalTraining {
  * and the session totals, and records answers in the functional store. `App` renders `FunctionalExercise` while
  * `round` is not null.
  *
- * - Start and Next generate a question (`generateFunctionalQuestion`, `NARROW_RANGE`, the previous round's question,
+ * - Start and Next generate a question (`generateFunctionalQuestion`, `listeningRange`, the previous round's question,
  *   the degrees asked lately: the store's recent log at the start, then every round asked, skipped ones included) and,
  *   with `autoPlay` on, play the cadence, a gap and the note. With it off nothing plays until Cadence or Note.
  * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
  * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
- *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at. Then,
- *   right or wrong, with `autoPlay` on, the question note goes home: its resolution path over the soft tonic
- *   triad (decision D10; after a wrong answer only the correct path, never the chosen degree's). With it off
- *   nothing plays by itself; `resolution` replays it at any time after the answer, interrupted like every playback
- *   by Cadence, Note, Next, Home, accepting the suggestion or the app going to the background.
+ *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the
+ *   position of its note (`low` / `high`, `positionOf`). Then, right or wrong, with `autoPlay` on, the question
+ *   note goes home: its resolution path over the soft tonic triad (decision D10; after a wrong answer only the
+ *   correct path, never the chosen degree's). With it off nothing plays by itself; `resolution` replays it at any
+ *   time after the answer, interrupted like every playback by Cadence, Note, Next, Home, accepting the suggestion
+ *   or the app going to the background.
  * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered and the level is
  *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
  *   the level and starts a new round at it. The level-down suggestion is phase 2 (#134, decision D6).
+ *
+ * The last question asked stays in memory after Home (`hasLast`, `replayLast`): the Piano page's chip replays it
+ * through the same playback, without recording anything. A replay is not an exercise: `round` stays null.
  *
  * `settings` and `store` are read at each call, so a change made during the exercise applies to the next playback.
  */
@@ -92,11 +102,14 @@ export function useFunctionalTraining({
   const recent = useRef<DegreeId[]>([]);
   // Levels whose level-up offer the user declined in this session (in memory only: reset by a reload).
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
+  /** A replay from outside the exercise was started and not stopped since (its note may still be to come). */
+  const replaying = useRef(false);
+  const [last, setLast] = useState<FunctionalQuestion | null>(null);
   const level = playableLevel(store.level);
   const suggestion = pickFunctionalSuggestion(null, levelUpFor(store.data.recent, level), round?.answer != null && !declined.has(level));
 
   function newQuestion(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): FunctionalQuestion {
-    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: NARROW_RANGE, rng: Math.random });
+    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: listeningRange(FUNCTIONAL_LEVELS[atLevel].register), rng: Math.random });
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     return question;
   }
@@ -111,6 +124,8 @@ export function useFunctionalTraining({
 
   function begin(question: FunctionalQuestion): void {
     dispatch({ type: 'new', question });
+    setLast(question);
+    replaying.current = false;
     if (settings.autoPlay) playWithCadence(question, true);
     else playback.stop();
   }
@@ -119,6 +134,8 @@ export function useFunctionalTraining({
     void unlockAudio();
     recent.current = store.data.recent.map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
     setTotals(EMPTY_TOTALS);
+    // Clears what an earlier replay (from the Piano page) left, such as its audio error.
+    playback.stop();
     begin(newQuestion(null));
   }
 
@@ -132,7 +149,7 @@ export function useFunctionalTraining({
     // What plays stops at the answer (designer §6.2): a cadence cut here plays again before the next Note.
     playback.stop();
     dispatch({ type: 'answer', answer: degree });
-    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level);
+    store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level, positionOf(question));
     const correct = isCorrect(question, degree);
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
     if (settings.autoPlay) void playback.playResolution(question, settings);
@@ -162,6 +179,19 @@ export function useFunctionalTraining({
     else playWithCadence(round.question, true);
   }
 
+  function replayLast(): void {
+    if (!last) return;
+    void unlockAudio();
+    replaying.current = true;
+    void playback.playRound(last, settings);
+  }
+
+  function stopReplay(): void {
+    if (!replaying.current) return;
+    replaying.current = false;
+    playback.stop();
+  }
+
   function home(): void {
     playback.stop();
     dispatch({ type: 'home' });
@@ -185,5 +215,8 @@ export function useFunctionalTraining({
     acceptSuggestion,
     dismissSuggestion,
     home,
+    hasLast: last !== null,
+    replayLast,
+    stopReplay,
   };
 }
