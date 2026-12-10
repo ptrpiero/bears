@@ -86,10 +86,10 @@ function AppContent({
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
   // itself opens on Training). A functional exercise started from Degrees therefore returns there.
-  const activePage = useRef(TRAINING_PAGE);
+  const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
-  // Stats opens on Degrees from the Degrees page (read when the sheet opens; a functional exercise joins in #126).
-  const degreesContext = () => features.degrees && activePage.current === DEGREES_PAGE;
+  // Stats opens on Degrees from the Degrees page (a functional exercise joins in #126).
+  const degreesContext = features.degrees && activePage === DEGREES_PAGE;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -131,7 +131,7 @@ function AppContent({
   }
 
   function handleStart(): void {
-    setHomePage(activePage.current);
+    setHomePage(activePage);
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
@@ -276,9 +276,7 @@ function AppContent({
             // exercise on the page the exercise started from.
             initialPage={homePage}
             contentSized={features.degrees}
-            onPageChange={(index) => {
-              activePage.current = index;
-            }}
+            onPageChange={setActivePage}
             pages={[
               {
                 label: t('pager.tuner'),
@@ -330,7 +328,7 @@ function AppContent({
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        initialDomain={degreesContext() ? 'degrees' : 'intervals'}
+        initialDomain={degreesContext ? 'degrees' : 'intervals'}
         functional={
           features.degrees
             ? {
