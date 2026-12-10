@@ -31,7 +31,7 @@ export function isDegreeId(value: unknown): value is DegreeId {
 
 /** The degree a pitch class `semitones` above the tonic belongs to (octave-folded, any integer). */
 export function degreeOfSemitones(semitones: number): DegreeId {
-  return CHROMATIC_DEGREES[((semitones % 12) + 12) % 12];
+  return CHROMATIC_DEGREES[((semitones % 12) + 12) % 12] as DegreeId;
 }
 
 export const MODES = ['major', 'minor'] as const;
