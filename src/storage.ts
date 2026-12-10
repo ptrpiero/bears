@@ -1,5 +1,5 @@
 /**
- * `localStorage` persistence: three keys (settings, statistics, adaptive scores), each with its own
+ * `localStorage` persistence: three keys (settings, statistics, adaptive scores; the functional key lives in `functional/storage.ts`), each with its own
  * version and migrations table, validated on load by the guards of the logic modules.
  */
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';

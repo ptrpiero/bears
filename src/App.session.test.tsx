@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Attempt } from './logic/stats';
 import { dialog, headerButton, renderApp } from './test/app';
 import { en, t } from './test/i18n';
+import { FUNCTIONAL_KEY } from './test/functional';
 import { seedSettings, seedStats, TEST_NOW } from './test/seed';
 
 /** A right listening answer `days` days from TEST_NOW (negative: in the past). */
@@ -97,5 +98,20 @@ describe('save failures', () => {
     await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.lime'] }));
     await act(async () => {});
     expect(notice()).not.toBeInTheDocument();
+  });
+
+  it('shows the notice when only the functional data cannot be saved', async () => {
+    seedSettings();
+    const real = window.localStorage;
+    const setItem = vi.fn((key: string, value: string) => {
+      if (key === FUNCTIONAL_KEY) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      real.setItem(key, value);
+    });
+    const partlyFull = { getItem: (key: string) => real.getItem(key), setItem } as unknown as Storage;
+    vi.spyOn(window, 'localStorage', 'get').mockReturnValue(partlyFull);
+
+    renderApp();
+    expect(setItem).toHaveBeenCalledWith(FUNCTIONAL_KEY, expect.any(String));
+    expect(await screen.findByRole('status')).toHaveTextContent(en['app.saveFailed']);
   });
 });
