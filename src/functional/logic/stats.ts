@@ -1,0 +1,167 @@
+/**
+ * Functional statistics: results aggregated per local day → mode → question kind → degree, as
+ * `{ right, total }` tallies. `mode` (major) and `kind` (degree) are stored from v1, so later phases (minor,
+ * melodies, chords) add buckets instead of migrating. Pure; imports only the functional vocabulary and the
+ * shared day helpers (never the interval domain's `logic/stats.ts`, decision D18).
+ */
+import { dayKey, isValidDayKey } from '../../logic/days';
+import { isDegreeId, isMode, isQuestionKind, type DegreeId, type Mode, type QuestionKind } from './degrees';
+
+/** Answers to one degree: how many were right out of how many. */
+export interface Tally {
+  right: number;
+  total: number;
+}
+
+export type DegreeTallies = Partial<Record<DegreeId, Tally>>;
+export type KindTallies = Partial<Record<QuestionKind, DegreeTallies>>;
+export type DayRecord = Partial<Record<Mode, KindTallies>>;
+
+/** Results per local day (key: `YYYY-MM-DD`). */
+export type FunctionalHistory = Record<string, DayRecord>;
+
+/** One answer to a question about the degree `asked`. */
+export interface Answer {
+  mode: Mode;
+  kind: QuestionKind;
+  asked: DegreeId;
+  answered: DegreeId;
+}
+
+export function emptyHistory(): FunctionalHistory {
+  return {};
+}
+
+/** An answer is right when the degree answered is the degree asked (ids carry no octave: octave-folded). */
+export function isRight(answer: Pick<Answer, 'asked' | 'answered'>): boolean {
+  return answer.asked === answer.answered;
+}
+
+/** Adds an answer to the day of `date`, under the degree that was asked. Returns a new history. */
+export function recordInHistory(history: FunctionalHistory, answer: Answer, date: Date): FunctionalHistory {
+  const key = dayKey(date);
+  const day = history[key] ?? {};
+  const kinds = day[answer.mode] ?? {};
+  const degrees = kinds[answer.kind] ?? {};
+  const before = degrees[answer.asked] ?? { right: 0, total: 0 };
+  const tally: Tally = { right: before.right + (isRight(answer) ? 1 : 0), total: before.total + 1 };
+  return {
+    ...history,
+    [key]: { ...day, [answer.mode]: { ...kinds, [answer.kind]: { ...degrees, [answer.asked]: tally } } },
+  };
+}
+
+/** Every degree tally of a day record. */
+function* tallies(day: DayRecord | undefined): Generator<[DegreeId, Tally]> {
+  for (const kinds of Object.values(day ?? {})) {
+    for (const degrees of Object.values(kinds)) {
+      for (const entry of Object.entries(degrees) as [DegreeId, Tally][]) yield entry;
+    }
+  }
+}
+
+function dayTotals(day: DayRecord | undefined): Tally {
+  const sum: Tally = { right: 0, total: 0 };
+  for (const [, tally] of tallies(day)) {
+    sum.right += tally.right;
+    sum.total += tally.total;
+  }
+  return sum;
+}
+
+/** The days with at least one answer, in no particular order. */
+export function practiceDays(history: FunctionalHistory): string[] {
+  return Object.keys(history).filter((key) => dayTotals(history[key]).total > 0);
+}
+
+/** All answers of the history. */
+export function totals(history: FunctionalHistory): Tally {
+  const sum: Tally = { right: 0, total: 0 };
+  for (const day of Object.values(history)) {
+    const t = dayTotals(day);
+    sum.right += t.right;
+    sum.total += t.total;
+  }
+  return sum;
+}
+
+/** Answers per degree over the whole history; only the degrees asked. */
+export function perDegree(history: FunctionalHistory): DegreeTallies {
+  const out: DegreeTallies = {};
+  for (const day of Object.values(history)) {
+    for (const [degree, tally] of tallies(day)) {
+      const before = out[degree] ?? { right: 0, total: 0 };
+      out[degree] = { right: before.right + tally.right, total: before.total + tally.total };
+    }
+  }
+  return out;
+}
+
+export interface BestDay {
+  key: string;
+  /** Right answers of that day. */
+  points: number;
+}
+
+/** The day with the most right answers; with a tie the earliest keeps the record. Null without right answers. */
+export function bestDay(history: FunctionalHistory): BestDay | null {
+  let best: BestDay | null = null;
+  for (const key of Object.keys(history).sort()) {
+    const { right } = dayTotals(history[key]);
+    if (right > 0 && (best === null || right > best.points)) best = { key, points: right };
+  }
+  return best;
+}
+
+/** Right answers of the day of `date`. */
+export function dayPoints(history: FunctionalHistory, date: Date): number {
+  return dayTotals(history[dayKey(date)]).right;
+}
+
+function isCount(v: unknown): v is number {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isTally(v: unknown): v is Tally {
+  return isRecord(v) && isCount(v.right) && isCount(v.total) && v.total > 0 && v.right <= v.total;
+}
+
+/** Keeps the valid entries of `{ key: value }`, each value through `clean`; null when nothing is left. */
+function cleanEntries<K extends string, V>(
+  raw: unknown,
+  isKey: (key: string) => key is K,
+  clean: (value: unknown) => V | null,
+): Partial<Record<K, V>> | null {
+  if (!isRecord(raw)) return null;
+  const out: Partial<Record<K, V>> = {};
+  let any = false;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!isKey(key)) continue;
+    const cleaned = clean(value);
+    if (cleaned === null) continue;
+    out[key] = cleaned;
+    any = true;
+  }
+  return any ? out : null;
+}
+
+const isDay = (key: string): key is string => isValidDayKey(key);
+const isModeKey = (key: string): key is Mode => isMode(key);
+const isKindKey = (key: string): key is QuestionKind => isQuestionKind(key);
+const isDegreeKey = (key: string): key is DegreeId => isDegreeId(key);
+
+/** Validates the history read from localStorage: whatever is invalid is dropped, entry by entry. */
+export function sanitizeHistory(raw: unknown): FunctionalHistory {
+  const history = cleanEntries(raw, isDay, (day) =>
+    cleanEntries(day, isModeKey, (kinds) =>
+      cleanEntries(kinds, isKindKey, (degrees) =>
+        cleanEntries(degrees, isDegreeKey, (tally) => (isTally(tally) ? { right: tally.right, total: tally.total } : null)),
+      ),
+    ),
+  );
+  return (history ?? emptyHistory()) as FunctionalHistory;
+}

@@ -1,0 +1,114 @@
+/**
+ * The functional domain's persisted data (storage key `ear-training-intervalli:functional`, v1):
+ *
+ * - `level`: the chosen level, a preference (1..`MAX_LEVEL`), kept by the reset;
+ * - `history`: results per local day → mode → kind → degree (`stats.ts`);
+ * - `recent`: the newest answers, newest last, capped at `RECENT_CAP`: what the mastery rule and (phase 2) the
+ *   adaptive selection read, and what day-aggregated tallies cannot give (decision D7). `mode` and `kind` are
+ *   stored from v1; `day` is optional.
+ *
+ * Everything is validated field by field: an invalid level falls back to the default without touching the
+ * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
+ * this module does not depend on the level definitions.
+ */
+import { dayKey, isValidDayKey } from '../../logic/days';
+import { isDegreeId, isMode, isQuestionKind } from './degrees';
+import {
+  emptyHistory,
+  isRight,
+  practiceDays,
+  recordInHistory,
+  sanitizeHistory,
+  type Answer,
+  type FunctionalHistory,
+} from './stats';
+
+export const MIN_LEVEL = 1;
+export const MAX_LEVEL = 8;
+export const DEFAULT_LEVEL = MIN_LEVEL;
+
+/** The most recent answers kept in `recent`. */
+export const RECENT_CAP = 200;
+
+export function isFunctionalLevelNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= MIN_LEVEL && v <= MAX_LEVEL;
+}
+
+/** One logged answer. */
+export interface RecentAnswer extends Answer {
+  right: boolean;
+  /** Local day (`YYYY-MM-DD`) it was given on, when known. */
+  day?: string;
+}
+
+export interface FunctionalData {
+  level: number;
+  history: FunctionalHistory;
+  recent: RecentAnswer[];
+}
+
+export function emptyFunctionalData(): FunctionalData {
+  return { level: DEFAULT_LEVEL, history: emptyHistory(), recent: [] };
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function sanitizeRecent(raw: unknown): RecentAnswer[] {
+  if (!Array.isArray(raw)) return [];
+  const out: RecentAnswer[] = [];
+  for (const e of raw as unknown[]) {
+    if (!isRecord(e) || !isDegreeId(e.asked) || !isDegreeId(e.answered)) continue;
+    if (!isMode(e.mode) || !isQuestionKind(e.kind)) continue;
+    // `right` is derived, never trusted from storage.
+    const entry: RecentAnswer = { asked: e.asked, answered: e.answered, right: isRight({ asked: e.asked, answered: e.answered }), mode: e.mode, kind: e.kind };
+    if (typeof e.day === 'string' && isValidDayKey(e.day)) entry.day = e.day;
+    out.push(entry);
+  }
+  return out.slice(-RECENT_CAP);
+}
+
+/** Validates the data read from localStorage: every field on its own, defaults for what is invalid. */
+export function sanitizeFunctionalData(raw: unknown): FunctionalData {
+  if (!isRecord(raw)) return emptyFunctionalData();
+  return {
+    level: isFunctionalLevelNumber(raw.level) ? raw.level : DEFAULT_LEVEL,
+    history: sanitizeHistory(raw.history),
+    recent: sanitizeRecent(raw.recent),
+  };
+}
+
+/** Adds an answer to the log, dropping the oldest beyond `RECENT_CAP`. */
+export function appendRecent(recent: readonly RecentAnswer[], entry: RecentAnswer): RecentAnswer[] {
+  return [...recent, entry].slice(-RECENT_CAP);
+}
+
+/** Records an answer given on `date`: the day's tally under the degree asked, and the recent log. */
+export function recordAnswer(data: FunctionalData, answer: Answer, date: Date): FunctionalData {
+  return {
+    ...data,
+    history: recordInHistory(data.history, answer, date),
+    recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date) }),
+  };
+}
+
+/** Changes the chosen level; an invalid one is ignored. */
+export function setLevel(data: FunctionalData, level: number): FunctionalData {
+  return isFunctionalLevelNumber(level) ? { ...data, level } : data;
+}
+
+/** The statistics reset: clears the history and the recent log, keeps the chosen level. */
+export function resetProgress(data: FunctionalData): FunctionalData {
+  return { level: data.level, history: emptyHistory(), recent: [] };
+}
+
+/** Days with at least one answer (local keys): what the day streak counts. */
+export function functionalPracticeDays(data: FunctionalData): string[] {
+  return practiceDays(data.history);
+}
+
+/** Whether there is anything the reset would clear. */
+export function hasProgress(data: FunctionalData): boolean {
+  return data.recent.length > 0 || practiceDays(data.history).length > 0;
+}
