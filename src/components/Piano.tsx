@@ -17,10 +17,11 @@ interface PianoProps {
   /** Last question of the latest exercise, to replay and explore on the keyboard. */
   lastQuestion: Question | null;
   /**
-   * Replays the last Degrees question (cadence, then note), or null when there is none. App passes it instead of
-   * `lastQuestion` when the latest exercise was a Degrees one: a single chip, that of the most recent exercise.
+   * A chip that replays the last question of another kind of exercise, labelled `label` (App passes it instead of
+   * `lastQuestion`, so there is one chip: that of the most recent exercise). `onStop` is called when the page leaves
+   * the view or unmounts, so a replay never sounds on another page.
    */
-  replayDegrees?: (() => void) | null;
+  replay?: { label: string; onReplay: () => void; onStop: () => void } | null;
 }
 
 /** The look of the replay chip. */
@@ -50,7 +51,7 @@ function keyCenter(midi: number): number {
   return (Math.max(0, index) + 0.5) / LAYOUT.whites.length;
 }
 
-export default function Piano({ settings, active, lastQuestion, replayDegrees = null }: PianoProps) {
+export default function Piano({ settings, active, lastQuestion, replay = null }: PianoProps) {
   const { t, language } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const centered = useRef(false);
@@ -97,6 +98,16 @@ export default function Piano({ settings, active, lastQuestion, replayDegrees = 
   const releaseAll = useCallback(() => {
     for (const midi of [...held.current.keys()]) release(midi);
   }, [release]);
+
+  // A replay of the other domain stops with the page: out of view or unmounted (e.g. the first setup re-run).
+  const onStopRef = useRef(replay?.onStop);
+  useEffect(() => {
+    onStopRef.current = replay?.onStop;
+  }, [replay?.onStop]);
+  useEffect(() => {
+    if (!active) onStopRef.current?.();
+  }, [active]);
+  useEffect(() => () => onStopRef.current?.(), []);
 
   // Out of view, in the background or on unmount no note is left hanging.
   useEffect(() => {
@@ -240,18 +251,18 @@ export default function Piano({ settings, active, lastQuestion, replayDegrees = 
             </span>
           )}
         </p>
-        {replayDegrees && (
+        {replay && (
           <button
             type="button"
             onClick={() => {
               releaseAll();
-              replayDegrees();
+              replay.onReplay();
             }}
-            aria-label={t('piano.replayLast', { name: t('pager.degrees') })}
+            aria-label={t('piano.replayLast', { name: replay.label })}
             className={CHIP}
           >
             <PlayIcon className="text-accent-text" />
-            {t('pager.degrees')}
+            {replay.label}
           </button>
         )}
         {lastQuestion && (

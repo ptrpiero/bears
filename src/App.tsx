@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useMemo, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
 import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
@@ -69,7 +69,6 @@ export default function App() {
 
 /** Pager pages by index; the app opens on Training, and Degrees (last) exists only with the `degrees` flag. */
 const TRAINING_PAGE = 1;
-const PIANO_PAGE = 2;
 const DEGREES_PAGE = 3;
 
 /** `features.degrees` adds the Degrees page and gates the Degrees section of the Stats sheet. */
@@ -110,13 +109,10 @@ function AppContent({
   const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degrees.round !== null);
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
-  const replayDegrees = features.degrees && lastDomain === 'degrees' && degrees.hasLast ? degrees.replayLast : null;
-  // A replay from the Piano page stops when the page leaves the view (an exercise's own sounds are its own).
-  const stopDegrees = degrees.stop; // stable: the playback's `stop` is a useCallback
-  const replaying = degrees.playing !== null && degrees.round === null;
-  useEffect(() => {
-    if (activePage !== PIANO_PAGE && replaying) stopDegrees();
-  }, [activePage, replaying, stopDegrees]);
+  const pianoReplay =
+    features.degrees && lastDomain === 'degrees' && degrees.hasLast
+      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      : null;
   const exerciseActive = round !== null || degrees.round !== null;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
@@ -160,6 +156,7 @@ function AppContent({
   function handleStart(): void {
     setHomePage(activePage);
     setLastDomain('intervals');
+    degrees.stopReplay();
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
@@ -349,7 +346,7 @@ function AppContent({
               {
                 label: t('pager.piano'),
                 icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} lastQuestion={replayDegrees ? null : lastQuestion} replayDegrees={replayDegrees} />,
+                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
               },
               ...(features.degrees
                 ? [

@@ -54,8 +54,8 @@ export interface FunctionalTraining {
   hasLast: boolean;
   /** Replays the last question asked in this session (cadence, then note) in the user's settings; no-op without one. */
   replayLast: () => void;
-  /** Stops a replay started by `replayLast`. */
-  stop: () => void;
+  /** Stops a replay of `replayLast` still in flight (even in the silence between its cadence and its note); no-op otherwise. */
+  stopReplay: () => void;
 }
 
 /**
@@ -96,6 +96,8 @@ export function useFunctionalTraining({
   const recent = useRef<DegreeId[]>([]);
   // Levels whose level-up offer the user declined in this session (in memory only: reset by a reload).
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
+  /** A replay from outside the exercise was started and not stopped since (its note may still be to come). */
+  const replaying = useRef(false);
   const [last, setLast] = useState<FunctionalQuestion | null>(null);
   const level = playableLevel(store.level);
   const suggestion = pickFunctionalSuggestion(null, levelUpFor(store.data.recent, level), round?.answer != null && !declined.has(level));
@@ -117,6 +119,7 @@ export function useFunctionalTraining({
   function begin(question: FunctionalQuestion): void {
     dispatch({ type: 'new', question });
     setLast(question);
+    replaying.current = false;
     if (settings.autoPlay) playWithCadence(question, true);
     else playback.stop();
   }
@@ -125,6 +128,8 @@ export function useFunctionalTraining({
     void unlockAudio();
     recent.current = store.data.recent.map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
     setTotals(EMPTY_TOTALS);
+    // Clears what an earlier replay (from the Piano page) left, such as its audio error.
+    playback.stop();
     begin(newQuestion(null));
   }
 
@@ -166,7 +171,14 @@ export function useFunctionalTraining({
   function replayLast(): void {
     if (!last) return;
     void unlockAudio();
+    replaying.current = true;
     void playback.playRound(last, settings);
+  }
+
+  function stopReplay(): void {
+    if (!replaying.current) return;
+    replaying.current = false;
+    playback.stop();
   }
 
   function home(): void {
@@ -193,6 +205,6 @@ export function useFunctionalTraining({
     home,
     hasLast: last !== null,
     replayLast,
-    stop: playback.stop,
+    stopReplay,
   };
 }
