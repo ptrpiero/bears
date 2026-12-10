@@ -63,4 +63,4 @@ export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
 export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
 export { voiceCadence } from '../functional/logic/cadences';
-export { MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
+export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';

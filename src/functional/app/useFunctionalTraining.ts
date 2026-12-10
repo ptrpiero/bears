@@ -4,7 +4,7 @@ import type { Settings } from '../../logic/settings';
 import { positionOf, type DegreeId } from '../logic/degrees';
 import { isCorrect } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
-import { levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
+import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { generateFunctionalQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, type FunctionalRound } from './round';
@@ -32,7 +32,7 @@ export interface FunctionalTraining {
   /** What is sounding now; story #127 lights the degree of a resolution step. */
   sounding: Sounding | null;
   audioError: boolean;
-  /** The level change on offer: the next level once the round is answered and the level is mastered, else null. */
+  /** The level change on offer once the round is answered: the lower level after repeated errors, else the next one when mastered, else null. */
   suggestion: FunctionalSuggestion | null;
   /** Starts an exercise (inside the Start tap: it unlocks the audio). */
   start: () => void;
@@ -66,9 +66,10 @@ export interface FunctionalTraining {
  * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
  *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the position of its note (`low` / `high`, `positionOf`). Story #127
  *   plays the resolution from here.
- * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered and the level is
- *   mastered, never at the last level. "Stay here" keeps the declined levels in memory (until reload). Accepting sets
- *   the level and starts a new round at it. The level-down suggestion is phase 2 (#134, decision D6).
+ * - The level suggestion (`mastery.ts`, over the store's recent log) shows once the round is answered: the lower
+ *   level after repeated errors at this level (never at level 1), else the next level once mastered (never at the last
+ *   level). "Stay here" keeps the declined levels in memory (until reload). Accepting sets the level and starts a new
+ *   round at it.
  *
  * `settings` and `store` are read at each call, so a change made during the exercise applies to the next playback.
  */
@@ -85,10 +86,12 @@ export function useFunctionalTraining({
   const playback = useFunctionalPlayback({ onCadenceCut });
   /** Degrees asked lately, oldest first: the generator asks none more than `MAX_DEGREE_REPEATS` times in a row. */
   const recent = useRef<DegreeId[]>([]);
-  // Levels whose level-up offer the user declined in this session (in memory only: reset by a reload).
+  // Levels whose level change offer the user declined in this session (in memory only: reset by a reload).
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
   const level = playableLevel(store.level);
-  const suggestion = pickFunctionalSuggestion(null, levelUpFor(store.data.recent, level), round?.answer != null && !declined.has(level));
+  // Both offers wait for the answered round and are hidden by "Stay here"; the lower level wins (`pickFunctionalSuggestion`).
+  const offer = round?.answer != null && !declined.has(level);
+  const suggestion = pickFunctionalSuggestion(offer ? levelDownFor(store.data.recent, level) : null, levelUpFor(store.data.recent, level), offer);
 
   function newQuestion(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): FunctionalQuestion {
     const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: listeningRange(FUNCTIONAL_LEVELS[atLevel].register), rng: Math.random });

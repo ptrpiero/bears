@@ -1,6 +1,6 @@
 /**
  * When a functional level counts as mastered (decision D5, musicologist §5.1, engineering §1.10) and the gentle
- * level-up offer built on it. Pure; its own copy of the idea in `logic/mastery.ts` (decision D18: no import).
+ * level-up and level-down offers built on it. Pure; its own copy of the idea in `logic/mastery.ts` (decision D18: no import).
  *
  * Read from the store's `recent` log (newest last), per degree `d` of the level:
  * - recall: at least `MASTERY_MIN_RIGHT` of the last `MASTERY_WINDOW` questions whose degree asked was `d` are right;
@@ -21,6 +21,13 @@
  * level, and entries logged before `level` existed, count for nothing, so a level is never offered on old evidence.
  * A degree never asked or answered enough fails on its own (6 right need 6 entries).
  *
+ * Level down (musicologist §5.1, pm FE2-02, decision D6): at level 2 or above, when at least `LEVEL_DOWN_MIN_WRONG` of
+ * the last `LEVEL_DOWN_WINDOW` answers logged at the level itself are wrong, the previous level of the level order is
+ * offered (`levelDownFor`); entries without `level`, or from another level, count for nothing.
+ *
+ * No user test took place (the product owner waived it): the D5 values stay as they are and no multi-day
+ * requirement is added.
+ *
  * Tuning, simulated by engineering §1.10 (uniform degrees, about 10 s a round, 85% right): the offer comes after
  * a median of about 6, 12 and 19 minutes at levels 1, 2 and 3. The musicologist's recall of 7 of 8 would take 8, 21 and
  * 46. Revisit the constants after the user test (C7).
@@ -39,7 +46,7 @@ export const MASTERY_MIN_ANSWERS = 20;
 /** Right answers needed, within a position's last `MASTERY_WINDOW` questions, below the tonic and at or above it, per degree in a wide register level. */
 export const MASTERY_MIN_PER_POSITION = 3;
 
-/** Gentle level change offered during an exercise; phase 2 (#134) adds `down` (decision D6). */
+/** Gentle level change offered during an exercise: the next level once mastered, the previous after repeated errors (decision D6). */
 export interface FunctionalSuggestion {
   level: number;
   kind: 'down' | 'up';
@@ -74,9 +81,23 @@ export function levelUpFor(recent: readonly RecentAnswer[], level: number): numb
   return (FUNCTIONAL_LEVEL_IDS as readonly number[]).includes(up) && isLevelMastered(recent, level) ? up : null;
 }
 
+/** How many of the latest answers logged at the level are looked at for the level-down offer. */
+export const LEVEL_DOWN_WINDOW = 8;
+/** Wrong answers among them that offer the lower level. */
+export const LEVEL_DOWN_MIN_WRONG = 5;
+
+/** The level to offer after repeated errors at `level`, or null: level 1 (no lower level), or not enough recent errors. */
+export function levelDownFor(recent: readonly RecentAnswer[], level: number): number | null {
+  const index = (FUNCTIONAL_LEVEL_IDS as readonly number[]).indexOf(level);
+  if (index <= 0) return null;
+  const latest = recent.filter((e) => e.level === level).slice(-LEVEL_DOWN_WINDOW);
+  return latest.filter((e) => !e.right).length >= LEVEL_DOWN_MIN_WRONG ? (FUNCTIONAL_LEVEL_IDS[index - 1] as number) : null;
+}
+
 /**
- * The suggestion to show: the lower level wins when there is one (phase 2), the next level only once the round is
- * over (`offerUp`), so an offer never lands in the middle of a question.
+ * The suggestion to show: the lower level wins when there is one, the next level only once the round is
+ * over (`offerUp`), so an offer never lands in the middle of a question. (`useFunctionalTraining` also passes the
+ * lower level only once the round is answered.)
  */
 export function pickFunctionalSuggestion(lower: number | null, up: number | null, offerUp: boolean): FunctionalSuggestion | null {
   if (lower !== null) return { level: lower, kind: 'down' };

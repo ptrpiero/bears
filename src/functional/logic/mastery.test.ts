@@ -4,6 +4,9 @@ import type { DegreeId, Position } from './degrees';
 import { FUNCTIONAL_LEVELS } from './levels';
 import {
   isLevelMastered,
+  LEVEL_DOWN_MIN_WRONG,
+  LEVEL_DOWN_WINDOW,
+  levelDownFor,
   levelUpFor,
   MASTERY_MIN_ANSWERS,
   MASTERY_MIN_PER_POSITION,
@@ -152,6 +155,44 @@ describe('levelUpFor', () => {
   });
 });
 
+describe('levelDownFor', () => {
+  /** `wrong` wrong answers then right ones, `LEVEL_DOWN_WINDOW` in all (the wrong ones the oldest), logged at `level`. */
+  const window = (wrong: number, level = 2): RecentAnswer[] =>
+    Array.from({ length: LEVEL_DOWN_WINDOW }, (_, i) => (i < wrong ? entry('3', '1', level) : entry('1', '1', level)));
+
+  it('offers the previous level at the minimum number of wrong answers, nothing below it', () => {
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG - 1), 2)).toBeNull();
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG), 2)).toBe(1);
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG), 3)).toBeNull();
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 3), 3)).toBe(2);
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 4), 4)).toBe(3);
+  });
+
+  it('never offers anything at level 1 or at a level that does not exist', () => {
+    expect(levelDownFor(window(LEVEL_DOWN_WINDOW, 1), 1)).toBeNull();
+    expect(levelDownFor(window(LEVEL_DOWN_WINDOW, 99), 99)).toBeNull();
+  });
+
+  it('looks only at the latest window: old errors fade', () => {
+    const old = window(LEVEL_DOWN_WINDOW);
+    expect(levelDownFor(old, 2)).toBe(1);
+    expect(levelDownFor([...old, ...window(0)], 2)).toBeNull();
+  });
+
+  it('counts only the answers logged at the level, never an old streak at another level or entries without a level', () => {
+    const bad = window(LEVEL_DOWN_WINDOW);
+    expect(levelDownFor(bad, 3)).toBeNull();
+    expect(levelDownFor([...bad, ...window(0, 3)], 3)).toBeNull();
+    // Right answers at another level in between do not dilute the level's own window.
+    expect(levelDownFor([...bad, ...window(0, 3)], 2)).toBe(1);
+    expect(levelDownFor(bad.map((e): RecentAnswer => ({ asked: e.asked, answered: e.answered, right: e.right, mode: e.mode, kind: e.kind })), 2)).toBeNull();
+  });
+
+  it('offers it on fewer answers than the window when they are all wrong', () => {
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG).slice(0, LEVEL_DOWN_MIN_WRONG), 2)).toBe(1);
+  });
+});
+
 describe('pickFunctionalSuggestion', () => {
   it('shows the next level only once the round is over', () => {
     expect(pickFunctionalSuggestion(null, 2, false)).toBeNull();
@@ -159,7 +200,8 @@ describe('pickFunctionalSuggestion', () => {
     expect(pickFunctionalSuggestion(null, null, true)).toBeNull();
   });
 
-  it('lets the lower level win (phase 2)', () => {
+  it('lets the lower level win and never shows both', () => {
     expect(pickFunctionalSuggestion(1, 3, true)).toEqual({ level: 1, kind: 'down' });
+    expect(pickFunctionalSuggestion(1, 3, false)).toEqual({ level: 1, kind: 'down' });
   });
 });
