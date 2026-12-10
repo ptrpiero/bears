@@ -11,7 +11,7 @@ export interface DayStreak {
 }
 
 /**
- * The header's day streak over the days with a result (local `YYYY-MM-DD` keys, any domain), kept up to
+ * The header's day streak over the days with a result (local `YYYY-MM-DD` keys: the union of both domains' days, built by `App`; this hook knows no domain), kept up to
  * date while the app stays open. Pass a stable set (memoised): it is a dependency.
  */
 export function useDayStreak(days: ReadonlySet<string>): DayStreak {
