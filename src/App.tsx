@@ -99,8 +99,8 @@ function AppContent({
   // A functional answer counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
-    recordAnswer: (answer, date) => {
-      functional.recordAnswer(answer, date);
+    recordAnswer: (answer, date, level) => {
+      functional.recordAnswer(answer, date, level);
       markDay(date);
     },
   };
@@ -262,10 +262,13 @@ function AppContent({
             totals={degrees.totals}
             playing={degrees.playing}
             audioError={degrees.audioError}
+            suggestion={degrees.suggestion}
             onCadence={degrees.cadence}
             onNote={degrees.note}
             onAnswer={degrees.answer}
             onNext={degrees.next}
+            onAcceptSuggestion={degrees.acceptSuggestion}
+            onDismissSuggestion={degrees.dismissSuggestion}
             onHome={degrees.home}
           />
         ) : round && singing ? (

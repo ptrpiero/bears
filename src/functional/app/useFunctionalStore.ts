@@ -15,8 +15,8 @@ export interface FunctionalStore {
   /** The chosen level: a preference kept by the reset. */
   level: number;
   setLevel: (level: number) => void;
-  /** Adds an answer given on `date` to the history and the recent log. */
-  recordAnswer: (answer: Answer, date: Date) => void;
+  /** Adds an answer given on `date` at `level` to the history and the recent log. */
+  recordAnswer: (answer: Answer, date: Date, level: number) => void;
   /** Clears the history and the recent log, keeps the level. */
   resetProgress: () => void;
   /** Local days with at least one answer (for the day streak). */
@@ -41,7 +41,7 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
 
   const setLevel = useCallback((level: number) => setData((prev) => setLevelOf(prev, level)), []);
   const recordAnswer = useCallback(
-    (answer: Answer, date: Date) => setData((prev) => recordAnswerIn(prev, answer, date)),
+    (answer: Answer, date: Date, level: number) => setData((prev) => recordAnswerIn(prev, answer, date, level)),
     [],
   );
   const resetProgress = useCallback(() => setData(resetProgressOf), []);

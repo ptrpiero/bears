@@ -1,11 +1,13 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { ArrowRightIcon, CadenceIcon, CheckIcon, CrossIcon, NoteIcon } from '../../components/icons';
 import SessionBar from '../../components/SessionBar';
+import SuggestionBanner from '../../components/SuggestionBanner';
 import Waveform from '../../components/Waveform';
 import { useI18n } from '../../i18n';
 import type { FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import type { DegreeId } from '../logic/degrees';
+import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect } from '../logic/evaluate';
 import type { TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
@@ -19,10 +21,14 @@ interface FunctionalExerciseProps {
   /** The part sounding now: its button shows the playing state. */
   playing: TimelinePart | null;
   audioError: boolean;
+  /** The level change on offer, shown under the session bar. */
+  suggestion: FunctionalSuggestion | null;
   onCadence: () => void;
   onNote: () => void;
   onAnswer: (degree: DegreeId) => void;
   onNext: () => void;
+  onAcceptSuggestion: () => void;
+  onDismissSuggestion: () => void;
   onHome: () => void;
 }
 
@@ -72,7 +78,8 @@ function PlayButton({
  * and Note buttons with fixed labels, the audio error alert), the `DegreeRow`, then the feedback live region and
  * Skip / Next. State and handlers come from `useFunctionalTraining` through `App`.
  *
- * - Focus: Note on every new round (with autoPlay on or off, designer §10.2), Next after the answer.
+ * - The level suggestion (`SuggestionBanner`, `secondary`) sits under the session bar once the round is answered.
+ * - Focus: Note on every new round (with autoPlay on or off, designer §10.2), Next after the answer and after "Stay here".
  * - Feedback (decision D9): "Correct! It was 7" / "Not quite. It was 3" + "You chose 4", no note or key name, inside a
  *   polite atomic live region (announced once); `success` / `danger` only for the outcome. Story #127 puts the
  *   resolution replay button at the card's right edge.
@@ -87,10 +94,13 @@ export default function FunctionalExercise({
   totals,
   playing,
   audioError,
+  suggestion,
   onCadence,
   onNote,
   onAnswer,
   onNext,
+  onAcceptSuggestion,
+  onDismissSuggestion,
   onHome,
 }: FunctionalExerciseProps) {
   const { t } = useI18n();
@@ -118,8 +128,22 @@ export default function FunctionalExercise({
       <div className="flex flex-col gap-4 short-landscape:gap-2">
         <SessionBar stats={totals} onHome={onHome} />
 
+        {suggestion !== null && (
+          <SuggestionBanner
+            key={`${suggestion.kind}${suggestion.level}`}
+            suggestion={suggestion}
+            message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
+            onAccept={onAcceptSuggestion}
+            onDismiss={() => {
+              onDismissSuggestion();
+              // The banner unmounts with the focused button: keep the focus in the exercise.
+              nextRef.current?.focus();
+            }}
+          />
+        )}
+
         <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 short-landscape:py-3">
-          <div className="flex flex-col items-start gap-2">
+          <div className={`flex flex-col items-start gap-2 ${suggestion !== null ? 'short-landscape:sr-only' : ''}`}>
             <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{t('level.n', { n: level })}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
               {t('functional.question')}

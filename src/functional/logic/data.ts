@@ -5,7 +5,8 @@
  * - `history`: results per local day → mode → kind → degree (`stats.ts`);
  * - `recent`: the newest answers, newest last, capped at `RECENT_CAP`: what the mastery rule and (phase 2) the
  *   adaptive selection read, and what day-aggregated tallies cannot give (decision D7). `mode` and `kind` are
- *   stored from v1; `day` is optional.
+ *   stored from v1; `day` and `level` (the level the exercise ran at) are optional: entries logged before `level`
+ *   existed lack it and count for no level in the mastery rule.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -39,6 +40,8 @@ export interface RecentAnswer extends Answer {
   right: boolean;
   /** Local day (`YYYY-MM-DD`) it was given on, when known. */
   day?: string;
+  /** The level the answer was given at (a valid level number), when known. */
+  level?: number;
 }
 
 export interface FunctionalData {
@@ -64,6 +67,7 @@ function sanitizeRecent(raw: unknown): RecentAnswer[] {
     // `right` is derived, never trusted from storage.
     const entry: RecentAnswer = { asked: e.asked, answered: e.answered, right: isRight({ asked: e.asked, answered: e.answered }), mode: e.mode, kind: e.kind };
     if (typeof e.day === 'string' && isValidDayKey(e.day)) entry.day = e.day;
+    if (isFunctionalLevelNumber(e.level)) entry.level = e.level;
     out.push(entry);
   }
   return out.slice(-RECENT_CAP);
@@ -84,12 +88,12 @@ export function appendRecent(recent: readonly RecentAnswer[], entry: RecentAnswe
   return [...recent, entry].slice(-RECENT_CAP);
 }
 
-/** Records an answer given on `date`: the day's tally under the degree asked, and the recent log. */
-export function recordAnswer(data: FunctionalData, answer: Answer, date: Date): FunctionalData {
+/** Records an answer given on `date` at `level`: the day's tally under the degree asked, and the recent log. */
+export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, level?: number): FunctionalData {
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),
-    recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date) }),
+    recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }) }),
   };
 }
 
