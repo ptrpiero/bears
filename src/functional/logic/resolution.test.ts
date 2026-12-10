@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, WIDE_BAND, widePositions } from './levels';
-import { resolutionPath } from './resolution';
+import { resolutionDegrees, resolutionLabel, resolutionPath, resolutionSpoken } from './resolution';
 
 const path = (degree: DegreeId, offset: number, tonic = TONIC_MIN) =>
   resolutionPath({ mode: 'major', degree, midi: tonic + offset, tonic }).map((step) => [step.degree, step.midi - tonic]);
@@ -101,6 +101,41 @@ describe('resolutionPath', () => {
           for (const step of steps) expect(degreeOfMidi(step.midi, tonic)).toBe(step.degree);
         }
       }
+    }
+  });
+});
+
+describe('resolution labels', () => {
+  it('shows a path by its ends and names it with every degree, for every major degree', () => {
+    const expected: Record<string, [string, string]> = {
+      1: ['1', '1'],
+      2: ['2→1', '2, 1'],
+      3: ['3→1', '3, 2, 1'],
+      4: ['4→1', '4, 3, 2, 1'],
+      5: ['5→1', '5, 6, 7, 1'],
+      6: ['6→1', '6, 7, 1'],
+      7: ['7→1', '7, 1'],
+    };
+    for (const degree of DIATONIC_DEGREES) {
+      const degrees = resolutionDegrees('major', degree);
+      expect([resolutionLabel(degrees), resolutionSpoken(degrees)]).toEqual(expected[degree]);
+    }
+  });
+
+  it('writes the minor paths with the flat sign, for every minor degree', () => {
+    const expected: Record<string, [string, string]> = {
+      1: ['1', '1'],
+      2: ['2→1', '2, 1'],
+      b3: ['♭3→1', '♭3, 2, 1'],
+      4: ['4→1', '4, ♭3, 2, 1'],
+      5: ['5→1', '5, 1'],
+      b6: ['♭6→1', '♭6, 5, 1'],
+      b7: ['♭7→1', '♭7, 1'],
+      7: ['7→1', '7, 1'],
+    };
+    for (const degree of MINOR_DEGREES) {
+      const degrees = resolutionDegrees('minor', degree);
+      expect([resolutionLabel(degrees), resolutionSpoken(degrees)]).toEqual(expected[degree]);
     }
   });
 });

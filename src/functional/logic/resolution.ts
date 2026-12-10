@@ -7,8 +7,12 @@
  * the nearest note of its degree to the one before, so a 5 at `T-5` resolves to `T` and a 5 at `T+7` to `T+12`.
  * The minor paths (musicologist §4.1, #136) avoid the raised 6 and include leaps: 5 – 1, ♭6 – 5 – 1, ♭7 – 1' (subtonic,
  * a whole step up). Phase 2 adds the chromatic paths to the same table.
+ *
+ * The feedback card's replay button shows a path by its ends (`resolutionLabel`: "4→1", "1" for the tonic alone) and
+ * names it with every degree (`resolutionSpoken`: "4, 3, 2, 1", inside the localized "Resolution {path}"): digits
+ * only, joined with ", ", which reads the same in every language of the app.
  */
-import { DEGREE_SEMITONES, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, degreeSymbol, type DegreeId, type Mode } from './degrees';
 
 /** The degrees of each path, from the question's degree to the tonic, per mode. */
 export const RESOLUTION_PATHS: Readonly<Partial<Record<Mode, Readonly<Partial<Record<DegreeId, readonly DegreeId[]>>>>>> = {
@@ -33,6 +37,24 @@ export const RESOLUTION_PATHS: Readonly<Partial<Record<Mode, Readonly<Partial<Re
   },
 };
 
+/** The degrees of the path home from `degree` in `mode`. */
+export function resolutionDegrees(mode: Mode, degree: DegreeId): readonly DegreeId[] {
+  const degrees = RESOLUTION_PATHS[mode]?.[degree];
+  if (!degrees) throw new Error(`No ${mode} resolution path for degree ${degree}`);
+  return degrees;
+}
+
+/** The visible label of a path: its first and last degree ("4→1", "7→1"), the degree alone when it is the only one ("1"). */
+export function resolutionLabel(degrees: readonly DegreeId[]): string {
+  const [first = '', last = first] = [degrees[0], degrees.at(-1)].map((d) => (d ? degreeSymbol(d) : ''));
+  return degrees.length > 1 ? `${first}→${last}` : first;
+}
+
+/** Every degree of a path, for its accessible name: "4, 3, 2, 1" ("♭6, 5, 1" in minor). */
+export function resolutionSpoken(degrees: readonly DegreeId[]): string {
+  return degrees.map(degreeSymbol).join(', ');
+}
+
 export interface PathStep {
   degree: DegreeId;
   midi: number;
@@ -46,8 +68,7 @@ function nearestNote(degree: DegreeId, tonic: number, from: number): number {
 
 /** The path home from a question note (a `FunctionalQuestion` fits), starting on the note itself and ending on a tonic. */
 export function resolutionPath({ mode, degree, midi, tonic }: { mode: Mode; degree: DegreeId; midi: number; tonic: number }): PathStep[] {
-  const degrees = RESOLUTION_PATHS[mode]?.[degree];
-  if (!degrees) throw new Error(`No ${mode} resolution path for degree ${degree}`);
+  const degrees = resolutionDegrees(mode, degree);
   let at = midi;
   return degrees.map((d, i) => {
     if (i > 0) at = nearestNote(d, tonic, at);

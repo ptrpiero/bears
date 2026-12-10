@@ -133,6 +133,7 @@ export const dictionary = {
   'functional.answers.group': 'Choose the degree',
   'functional.was': 'It was {degree}',
   'functional.chosen': 'You chose {degree}',
+  'functional.resolution': 'Resolution {path}',
   'stats.empty': 'Nothing here yet',
   'stats.reset': 'Reset statistics',
   'stats.resetConfirm': 'Reset all statistics?',

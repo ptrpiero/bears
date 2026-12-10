@@ -1,7 +1,7 @@
 import type { DegreeId } from '../functional/logic/degrees';
 import { degreePositions } from '../functional/logic/levels';
 import type { FunctionalQuestion, FunctionalQuestionOptions } from '../functional/logic/question';
-import { CADENCE_GAP_S, cadenceTimeline, noteTimeline, roundTimeline } from '../functional/logic/timeline';
+import { CADENCE_GAP_S, cadenceTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
 
 // Only types come from `functional/logic/question`: `setup.ts` wraps that module and imports this one.
@@ -50,11 +50,15 @@ export function wrapGenerateFunctionalQuestion(
   };
 }
 
-/** The notes the app hands `engine.playSchedule` for a round's start, its cadence and its note, with these settings. */
+/**
+ * The notes the app hands `engine.playSchedule` for a round's start, its cadence, its note and its resolution (the
+ * path over the soft tonic triad, the same with any settings), with these settings.
+ */
 export const scheduledNotes = {
   round: (question: FunctionalQuestion, s: PlaybackSettings) => roundTimeline(question, timelineOptions(s)).notes,
   cadence: (question: FunctionalQuestion, s: PlaybackSettings) => cadenceTimeline(question, timelineOptions(s)).notes,
   note: (question: FunctionalQuestion, s: PlaybackSettings) => noteTimeline(question, timelineOptions(s)).notes,
+  resolution: (question: FunctionalQuestion) => resolutionTimeline(question).notes,
 };
 
 /** The `startsInMs` that puts a round's playback in the silence between its cadence and its note (the cadence has ended). */

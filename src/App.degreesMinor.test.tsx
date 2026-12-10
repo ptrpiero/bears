@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeKey, degreesStart, renderApp } from './test/app';
 import { engine } from './test/audio';
 import { FUNCTIONAL_LEVELS, loadFunctional, NARROW_RANGE, voiceCadence } from './test/functional';
-import { fq, functionalQuestions } from './test/functionalQuestions';
+import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { degreeName, en, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
@@ -107,6 +107,20 @@ describe('Degrees exercise in minor', () => {
     expect(visible(t('functional.chosen', { degree: '7' }))).toBeInTheDocument();
     expect(degreeKey('b7')).toHaveAccessibleName(t('functional.degree.flat', { n: '7' }) + en['answers.correctSuffix']);
     expect(degreeKey('7')).toHaveAccessibleName(t('functional.degree', { degree: '7' }) + en['answers.wrongSuffix']);
+  });
+
+  it('plays the minor resolution after the answer: b6 falls to 5, then home, over a minor triad; the replay button names it', async () => {
+    seedFunctional({ level: 6 });
+    const question = fq('b6', { mode: 'minor', tonic: 60, midi: 68 });
+    functionalQuestions.push(question);
+    const user = await startDegrees();
+    await user.click(degreeKey('b3'));
+    const scheduled = engine.playSchedule.mock.calls.at(-1)?.[0];
+    expect(scheduled).toEqual(notes.resolution(question));
+    expect(scheduled?.map((n) => n.midi)).toEqual([68, 67, 72, 60, 63, 67]);
+    const replay = button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
+    expect(replay).toHaveTextContent('♭6→1');
+    expect(replay).toHaveAccessibleName(t('exercise.playing', { label: t('functional.resolution', { path: '♭6, 5, 1' }) }));
   });
 
   it('records minor answers in the minor bucket, against major, at the level', async () => {

@@ -9,17 +9,36 @@ interface DegreeRowProps {
   /** The round's degree. */
   correct: DegreeId;
   answer: DegreeId | null;
+  /** The degree sounding now (a resolution step), lit in `accent`; null when none. */
+  sounding: DegreeId | null;
   onAnswer: (degree: DegreeId) => void;
   className?: string;
 }
 
 type State = 'idle' | 'correct' | 'wrong' | 'muted';
 
+const POP = 'animate-pop motion-reduce:animate-none';
+const SHAKE = 'animate-shake motion-reduce:animate-none';
+
 const STYLES: Record<State, string> = {
   idle: 'border-line hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
-  correct: 'border-success animate-pop motion-reduce:animate-none',
-  wrong: 'border-danger animate-shake motion-reduce:animate-none',
+  correct: `border-success ${POP}`,
+  wrong: `border-danger ${SHAKE}`,
   muted: 'border-line opacity-45',
+};
+
+/**
+ * A key while its degree sounds (designer §7.3): `accent-soft` fill and `accent-text` numeral; the border turns
+ * `accent-strong`, except on the outcome keys, which keep their `success` / `danger` border and get an inner
+ * `accent-strong` ring, so both the outcome and the playback show.
+ */
+const LIT = 'bg-accent-soft text-accent-text';
+const LIT_OUTCOME = `${LIT} ring-2 ring-accent-strong ring-inset`;
+const SOUNDING: Record<State, string> = {
+  idle: `border-accent-strong ${LIT}`,
+  correct: `border-success ${LIT_OUTCOME} ${POP}`,
+  wrong: `border-danger ${LIT_OUTCOME} ${SHAKE}`,
+  muted: `border-accent-strong ${LIT}`,
 };
 
 /**
@@ -61,10 +80,15 @@ const SLOT_ONE_ROW = 'h-28 lg:h-40 short-landscape:h-auto';
  * and a check, a wrong pick a `danger` border and a cross, the others are muted (opacity is allowed on disabled keys).
  * One row: keys 112 px tall in portrait, 160 px on wide screens. Two rows: 64 + 88 px, 96 + 128 px on wide screens. In
  * short landscape the row takes the free height of its column (`className`) and the keys stretch with it (3fr / 2fr
- * for two rows), down to the 44 px minimum. Story #127 adds the playback highlight (`accent`) of the degree sounding
- * during the resolution; it is not announced (designer §7.3).
+ * for two rows), down to the 44 px minimum.
+ *
+ * The degree `sounding` (each step of the resolution, decision D10) lights in `accent` (`SOUNDING`), also on an empty
+ * slot, so a path through degrees outside the level (5 → 6 → 7 → 1 at level 1) still shows as a melody. The colour
+ * switches with a transition only when motion is allowed (reduced motion: colour change only). The highlight is not
+ * announced (designer §7.3); the lit key carries `aria-current="true"`, its state for whoever reaches it.
  */
-export default function DegreeRow({ degrees, correct, answer, onAnswer, className = '' }: DegreeRowProps) {
+
+export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer, className = '' }: DegreeRowProps) {
   const { t } = useI18n();
   const degreeName = useDegreeName();
   const answered = answer !== null;
@@ -79,12 +103,18 @@ export default function DegreeRow({ degrees, correct, answer, onAnswer, classNam
       className={`grid grid-cols-14 gap-1.5 sm:gap-2 ${twoRows ? 'grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[3fr_2fr]' : ''} ${className}`}
     >
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
+        const lit = degree === sounding;
         const place = { gridColumn: `${column} / span 2`, gridRow: twoRows ? (top ? 1 : 2) : 1 };
-        const fill = top ? 'bg-surface-2' : 'bg-surface';
+        const fill = lit ? '' : top ? 'bg-surface-2' : 'bg-surface';
         if (!degrees.includes(degree)) {
           return (
-            <span key={degree} aria-hidden="true" style={place} className={`${shape} border-dashed border-line`}>
-              <span className="size-1.5 rounded-full bg-line" />
+            <span
+              key={degree}
+              aria-hidden="true"
+              style={place}
+              className={`${shape} border-dashed motion-safe:transition-colors ${lit ? 'border-accent-strong bg-accent-soft' : 'border-line'}`}
+            >
+              <span className={`size-1.5 rounded-full ${lit ? 'bg-accent-strong' : 'bg-line'}`} />
             </span>
           );
         }
@@ -102,8 +132,9 @@ export default function DegreeRow({ degrees, correct, answer, onAnswer, classNam
             disabled={answered}
             onClick={() => onAnswer(degree)}
             aria-label={degreeName(degree) + suffix}
+            aria-current={lit ? 'true' : undefined}
             style={place}
-            className={`relative ${shape} transition ${fill} ${STYLES[state]}`}
+            className={`relative ${shape} motion-safe:transition ${fill} ${lit ? SOUNDING[state] : STYLES[state]}`}
           >
             {state === 'correct' && <CheckIcon className={`absolute ${mark} text-success`} />}
             {state === 'wrong' && <CrossIcon className={`absolute ${mark} text-danger`} />}

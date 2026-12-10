@@ -270,10 +270,12 @@ function AppContent({
             degrees={degrees.degrees}
             totals={degrees.totals}
             playing={degrees.playing}
+            sounding={degrees.sounding}
             audioError={degrees.audioError}
             suggestion={degrees.suggestion}
             onCadence={degrees.cadence}
             onNote={degrees.note}
+            onResolution={degrees.resolution}
             onAnswer={degrees.answer}
             onNext={degrees.next}
             onAcceptSuggestion={degrees.acceptSuggestion}
