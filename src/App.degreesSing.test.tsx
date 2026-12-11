@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { midiToFrequency } from './audio/midi';
@@ -7,7 +7,7 @@ import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { MAX_POINTS } from './logic/points';
 import type { Settings } from './logic/settings';
 import { rangeForVoices } from './logic/voices';
-import { degreeKey, degreesStart, homePage, renderApp } from './test/app';
+import { degreeKey, degreesStart, homePage, renderApp, swipeTo } from './test/app';
 import { engine } from './test/audio';
 import { degreeSymbol, FUNCTIONAL_KEY, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
@@ -34,16 +34,6 @@ const sessionStars = (points: number, max: number) => {
 };
 const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1)?.[0];
-
-// happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
-function swipeTo(index: number): void {
-  const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
-  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
-  act(() => {
-    scroller.scrollLeft = index * 100;
-    fireEvent.scroll(scroller);
-  });
-}
 
 /** Renders the app with the Degrees page in view. */
 function openDegrees(): UserEvent {

@@ -1,18 +1,7 @@
-import { test, expect, type Page } from './fixtures';
-import { bringToForeground, en, expectNotCovered, sendToBackground } from './helpers';
+import { test, expect } from './fixtures';
+import { bringToForeground, en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, sendToBackground } from './helpers';
 import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
-
-/**
- * Halfway between two semitones: at least 50 cents from every target, so it is never a hit with the default
- * tolerance, whatever degree and key the seeded RNG asks (as in singing.spec.ts).
- */
-const OFF_PITCH = 61.5;
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth }));
-  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
-}
 
 test.describe('Degrees: Sing', () => {
   test.beforeEach(async ({ page, seed }) => {

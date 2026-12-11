@@ -54,6 +54,7 @@ interface FunctionalSingExerciseProps {
 function SingDegreeResult({
   result,
   title,
+  sung,
   question,
   tolerance,
   playing,
@@ -61,6 +62,8 @@ function SingDegreeResult({
 }: {
   result: AttemptResult | null;
   title: string;
+  /** The degree sung, on a miss (`sungDegree`); null on a hit. */
+  sung: DegreeId | null;
   question: FunctionalQuestion;
   tolerance: number;
   playing: boolean;
@@ -76,7 +79,6 @@ function SingDegreeResult({
       </div>
     );
   }
-  const sung = sungDegree(result.foldedMidi, question.tonic);
   return (
     <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3">
       <div className="flex w-full max-w-xs items-center justify-between gap-3">
@@ -85,7 +87,7 @@ function SingDegreeResult({
             {result.hit && <CheckIcon aria-hidden="true" />}
             {title}
           </p>
-          {!result.hit && (
+          {sung && (
             <p className="text-sm text-muted">
               <Spoken visible={t('functional.sung', { degree: degreeSymbol(sung) })} spoken={t('functional.sung', { degree: spokenDegree(sung) })} />
             </p>
@@ -166,7 +168,8 @@ export default function FunctionalSingExercise({
 
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
   const sung = result && !result.hit ? sungDegree(result.foldedMidi, question.tonic) : null;
-  const announced = recording ? t('sing.listening') : finished ? [resultTitle, sung && t('functional.sung', { degree: spokenDegree(sung) })].filter(Boolean).join(' ') : '';
+  const resultText = sung ? `${resultTitle} ${t('functional.sung', { degree: spokenDegree(sung) })}` : resultTitle;
+  const announced = recording ? t('sing.listening') : finished ? resultText : '';
 
   return (
     <section aria-labelledby="functional-sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
@@ -222,6 +225,7 @@ export default function FunctionalSingExercise({
             <SingDegreeResult
               result={result}
               title={resultTitle}
+              sung={sung}
               question={question}
               tolerance={tolerance}
               playing={playing === 'resolution'}

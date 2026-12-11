@@ -1,21 +1,10 @@
 import { midiToFrequency } from '../src/audio/midi';
 import { noteName } from '../src/i18n/format';
 import { EXPERIENCES } from '../src/logic/levels';
-import { test, expect, type Page } from './fixtures';
-import { en, expectNotCovered, templatePattern } from './helpers';
+import { test, expect } from './fixtures';
+import { en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, templatePattern } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
-
-/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
-const OFF_PITCH = 61.5;
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
-}
 
 test.describe('narrow phone (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });

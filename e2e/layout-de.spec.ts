@@ -2,18 +2,10 @@ import type { Locator } from '@playwright/test';
 import { DICTIONARIES } from '../src/i18n/translations';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
-import { waitForAppFont } from './helpers';
+import { expectNoHorizontalOverflow, waitForAppFont } from './helpers';
 
 /** German: usually the longest UI language (compound words), so the one most likely to overflow. */
 const de = DICTIONARIES.de;
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
-}
 
 /**
  * Every visible text inside a button, a tab or a segment label (radio) of `scope` lies within that

@@ -5,7 +5,7 @@ import { DIRECTIONS } from '../src/logic/modes';
 import { MASTERY_RULES, minPerDirection } from '../src/logic/mastery';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
-import { expectNotCovered, parseKeyStrip, SING_MS, templatePattern } from './helpers';
+import { expectNotCovered, OFF_PITCH, parseKeyStrip, SING_MS, templatePattern } from './helpers';
 
 /**
  * The interval exercises' level-up offer (`SuggestionBanner`, shared with Degrees) in short landscape at 667x375: it
@@ -13,8 +13,6 @@ import { expectNotCovered, parseKeyStrip, SING_MS, templatePattern } from './hel
  * the two languages whose texts are longest.
  */
 
-/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
-const OFF_PITCH = 61.5;
 const LANGUAGES: readonly Language[] = ['en', 'fr', 'de'];
 
 test.use({ viewport: { width: 667, height: 375 } });

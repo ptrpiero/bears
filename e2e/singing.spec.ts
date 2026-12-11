@@ -1,14 +1,8 @@
 import { midiToFrequency } from '../src/audio/midi';
 import { test, expect } from './fixtures';
-import { en } from './helpers';
+import { en, OFF_PITCH } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
-
-/**
- * Halfway between two semitones: at least 50 cents from every possible target, so it is never a hit
- * with the default tolerance (25 cents), whatever question the seeded RNG asks.
- */
-const OFF_PITCH = 61.5;
 
 test.describe('singing', () => {
   test.beforeEach(async ({ page, seed }) => {

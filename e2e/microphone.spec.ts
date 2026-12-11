@@ -1,10 +1,7 @@
 import { test, expect } from './fixtures';
-import { bringToForeground, en, sendToBackground } from './helpers';
+import { bringToForeground, en, OFF_PITCH, sendToBackground } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
-
-/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
-const OFF_PITCH = 61.5;
 
 // Regression (#49): a stop while the permission prompt is still open (getUserMedia pending) used to
 // leave the microphone on once the permission arrived, with no way to turn it off.
