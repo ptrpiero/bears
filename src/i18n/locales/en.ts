@@ -126,6 +126,7 @@ export const dictionary = {
   'stats.degreeValue': '{degree}: {correct} of {n}',
   'functional.degree': 'Degree {degree}',
   'functional.degree.flat': 'Degree flat {n}',
+  'functional.degree.sharp': 'Degree sharp {n}',
   'functional.flat': 'flat {n}',
   'functional.sharp': 'sharp {n}',
   'functional.mode.major': 'Major',

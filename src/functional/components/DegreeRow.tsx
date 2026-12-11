@@ -1,7 +1,7 @@
 import { CheckIcon, CrossIcon } from '../../components/icons';
 import { useI18n } from '../../i18n';
-import { degreeSymbol, type DegreeId } from '../logic/degrees';
-import { SLOTS, TOP_DEGREES } from './degreeSlots';
+import { degreeSymbol, hasAltered, type DegreeId } from '../logic/degrees';
+import { SLOTS } from './degreeSlots';
 import { useDegreeName } from './useDegreeName';
 
 interface DegreeRowProps {
@@ -52,14 +52,15 @@ const SLOT_ONE_ROW = 'h-28 max-[21.75rem]:h-16 lg:h-40 short-landscape:h-auto';
 /**
  * Touch targets of at least 44 px (designer §10.4) on narrow phones: below 376 px the columns would be narrower than
  * that, so the row takes 8 px of the page's padding on each side and closes the gaps to 4 px (down to 348 px, where a
- * seven-slot key is 44 px wide, as is a flat key, which spans the same two of the 14 columns); below 348 px (320 px
- * phones) it wraps to rows of four keys, 64 px tall, in reading order (pitch order). A level with flat degrees then
- * drops its piano layout: the flat row and the empty slots go (`WRAP_FLAT`, `WRAP_EMPTY`), so level 6 reads
- * `1 2 ♭3 4 / 5 ♭6 ♭7 7` and level 5 `1 2 ♭3 4 / 5`; a major level keeps its seven slots, wrapped, as before.
+ * seven-slot key is 44 px wide, as is a top key, which spans the same two of the 14 columns); below 348 px (320 px
+ * phones) it wraps to rows of four keys, 64 px tall, in reading order (pitch order). A level with altered degrees then
+ * drops its piano layout: the top row and the empty slots go (`WRAP_PLACE`, `WRAP_EMPTY`), so level 6 reads
+ * `1 2 ♭3 4 / 5 ♭6 ♭7 7`, level 5 `1 2 ♭3 4 / 5`, level 7 `1 2 3 4 / ♯4 5 6 ♭7 / 7` and level 8
+ * `1 ♭2 2 ♭3 / 3 4 ♯4 5 / ♭6 6 ♭7 7`; a major level without altered degrees keeps its seven slots, wrapped, as before.
  */
 const NARROW =
   'max-[23.5rem]:-mx-2 max-[23.5rem]:gap-1 max-[21.75rem]:mx-0 max-[21.75rem]:grid-cols-4 max-[21.75rem]:gap-1.5';
-/** The two-row layout's tracks and a flat key's own place, undone where the row wraps. */
+/** The two-row layout's tracks and a top key's own place, undone where the row wraps. */
 const WRAP_ROWS = 'max-[21.75rem]:grid-rows-none max-[21.75rem]:auto-rows-[4rem]';
 const WRAP_PLACE = 'max-[21.75rem]:[grid-area:auto]! max-[21.75rem]:h-16';
 const WRAP_EMPTY = 'max-[21.75rem]:hidden';
@@ -67,19 +68,20 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
 /**
  * The answer keys of the Degrees exercise (designer §7.1, §7.2): seven fixed bottom slots, 1 to 7 from low to high, so
  * a degree never moves when a level adds others. Degrees outside the level are empty slots (a dashed outline with a
- * dot): `aria-hidden`, no button, no tab stop. A level that asks the minor degrees (`b3 b6 b7`) gets a second row on
- * top, shorter and in `surface-2`, with those degrees between their neighbours; the bottom slots 3 and 6 are then empty
- * and 7 is the raised leading tone. The DOM, and so the tab and screen-reader order, is pitch order whatever the rows
- * (grid placement). A key's name is "Degree 5" or "Degree flat 3" (`useDegreeName`; the visible `♭3` inside it, WCAG
- * 2.5.3, as near as the glyph allows), plus the correct / your-answer suffix after the answer.
+ * dot): `aria-hidden`, no button, no tab stop. A level that asks an altered degree (the minor `b3 b6 b7`, the chromatic
+ * `b2 b3 #4 b6 b7` of levels 7–8) gets a second row on top, shorter and in `surface-2`, with the five altered slots
+ * between their neighbours (no key between 3 and 4, nor between 7 and 1); in minor the bottom slots 3 and 6 are then
+ * empty and 7 is the raised leading tone. The DOM, and so the tab and screen-reader order, is pitch order whatever the
+ * rows (grid placement). A key's name is "Degree 5", "Degree flat 3" or "Degree sharp 4" (`useDegreeName`; the visible
+ * `♭3` inside it, WCAG 2.5.3, as near as the glyph allows), plus the correct / your-answer suffix after the answer.
  *
  * One answer per round: after it the right key gets a `success` border and a check, a wrong pick a `danger` border and
  * a cross, the others are `muted` (`text-muted`, no opacity), and every key stays enabled to compare (decision D8):
  * a tap plays that degree and its path (`onCompare`) and the group is named "Listen to the degrees".
  * One row: keys 112 px tall in portrait, 160 px on wide screens. Two rows: 64 + 88 px, 96 + 128 px on wide screens. In
  * short landscape the row takes the free height of its column (`className`) and the keys stretch with it (2fr / 3fr:
- * the flat row is the shorter one, as in portrait, for two rows), down to the 44 px minimum. Below 36rem (568 px phones)
- * the flat row is exactly 44 px and the others take the rest: 2fr / 3fr would size both rows from the flat row's
+ * the top row is the shorter one, as in portrait, for two rows), down to the 44 px minimum. Below 36rem (568 px phones)
+ * the top row is exactly 44 px and the others take the rest: 2fr / 3fr would size both rows from the top row's
  * minimum (22 px per fr, so 44 + 66 px) and push Skip off a 320 px tall screen.
  *
  * The degree `sounding` (each step of the resolution, decision D10) lights in `accent` (`SOUNDING`), also on an empty
@@ -92,7 +94,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
   const { t } = useI18n();
   const degreeName = useDegreeName();
   const answered = answer !== null;
-  const twoRows = degrees.some((d) => TOP_DEGREES.includes(d));
+  const twoRows = hasAltered(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
   const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
   const shape = `border-2 rounded-2xl flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;

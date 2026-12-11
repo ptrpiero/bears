@@ -1,16 +1,16 @@
-import { degreeSymbol, type DegreeId } from '../logic/degrees';
-import { SLOTS, TOP_DEGREES } from './degreeSlots';
+import { degreeSymbol, hasAltered, type DegreeId } from '../logic/degrees';
+import { SLOTS } from './degreeSlots';
 
 /**
- * The sing exercise's picture of the key: the slots of `DegreeRow` (the same places, a second row for the flat degrees
- * of the minor levels), compact and without buttons, since nothing is answered by tapping. The level's degrees show
+ * The sing exercise's picture of the key: the slots of `DegreeRow` (the same places, a second row for the altered degrees
+ * of the minor and chromatic levels), compact and without buttons, since nothing is answered by tapping. The level's degrees show
  * their numerals, the others are empty slots; the degree to sing is filled in `accent` (the target, as the target key
  * of the interval result strip). While the resolution sounds, the key of each step lights as in `DegreeRow`
  * (`accent-soft`, the target gets a ring), set by the playback's timers only. `aria-hidden`: the heading names the
  * degree, and the lit steps are not announced (designer §7.3).
  */
 export default function DegreeMap({ degrees, target, sounding }: { degrees: readonly DegreeId[]; target: DegreeId; sounding: DegreeId | null }) {
-  const twoRows = degrees.some((d) => TOP_DEGREES.includes(d));
+  const twoRows = hasAltered(degrees);
   return (
     <div aria-hidden="true" className={`grid grid-cols-14 gap-1 sm:gap-1.5 ${twoRows ? 'grid-rows-[2.25rem_2.75rem] lg:grid-rows-[3rem_3.5rem] short-landscape:grid-rows-[1.75rem_2.25rem]' : ''}`}>
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {

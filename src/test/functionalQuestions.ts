@@ -1,5 +1,5 @@
-import type { DegreeId } from '../functional/logic/degrees';
-import { degreePositions } from '../functional/logic/levels';
+import { DEGREE_SEMITONES, type DegreeId } from '../functional/logic/degrees';
+import { NARROW_POSITIONS } from '../functional/logic/levels';
 import type { FunctionalQuestion, FunctionalQuestionOptions } from '../functional/logic/question';
 import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
@@ -8,11 +8,11 @@ import { timelineOptions, type PlaybackSettings } from '../functional/app/useFun
 
 /**
  * A functional question: `degree` in the key of `tonic` (default C4, MIDI 60), played at its first narrow position
- * unless `midi` is given, after the I–IV–V–I cadence (i–iv–V–i in minor) in position A unless said otherwise.
+ * (a chromatic degree without one, `b2` or `#4`, just above the tonic) unless `midi` is given, after the I–IV–V–I cadence (i–iv–V–i in minor) in position A unless said otherwise.
  */
 export function fq(degree: DegreeId, options: Partial<Omit<FunctionalQuestion, 'degree' | 'kind'>> = {}): FunctionalQuestion {
   const { tonic = 60, mode = 'major', cadenceId = mode === 'minor' ? 'm-ivVi' : 'M-IVVI', position = 'A' } = options;
-  const midi = options.midi ?? tonic + (degreePositions(degree)[0] ?? 0);
+  const midi = options.midi ?? tonic + (NARROW_POSITIONS[degree]?.[0] ?? DEGREE_SEMITONES[degree]);
   return { mode, kind: 'degree', tonic, cadenceId, position, degree, midi };
 }
 

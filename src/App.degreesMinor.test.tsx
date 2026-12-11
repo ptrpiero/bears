@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
 import { engine } from './test/audio';
-import { degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from './test/functional';
+import { degreeSymbol, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { degreeName, en, spokenDegree, t } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
@@ -145,13 +145,5 @@ describe('Degrees exercise in minor', () => {
     const [entry] = loadFunctional().recent;
     expect(entry).toMatchObject({ mode: 'minor', kind: 'degree', asked: 'b6', answered: 'b6', right: true, level: 6, position: 'low' });
     expect(Object.values(loadFunctional().history).map((day) => Object.keys(day))).toEqual([['minor']]);
-  });
-
-  it('keeps the level data per mode: level 6 is the highest, the stored one beyond runs at it', async () => {
-    seedFunctional({ level: 8 });
-    await startDegrees();
-    expect(functionalQuestions.lastCall().level).toBe(6);
-    expect(FUNCTIONAL_LEVELS[6].mode).toBe('minor');
-    expect(keys()).toHaveLength(8);
   });
 });

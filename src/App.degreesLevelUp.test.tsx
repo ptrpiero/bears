@@ -89,7 +89,7 @@ describe('Degrees level-up suggestion', () => {
     expect(screen.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: t('level.n', { n: 5 }) }))).toBeInTheDocument();
   });
 
-  it('proposes level 6 from a mastered minor level 5 and nothing from level 6', async () => {
+  it('proposes level 6 from a mastered minor level 5, and the major level 7 from level 6, naming the mode', async () => {
     const minor = (degrees: (typeof FUNCTIONAL_LEVELS)[5]['degrees']) =>
       Array.from({ length: MASTERY_MIN_RIGHT }, () => degrees.map((d) => ({ ...rightAnswer(d), mode: 'minor' as const }))).flat();
     seedFunctional({ level: 5, answers: minor(FUNCTIONAL_LEVELS[5].degrees) });
@@ -106,7 +106,8 @@ describe('Degrees level-up suggestion', () => {
     const second = renderApp();
     await second.user.click(degreesStart());
     await second.user.click(degreeKey('5'));
-    expect(banner()).toBeNull();
+    // The chromatic levels are major: the mode changes, so the offer names it.
+    expect(banner()).toHaveTextContent(t('exercise.levelUpMode', { n: 7, mode: en['functional.mode.major'] }));
   });
 
   it('does not count major answers towards a minor level', async () => {

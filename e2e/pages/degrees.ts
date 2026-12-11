@@ -66,14 +66,14 @@ export function degreesExercise(page: Page) {
     /** The keys lit as sounding now. */
     lit: row.locator('[aria-current="true"]'),
 
-    /** The degree asked, read from the feedback once answered ("It was 3", "It was ♭3" for the id `b3`). */
+    /** The degree asked, read from the feedback once answered ("It was 3", "It was ♭3" for the id `b3`, "It was ♯4" for `#4`). */
     async answer(): Promise<string> {
       await expect(feedback).toBeVisible();
-      // One digit, with the flat sign of a minor degree before it.
-      const was = new RegExp(escapeRegExp(en['functional.was']).replace(escapeRegExp('{degree}'), '(♭?\\d)'));
+      // One digit, with the flat or sharp sign of an altered degree before it.
+      const was = new RegExp(escapeRegExp(en['functional.was']).replace(escapeRegExp('{degree}'), '([♭♯]?\\d)'));
       const degree = was.exec((await feedback.textContent()) ?? '')?.[1];
       if (!degree) throw new Error(`No degree in the feedback: ${await feedback.textContent()}`);
-      return degree.replace('♭', 'b');
+      return degree.replace('♭', 'b').replace('♯', '#');
     },
   };
 }

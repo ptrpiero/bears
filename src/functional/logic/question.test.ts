@@ -177,6 +177,24 @@ describe('generateFunctionalQuestion', () => {
     expect(octaves.size).toBe(3);
   });
 
+  it('asks the chromatic levels 7 and 8 in a major key, in the wide band, every degree below and above the tonic', () => {
+    for (const level of [7, 8] as const) {
+      const positions = new Map<string, Set<string>>();
+      for (const q of play(level, 6000, level)) {
+        expect(q.mode).toBe('major');
+        expect(cadencesOf('major').map((c) => c.id)).toContain(q.cadenceId);
+        expect(q.midi).toBeGreaterThanOrEqual(WIDE_BAND.low);
+        expect(q.midi).toBeLessThanOrEqual(WIDE_BAND.high);
+        expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
+        const sides = positions.get(q.degree) ?? new Set<string>();
+        sides.add(positionOf(q));
+        positions.set(q.degree, sides);
+      }
+      expect([...positions.keys()].sort()).toEqual([...FUNCTIONAL_LEVELS[level].degrees].sort());
+      for (const sides of positions.values()) expect([...sides].sort()).toEqual(['high', 'low']);
+    }
+  });
+
   it('uses every position of a degree inside the band in the wide register', () => {
     const rng = seededRng(5);
     const seen = new Set<number>();

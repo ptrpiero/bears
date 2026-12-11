@@ -6,6 +6,7 @@ import StartButton from '../../components/StartButton';
 import { chipClass } from '../../components/chips';
 import { PracticeToggle, SingSetup } from '../../components/PracticeChoice';
 import type { Practice, Settings } from '../../logic/settings';
+import { hasAltered } from '../logic/degrees';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, type FunctionalLevel } from '../logic/levels';
 
 interface DegreesPageProps {
@@ -24,7 +25,7 @@ interface DegreesPageProps {
 /**
  * The Degrees page of the home pager (behind the `degrees` feature flag): an `sr-only` heading, the same Start
  * circle as Training (`StartButton`, which also shows the audio-unsupported alert) and one "Level N" chip that
- * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ for the minor ones), plus one word for a minor or a wide-register level. Above
+ * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ and ♯ for the altered ones), plus one word for a minor or a wide-register level. Above
  * the circle, the Listen / Sing toggle of Training (`PracticeToggle`, phase 4, story #144: it never starts the
  * microphone, Start does); in Sing the voice chips follow the level chip (`SingSetup`, the settings' voices, which set
  * the range). The page keeps no state besides the sheet; the level and the practice live in the functional store. In
@@ -35,15 +36,14 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
   const spokenDegree = useSpokenDegree();
   const [sheetOpen, setSheetOpen] = useState(false);
   const levelName = (n: number) => t('level.n', { n });
-  // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for level 4 (level 3
-  // has the same `1–7`).
+  // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for levels 4, 7 and 8
+  // (level 3 has the same `1–7` as level 4).
   const levelHint = (l: FunctionalLevel, degrees: string) => {
     const { mode, register } = FUNCTIONAL_LEVELS[l];
     const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];
     return words.filter((w) => w !== null).reduce((hint, word) => t('functional.levelHint', { degrees: hint, word }), degrees);
   };
-  // Screen readers get the flat degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ glyph.
-  const hasFlat = (l: FunctionalLevel) => FUNCTIONAL_LEVELS[l].degrees.some((d) => d.startsWith('b'));
+  // Screen readers get the altered degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ or ♯ glyph.
   const spokenHint = (l: FunctionalLevel) => levelHint(l, FUNCTIONAL_LEVELS[l].degrees.map(spokenDegree).join(', '));
   return (
     <section
@@ -71,7 +71,7 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
         open={sheetOpen}
         title={t('start.level')}
         value={String(level)}
-        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasFlat(l) && { hintSpoken: spokenHint(l) }) }))}
+        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasAltered(FUNCTIONAL_LEVELS[l].degrees) && { hintSpoken: spokenHint(l) }) }))}
         onSelect={(v) => {
           const next = Number(v);
           if (isFunctionalLevel(next) && next !== level) onLevelChange(next);

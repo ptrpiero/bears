@@ -104,6 +104,22 @@ describe('Degrees: Sing', () => {
     expect(localStorage.getItem(FUNCTIONAL_KEY)).not.toBeNull();
   });
 
+  it('sings a chromatic degree at level 8: the sharp in words in the heading, a miss on 4 named with its glyph, then a hit', async () => {
+    seedFunctional({ practice: 'sing', level: 8 });
+    const q = fq('#4', { tonic: 60 });
+    functionalQuestions.push(q);
+    const user = openDegrees();
+    await user.click(degreesStart());
+    expect(functionalQuestions.lastCall().level).toBe(8);
+    expect(singHeading('#4')).toBeInTheDocument();
+    await singAttempt(user, q.midi - 1);
+    expect(visible(en['sing.miss'])).toBeInTheDocument();
+    expect(visible(t('functional.sung', { degree: degreeSymbol('4') }))).toBeInTheDocument();
+    await singAttempt(user, q.midi);
+    expect(visible(en['sing.hit'])).toBeInTheDocument();
+    expect(lastSchedule()).toEqual(scheduledNotes.resolution(q));
+  });
+
   it('a miss names the degree sung; the next hit earns one star less', async () => {
     const { user, q } = await startSinging(fq('3', { tonic: 60 }));
     await singAttempt(user, q.midi + 1);

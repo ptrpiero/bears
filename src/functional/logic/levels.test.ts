@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEGREE_SEMITONES, DIATONIC_DEGREES, MINOR_DEGREES } from './degrees';
+import { CHROMATIC_DEGREES, DEGREE_SEMITONES, DIATONIC_DEGREES, MINOR_DEGREES } from './degrees';
 import {
   degreePositions,
   FUNCTIONAL_LEVEL_IDS,
@@ -14,21 +14,24 @@ import {
 } from './levels';
 
 describe('functional levels', () => {
-  it('asks 1 3 5, then 1–5, then 1–7 in major (wide at level 4), then the minor levels 5 and 6, narrow', () => {
+  it('asks 1 3 5, then 1–5, then 1–7 in major (wide at level 4), then the minor levels 5 and 6, narrow, then the chromatic levels 7 and 8, major and wide', () => {
     expect(FUNCTIONAL_LEVELS[1].degrees).toEqual(['1', '3', '5']);
     expect(FUNCTIONAL_LEVELS[2].degrees).toEqual(['1', '2', '3', '4', '5']);
     expect(FUNCTIONAL_LEVELS[3].degrees).toEqual(DIATONIC_DEGREES);
     expect(FUNCTIONAL_LEVELS[4]).toEqual({ mode: 'major', degrees: DIATONIC_DEGREES, register: 'wide' });
     expect(FUNCTIONAL_LEVELS[5]).toEqual({ mode: 'minor', degrees: ['1', '2', 'b3', '4', '5'], register: 'narrow' });
     expect(FUNCTIONAL_LEVELS[6]).toEqual({ mode: 'minor', degrees: ['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'], register: 'narrow' });
+    expect(FUNCTIONAL_LEVELS[7]).toEqual({ mode: 'major', degrees: ['1', '2', '3', '4', '#4', '5', '6', 'b7', '7'], register: 'wide' });
+    expect(FUNCTIONAL_LEVELS[8]).toEqual({ mode: 'major', degrees: CHROMATIC_DEGREES, register: 'wide' });
+    expect(FUNCTIONAL_LEVELS[8].degrees).toHaveLength(12);
     for (const level of FUNCTIONAL_LEVEL_IDS) {
-      expect(FUNCTIONAL_LEVELS[level].mode).toBe(level >= 5 ? 'minor' : 'major');
-      expect(FUNCTIONAL_LEVELS[level].register).toBe(level === 4 ? 'wide' : 'narrow');
+      expect(FUNCTIONAL_LEVELS[level].mode).toBe(level === 5 || level === 6 ? 'minor' : 'major');
+      expect(FUNCTIONAL_LEVELS[level].register).toBe([4, 7, 8].includes(level) ? 'wide' : 'narrow');
     }
   });
 
-  it('keeps the tonic as 1 and writes the minor degrees against major, in scale order', () => {
-    for (const level of [5, 6] as const) {
+  it('keeps the tonic as 1 and writes the altered degrees against major, in pitch order', () => {
+    for (const level of [5, 6, 7, 8] as const) {
       const { degrees } = FUNCTIONAL_LEVELS[level];
       expect(degrees[0]).toBe('1');
       expect(degrees.map((d) => DEGREE_SEMITONES[d])).toEqual([...degrees.map((d) => DEGREE_SEMITONES[d])].sort((a, b) => a - b));
@@ -37,8 +40,9 @@ describe('functional levels', () => {
   });
 
   it('builds each level on the previous one', () => {
-    for (const level of [2, 3, 4, 6] as const) {
-      const lower = FUNCTIONAL_LEVELS[(level === 6 ? 5 : level - 1) as 1 | 2 | 3 | 5].degrees;
+    for (const level of [2, 3, 4, 6, 7, 8] as const) {
+      // Level 7 builds on the major scale of levels 3–4, not on the minor level 6 before it.
+      const lower = FUNCTIONAL_LEVELS[(level === 6 ? 5 : level === 7 ? 4 : level - 1) as 1 | 2 | 3 | 4 | 5 | 7].degrees;
       expect(FUNCTIONAL_LEVELS[level].degrees).toEqual(expect.arrayContaining([...lower]));
     }
   });
@@ -61,10 +65,9 @@ describe('functional levels', () => {
     });
   });
 
-  it('runs a stored level that does not exist yet at the highest level below it', () => {
+  it('runs every stored level at itself, and one beyond the levels at the highest level below it', () => {
     expect(FUNCTIONAL_LEVEL_IDS.map(playableLevel)).toEqual([...FUNCTIONAL_LEVEL_IDS]);
-    expect(playableLevel(8)).toBe(6);
-    expect(playableLevel(7)).toBe(6);
+    expect(playableLevel(9)).toBe(8);
     expect(playableLevel(0)).toBe(1);
   });
 
@@ -75,7 +78,7 @@ describe('functional levels', () => {
     expect(registerPositions('3', 'narrow', 60)).toEqual([4]);
     expect(registerPositions('3', 'wide', 60)).toEqual(widePositions('3', 60));
     for (let tonic = 55; tonic <= 66; tonic++) {
-      for (const degree of DIATONIC_DEGREES) {
+      for (const degree of CHROMATIC_DEGREES) {
         const offsets = widePositions(degree, tonic);
         expect(offsets.length).toBeGreaterThanOrEqual(2);
         for (const offset of offsets) {
@@ -86,8 +89,9 @@ describe('functional levels', () => {
     }
   });
 
-  it('has no narrow position for chromatic degrees yet', () => {
+  it('has no narrow position for b2 and #4: only the wide chromatic levels ask them', () => {
     expect(() => degreePositions('#4')).toThrow();
+    expect(() => degreePositions('b2')).toThrow();
   });
 
   it('guards level ids', () => {
@@ -95,7 +99,8 @@ describe('functional levels', () => {
     expect(isFunctionalLevel(3)).toBe(true);
     expect(isFunctionalLevel(4)).toBe(true);
     expect(isFunctionalLevel(6)).toBe(true);
-    expect(isFunctionalLevel(7)).toBe(false);
+    expect(isFunctionalLevel(8)).toBe(true);
+    expect(isFunctionalLevel(9)).toBe(false);
     expect(isFunctionalLevel('1')).toBe(false);
   });
 });
@@ -108,6 +113,8 @@ describe('levelDegreesHint', () => {
     expect(levelDegreesHint(4)).toBe('1–7');
     expect(levelDegreesHint(5)).toBe('1 2 ♭3 4 5');
     expect(levelDegreesHint(6)).toBe('1 2 ♭3 4 5 ♭6 ♭7 7');
+    expect(levelDegreesHint(7)).toBe('1 2 3 4 ♯4 5 6 ♭7 7');
+    expect(levelDegreesHint(8)).toBe('1 ♭2 2 ♭3 3 4 ♯4 5 ♭6 6 ♭7 7');
   });
 
   it('writes a range only for the major scale, not for another seven degrees', () => {

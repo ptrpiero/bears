@@ -34,8 +34,9 @@ for (const viewport of [
   test.describe(`Degrees exercise touch targets ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    // Level 3 is the seven-key major row; 5 and 6 the minor ones (the flat keys on a second row, wrapped to rows of four below 348 px).
-    for (const level of [3, 5, 6] as const) {
+    // Level 3 is the seven-key major row; 5 and 6 the minor ones, 7 and 8 the chromatic ones (the altered keys on a second
+    // row, wrapped to rows of four below 348 px).
+    for (const level of [3, 5, 6, 7, 8] as const) {
       test(`every control is at least 44 px, before and after the answer (level ${level})`, async ({ page, seed }) => {
         await seed({ features: { degrees: true }, functional: { level } });
         await page.goto('/');

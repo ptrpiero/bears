@@ -127,6 +127,7 @@ const dictionary: Dictionary = {
   'stats.degreeValue': '{degree}\u202f: {correct} sur {n}',
   'functional.degree': 'Degré {degree}',
   'functional.degree.flat': 'Degré {n} bémol',
+  'functional.degree.sharp': 'Degré {n} dièse',
   'functional.flat': '{n} bémol',
   'functional.sharp': '{n} dièse',
   'functional.mode.major': 'Majeur',
