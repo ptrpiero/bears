@@ -87,7 +87,8 @@ export default function SingExercise({
     guide,
   });
   const attempt = useSingAttempt({
-    round,
+    roundId: round.id,
+    targetMidi: question.endMidi,
     tolerance,
     mic,
     onRecordStart,

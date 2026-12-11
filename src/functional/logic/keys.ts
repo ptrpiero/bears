@@ -9,6 +9,8 @@
  * - Deliberate exception to D2: when the caller's tonics (those whose question notes fit its range) leave none at
  *   least `MIN_KEY_DISTANCE` away, the rule gives way and any of them may come, so a round can always start. Only a
  *   degenerate range (e.g. a very narrow singing range) gets there; the fixed listening range never does.
+ * - Singing (phase 4) chooses among tonics in any octave (those whose cadence fits the voice): `pickTonicAnyOctave`
+ *   draws the pitch class by the same rule, uniformly, then one of its octaves.
  * - `degreeOfMidi` folds a note onto its degree in a key (answers are judged on degree identity).
  */
 import { degreeOfSemitones, type DegreeId } from './degrees';
@@ -37,6 +39,19 @@ export function pitchClassDistance(a: number, b: number): number {
 export function pickTonic(previous: number | null, rng: Rng, tonics: readonly number[] = TONICS): number {
   const away = previous === null ? tonics : tonics.filter((t) => pitchClassDistance(t, previous) >= MIN_KEY_DISTANCE);
   return pick(away.length > 0 ? away : tonics, rng);
+}
+
+/**
+ * `pickTonic` over tonics in any octave (singing): the pitch class first, uniformly among those of `tonics` by the same
+ * rule, then one of its octaves in `tonics`, uniformly, so a key with more octaves inside the voice is not more likely.
+ */
+export function pickTonicAnyOctave(previous: number | null, rng: Rng, tonics: readonly number[]): number {
+  const classes = tonics.filter((t, i) => tonics.findIndex((u) => pitchClassDistance(u, t) === 0) === i);
+  const chosen = pickTonic(previous, rng, classes);
+  return pick(
+    tonics.filter((t) => pitchClassDistance(t, chosen) === 0),
+    rng,
+  );
 }
 
 /** The degree of a note in the key of `tonic`, octave-folded. */

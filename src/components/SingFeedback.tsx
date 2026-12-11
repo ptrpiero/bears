@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useI18n } from '../i18n';
 import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/attempt';
 import { buildLayout, stripRange } from '../logic/piano';
-import { MAX_POINTS } from '../logic/score';
+import { MAX_POINTS } from '../logic/points';
 import { noteName } from '../i18n/format';
 import { HOLD_RING_LENGTH } from './holdRing';
 import { MicIcon, StarIcon } from './icons';

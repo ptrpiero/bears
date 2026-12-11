@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
-import { CADENCE_IDS, CADENCE_POSITIONS, cadencesOf, getCadence, pickCadence, voiceCadence, type CadenceId } from './cadences';
+import { CADENCE_IDS, CADENCE_POSITIONS, cadencesOf, fittingCadences, getCadence, pickCadence, voiceCadence, type CadenceId } from './cadences';
 import { degreeOfMidi, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 
 const variants = CADENCE_IDS.flatMap((id) => CADENCE_POSITIONS.map((position) => ({ id, position })));
@@ -124,5 +124,15 @@ describe('cadences', () => {
     expect(cadencesOf('major').map((c) => c.id)).toEqual(['M-IVVI', 'M-iiVI', 'M-V7I']);
     expect(cadencesOf('minor').map((c) => c.id)).toEqual(['m-ivVi', 'm-iiVi', 'm-V7i']);
     expect([...CADENCE_IDS]).toEqual([...cadencesOf('major'), ...cadencesOf('minor')].map((c) => c.id));
+  });
+
+  it('fits a cadence position to a voice range by its upper voices only', () => {
+    const fits = (range: { low: number; high: number }, tonic: number) => fittingCadences('major', tonic, range);
+    // Position B spans T-1 … T+9: it fits a range of exactly that span; position A (up to T+14) does not.
+    expect(fits({ low: 59, high: 69 }, 60)).toEqual(cadencesOf('major').map((c) => ({ cadenceId: c.id, position: 'B' })));
+    // One semitone less and nothing fits.
+    expect(fits({ low: 60, high: 69 }, 60)).toEqual([]);
+    expect(fits({ low: 40, high: 79 }, 60)).toHaveLength(cadencesOf('major').length * CADENCE_POSITIONS.length);
+    expect(fittingCadences('minor', 60, { low: 59, high: 69 }).map((c) => c.cadenceId)).toEqual(cadencesOf('minor').map((c) => c.id));
   });
 });

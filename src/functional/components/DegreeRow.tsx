@@ -1,6 +1,7 @@
 import { CheckIcon, CrossIcon } from '../../components/icons';
 import { useI18n } from '../../i18n';
-import { CHROMATIC_DEGREES, DIATONIC_DEGREES, degreeSymbol, type DegreeId } from '../logic/degrees';
+import { degreeSymbol, type DegreeId } from '../logic/degrees';
+import { SLOTS, TOP_DEGREES } from './degreeSlots';
 import { useDegreeName } from './useDegreeName';
 
 interface DegreeRowProps {
@@ -44,29 +45,6 @@ const SOUNDING: Record<State, string> = {
   wrong: `border-danger ${LIT_OUTCOME} ${SHAKE}`,
   muted: `border-accent-strong ${LIT}`,
 };
-
-/**
- * The degrees of the top row, which sit between their neighbours like the black keys of a piano (designer §7.2):
- * the minor ones, `b3 b6 b7`. The row of the chromatic levels 7–8 adds `b2` and `#4` here.
- */
-const TOP_DEGREES: readonly DegreeId[] = ['b3', 'b6', 'b7'];
-
-interface Slot {
-  degree: DegreeId;
-  /** Grid column, 1-based, of the 14 the row is made of: two per bottom key, a top key starts one column after the key below-left of it. */
-  column: number;
-  top: boolean;
-}
-
-/** The slots in pitch order (which is the DOM and tab order, whatever their rows): the seven diatonic ones, plus the top ones. */
-const SLOTS: readonly Slot[] = CHROMATIC_DEGREES.flatMap((degree, semitones): Slot[] => {
-  const diatonic = DIATONIC_DEGREES.indexOf(degree as (typeof DIATONIC_DEGREES)[number]);
-  if (diatonic >= 0) return [{ degree, column: 2 * diatonic + 1, top: false }];
-  if (!TOP_DEGREES.includes(degree)) return [];
-  // The diatonic degree just below it: the key it sits above on the right.
-  const below = DIATONIC_DEGREES.filter((d) => CHROMATIC_DEGREES.indexOf(d) < semitones).length - 1;
-  return [{ degree, column: 2 * below + 2, top: true }];
-});
 
 /** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape; the two-row layout's tracks set the height instead. */
 const SLOT_ONE_ROW = 'h-28 max-[21.75rem]:h-16 lg:h-40 short-landscape:h-auto';

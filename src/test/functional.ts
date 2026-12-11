@@ -1,4 +1,4 @@
-import { emptyFunctionalData, recordAnswer, setLevel, type FunctionalData } from '../functional/logic/data';
+import { emptyFunctionalData, recordAnswer, setLevel, setPractice, type FunctionalData } from '../functional/logic/data';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
 import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
@@ -6,7 +6,7 @@ import { TONIC_MAX, TONIC_MIN } from '../functional/logic/keys';
 import type { FunctionalQuestion } from '../functional/logic/question';
 import { cadenceTimeline } from '../functional/logic/timeline';
 import { cadenceTimbre, noteRelease } from '../audio/envelope';
-import type { Settings } from '../logic/settings';
+import type { Practice, Settings } from '../logic/settings';
 
 /** What a test seeds into the functional key: the chosen level and the answers given (oldest first). */
 export interface FunctionalSeed {
@@ -14,6 +14,8 @@ export interface FunctionalSeed {
   answers?: readonly SeedAnswer[];
   /** `false`: store the answers without the adaptive field, as data saved before it existed. */
   adaptive?: false;
+  /** The practice chosen on the Degrees page (default: none stored, i.e. `choose`). */
+  practice?: Practice;
 }
 
 /** An answer to a degree (`position`: where its question note lay, for the wide register's mastery): major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
@@ -30,14 +32,15 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive }: FunctionalSeed = {}): FunctionalData {
-  const withLevel = level === undefined ? emptyFunctionalData() : setLevel(emptyFunctionalData(), level);
+export function functionalData({ level, answers = [], adaptive, practice }: FunctionalSeed = {}): FunctionalData {
+  const start = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
+  const withLevel = level === undefined ? start : setLevel(start, level);
   const data = answers.reduce(
     (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
       recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
     withLevel,
   );
-  return adaptive === false ? { level: data.level, history: data.history, recent: data.recent } : data;
+  return adaptive === false ? { level: data.level, history: data.history, recent: data.recent, ...(data.practice && { practice: data.practice }) } : data;
 }
 
 /**
