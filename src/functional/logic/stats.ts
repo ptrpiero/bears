@@ -138,11 +138,11 @@ export function dailySeries(history: FunctionalHistory, today: Date, days = CHAR
   return out;
 }
 
-function isCount(v: unknown): v is number {
+export function isCount(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
+export function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
@@ -151,7 +151,7 @@ function isTally(v: unknown): v is Tally {
 }
 
 /** Keeps the valid entries of `{ key: value }`, each value through `clean`; null when nothing is left. */
-function cleanEntries<K extends string, V>(
+export function cleanEntries<K extends string, V>(
   raw: unknown,
   isKey: (key: string) => key is K,
   clean: (value: unknown) => V | null,

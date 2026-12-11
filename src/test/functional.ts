@@ -1,4 +1,5 @@
-import { emptyFunctionalData, recordAnswer, setLevel, setPractice, type FunctionalData } from '../functional/logic/data';
+import { emptyFunctionalData, recordAnswer, recordSung, setLevel, setPractice, type FunctionalData } from '../functional/logic/data';
+import type { SungResult } from '../functional/logic/sung';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
 import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
@@ -16,7 +17,12 @@ export interface FunctionalSeed {
   adaptive?: false;
   /** The practice chosen on the Degrees page (default: none stored, i.e. `choose`). */
   practice?: Practice;
+  /** Sung rounds (oldest first), recorded after the answers. */
+  sung?: readonly SeedSung[];
 }
+
+/** A sung round of `degree` with its stars: major unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given. */
+export type SeedSung = Pick<SungResult, 'degree' | 'points'> & Partial<Pick<SungResult, 'mode'>> & { date?: Date; level?: number };
 
 /** An answer to a degree (`position`: where its question note lay, for the wide register's mastery): major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
 export type SeedAnswer = Pick<Answer, 'asked' | 'answered'> & Partial<Pick<Answer, 'mode' | 'kind'>> & { date?: Date; level?: number; position?: Position };
@@ -32,7 +38,7 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive, practice }: FunctionalSeed = {}): FunctionalData {
+export function functionalData({ level, answers = [], adaptive, practice, sung = [] }: FunctionalSeed = {}): FunctionalData {
   const start = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
   const withLevel = level === undefined ? start : setLevel(start, level);
   const data = answers.reduce(
@@ -40,7 +46,14 @@ export function functionalData({ level, answers = [], adaptive, practice }: Func
       recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
     withLevel,
   );
-  return adaptive === false ? { level: data.level, history: data.history, recent: data.recent, ...(data.practice && { practice: data.practice }) } : data;
+  const withSung = sung.reduce(
+    (acc, { date = new Date(), mode = 'major', degree, points, level: roundLevel = withLevel.level }) => recordSung(acc, { mode, degree, points }, date, roundLevel),
+    data,
+  );
+  if (adaptive !== false) return withSung;
+  const rest = { ...withSung };
+  delete rest.adaptive;
+  return rest;
 }
 
 /**

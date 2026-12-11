@@ -5,6 +5,7 @@ import {
   hasProgress,
   practiceOf,
   recordAnswer as recordAnswerIn,
+  recordSung as recordSungIn,
   resetProgress as resetProgressOf,
   setLevel as setLevelOf,
   setPractice as setPracticeOf,
@@ -12,6 +13,7 @@ import {
 } from '../logic/data';
 import type { Position } from '../logic/degrees';
 import type { Answer } from '../logic/stats';
+import type { SungResult } from '../logic/sung';
 import { loadFunctional, saveFunctional } from '../storage';
 
 export interface FunctionalStore {
@@ -24,7 +26,9 @@ export interface FunctionalStore {
   setPractice: (practice: Practice) => void;
   /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log. */
   recordAnswer: (answer: Answer, date: Date, level: number, position: Position) => void;
-  /** Clears the history and the recent log, keeps the level. */
+  /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` to the sung results. */
+  recordSung: (round: SungResult, date: Date, level: number) => void;
+  /** Clears the history, the recent log and the sung results, keeps the level and the practice. */
   resetProgress: () => void;
   /** Local days with at least one answer (for the day streak). */
   practiceDays: string[];
@@ -52,9 +56,13 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     (answer: Answer, date: Date, level: number, position: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
     [],
   );
+  const recordSung = useCallback(
+    (round: SungResult, date: Date, level: number) => setData((prev) => recordSungIn(prev, round, date, level)),
+    [],
+  );
   const resetProgress = useCallback(() => setData(resetProgressOf), []);
   const practiceDays = useMemo(() => functionalPracticeDays(data), [data]);
   const progress = useMemo(() => hasProgress(data), [data]);
 
-  return { data, level: data.level, setLevel, practice: practiceOf(data), setPractice, recordAnswer, resetProgress, practiceDays, hasProgress: progress };
+  return { data, level: data.level, setLevel, practice: practiceOf(data), setPractice, recordAnswer, recordSung, resetProgress, practiceDays, hasProgress: progress };
 }

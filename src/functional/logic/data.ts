@@ -14,8 +14,10 @@
  *   Added without a version bump (an optional field changes no existing shape).
  * - `practice` (optional, phase 4): the practice chosen on the Degrees page, a preference kept by the reset: `choose`
  *   (name the degree heard) or `sing` (sing the degree asked), the shared `Practice` of the settings, so the page's
- *   toggle is Training's. Absent means `choose`; stored only once changed, without a version bump. Sung rounds
- *   are not stored (story #144: session totals only).
+ *   toggle is Training's. Absent means `choose`; stored only once changed, without a version bump.
+ * - `sung` (optional, phase 4, story #145, `sung.ts`): the sung rounds, per day and degree (stars) and as a recent log
+ *   with their points, apart from the listening answers. Absent until the first sung round is recorded; added without
+ *   a version bump (an optional field changes no existing shape).
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -25,8 +27,10 @@ import { dayKey, isValidDayKey } from '../../logic/days';
 import { isPractice, type Practice } from '../../logic/settings';
 import { adaptiveFromRecent, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
+import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';
 import {
   emptyHistory,
+  isRecord,
   isRight,
   practiceDays,
   recordInHistory,
@@ -64,14 +68,12 @@ export interface FunctionalData {
   adaptive?: AdaptiveData;
   /** The Degrees practice; absent: `choose`. */
   practice?: Practice;
+  /** The sung rounds (`sung.ts`); absent until the first one. */
+  sung?: SungResults;
 }
 
 export function emptyFunctionalData(): FunctionalData {
   return { level: DEFAULT_LEVEL, history: emptyHistory(), recent: [] };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 function sanitizeRecent(raw: unknown): RecentAnswer[] {
@@ -94,12 +96,14 @@ function sanitizeRecent(raw: unknown): RecentAnswer[] {
 export function sanitizeFunctionalData(raw: unknown): FunctionalData {
   if (!isRecord(raw)) return emptyFunctionalData();
   const adaptive = sanitizeAdaptive(raw.adaptive);
+  const sung = sanitizeSung(raw.sung, isFunctionalLevelNumber);
   return {
     level: isFunctionalLevelNumber(raw.level) ? raw.level : DEFAULT_LEVEL,
     history: sanitizeHistory(raw.history),
     recent: sanitizeRecent(raw.recent),
     ...(adaptive && { adaptive }),
     ...(isPractice(raw.practice) && { practice: raw.practice }),
+    ...(sung && { sung }),
   };
 }
 
@@ -123,6 +127,11 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
   };
 }
 
+/** Records a round sung on `date` at `level` (`sung.ts`): its stars under the degree asked, and the sung log. */
+export function recordSung(data: FunctionalData, round: SungResult, date: Date, level: number): FunctionalData {
+  return { ...data, sung: recordSungRound(data.sung ?? emptySung(), round, date, level) };
+}
+
 /** Changes the chosen level; an invalid one is ignored, and the same level returns `data` itself (nothing to save). */
 export function setLevel(data: FunctionalData, level: number): FunctionalData {
   return isFunctionalLevelNumber(level) && level !== data.level ? { ...data, level } : data;
@@ -138,17 +147,18 @@ export function practiceOf(data: FunctionalData): Practice {
   return data.practice ?? 'choose';
 }
 
-/** The statistics reset: clears the history, the recent log and the adaptive data, keeps the chosen level and practice. */
+/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level and practice. */
 export function resetProgress(data: FunctionalData): FunctionalData {
   return { level: data.level, history: emptyHistory(), recent: [], ...(data.practice && { practice: data.practice }) };
 }
 
-/** Days with at least one answer (local keys): what the day streak counts. */
+/** Days with at least one answer or sung round (local keys): what the day streak counts. */
 export function functionalPracticeDays(data: FunctionalData): string[] {
-  return practiceDays(data.history);
+  const days = practiceDays(data.history);
+  return data.sung ? [...new Set([...days, ...sungDays(data.sung.history)])] : days;
 }
 
 /** Whether there is anything the reset would clear. */
 export function hasProgress(data: FunctionalData): boolean {
-  return data.recent.length > 0 || practiceDays(data.history).length > 0;
+  return data.recent.length > 0 || (data.sung?.recent.length ?? 0) > 0 || functionalPracticeDays(data).length > 0;
 }

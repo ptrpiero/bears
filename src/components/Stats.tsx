@@ -31,18 +31,45 @@ interface StatsProps {
   /** Domain shown first; only meaningful with `functional`. */
   initialDomain?: StatsDomain;
   /**
-   * The Degrees section, built by `App` (feature flag on): `content` is its body (tiles and cards), `hasData`
-   * keeps the reset button visible when only functional data exist. Absent: the sheet is intervals only.
+   * The Degrees section, built by `App` (feature flag on): `content` is its body (tiles and cards) for the practice
+   * chosen in the sheet, `practice` the one it opens on (the Degrees page's), `hasData` keeps the reset button
+   * visible when only functional data exist. Absent: the sheet is intervals only.
    */
-  functional?: { hasData: boolean; content: ReactNode };
+  functional?: { hasData: boolean; practice: Practice; content: (practice: Practice) => ReactNode };
   onReset: () => void;
   onClose: () => void;
+}
+
+/** The Listen / Sing switch of the sheet, under the domain switch in both domains. */
+function PracticeSwitch({ name, value, onChange }: { name: string; value: Practice; onChange: (practice: Practice) => void }) {
+  const { t } = useI18n();
+  return (
+    <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
+      {PRACTICES.map((p) => {
+        const checked = p === value;
+        return (
+          <label
+            key={p}
+            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
+              checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
+            }`}
+          >
+            <input type="radio" name={name} className="sr-only" checked={checked} onChange={() => onChange(p)} />
+            {p === 'sing' ? <MicIcon /> : <SpeakerIcon />}
+            {t(`practice.${p}`)}
+          </label>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
  * Statistics sheet (header button). With the Degrees feature on, an "Intervals / Degrees" switch tops it and
  * the Degrees section is the `functional` slot (nothing of the functional domain is imported here; the two
- * domains are never merged). The intervals section is, per practice: totals, the best day, a 30-day cumulative chart of
+ * domains are never merged). The Listen / Sing switch sits under it in both domains (designer §8, story #145): one
+ * choice for the open sheet, starting on the practice of the domain shown first (Training's or the Degrees page's).
+ * The intervals section is, per practice: totals, the best day, a 30-day cumulative chart of
  * points (the shared `GrowthChart` of `statsParts.tsx`: hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
  * button shows when either domain has data and sits behind `ConfirmDialog`; it clears statistics and adaptive
  * scores, never the settings.
@@ -71,7 +98,7 @@ export default function Stats({
   }
 
   const domain: StatsDomain = functional ? (chosenDomain ?? initialDomain) : 'intervals';
-  const practice = chosen ?? initialPractice;
+  const practice = chosen ?? (functional && initialDomain === 'degrees' ? functional.practice : initialPractice);
   const today = openedAt ?? new Date(0);
   // Record of the practice: the day with the most points; highlighted when today matches it.
   const best = bestDay(history, practice);
@@ -114,34 +141,12 @@ export default function Stats({
               />
             )}
 
+            <PracticeSwitch name={`${nameBase}-practice`} value={practice} onChange={setChosen} />
+
             {domain === 'degrees' ? (
-              functional?.content
+              functional?.content(practice)
             ) : (
               <>
-                <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
-                  {PRACTICES.map((p) => {
-                    const checked = p === practice;
-                    return (
-                      <label
-                        key={p}
-                        className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
-                          checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name={`${nameBase}-practice`}
-                          className="sr-only"
-                          checked={checked}
-                          onChange={() => setChosen(p)}
-                        />
-                        {p === 'sing' ? <MicIcon /> : <SpeakerIcon />}
-                        {t(`practice.${p}`)}
-                      </label>
-                    );
-                  })}
-                </div>
-
                 <div className="grid grid-cols-3 gap-2">
                   <Tile label={t('stats.answers')} value={formatDecimal(language, totals.attempts, 0)} />
                   <Tile

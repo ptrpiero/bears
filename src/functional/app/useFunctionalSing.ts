@@ -1,17 +1,19 @@
 import { useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../audio/engine';
 import { useMicFrames } from '../../app/useMicFrames';
-import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type RoundProgress } from '../../logic/points';
+import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../logic/points';
 import type { Settings } from '../../logic/settings';
 import type { DegreeId } from '../logic/degrees';
 import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
+import { pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
+import { singLevelUpFor } from '../logic/sing';
 import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, type FunctionalQuestion, type NoteRange } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, type FunctionalRound } from './round';
 import { useFunctionalPlayback } from './useFunctionalPlayback';
 import type { FunctionalStore } from './useFunctionalStore';
 
-/** Stars of the running sing exercise, in memory only (story #144 stores no sung round). */
+/** Stars of the running sing exercise (the session bar), in memory only. */
 export interface FunctionalSingTotals {
   /** Rounds finished: hit, or left after at least one attempt. */
   answered: number;
@@ -46,11 +48,19 @@ export interface FunctionalSing {
   cadence: () => void;
   /** Plays the round's resolution (the answer: a hint until the round is hit). */
   resolution: () => void;
+  /** Plays the tonic drone: a hint until the round is hit. */
+  drone: () => void;
+  /** The next level, offered once the round is hit when the level is mastered in Sing; else null. */
+  suggestion: FunctionalSuggestion | null;
+  /** Accepts the suggestion: chooses its level (shared with Listen) and starts a new round there. */
+  acceptSuggestion: () => void;
+  /** "Stay here": hides the offer for this level until the page is reloaded. */
+  dismissSuggestion: () => void;
   /** A recording starts: playback stops. */
   recordStart: () => void;
   /** An evaluated attempt; the first hit finishes the round with its stars and, with `autoPlay`, plays the resolution. */
   attempt: (hit: boolean) => void;
-  /** Leaves the exercise: stops the audio and the microphone. */
+  /** Leaves the exercise: stops the audio and the microphone; a round left after an attempt without a hit is recorded with 0 stars. */
   home: () => void;
 }
 
@@ -61,15 +71,20 @@ export interface FunctionalSing {
  *
  * - Questions: `generateFunctionalQuestion` with `singing` and the voice range `singRange` (App's `rangeForVoices` of the
  *   settings' voices, read at each round, so a change applies to the next one): a new key every round whose cadence's
- *   upper voices and target fit the voice, the level's degrees uniformly (no adaptive selection: sung rounds are not
- *   stored), at the chosen level (the store's, shared with Listen; no level offers in Sing yet).
+ *   upper voices and target fit the voice, the level's degrees uniformly (no adaptive selection in Sing), at the chosen
+ *   level (the store's, shared with Listen).
  * - Start and Next play the cadence only with `autoPlay` on (the degree is never played before the answer); Cadence
  *   replays it, a recording stops it.
  * - Points (`logic/points.ts`, as in interval singing): 3 stars at the first attempt, 2 within three, 1 with a hint,
- *   else 0. The resolution reveals the answer: played before the hit it counts as a hint. At the first hit the round
- *   is over and, with `autoPlay` on, the resolution plays by itself (decision D10).
- * - Session totals in memory only: a round counts at its first hit, or with 0 stars when left (Next) after at least
- *   one attempt. Nothing is stored: no statistics, no recent log, no day streak (story #145 adds them).
+ *   else 0. Two hints (`afterHelp`): the resolution, which reveals the answer, and the tonic drone (story #145,
+ *   musicologist §1.6: on request only, never the default context); played before the hit, either counts. At the first
+ *   hit the round is over and, with `autoPlay` on, the resolution plays by itself (decision D10).
+ * - Results (story #145): a round is recorded (`store.recordSung`: the stars per day and degree, the sung log, and
+ *   through App's wrapper the day streak) at its first hit, or with 0 stars when left (Next or Home) after at least one
+ *   attempt; a round left without attempts records nothing. The session bar's totals follow the same rule, in memory.
+ * - Level up (`singLevelUpFor`, over the sung log): once the round is hit and the level is mastered in Sing, the next
+ *   level is offered; accepting sets the level, shared with Listen, and starts a round there; "Stay here" hides the
+ *   offer for this level until reload. No level-down offer in Sing.
  * - Microphone (`useMicFrames`, owned here): started only by `start`, synchronously inside the Start tap (the record
  *   tap may start it again after a refusal); stopped by `home`. `useMicPitch` stops it in the background and on
  *   unmount and discards a permission that arrives after a stop.
@@ -80,7 +95,7 @@ export function useFunctionalSing({
   singRange,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level'>;
+  store: Pick<FunctionalStore, 'level' | 'data' | 'recordSung' | 'setLevel'>;
   /** The voice range `{ low, high }` (MIDI) of the settings' voices, passed by App. */
   singRange: NoteRange;
 }): FunctionalSing {
@@ -93,10 +108,15 @@ export function useFunctionalSing({
   const { mic, registerFrameHandler } = useMicFrames();
   /** Degrees asked lately, oldest first: none more than `MAX_DEGREE_REPEATS` times in a row. */
   const recent = useRef<DegreeId[]>([]);
+  /** Levels whose offer the user declined in this session (in memory only: reset by a reload). */
+  const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
   const level = playableLevel(store.level);
+  const resolved = progress.points !== null;
+  const up = declined.has(level) ? null : singLevelUpFor(store.data.sung?.recent ?? [], level);
+  const suggestion = pickFunctionalSuggestion(null, up, resolved);
 
-  function begin(previous: FunctionalQuestion | null): void {
-    const question = generateFunctionalQuestion({ level, previous, recent: recent.current, range: singRange, rng: Math.random, singing: true });
+  function begin(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): void {
+    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: singRange, rng: Math.random, singing: true });
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     dispatch({ type: 'new', question });
     if (settings.autoPlay) void playback.playCadence(question, settings);
@@ -112,10 +132,24 @@ export function useFunctionalSing({
     begin(null);
   }
 
+  /** A finished round: stored (with the day streak, through App) and added to the session totals. */
+  function finish(question: FunctionalQuestion, points: Points, hit: boolean): void {
+    store.recordSung({ mode: question.mode, degree: question.degree, points }, new Date(), level);
+    setTotals((prev) => ({
+      answered: prev.answered + 1,
+      correct: prev.correct + (hit ? 1 : 0),
+      points: prev.points + points,
+      maxPoints: prev.maxPoints + MAX_POINTS,
+    }));
+  }
+
+  /** Leaving the round: after an attempt without a hit it counts with 0 stars. */
+  function leave(): void {
+    if (round && progress.attempts > 0 && !resolved) finish(round.question, 0, false);
+  }
+
   function next(): void {
-    if (progress.attempts > 0 && progress.points === null) {
-      setTotals((prev) => ({ ...prev, answered: prev.answered + 1, maxPoints: prev.maxPoints + MAX_POINTS }));
-    }
+    leave();
     begin(round?.question ?? null);
   }
 
@@ -123,19 +157,26 @@ export function useFunctionalSing({
     if (!round) return;
     const value = afterAttempt(progress, hit);
     setProgressOf({ id: round.id, value });
-    if (progress.points !== null || value.points === null) return;
-    const points = value.points;
-    setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + 1, points: prev.points + points, maxPoints: prev.maxPoints + MAX_POINTS }));
+    if (resolved || value.points === null) return;
+    finish(round.question, value.points, true);
     if (settings.autoPlay) void playback.playResolution(round.question, settings);
   }
 
-  function resolution(): void {
+  /** A hint: before the hit it costs the round its higher stars (`afterHelp`). */
+  function hint(play: (question: FunctionalQuestion) => void): void {
     if (!round) return;
     setProgressOf({ id: round.id, value: afterHelp(progress) });
-    void playback.playResolution(round.question, settings);
+    play(round.question);
+  }
+
+  function acceptSuggestion(): void {
+    if (!suggestion) return;
+    store.setLevel(suggestion.level);
+    begin(round?.question ?? null, playableLevel(suggestion.level));
   }
 
   function home(): void {
+    leave();
     playback.stop();
     mic.stop();
     dispatch({ type: 'home' });
@@ -157,7 +198,11 @@ export function useFunctionalSing({
     cadence: () => {
       if (round) void playback.playCadence(round.question, settings);
     },
-    resolution,
+    resolution: () => hint((question) => void playback.playResolution(question, settings)),
+    drone: () => hint((question) => void playback.playDrone(question, settings)),
+    suggestion,
+    acceptSuggestion,
+    dismissSuggestion: () => setDeclined((prev) => new Set(prev).add(level)),
     recordStart: playback.stop,
     attempt,
     home,

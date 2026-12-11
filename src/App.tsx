@@ -100,17 +100,20 @@ function AppContent({
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
-  // A functional answer counts for the streak the moment it is recorded, like an interval result.
+  // A functional answer or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
     recordAnswer: (answer, date, level, position) => {
       functional.recordAnswer(answer, date, level, position);
       markDay(date);
     },
+    recordSung: (result, date, level) => {
+      functional.recordSung(result, date, level);
+      markDay(date);
+    },
   };
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
-  // The Sing practice of Degrees stores nothing yet (story #144): no streak, no statistics.
-  const degreesSing = useFunctionalSing({ settings, store: functional, singRange: rangeForVoices(settings.voices) });
+  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
   const degreesRunning = degrees.round !== null || degreesSing.round !== null;
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
   const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degreesRunning);
@@ -313,6 +316,10 @@ function AppContent({
             registerFrameHandler={degreesSing.registerFrameHandler}
             onCadence={degreesSing.cadence}
             onResolution={degreesSing.resolution}
+            onDrone={degreesSing.drone}
+            suggestion={degreesSing.suggestion}
+            onAcceptSuggestion={degreesSing.acceptSuggestion}
+            onDismissSuggestion={degreesSing.dismissSuggestion}
             onRecordStart={degreesSing.recordStart}
             onAttempt={degreesSing.attempt}
             onNext={degreesSing.next}
@@ -437,7 +444,8 @@ function AppContent({
           features.degrees
             ? {
                 hasData: functional.hasProgress,
-                content: <FunctionalStats history={functional.data.history} today={statsOpenedAt ?? new Date(0)} />,
+                practice: functional.practice,
+                content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
               }
             : undefined
         }
