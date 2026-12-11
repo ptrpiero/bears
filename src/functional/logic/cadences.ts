@@ -11,6 +11,9 @@
  * - Two voicing positions per cadence, so the last soprano note varies: `A` ends on 1 (`T+12`), `B` on 5 (`T+7`).
  *   This keeps "interval from the last top note" from mapping to one degree.
  * - `pickCadence` draws the cadence and the position uniformly; a round keeps them for every replay.
+ * - Singing (phase 4, musicologist §1.6): `fittingCadences` lists the cadences and positions whose upper voices all lie
+ *   inside the voice range in a given key (the bass is not sung and may lie below it), so the question generator draws
+ *   among them. The bass is bounded from below instead (`MIN_BASS_MIDI` in `question.ts`, through `LOWEST_BASS_OFFSET`).
  */
 import type { Mode } from './degrees';
 import { pick, type Rng } from './random';
@@ -86,6 +89,9 @@ export const CADENCES: readonly Cadence[] = [
   },
 ];
 
+/** The lowest bass of every cadence, as an offset from the tonic (`T-12`: every cadence starts on I in root position). */
+export const LOWEST_BASS_OFFSET = Math.min(...CADENCES.flatMap(({ positions }) => CADENCE_POSITIONS.flatMap((p) => positions[p].map(({ bass }) => bass))));
+
 export function getCadence(id: CadenceId): Cadence {
   const cadence = CADENCES.find((c) => c.id === id);
   if (!cadence) throw new Error(`Unknown cadence ${id}`);
@@ -105,4 +111,16 @@ export function pickCadence(mode: Mode, rng: Rng): { cadenceId: CadenceId; posit
 /** The cadence's chords as MIDI notes in the key of `tonic`: each chord bass first, then the upper voices low to high. */
 export function voiceCadence(id: CadenceId, position: CadencePosition, tonic: number): number[][] {
   return getCadence(id).positions[position].map(({ bass, upper }) => [bass, ...upper].map((offset) => tonic + offset));
+}
+
+/** The cadences of `mode`, each in the positions whose upper voices all lie inside `range` (both ends included) in the key of `tonic`. */
+export function fittingCadences(
+  mode: Mode,
+  tonic: number,
+  range: { low: number; high: number },
+): { cadenceId: CadenceId; position: CadencePosition }[] {
+  const fits = (offset: number) => tonic + offset >= range.low && tonic + offset <= range.high;
+  return cadencesOf(mode).flatMap(({ id, positions }) =>
+    CADENCE_POSITIONS.filter((position) => positions[position].every(({ upper }) => upper.every(fits))).map((position) => ({ cadenceId: id, position })),
+  );
 }

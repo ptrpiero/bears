@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { levelLabel, modeLabel } from '../i18n/labels';
 import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { toggleVoice, VOICES } from '../logic/voices';
-import { PRACTICES, type Settings } from '../logic/settings';
-import { CheckIcon, MicIcon, SpeakerIcon } from './icons';
+import type { Settings } from '../logic/settings';
 import IntervalSheet from './IntervalSheet';
 import { ModeIcon } from './ModeIcon';
 import OptionSheet from './OptionSheet';
 import StartButton from './StartButton';
-import { chipBase, chipClass } from './chips';
+import { chipClass } from './chips';
+import { PracticeToggle, SingSetup } from './PracticeChoice';
 
 interface StartProps {
   settings: Settings;
@@ -20,8 +18,6 @@ interface StartProps {
 }
 
 const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
-
-const micSupported = isMicSupported();
 
 export default function Start({ settings, onStart, onChange }: StartProps) {
   const { t } = useI18n();
@@ -46,31 +42,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
         {t(sing ? 'start.title.sing' : 'start.title.choose')}
       </h2>
 
-      <div
-        role="group"
-        aria-label={t('start.practice')}
-        className="grid w-full max-w-xs grid-cols-2 gap-2 short-landscape:w-40 short-landscape:grid-cols-1"
-      >
-        {PRACTICES.map((p) => {
-          const active = settings.practice === p;
-          return (
-            <button
-              key={p}
-              type="button"
-              aria-pressed={active}
-              onClick={() => onChange({ practice: p })}
-              className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 text-sm font-semibold transition-colors ${
-                active
-                  ? 'border-accent-strong bg-accent-soft text-accent-text'
-                  : 'border-line bg-surface text-muted hover:border-accent/60 hover:text-ink'
-              }`}
-            >
-              {p === 'sing' ? <MicIcon className="text-2xl" /> : <SpeakerIcon className="text-2xl" />}
-              {t(`practice.${p}`)}
-            </button>
-          );
-        })}
-      </div>
+      <PracticeToggle value={settings.practice} onChange={(practice) => onChange({ practice })} />
 
       <StartButton onStart={onStart} />
 
@@ -86,35 +58,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
             {levelLabel(t, level)}
           </button>
         </div>
-        {sing && (
-          <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={t('start.voice')}>
-            {VOICES.map((v) => {
-              const on = settings.voices.includes(v);
-              return (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={t(`voice.${v}.name`)}
-                  onClick={() => onChange({ voices: toggleVoice(settings.voices, v) })}
-                  className={`${chipBase} min-w-11 justify-center ${
-                    on
-                      ? 'border-accent-strong bg-accent text-accent-ink shadow-md shadow-accent/30 hover:bg-accent-hover'
-                      : 'border-dashed border-muted/50 text-muted hover:border-accent hover:text-ink'
-                  }`}
-                >
-                  {on && <CheckIcon className="text-base" />}
-                  {t(`voice.${v}`)}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        {sing && !micSupported && (
-          <p role="alert" className="text-xs text-danger">
-            {t('sing.micUnsupported')}
-          </p>
-        )}
+        {sing && <SingSetup voices={settings.voices} onChange={(voices) => onChange({ voices })} />}
       </div>
 
       <OptionSheet

@@ -143,6 +143,8 @@ const dictionary: Dictionary = {
   'functional.was': 'Das war: Stufe {degree}.',
   'functional.chosen': 'Deine Wahl: Stufe {degree}.',
   'functional.resolution': 'Auflösung {path}',
+  'functional.sing': 'Sing die Stufe {degree}',
+  'functional.sung': 'Gesungen: Stufe {degree}.',
   'stats.empty': 'Hier ist noch nichts',
   'stats.reset': 'Statistik zurücksetzen',
   'stats.resetConfirm': 'Gesamte Statistik zurücksetzen?',

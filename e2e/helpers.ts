@@ -90,3 +90,18 @@ export function bringToForeground(page: Page): Promise<void> {
     document.dispatchEvent(new Event('visibilitychange'));
   });
 }
+
+/**
+ * Halfway between two semitones: at least 50 cents from every possible target, so it is never a hit with the default
+ * tolerance (25 cents), whatever question the seeded RNG asks.
+ */
+export const OFF_PITCH = 61.5;
+
+/** The document is no wider than the viewport (nothing makes mobile browsers zoom out). */
+export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
+}

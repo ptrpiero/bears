@@ -1,11 +1,8 @@
 import { midiToFrequency } from '../src/audio/midi';
 import { test, expect } from './fixtures';
-import { bringToForeground, en, sendToBackground, SING_MS } from './helpers';
+import { bringToForeground, en, OFF_PITCH, sendToBackground, SING_MS } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
-
-/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
-const OFF_PITCH = 61.5;
 
 test('tuner: going to the background turns the microphone off', async ({ page, seed, voice }) => {
   await seed();

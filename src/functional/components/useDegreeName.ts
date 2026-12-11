@@ -2,9 +2,9 @@ import { useI18n } from '../../i18n';
 import { degreeAccidental, type DegreeId } from '../logic/degrees';
 
 /**
- * How a degree is said, for text a screen reader reads (designer §7.2): "5", "flat 3", "sharp 4". Screen readers read
- * the ♭ and ♯ glyphs unreliably, so the accidental is a word from a per-language template (word order differs) and the
- * glyph (`degreeSymbol`) is only ever visible text, hidden from them wherever it sits in announced text.
+ * How a degree is said, for text a screen reader reads (designer §7.2): "5", "flat 3", "sharp 4". Screen
+ * readers read the ♭ and ♯ glyphs unreliably, so the accidental is a word from a per-language template (word order
+ * differs) and the glyph (`degreeSymbol`) is only ever visible text, hidden from them wherever it sits in announced text.
  */
 export function useSpokenDegree(): (degree: DegreeId) => string {
   const { t } = useI18n();

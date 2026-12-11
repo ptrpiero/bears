@@ -144,6 +144,8 @@ const dictionary: Dictionary = {
   'functional.was': 'C’était le degré {degree}.',
   'functional.chosen': 'Tu as choisi\u202f: {degree}.',
   'functional.resolution': 'Résolution {path}',
+  'functional.sing': 'Chante le degré {degree}',
+  'functional.sung': 'Tu as chanté\u202f: {degree}.',
   'stats.empty': 'Rien ici pour l’instant',
   'stats.reset': 'Réinitialiser les statistiques',
   'stats.resetConfirm': 'Réinitialiser toutes les statistiques\u202f?',

@@ -7,7 +7,7 @@
  *   never needs an "unknown" bucket when later phases add them.
  * - `Mode`: the key's mode (`major` from phase 1, `minor` from phase 2). The minor degrees (`MINOR_DEGREES`) are the
  *   composite minor of level 6: `1 2 b3 4 5 b6 b7 7`, the raised 7 of the cadence's dominant included.
- * - Spelling (musicologist §1.1, decision D21): each pitch class has one id, the spelling of the chromatic levels 7–8:
+ * - Spelling (musicologist §1.1, decision D22): each pitch class has one id, the spelling of the chromatic levels 7–8:
  *   `b2 b3 #4 b6 b7` (♯4, never ♭5: the leading tone of V). The flat ids `b3 b6 b7` are the minor degrees too, so
  *   the stored data, statistics and adaptive keys share the ids; the `Mode` keeps the minor and major-chromatic `b7` apart.
  * - `degreeSymbol`: how a degree is written on screen (`b3` is `♭3`, `#4` is `♯4`); the ids stay plain ASCII.

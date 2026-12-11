@@ -4,6 +4,8 @@ import { useSpokenDegree } from './useDegreeName';
 import OptionSheet from '../../components/OptionSheet';
 import StartButton from '../../components/StartButton';
 import { chipClass } from '../../components/chips';
+import { PracticeToggle, SingSetup } from '../../components/PracticeChoice';
+import type { Practice, Settings } from '../../logic/settings';
 import { isDiatonic } from '../logic/degrees';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, type FunctionalLevel } from '../logic/levels';
 
@@ -11,17 +13,25 @@ interface DegreesPageProps {
   /** The chosen level (the functional store's). */
   level: number;
   onLevelChange: (level: number) => void;
+  /** The chosen practice (the functional store's): name the degree heard, or sing the degree asked. */
+  practice: Practice;
+  onPracticeChange: (practice: Practice) => void;
+  /** The voices of the settings: in Sing they set the range of the sung degree (shared with Training's chips). */
+  voices: Settings['voices'];
+  onVoicesChange: (voices: Settings['voices']) => void;
   onStart: () => void;
 }
 
 /**
  * The Degrees page of the home pager (behind the `degrees` feature flag): an `sr-only` heading, the same Start
  * circle as Training (`StartButton`, which also shows the audio-unsupported alert) and one "Level N" chip that
- * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ and ♯ for the altered ones), plus one word for a minor or a wide-register level. The page keeps
- * no state besides the sheet; the level lives in the functional store. In short landscape the circle and the chip
- * sit side by side, like Training's. No Listen/Sing toggle until phase 4.
+ * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ and ♯ for the altered ones), plus one word for a minor or a wide-register level. Above
+ * the circle, the Listen / Sing toggle of Training (`PracticeToggle`, phase 4, story #144: it never starts the
+ * microphone, Start does); in Sing the voice chips follow the level chip (`SingSetup`, the settings' voices, which set
+ * the range). The page keeps no state besides the sheet; the level and the practice live in the functional store. In
+ * short landscape the toggle, the circle and the chips sit side by side, like Training's.
  */
-export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPageProps) {
+export default function DegreesPage({ level, onLevelChange, practice, onPracticeChange, voices, onVoicesChange, onStart }: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -45,6 +55,8 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
         {t('functional.title')}
       </h2>
 
+      <PracticeToggle value={practice} onChange={onPracticeChange} />
+
       <StartButton onStart={onStart} />
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
@@ -53,6 +65,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
             {levelName(level)}
           </button>
         </div>
+        {practice === 'sing' && <SingSetup voices={voices} onChange={onVoicesChange} />}
       </div>
 
       <OptionSheet

@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
+import { midiToFrequency } from '../../src/audio/midi';
 import { degreeName } from '../../src/test/i18n';
-import { escapeRegExp, en, t, templatePattern } from '../helpers';
-import { expect } from '../fixtures';
+import { escapeRegExp, en, SING_MS, t, templatePattern } from '../helpers';
+import { expect, type FakeVoice } from '../fixtures';
 import { home } from './home';
 
 /** Opens the Degrees page by its tab and waits until it is the selected one (the pager follows the scroll). */
@@ -12,6 +13,8 @@ export async function openDegrees(page: Page) {
   return {
     start: h.degrees.getByRole('button', { name: en['start.begin'] }),
     chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
+    /** The Listen / Sing toggle's buttons. */
+    practice: (key: 'practice.choose' | 'practice.sing') => h.degrees.getByRole('button', { name: en[key], exact: true }),
   };
 }
 
@@ -71,6 +74,54 @@ export function degreesExercise(page: Page) {
       const degree = was.exec((await feedback.textContent()) ?? '')?.[1];
       if (!degree) throw new Error(`No degree in the feedback: ${await feedback.textContent()}`);
       return degree.replace('♭', 'b').replace('♯', '#');
+    },
+  };
+}
+
+/** The Degrees sing exercise: record with the fake voice, read the outcome. */
+export function degreesSing(page: Page, voice: FakeVoice) {
+  const record = page.getByRole('button', { name: en['sing.record'], exact: true });
+  const stop = page.getByRole('button', { name: en['sing.stop'], exact: true });
+  const gauge = page.getByRole('img', { name: templatePattern('sing.centsLabel') });
+  const noVoice = page.getByText(en['sing.noVoice'], { exact: true }).and(page.locator(':not([aria-live])'));
+  return {
+    heading: page.getByRole('heading', { name: templatePattern('functional.sing') }),
+    cadence: page.getByRole('button', { name: new RegExp(`^${escapeRegExp(en['functional.cadence'])}( |$)`) }),
+    record,
+    stop,
+    gauge,
+    next: page.getByRole('button', { name: en['exercise.next'] }),
+    home: page.getByRole('button', { name: en['exercise.home'], exact: true }),
+    resolution: page.getByRole('button', { name: templatePattern('functional.resolution', true) }),
+    /** The resolution while it sounds ("Resolution 5, 6, 7, 1 (playing)"). */
+    resolutionPlaying: page.getByRole('button', {
+      name: new RegExp(
+        escapeRegExp(en['exercise.playing']).replace(escapeRegExp('{label}'), escapeRegExp(en['functional.resolution']).replace(escapeRegExp('{path}'), '.+')),
+      ),
+    }),
+    holdRing: page.getByRole('progressbar', { name: en['sing.noteHeld'] }),
+    stars: (n: number, earned = false) => page.getByRole('img', { name: t.plural(earned ? 'sing.starsEarned' : 'sing.stars', n) }),
+    /** Visible result title (the same text is also in a polite live region). */
+    result: (key: 'sing.hit' | 'sing.close' | 'sing.miss') => page.getByText(en[key], { exact: true }).and(page.locator(':not([aria-live])')),
+
+    /** One attempt: tap record, hold `midi` for SING_MS of real audio, then silence until the outcome shows. */
+    async attempt(midi: number): Promise<void> {
+      await record.click();
+      await expect(stop).toBeVisible();
+      await voice.sing(midiToFrequency(midi));
+      await page.waitForTimeout(SING_MS);
+      await voice.silence();
+      await expect(gauge.or(noVoice)).toBeVisible();
+    },
+
+    /** The target, read from the last attempt's error: the note sung, moved by the error it shows, in that octave. */
+    async target(sung: number): Promise<number> {
+      const label = (await gauge.getAttribute('aria-label')) ?? '';
+      const value = templatePattern('sing.centsLabel').exec(label)?.[1];
+      if (!value) throw new Error(`No error in the gauge: ${label}`);
+      // "+50", "−50" (a minus sign), "±0".
+      const cents = Number(value.replace('−', '-').replace('±', ''));
+      return Math.round(sung - cents / 100);
     },
   };
 }

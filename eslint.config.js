@@ -8,7 +8,9 @@ import tseslint from 'typescript-eslint';
  * Domain boundary (docs/functional decision D18): the functional (degrees) domain under src/functional/ uses only
  * shared infrastructure, and the rest of the app imports nothing from it (App.tsx is the bridge, plus the test
  * helpers). `up` is the relative prefix that leaves src/functional/ from the files the block applies to, so the
- * functional domain's own `logic/` and `app/` folders are not caught.
+ * functional domain's own `logic/` and `app/` folders are not caught. The singing exercise of both domains shares the
+ * neutral attempt modules (SP-4): `logic/attempt`, `logic/mic`, `logic/points`, `logic/singing` and `app/useSingAttempt`
+ * (with `app/useMicFrames` and the shared components, which the rule never restricts).
  */
 const functionalBoundary = (up) => ({
   'no-restricted-imports': [
@@ -16,11 +18,12 @@ const functionalBoundary = (up) => ({
     {
       patterns: [
         {
-          regex: `^${up}logic/(?!days$|settings$)`,
-          message: 'The functional domain imports no interval-domain logic: only logic/days and logic/settings.',
+          regex: `^${up}logic/(?!days$|settings$|attempt$|mic$|points$|singing$)`,
+          message:
+            'The functional domain imports no interval-domain logic: only logic/days, logic/settings and the neutral singing modules logic/attempt, logic/mic, logic/points and logic/singing.',
         },
         {
-          regex: `^${up}app/(round|useLevelSuggestion|usePlayback|useSingAttempt|useSingRound)$`,
+          regex: `^${up}app/(round|useLevelSuggestion|usePlayback|useSingRound)$`,
           message: 'The functional domain imports no interval-domain hooks.',
         },
       ],

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import type { IntervalId } from '../logic/intervals';
@@ -58,5 +58,15 @@ export function dialog(title: string): HTMLElement {
 export function answerButton(id: IntervalId): HTMLElement {
   return within(screen.getByRole('group', { name: en['answers.group'] })).getByRole('button', {
     name: new RegExp(t(`interval.${id}.name`)),
+  });
+}
+
+/** Scrolls the home pager to page `index`, as a swipe does (happy-dom has no layout: the scroller gets a width). */
+export function swipeTo(index: number): void {
+  const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
+  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
+  act(() => {
+    scroller.scrollLeft = index * 100;
+    fireEvent.scroll(scroller);
   });
 }

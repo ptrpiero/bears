@@ -17,7 +17,7 @@
  * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
  * Wide register (level 4): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
  * (`widePositions`). The minor levels 5 and 6 are narrow: the musicologist's "narrow → wide" for level 6 is a later change
- * (§1.2), so the minor degrees have narrow positions only. The chromatic levels 7 and 8 (#137, decision D21) are major-based (a
+ * (§1.2), so the minor degrees have narrow positions only. The chromatic levels 7 and 8 (#137, decision D22) are major-based (a
  * major cadence; the altered degrees heard against it, as the musicologist names them) and wide, like level 4, so
  * `b2` and `#4` need no narrow position.
  */

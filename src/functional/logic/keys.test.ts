@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
-import { degreeOfMidi, MIN_KEY_DISTANCE, pickTonic, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
+import { degreeOfMidi, MIN_KEY_DISTANCE, pickTonic, pickTonicAnyOctave, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 
 describe('keys', () => {
   it('has one tonic per pitch class, from G3 to F#4', () => {
@@ -63,4 +63,19 @@ describe('keys', () => {
     expect(degreeOfMidi(71, 60)).toBe('7');
     expect(degreeOfMidi(62, 57)).toBe('4');
   });
+
+  it('picks a tonic in any octave by pitch class first, with the same key rule', () => {
+    // C in three octaves, D and E in one: each pitch class about a third of the time, C's octaves alike.
+    const tonics = [48, 50, 52, 60, 72];
+    const rng = seededRng(3);
+    const counts = new Map<number, number>();
+    for (let i = 0; i < 900; i++) {
+      const tonic = pickTonicAnyOctave(null, rng, tonics);
+      counts.set(tonic, (counts.get(tonic) ?? 0) + 1);
+    }
+    for (const pc of [50, 52]) expect(counts.get(pc)! / 900).toBeGreaterThan(0.28);
+    for (const c of [48, 60, 72]) expect(counts.get(c)! / 900).toBeGreaterThan(0.08);
+    for (let i = 0; i < 100; i++) expect(pitchClassDistance(pickTonicAnyOctave(60, rng, tonics), 60)).toBeGreaterThanOrEqual(MIN_KEY_DISTANCE);
+  });
 });
+

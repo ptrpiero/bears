@@ -1,6 +1,7 @@
 import { CheckIcon, CrossIcon } from '../../components/icons';
 import { useI18n } from '../../i18n';
-import { CHROMATIC_DEGREES, DIATONIC_DEGREES, degreeSymbol, isDiatonic, type DegreeId } from '../logic/degrees';
+import { degreeSymbol, type DegreeId } from '../logic/degrees';
+import { hasTopRow, SLOTS } from './degreeSlots';
 import { useDegreeName } from './useDegreeName';
 
 interface DegreeRowProps {
@@ -44,24 +45,6 @@ const SOUNDING: Record<State, string> = {
   wrong: `border-danger ${LIT_OUTCOME} ${SHAKE}`,
   muted: `border-accent-strong ${LIT}`,
 };
-
-interface Slot {
-  degree: DegreeId;
-  /** Grid column, 1-based, of the 14 the row is made of: two per bottom key, a top key starts one column after the key below-left of it. */
-  column: number;
-  top: boolean;
-}
-
-/**
- * The twelve slots in pitch order (which is the DOM and tab order, whatever their rows): the seven diatonic ones on
- * the bottom row, the five altered ones (`b2 b3 #4 b6 b7`) on the top row, between their neighbours like the black keys
- * of a piano (designer §7.2).
- */
-const SLOTS: readonly Slot[] = CHROMATIC_DEGREES.map((degree, semitones): Slot => {
-  // A bottom key's own pair of columns; a top key starts on the second column of the diatonic key just below it.
-  const below = DIATONIC_DEGREES.filter((d) => CHROMATIC_DEGREES.indexOf(d) <= semitones).length - 1;
-  return isDiatonic(degree) ? { degree, column: 2 * below + 1, top: false } : { degree, column: 2 * below + 2, top: true };
-});
 
 /** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape; the two-row layout's tracks set the height instead. */
 const SLOT_ONE_ROW = 'h-28 max-[21.75rem]:h-16 lg:h-40 short-landscape:h-auto';
@@ -111,7 +94,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
   const { t } = useI18n();
   const degreeName = useDegreeName();
   const answered = answer !== null;
-  const twoRows = !degrees.every(isDiatonic);
+  const twoRows = hasTopRow(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
   const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
   const shape = `border-2 rounded-2xl flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;

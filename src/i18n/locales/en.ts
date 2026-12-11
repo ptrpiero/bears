@@ -143,6 +143,8 @@ export const dictionary = {
   'functional.was': 'It was {degree}.',
   'functional.chosen': 'You chose {degree}.',
   'functional.resolution': 'Resolution {path}',
+  'functional.sing': 'Sing degree {degree}',
+  'functional.sung': 'You sang {degree}.',
   'stats.empty': 'Nothing here yet',
   'stats.reset': 'Reset statistics',
   'stats.resetConfirm': 'Reset all statistics?',
