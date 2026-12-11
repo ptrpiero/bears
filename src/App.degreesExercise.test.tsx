@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cadenceTimbre } from './audio/envelope';
 import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
-import { degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
+import { degreeGroup, degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
 import { engine } from './test/audio';
 import {
   FUNCTIONAL_KEY,
@@ -28,7 +28,6 @@ const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
 const next = () => button(new RegExp(en['exercise.next']));
 const skip = () => button(new RegExp(en['exercise.skip']));
-const degreeGroup = () => screen.getByRole('group', { name: en['functional.answers.group'] });
 /** A visible feedback text (`:not([aria-live])`: never a copy kept only for screen readers). */
 const visible = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
 /** The live region a visible text is announced through. */
@@ -139,7 +138,7 @@ describe('Degrees exercise', () => {
     ]);
   });
 
-  it('records a right answer once, with today’s day key, and locks the keys', async () => {
+  it('records a right answer once, with today’s day key, and keeps the keys enabled to compare', async () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
     await user.click(degreeKey('5'));
@@ -150,7 +149,7 @@ describe('Degrees exercise', () => {
     expect(liveRegionOf(visible(was('5')))).toHaveAttribute('aria-atomic', 'true');
     expect(screen.queryByText(chosen('5'))).toBeNull();
     expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.correctSuffix']);
-    for (const key of within(degreeGroup()).getAllByRole('button')) expect(key).toBeDisabled();
+    for (const key of within(degreeGroup()).getAllByRole('button')) expect(key).toBeEnabled();
     expect(next()).toHaveFocus();
     expect(sessionScore(1, 1)).toBeInTheDocument();
 

@@ -137,6 +137,7 @@ export const dictionary = {
   'functional.cadence': 'Cadence',
   'functional.note': 'Note',
   'functional.answers.group': 'Choose the degree',
+  'functional.answers.compare': 'Listen to the degrees',
   'functional.was': 'It was {degree}.',
   'functional.chosen': 'You chose {degree}.',
   'functional.resolution': 'Resolution {path}',

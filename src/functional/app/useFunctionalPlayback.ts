@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playSchedule, stopAll } from '../../audio/engine';
 import { cadenceTimbre, noteRelease } from '../../audio/envelope';
 import type { Settings } from '../../logic/settings';
+import type { DegreeId } from '../logic/degrees';
 import type { FunctionalQuestion } from '../logic/question';
 import {
   cadenceTimeline,
+  compareTimeline,
   highlightPlan,
   noteTimeline,
   resolutionTimeline,
@@ -44,6 +46,8 @@ export interface FunctionalPlayback {
   playNote: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
   /** The question note's resolution path over the soft tonic triad; `sounding.degree` follows its steps. */
   playResolution: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
+  /** A degree tapped after the answer: its note nearest the question note, then its path home; `sounding.degree` follows its steps. */
+  playCompare: (question: FunctionalQuestion, degree: DegreeId, s: PlaybackSettings) => Promise<boolean>;
 }
 
 /**
@@ -60,7 +64,7 @@ export interface FunctionalPlayback {
  *
  * `stop` (Home, an answer, the app going to the background) calls `onCadenceCut` when it cuts a cadence before its
  * segment has ended, so the round can play the cadence again before the note. A newer playback is not a cut: the
- * user chose it. `playResolution` goes through the same `play`: its segments carry the degree of each step, so
+ * user chose it. `playResolution` and `playCompare` go through the same `play`: its segments carry the degree of each step, so
  * `sounding.degree` lights the key of the note sounding (the round's segments never carry one: no key lights before
  * the answer). The path plays in the user's timbre; the engine's `startsInMs` includes the output latency.
  */
@@ -152,5 +156,6 @@ export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => v
     playCadence: (question, s) => play(cadenceTimeline(question, timelineOptions(s)), s),
     playNote: (question, s) => play(noteTimeline(question, timelineOptions(s)), s),
     playResolution: (question, s) => play(resolutionTimeline(question), s),
+    playCompare: (question, degree, s) => play(compareTimeline(question, degree), s),
   };
 }

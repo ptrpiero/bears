@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeKey, degreesStart, renderApp } from './test/app';
+import { degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
 import { engine } from './test/audio';
 import { degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
@@ -10,7 +10,6 @@ import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));
-const degreeGroup = () => screen.getByRole('group', { name: en['functional.answers.group'] });
 const keys = () => within(degreeGroup()).getAllByRole('button');
 const visible = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
 const minorBadge = (level: number) => t('functional.levelBadge', { mode: en['functional.mode.minor'], level: t('level.n', { n: level }) });

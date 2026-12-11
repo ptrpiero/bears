@@ -10,6 +10,7 @@ import {
   cadenceTimeline,
   CHORD_S,
   CHORD_VOICE_GAIN,
+  compareTimeline,
   DEFAULT_NOTE_S,
   FINAL_CHORD_S,
   FINAL_TONIC_S,
@@ -179,6 +180,41 @@ describe('resolutionTimeline', () => {
     const { notes, segments } = resolutionTimeline(question({ degree: '7', midi: T + 11 }));
     expect(segments.map((s) => s.degree)).toEqual(['7', '1']);
     expect(notes.map((n) => n.midi - T)).toEqual([11, 12, 0, 4, 7]);
+  });
+});
+
+describe('compareTimeline', () => {
+  it('plays the tapped degree nearest the question note, then its path, as compare segments carrying each degree', () => {
+    const asked = question({ degree: '5', tonic: 60, midi: 55 });
+    const { notes, segments } = compareTimeline(asked, '4');
+    expect(notes.slice(0, 4).map((n) => n.midi)).toEqual([53, 52, 50, 48]);
+    expect(segments.map((s) => [s.part, s.degree])).toEqual([['compare', '4'], ['compare', '3'], ['compare', '2'], ['compare', '1']]);
+    // The same notes as the resolution of a question asked on that note.
+    expect(notes).toEqual(resolutionTimeline({ ...asked, degree: '4', midi: 53 }).notes);
+  });
+
+  it('plays the question degree itself on its own note', () => {
+    const asked = question({ degree: '3', tonic: 60, midi: 64 });
+    expect(compareTimeline(asked, '3').notes).toEqual(resolutionTimeline(asked).notes);
+  });
+
+  it('keeps every note inside RESOLUTION_BAND for every key, level, degree and tapped degree', () => {
+    for (const tonic of TONICS) {
+      for (const level of FUNCTIONAL_LEVEL_IDS) {
+        const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
+        for (const degree of degrees) {
+          for (const offset of registerPositions(degree, register, tonic)) {
+            const asked = question({ mode, tonic, degree, midi: tonic + offset });
+            for (const tapped of degrees) {
+              for (const note of compareTimeline(asked, tapped).notes) {
+                expect(note.midi).toBeGreaterThanOrEqual(RESOLUTION_BAND.low);
+                expect(note.midi).toBeLessThanOrEqual(RESOLUTION_BAND.high);
+              }
+            }
+          }
+        }
+      }
+    }
   });
 });
 

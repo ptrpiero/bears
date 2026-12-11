@@ -15,3 +15,8 @@ export function spokenDegree(degree: string): string {
 export function degreeName(degree: string): string {
   return degree.startsWith('b') ? t('functional.degree.flat', { n: degree.slice(1) }) : t('functional.degree', { degree });
 }
+
+/** Escapes a dictionary string for use inside a `RegExp`. */
+export function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}

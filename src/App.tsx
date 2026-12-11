@@ -276,6 +276,7 @@ function AppContent({
             onCadence={degrees.cadence}
             onNote={degrees.note}
             onResolution={degrees.resolution}
+            onCompare={degrees.compare}
             onAnswer={degrees.answer}
             onNext={degrees.next}
             onAcceptSuggestion={degrees.acceptSuggestion}

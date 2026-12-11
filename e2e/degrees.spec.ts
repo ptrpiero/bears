@@ -95,12 +95,23 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.wrongSuffix']);
   }
   await expect(ex.next).toBeFocused();
-  for (const key of await ex.keys.all()) await expect(key).toBeDisabled();
+  // The keys stay enabled to compare: the group says so.
+  await expect(ex.row).toHaveAccessibleName(en['functional.answers.compare']);
+  for (const key of await ex.keys.all()) await expect(key).toBeEnabled();
 
   // The resolution button plays it again, lighting the same keys.
   await lit.clear();
   await ex.resolution.click();
   await expect.poll(lit.read).toEqual(litKeys);
+  await expect(ex.lit).toHaveCount(0);
+
+  // A key tapped after the answer plays that degree and its path, lighting its steps; no resolution is replayed.
+  const tapped = FUNCTIONAL_LEVELS[1].degrees.at(-1) ?? '1';
+  await lit.clear();
+  await ex.key(tapped).click();
+  await expect
+    .poll(lit.read)
+    .toEqual(resolutionDegrees('major', tapped).filter((degree) => FUNCTIONAL_LEVELS[1].degrees.includes(degree)).map(degreeSymbol));
   await expect(ex.lit).toHaveCount(0);
 
   // A replay after the answer plays again and changes nothing.

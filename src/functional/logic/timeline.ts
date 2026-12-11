@@ -27,7 +27,7 @@ import type { Timbre } from '../../logic/settings';
 import { voiceCadence } from './cadences';
 import type { DegreeId, Mode } from './degrees';
 import type { FunctionalQuestion } from './question';
-import { resolutionPath } from './resolution';
+import { nearestNote, resolutionPath } from './resolution';
 
 export const CHORD_S = 0.65;
 export const FINAL_CHORD_S = 1.2;
@@ -58,10 +58,10 @@ export interface ScheduledNote {
   timbre?: Timbre;
 }
 
-/** What is sounding: the cadence, the question note or the resolution path (phase 2 adds `compare`). */
-export type TimelinePart = 'cadence' | 'note' | 'resolution';
+/** What is sounding: the cadence, the question note, the resolution path or a degree tapped after the answer (compare). */
+export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare';
 
-/** A stretch of a timeline. `degree` only on resolution steps: the question note never names its degree. */
+/** A stretch of a timeline. `degree` only on resolution and compare steps: the question note never names its degree. */
 export interface Segment {
   part: TimelinePart;
   degree?: DegreeId;
@@ -151,6 +151,26 @@ export function resolutionTimeline(question: FunctionalQuestion): Timeline {
       from: i * PATH_STEP_S,
       to: i === path.length - 1 ? finalAt + FINAL_TONIC_S : (i + 1) * PATH_STEP_S,
     })),
+  };
+}
+
+/**
+ * A degree tapped after the answer (compare, decision D8): its note in the round's key, in the register nearest the
+ * question note (`nearestNote`), then its own path home, the same as the resolution's (`resolutionTimeline` of the
+ * question moved onto that degree; its first step is the note itself, an octave higher or lower when that would leave
+ * `RESOLUTION_BAND`). The segments are `compare` ones that carry
+ * each step's degree, so its key lights in time; the resolution button does not show the playing state.
+ */
+export function compareTimeline(question: FunctionalQuestion, degree: DegreeId): Timeline {
+  const midi = nearestNote(degree, question.tonic, question.midi);
+  const { notes, segments } = resolutionTimeline({ ...question, degree, midi });
+  // A degree a tritone below a low question note, or above a high one, could leave the band: the whole timeline then moves an octave.
+  const lowest = Math.min(...notes.map((n) => n.midi));
+  const highest = Math.max(...notes.map((n) => n.midi));
+  const shift = lowest < RESOLUTION_BAND.low ? 12 : highest > RESOLUTION_BAND.high ? -12 : 0;
+  return {
+    notes: shift === 0 ? notes : notes.map((n) => ({ ...n, midi: n.midi + shift })),
+    segments: segments.map((segment) => ({ ...segment, part: 'compare' })),
   };
 }
 

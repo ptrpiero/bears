@@ -20,7 +20,8 @@ const playButton = (page: Page, label: string) => page.getByRole('button', { nam
 
 /** The Degrees exercise: play buttons, degree keys, feedback and Skip / Next. */
 export function degreesExercise(page: Page) {
-  const row = page.getByRole('group', { name: en['functional.answers.group'] });
+  // "Choose the degree" until the answer, "Listen to the degrees" after it.
+  const row = page.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.answers.group'])}|${escapeRegExp(en['functional.answers.compare'])})$`) });
   // The visible feedback line ("Not quite. It was 3 / You chose 5"), found by its text.
   const feedback = page.getByText(templatePattern('functional.was')).and(page.locator(':not([aria-live]):not(.sr-only)'));
   return {
