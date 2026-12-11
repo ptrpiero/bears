@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeKey, degreesStart, dialog, homePage, renderApp, swipeTo } from './test/app';
-import { customSpec, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, MIN_CUSTOM_DEGREES, rightAnswer, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, type DegreeId } from './test/functional';
+import { customSpec, listeningRange, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, MIN_CUSTOM_DEGREES, rightAnswer, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, type DegreeId } from './test/functional';
 import { rangeForVoices } from './logic/voices';
 import { MAX_POINTS } from './logic/points';
 import { mic, singAttempt } from './test/mic';
@@ -14,9 +14,11 @@ const degreesPage = () => homePage(en['pager.degrees']);
 const levelChip = (name: string) => within(degreesPage()).getByRole('button', { name });
 const levelSheet = () => within(dialog(en['start.level']));
 const customRadio = () => levelSheet().getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) });
-const customSheetTitle = (n: number) => t('functional.custom.title', { n });
-const customSheet = (n: number) => within(dialog(customSheetTitle(n)));
-const checkbox = (n: number, degree: DegreeId) => customSheet(n).getByRole('checkbox', { name: degreeName(degree) });
+const customSheetTitle = () => en['functional.custom.title'];
+/** The sheet's count, in its polite live region. */
+const count = (n: number) => within(dialog(customSheetTitle())).getByRole('status').textContent === t.plural('functional.custom.count', n, { n });
+const customSheet = () => within(dialog(customSheetTitle()));
+const checkbox = (degree: DegreeId) => customSheet().getByRole('checkbox', { name: degreeName(degree) });
 const keys = () => within(screen.getByRole('group', { name: en['functional.answers.group'] })).getAllByRole('button');
 
 function openDegrees(): UserEvent {
@@ -48,13 +50,13 @@ describe('Degrees: custom degree set (#139)', () => {
     const user = openDegrees();
     await user.click(levelChip(t('level.n', { n: 1 })));
     await user.click(customRadio());
-    expect(customSheet(3).getAllByRole('checkbox')).toHaveLength(12);
+    expect(customSheet().getAllByRole('checkbox')).toHaveLength(12);
     expect(loadFunctional().custom).toEqual({ degrees: ['1', '3', '5'], active: true });
-    await user.click(checkbox(3, '2'));
-    await user.click(checkbox(4, '4'));
-    expect(screen.getByRole('dialog', { name: customSheetTitle(5) })).toBeInTheDocument();
-    await user.click(within(dialog(customSheetTitle(5))).getByRole('button', { name: en['common.close'] }));
-    expect(screen.queryByRole('dialog', { name: customSheetTitle(5) })).toBeNull();
+    await user.click(checkbox('2'));
+    await user.click(checkbox('4'));
+    expect(screen.getByRole('dialog', { name: customSheetTitle() })).toBeInTheDocument();
+    await user.click(within(dialog(customSheetTitle())).getByRole('button', { name: en['common.close'] }));
+    expect(screen.queryByRole('dialog', { name: customSheetTitle() })).toBeNull();
     // The chip says Custom, not a level, and the stored level stays the numbered one it came from.
     expect(levelChip(en['level.custom'])).toBeInTheDocument();
     expect(loadFunctional()).toMatchObject({ level: 1, custom: { degrees: ['1', '2', '3', '4', '5'], active: true } });
@@ -62,7 +64,7 @@ describe('Degrees: custom degree set (#139)', () => {
     expect(customRadio()).toBeChecked();
     expect(customRadio().parentElement).toHaveTextContent('1 2 3 4 5');
     await user.click(customRadio());
-    expect(screen.getByRole('dialog', { name: customSheetTitle(5) })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: customSheetTitle() })).toBeInTheDocument();
   });
 
   it('names the degrees as the keys do, the flat ones in words, and shows them as symbols', async () => {
@@ -70,9 +72,9 @@ describe('Degrees: custom degree set (#139)', () => {
     const user = openDegrees();
     await user.click(levelChip(en['level.custom']));
     await user.click(customRadio());
-    expect(checkbox(3, 'b3')).toHaveAccessibleName(t('functional.degree.flat', { n: '3' }));
-    expect(checkbox(3, '#4')).toHaveAccessibleName(t('functional.degree.sharp', { n: '4' }));
-    for (const degree of ['b2', '#4']) expect(checkbox(3, degree as DegreeId).parentElement).toHaveTextContent(degreeSymbol(degree));
+    expect(checkbox('b3')).toHaveAccessibleName(t('functional.degree.flat', { n: '3' }));
+    expect(checkbox('#4')).toHaveAccessibleName(t('functional.degree.sharp', { n: '4' }));
+    for (const degree of ['b2', '#4']) expect(checkbox(degree as DegreeId).parentElement).toHaveTextContent(degreeSymbol(degree));
   });
 
   it(`locks the last ${MIN_CUSTOM_DEGREES} degrees, so the set never goes below the minimum`, async () => {
@@ -80,15 +82,23 @@ describe('Degrees: custom degree set (#139)', () => {
     const user = openDegrees();
     await user.click(levelChip(en['level.custom']));
     await user.click(customRadio());
-    await user.click(checkbox(3, '3'));
-    expect(checkbox(2, '1')).toBeDisabled();
-    expect(checkbox(2, '5')).toBeDisabled();
-    expect(checkbox(2, '2')).toBeEnabled();
-    await user.click(checkbox(2, '1'));
+    await user.click(checkbox('3'));
+    expect(count(2)).toBe(true);
+    // Locked, not disabled: still focusable, and a tap changes nothing.
+    for (const degree of ['1', '5'] as const) {
+      expect(checkbox(degree)).toHaveAttribute('aria-disabled', 'true');
+      expect(checkbox(degree)).not.toBeDisabled();
+    }
+    expect(checkbox('2')).not.toHaveAttribute('aria-disabled');
+    checkbox('1').focus();
+    expect(checkbox('1')).toHaveFocus();
+    await user.click(checkbox('1'));
+    expect(checkbox('1')).toBeChecked();
     expect(loadFunctional().custom?.degrees).toEqual(['1', '5']);
     // Adding one frees the others again.
-    await user.click(checkbox(2, '4'));
-    expect(checkbox(3, '1')).toBeEnabled();
+    await user.click(checkbox('4'));
+    expect(checkbox('1')).not.toHaveAttribute('aria-disabled');
+    expect(count(3)).toBe(true);
   });
 
   it('hints its mode and register like a level: the minor word for a minor set, "Wide" for a chromatic major one', async () => {
@@ -100,9 +110,9 @@ describe('Degrees: custom degree set (#139)', () => {
     expect(customRadio()).toHaveAccessibleName(new RegExp(`^${en['level.custom']} ?, ${t('functional.levelHint', { degrees: `1, ${spokenDegree('b3')}, 5`, word: en['functional.mode.minor'] })}$`));
     await user.click(customRadio());
     // Adds b7 and takes b3 out: 1 5 ♭7 is major, and wide with its altered degree.
-    await user.click(checkbox(3, 'b7'));
-    await user.click(checkbox(4, 'b3'));
-    await user.click(within(dialog(customSheetTitle(3))).getByRole('button', { name: en['common.close'] }));
+    await user.click(checkbox('b7'));
+    await user.click(checkbox('b3'));
+    await user.click(within(dialog(customSheetTitle())).getByRole('button', { name: en['common.close'] }));
     await user.click(levelChip(en['level.custom']));
     expect(customRadio().parentElement).toHaveTextContent(t('functional.levelHint', { degrees: `1 5 ${degreeSymbol('b7')}`, word: en['functional.level.wide'] }));
   });
@@ -116,7 +126,7 @@ describe('Degrees: custom degree set (#139)', () => {
     expect(loadFunctional()).toMatchObject({ level: 3, custom: { degrees: ['2', '4', '6'], active: false } });
     await user.click(levelChip(t('level.n', { n: 3 })));
     await user.click(customRadio());
-    expect(checkbox(3, '6')).toBeChecked();
+    expect(checkbox('6')).toBeChecked();
     expect(loadFunctional().custom).toEqual({ degrees: ['2', '4', '6'], active: true });
   });
 
@@ -128,8 +138,8 @@ describe('Degrees: custom degree set (#139)', () => {
     expect(functionalQuestions.lastCall()?.level).toEqual(customSpec(['1', 'b3', '5']));
     expect(keys().map((key) => key.textContent)).toEqual(['1', 'b3', '5'].map(degreeSymbol));
     expect(screen.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: en['level.custom'] }))).toBeInTheDocument();
-    expect(FUNCTIONAL_LEVELS[4].register).toBe('wide');
-    expect(functionalQuestions.lastCall()?.range).toEqual({ low: 50, high: 78 });
+    expect(customSpec(['1', 'b3', '5']).register).toBe('narrow');
+    expect(functionalQuestions.lastCall()?.range).toEqual(listeningRange(customSpec(['1', 'b3', '5']).register));
   });
 
   it('logs an answer without a level, so it joins no level\'s stint, and offers no level change', async () => {

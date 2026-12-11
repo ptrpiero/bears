@@ -49,7 +49,7 @@ test.describe('Degrees custom set sheet @layout', () => {
     await useWideFont(page);
     await degrees.chip(1).click();
     await page.getByRole('dialog', { name: en['start.level'] }).getByText(en['level.custom'], { exact: true }).click();
-    const sheet = page.getByRole('dialog', { name: t('functional.custom.title', { n: 3 }) });
+    const sheet = page.getByRole('dialog', { name: en['functional.custom.title'] });
     await expect(sheet.getByRole('checkbox')).toHaveCount(12);
     for (const box of await sheet.locator('label').all()) {
       await expect(box).toBeInViewport({ ratio: 1 });
@@ -62,12 +62,13 @@ test.describe('Degrees custom set sheet @layout', () => {
 
     // A toggle is applied at once and renames the sheet; the last ones are locked at the minimum.
     await toggle(sheet, 'b2');
-    const four = page.getByRole('dialog', { name: t('functional.custom.title', { n: 4 }) });
-    await expect(four).toBeVisible();
+    const four = sheet;
+    await expect(sheet.getByRole('status')).toHaveText(t.plural('functional.custom.count', 4, { n: 4 }));
     await toggle(four, 'b2');
-    await toggle(page.getByRole('dialog', { name: t('functional.custom.title', { n: 3 }) }), '3');
-    const two = page.getByRole('dialog', { name: t('functional.custom.title', { n: MIN_CUSTOM_DEGREES }) });
-    await expect(two.getByRole('checkbox', { checked: true, disabled: true })).toHaveCount(MIN_CUSTOM_DEGREES);
+    await toggle(sheet, '3');
+    const two = sheet;
+    await expect(two.getByRole('status')).toHaveText(t.plural('functional.custom.count', MIN_CUSTOM_DEGREES, { n: MIN_CUSTOM_DEGREES }));
+    await expect(two.locator('input[aria-disabled="true"]')).toHaveCount(MIN_CUSTOM_DEGREES);
     await two.getByRole('button', { name: en['common.close'] }).click();
     await expect(two).toHaveCount(0);
     await expect(degrees.customChip).toBeVisible();

@@ -491,6 +491,13 @@ describe('custom degree set (#139, decision D33)', () => {
     expect(withTriad.every((c) => c.at(-1)?.degree === '1')).toBe(true);
     const without = melodyContours(customSpec(['2', '4', '6']), 1);
     expect(without.length).toBeGreaterThan(0);
+    // No triad degree but a pair within the leap (♭2 and 6 are 4 semitones apart): the leap limit stays, only the triad ending goes.
+    const kept = melodyContours(customSpec(['b2', '6']), 1);
+    expect(kept.length).toBeGreaterThan(0);
+    for (const c of kept) expect(Math.abs((c[1]?.offset ?? 0) - (c[0]?.offset ?? 0))).toBeLessThanOrEqual(MELODY_LEVELS[1].maxLeap);
+    // 2 and 6 are at least 5 apart: nothing is within the leap, so it goes as well.
+    const unlimited = melodyContours(customSpec(['2', '6']), 1);
+    expect(unlimited.some((c) => Math.abs((c[1]?.offset ?? 0) - (c[0]?.offset ?? 0)) > MELODY_LEVELS[1].maxLeap)).toBe(true);
     // Two degrees too far apart for M1's leap still make two-note melodies.
     expect(melodyContours(customSpec(['1', '5']), 1).every((c) => c.length === 2)).toBe(true);
   });

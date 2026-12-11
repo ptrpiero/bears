@@ -47,7 +47,8 @@
  * **Minor** when every degree belongs to the minor set (`MINOR_DEGREES`) and `b3` or `b6` is among them (so `1 b3 5` is
  * minor, `1 b7 5` and `1 3 b3 5` are major, the way levels 7 and 8 hear them), else major; **wide** when the key is major and
  * a degree is altered (`b2 b3 #4 b6 b7`, as levels 7 and 8), else narrow. No mastery rule reads it: a custom set offers no
- * level up or down.
+ * level up or down. A melody level (below) on a set with no melody of its contour relaxes its rules in this order, keeping
+ * the note count: the triad ending first (the leap limit stays), then the leap limit (`melodyContours`).
  */
 import { chordRoots, romanNumeral } from './chords';
 import {

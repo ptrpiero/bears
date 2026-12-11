@@ -33,8 +33,8 @@
  * Melodies (#142, decision D23) are `MelodyQuestion`s: the same key and cadence, then 2–3 notes (`melody`, in order)
  * whose degrees the user names in order. `generateMelodyQuestion` draws the tonic as above (listening tonics), then one of
  * the level's melodies under the melody level's contour rules (`melodyContours`: every sequence of the level's degrees in
- * their narrow positions, consecutive notes 1 … `maxLeap` semitones apart, ending on the tonic triad at `M1`; a custom set with none
- * keeps the note count and drops those rules), never the
+ * their narrow positions, consecutive notes 1 … `maxLeap` semitones apart, ending on the tonic triad at `M1`; a custom set with none keeps the note count and
+ * drops the triad ending first, then the leap limit), never the
  * previous round's degrees again (unless nothing else exists), then the cadence. With a `selection` a melody's weight is
  * the sum of its notes' degree probabilities, so a weak degree comes up more often in any slot; the confusion schedule
  * (`forced`) is not used. A melody question's `degree` and `midi` are its last note: the reference of compare (D8).
@@ -251,11 +251,12 @@ export function melodyContours(level: LevelRef, melodyLevel: MelodyLevel): Melod
     }
     return contours;
   };
-  const contours = build(maxLeap);
-  const onTriad = triadEnding ? contours.filter((contour) => TRIAD_DEGREES[mode].includes(contour[contour.length - 1]?.degree ?? '1')) : contours;
-  // A custom set (#139) may hold no melody of the level's contour (no degree of the tonic triad, none within a leap):
-  // its melodies then keep the note count and drop the contour rules, so the round never fails.
-  return onTriad.length > 0 ? onTriad : build(Infinity);
+  const limited = build(maxLeap);
+  const onTriad = triadEnding ? limited.filter((contour) => TRIAD_DEGREES[mode].includes(contour[contour.length - 1]?.degree ?? '1')) : limited;
+  // A custom set (#139) may hold no melody of the level's contour. The rules then give way one at a time, so the round
+  // never fails and keeps the note count: first the triad ending (the leap limit stays), then the leap limit.
+  if (onTriad.length > 0) return onTriad;
+  return limited.length > 0 ? limited : build(Infinity);
 }
 
 export interface MelodyQuestionOptions {
