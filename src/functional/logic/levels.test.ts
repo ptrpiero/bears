@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHROMATIC_DEGREES, DEGREE_SEMITONES, DIATONIC_DEGREES, MINOR_DEGREES } from './degrees';
+import { CHROMATIC_DEGREES, DEGREE_SEMITONES, DIATONIC_DEGREES, MIN_CUSTOM_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
 import {
+  customSpec,
   degreePositions,
   FUNCTIONAL_LEVEL_IDS,
   FUNCTIONAL_LEVELS,
@@ -13,6 +14,8 @@ import {
   degreesHint,
   playableLevel,
   registerPositions,
+  specOf,
+  toggleCustomDegree,
   WIDE_BAND,
   widePositions,
 } from './levels';
@@ -135,5 +138,61 @@ describe('levelDegreesHint', () => {
   it('writes a range only for the major scale, not for another seven degrees', () => {
     expect(degreesHint(DIATONIC_DEGREES)).toBe('1–7');
     expect(degreesHint(['1', '2', 'b3', '4', '5', 'b6', 'b7'])).toBe('1 2 ♭3 4 5 ♭6 ♭7');
+  });
+});
+
+describe('custom degree set (#139, decision D33)', () => {
+  it('keeps the degrees in pitch order, whatever the order picked', () => {
+    expect(customSpec(['5', '1', 'b3']).degrees).toEqual(['1', 'b3', '5']);
+  });
+
+  it('is minor only for a set inside the minor degrees that holds b3 or b6', () => {
+    expect(customSpec(['1', 'b3', '5'])).toEqual({ mode: 'minor', degrees: ['1', 'b3', '5'], register: 'narrow' });
+    expect(customSpec(['1', '2', 'b6']).mode).toBe('minor');
+    expect(customSpec(MINOR_DEGREES).mode).toBe('minor');
+    // No minor-only degree, a major one among them, or a degree the minor set lacks: major.
+    expect(customSpec(['1', '2', '5', '7']).mode).toBe('major');
+    expect(customSpec(['1', 'b7', '5']).mode).toBe('major');
+    expect(customSpec(['1', '3', 'b3', '5']).mode).toBe('major');
+    expect(customSpec(['1', 'b3', '#4']).mode).toBe('major');
+  });
+
+  it('is wide only in major with an altered degree, like levels 7 and 8', () => {
+    expect(customSpec(['1', '3', '5'])).toEqual({ mode: 'major', degrees: ['1', '3', '5'], register: 'narrow' });
+    expect(customSpec(DIATONIC_DEGREES).register).toBe('narrow');
+    expect(customSpec(['1', '3', 'b7']).register).toBe('wide');
+    expect(customSpec(['1', 'b2', '5']).register).toBe('wide');
+    expect(customSpec(['1', 'b3', '5', 'b7']).register).toBe('narrow');
+    expect(customSpec(CHROMATIC_DEGREES)).toEqual(FUNCTIONAL_LEVELS[8]);
+  });
+
+  it('is described by a level\'s own spec through specOf', () => {
+    expect(specOf(3)).toBe(FUNCTIONAL_LEVELS[3]);
+    const spec = customSpec(['1', '5']);
+    expect(specOf(spec)).toBe(spec);
+  });
+
+  it('toggles a degree in and out, never below the minimum, and keeps the pitch order', () => {
+    expect(toggleCustomDegree(['1', '5'], '3')).toEqual(['1', '3', '5']);
+    expect(toggleCustomDegree(['1', '3', '5'], '3')).toEqual(['1', '5']);
+    expect(MIN_CUSTOM_DEGREES).toBe(2);
+    expect(toggleCustomDegree(['1', '5'], '5')).toEqual(['1', '5']);
+    expect(toggleCustomDegree(['5', '1'], '5')).toEqual(['1', '5']);
+  });
+
+  it('hints its degrees like a level, a range only for the seven major ones', () => {
+    expect(degreesHint(customSpec(['1', 'b3', '5']).degrees)).toBe('1 ♭3 5');
+    expect(degreesHint(customSpec(DIATONIC_DEGREES).degrees)).toBe('1–7');
+  });
+
+  it('can be built for every subset of the twelve degrees of the minimum size or more', () => {
+    for (let mask = 0; mask < 1 << CHROMATIC_DEGREES.length; mask++) {
+      const degrees = CHROMATIC_DEGREES.filter((_, i) => mask & (1 << i)) as DegreeId[];
+      if (degrees.length < MIN_CUSTOM_DEGREES) continue;
+      const spec = customSpec(degrees);
+      expect(spec.degrees).toEqual(degrees);
+      // Every degree has a position in the register it is asked in.
+      for (const degree of degrees) expect(registerPositions(degree, spec.register, 60).length).toBeGreaterThan(0);
+    }
   });
 });

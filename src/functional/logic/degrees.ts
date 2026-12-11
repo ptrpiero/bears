@@ -23,6 +23,9 @@ export const CHROMATIC_DEGREES = ['1', 'b2', '2', 'b3', '3', '4', '#4', '5', 'b6
 
 export type DegreeId = (typeof CHROMATIC_DEGREES)[number];
 
+/** The fewest degrees a custom set (#139, decision D33) may hold, like `MIN_CUSTOM_INTERVALS` of the interval domain. */
+export const MIN_CUSTOM_DEGREES = 2;
+
 /** The seven degrees of the major scale, in scale order. */
 export const DIATONIC_DEGREES = ['1', '2', '3', '4', '5', '6', '7'] as const satisfies readonly DegreeId[];
 

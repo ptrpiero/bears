@@ -1,4 +1,4 @@
-import { emptyFunctionalData, recordAnswer, recordSung, setChord, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
+import { emptyFunctionalData, recordAnswer, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
 import type { SungResult } from '../functional/logic/sung';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
@@ -23,6 +23,8 @@ export interface FunctionalSeed {
   melody?: number;
   /** The chord level chosen on the Degrees page (#143; default: none stored). */
   chord?: number;
+  /** The custom degree set (#139), chosen as the level asked (default: none stored). */
+  custom?: readonly DegreeId[];
 }
 
 /** A sung round of `degree` with its stars: major unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given. */
@@ -42,11 +44,13 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody, chord }: FunctionalSeed = {}): FunctionalData {
+export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody, chord, custom }: FunctionalSeed = {}): FunctionalData {
   const chosen = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
   const withMelody = melody === undefined ? chosen : setMelody(chosen, melody);
   const start = chord === undefined ? withMelody : setChord(withMelody, chord);
-  const withLevel = level === undefined ? start : setLevel(start, level);
+  const numbered = level === undefined ? start : setLevel(start, level);
+  // After the level, which would switch the set off.
+  const withLevel = custom === undefined ? numbered : setCustom(numbered, custom);
   const data = answers.reduce(
     (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
       recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
@@ -86,11 +90,11 @@ export function longestCadenceMs(timbre: Settings['timbre']): number {
 // What tests outside src/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
 export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../functional/app/useFunctionalTraining';
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
-export { NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
-export { CHORD_LEVELS, chordLevelHint, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
+export { listeningRange, NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
+export { CHORD_LEVELS, chordLevelHint, customSpec, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
 export { CHORD_PATHS, chordQuality, chordSymbol, romanNumeral } from '../functional/logic/chords';
 export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../functional/logic/sing';
-export { isDiatonic, type DegreeId, type Mode } from '../functional/logic/degrees';
+export { isDiatonic, MIN_CUSTOM_DEGREES, type DegreeId, type Mode } from '../functional/logic/degrees';
 export { voiceCadence } from '../functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
 export { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../functional/logic/resolution';

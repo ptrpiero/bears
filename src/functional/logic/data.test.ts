@@ -14,6 +14,7 @@ import {
   sanitizeFunctionalData,
   practiceOf,
   setChord,
+  setCustom,
   setLevel,
   setMelody,
   setPractice,
@@ -327,5 +328,54 @@ describe('chord level (#143)', () => {
     expect(after.recent).toEqual(withDegrees.recent);
     expect(levelUpFor(after.recent, 1)).toBe(levelUpFor(withDegrees.recent, 1));
     expect(levelUpFor(after.recent, 1)).toBe(2);
+  });
+});
+
+describe('custom degree set (#139, decision D33)', () => {
+  it('is absent by default; setCustom stores it in pitch order as the level asked, and the same set again changes nothing', () => {
+    const empty = emptyFunctionalData();
+    expect(empty).not.toHaveProperty('custom');
+    const set = setCustom(empty, ['5', '1', 'b3']);
+    expect(set.custom).toEqual({ degrees: ['1', 'b3', '5'], active: true });
+    expect(set.level).toBe(DEFAULT_LEVEL);
+    expect(setCustom(set, ['1', 'b3', '5'])).toBe(set);
+    expect(setCustom(set, ['1', '5']).custom?.degrees).toEqual(['1', '5']);
+  });
+
+  it('ignores a set below the minimum', () => {
+    const empty = emptyFunctionalData();
+    expect(setCustom(empty, ['1'])).toBe(empty);
+    expect(setCustom(empty, [])).toBe(empty);
+  });
+
+  it('is switched off by a numbered level, even the same one, keeping its degrees', () => {
+    const set = setCustom(emptyFunctionalData(), ['1', '3', '5']);
+    const off = setLevel(set, set.level);
+    expect(off).not.toBe(set);
+    expect(off.custom).toEqual({ degrees: ['1', '3', '5'], active: false });
+    expect(setLevel(off, off.level)).toBe(off);
+    expect(setLevel(set, 4)).toMatchObject({ level: 4, custom: { active: false } });
+    // Chosen again, it is back on with the same degrees.
+    expect(setCustom(off, ['1', '3', '5']).custom?.active).toBe(true);
+  });
+
+  it('is kept by the statistics reset, and logs its answers without a level', () => {
+    const set = recordAnswer(setCustom(emptyFunctionalData(), ['1', '3', '5']), right('3'), day1, undefined);
+    expect(set.recent[0]).not.toHaveProperty('level');
+    expect(resetProgress(set)).toEqual({ ...emptyFunctionalData(), custom: { degrees: ['1', '3', '5'], active: true } });
+  });
+
+  it('is sanitized: ids are validated and ordered, a set below the minimum is dropped, active is a strict boolean', () => {
+    const base = emptyFunctionalData();
+    expect(sanitizeFunctionalData({ ...base, custom: { degrees: ['5', 'x', '1', '1'], active: true } }).custom).toEqual({ degrees: ['1', '5'], active: true });
+    expect(sanitizeFunctionalData({ ...base, custom: { degrees: ['1', '5'], active: 'yes' } }).custom?.active).toBe(false);
+    for (const custom of [{ degrees: ['1'], active: true }, { degrees: 'ab' }, { active: true }, 'x', null, 3]) {
+      expect(sanitizeFunctionalData({ ...base, custom })).not.toHaveProperty('custom');
+    }
+  });
+
+  it('records a sung round without a level when it has none', () => {
+    const data = recordSung(setCustom(emptyFunctionalData(), ['1', '5']), { mode: 'major', degree: '5', points: 3 }, day1, undefined);
+    expect(data.sung?.recent[0]).not.toHaveProperty('level');
   });
 });

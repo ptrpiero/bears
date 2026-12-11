@@ -55,15 +55,15 @@ export function emptySung(): SungResults {
   return { history: {}, recent: [] };
 }
 
-/** Records a round sung on `date` at `level`: the day's tally under the degree and the recent log. */
-export function recordSungRound(sung: SungResults, round: SungResult, date: Date, level: number): SungResults {
+/** Records a round sung on `date` at `level` (none for a custom set, #139: the entry then joins no level's stint): the day's tally under the degree and the recent log. */
+export function recordSungRound(sung: SungResults, round: SungResult, date: Date, level?: number): SungResults {
   const key = dayKey(date);
   const day = sung.history[key] ?? {};
   const degrees = day[round.mode] ?? {};
   const before = degrees[round.degree] ?? { rounds: 0, points: 0 };
   return {
     history: { ...sung.history, [key]: { ...day, [round.mode]: { ...degrees, [round.degree]: { rounds: before.rounds + 1, points: before.points + round.points } } } },
-    recent: [...sung.recent, { mode: round.mode, degree: round.degree, points: round.points, day: key, level }].slice(-SUNG_RECENT_CAP),
+    recent: [...sung.recent, { mode: round.mode, degree: round.degree, points: round.points, day: key, ...(level !== undefined && { level }) }].slice(-SUNG_RECENT_CAP),
   };
 }
 

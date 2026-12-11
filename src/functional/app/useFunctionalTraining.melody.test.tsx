@@ -9,7 +9,7 @@ describe('useFunctionalTraining, melody rounds', () => {
   it('completes a melody once when its answers come in the same render (no stale entries)', () => {
     functionalQuestions.push(fm(['1', '3']));
     const recordAnswer = vi.fn();
-    const store = { level: 1, melody: 1, chord: null, data: emptyFunctionalData(), recordAnswer, setLevel: vi.fn() };
+    const store = { level: 1, melody: 1, chord: null, custom: null, data: emptyFunctionalData(), recordAnswer, setLevel: vi.fn() };
     const { result } = renderHook(() => useFunctionalTraining({ settings: DEFAULT_SETTINGS, store }));
     act(() => result.current.start());
     // Three taps handled by one closure: the first two complete the melody, the third is ignored.

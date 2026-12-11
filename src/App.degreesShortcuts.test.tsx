@@ -43,6 +43,18 @@ describe('Degrees digit shortcuts (#139)', () => {
     expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.wrongSuffix']);
   });
 
+  it('maps the digits through a custom set: 3 is the flat third of 1 ♭3 5, and 2 means nothing', async () => {
+    seedFunctional({ level: 4, custom: ['1', 'b3', '5'] });
+    functionalQuestions.push(fq('5', { mode: 'minor' }));
+    const user = await startDegrees();
+    await user.keyboard('2');
+    openGroup();
+    await user.keyboard('3');
+    answeredGroup();
+    expect(degreeKey('b3')).toHaveAccessibleName(t('functional.degree.flat', { n: '3' }) + en['answers.wrongSuffix']);
+    expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.correctSuffix']);
+  });
+
   it('ignores a digit that no key of the level answers', async () => {
     seedFunctional({ level: 1 });
     functionalQuestions.push(fq('3'));

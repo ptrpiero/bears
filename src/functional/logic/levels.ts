@@ -41,9 +41,27 @@
  * | C3 | major | `I ii iii IV V vi vii°` | no |
  * | C4 | major | as C3 | I, IV and V half the time with their third in the bass (I6, IV6, V6) |
  * | C5 | minor | `i ii° iv V ♭VI ♭VII` | no |
+ *
+ * Custom set (#139, decision D33): the user picks the degrees (`customSpec`, at least `MIN_CUSTOM_DEGREES`), like the interval
+ * domain's Custom level. The set is a level of its own: its mode and register are derived from the degrees, never asked.
+ * **Minor** when every degree belongs to the minor set (`MINOR_DEGREES`) and `b3` or `b6` is among them (so `1 b3 5` is
+ * minor, `1 b7 5` and `1 3 b3 5` are major, the way levels 7 and 8 hear them), else major; **wide** when the key is major and
+ * a degree is altered (`b2 b3 #4 b6 b7`, as levels 7 and 8), else narrow. No mastery rule reads it: a custom set offers no
+ * level up or down. A melody level (below) on a set with no melody of its contour relaxes its rules in this order, keeping
+ * the note count: the triad ending first (the leap limit stays), then the leap limit (`melodyContours`).
  */
 import { chordRoots, romanNumeral } from './chords';
-import { CHROMATIC_DEGREES, DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId, type Mode } from './degrees';
+import {
+  CHROMATIC_DEGREES,
+  DEGREE_SEMITONES,
+  degreeSymbol,
+  DIATONIC_DEGREES,
+  hasAltered,
+  MIN_CUSTOM_DEGREES,
+  MINOR_DEGREES,
+  type DegreeId,
+  type Mode,
+} from './degrees';
 
 export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
@@ -69,6 +87,36 @@ export const FUNCTIONAL_LEVELS: Readonly<Record<FunctionalLevel, FunctionalLevel
   7: { mode: 'major', degrees: ['1', '2', '3', '4', '#4', '5', '6', 'b7', '7'], register: 'wide' },
   8: { mode: 'major', degrees: CHROMATIC_DEGREES, register: 'wide' },
 };
+
+/** What an exercise asks: a numbered level, or a custom set's own spec (`customSpec`). */
+export type LevelRef = FunctionalLevel | FunctionalLevelSpec;
+
+/** The spec behind a level reference. */
+export function specOf(level: LevelRef): FunctionalLevelSpec {
+  return typeof level === 'number' ? FUNCTIONAL_LEVELS[level] : level;
+}
+
+/** The spec of a custom set (#139, D33): the degrees in pitch order, the mode and the register derived from them (see the header). */
+export function customSpec(selected: readonly DegreeId[]): FunctionalLevelSpec {
+  const degrees = CHROMATIC_DEGREES.filter((degree) => selected.includes(degree));
+  const minor = degrees.every((degree) => (MINOR_DEGREES as readonly DegreeId[]).includes(degree)) && degrees.some((degree) => degree === 'b3' || degree === 'b6');
+  return { mode: minor ? 'minor' : 'major', degrees, register: !minor && hasAltered(degrees) ? 'wide' : 'narrow' };
+}
+
+/** The spec of the stored custom set when it is the level asked (`active`), else null. */
+export function activeCustomSpec(custom: { degrees: readonly DegreeId[]; active: boolean } | null): FunctionalLevelSpec | null {
+  return custom?.active ? customSpec(custom.degrees) : null;
+}
+
+/**
+ * The custom set after toggling `degree`: in pitch order, never fewer than `MIN_CUSTOM_DEGREES` (a removal that would go
+ * below it returns the set unchanged) and only valid degrees.
+ */
+export function toggleCustomDegree(selected: readonly DegreeId[], degree: DegreeId): DegreeId[] {
+  const has = selected.includes(degree);
+  if (has && selected.length <= MIN_CUSTOM_DEGREES) return CHROMATIC_DEGREES.filter((d) => selected.includes(d));
+  return CHROMATIC_DEGREES.filter((d) => (d === degree ? !has : selected.includes(d)));
+}
 
 export function isFunctionalLevel(value: unknown): value is FunctionalLevel {
   return (FUNCTIONAL_LEVEL_IDS as readonly unknown[]).includes(value);

@@ -285,6 +285,7 @@ function AppContent({
           <FunctionalExercise
             round={degrees.round}
             level={degrees.level}
+            custom={degrees.custom}
             melodyLevel={degrees.melodyLevel}
             chordLevel={degrees.chordLevel}
             degrees={degrees.degrees}
@@ -308,6 +309,7 @@ function AppContent({
           <FunctionalSingExercise
             round={degreesSing.round}
             level={degreesSing.level}
+            custom={degreesSing.custom}
             degrees={degreesSing.degrees}
             settings={settings}
             totals={degreesSing.totals}
@@ -407,6 +409,8 @@ function AppContent({
                           // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
                           level={degrees.level}
                           onLevelChange={functional.setLevel}
+                          custom={functional.custom}
+                          onCustomChange={functional.setCustom}
                           practice={functional.practice}
                           onPracticeChange={functional.setPractice}
                           melody={degrees.melodyLevel}

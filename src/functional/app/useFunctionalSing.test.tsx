@@ -8,7 +8,7 @@ import { useFunctionalSing } from './useFunctionalSing';
 
 /** The hook alone: the button's `disabled` is not what keeps the drone from sounding under a recording (D28). */
 function renderSing() {
-  const store = { level: 1, data: emptyFunctionalData(), recordSung: () => {}, setLevel: () => {}, resets: 0 };
+  const store = { level: 1, custom: null, data: emptyFunctionalData(), recordSung: () => {}, setLevel: () => {}, resets: 0 };
   return renderHook(() => useFunctionalSing({ settings: { ...DEFAULT_SETTINGS, autoPlay: false }, store, singRange: { low: 48, high: 72 } }));
 }
 

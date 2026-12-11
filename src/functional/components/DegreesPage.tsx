@@ -6,21 +6,25 @@ import StartButton from '../../components/StartButton';
 import { chipClass } from '../../components/chips';
 import { PracticeToggle, SingSetup } from '../../components/PracticeChoice';
 import type { Practice, Settings } from '../../logic/settings';
-import { hasAltered } from '../logic/degrees';
+import CustomDegreesSheet from './CustomDegreesSheet';
+import { hasAltered, type DegreeId } from '../logic/degrees';
+import type { CustomSet } from '../logic/data';
 import {
   CHORD_LEVEL_IDS,
   CHORD_LEVELS,
   chordLevelHint,
+  customSpec,
+  degreesHint,
   FUNCTIONAL_LEVEL_IDS,
   FUNCTIONAL_LEVELS,
   isChordLevel,
   isFunctionalLevel,
   isMelodyLevel,
-  levelDegreesHint,
+  playableLevel,
   MELODY_LEVEL_IDS,
   MELODY_LEVELS,
   type ChordLevel,
-  type FunctionalLevel,
+  type FunctionalLevelSpec,
   type MelodyLevel,
 } from '../logic/levels';
 
@@ -28,6 +32,10 @@ interface DegreesPageProps {
   /** The chosen level (the functional store's). */
   level: number;
   onLevelChange: (level: number) => void;
+  /** The custom degree set (the functional store's), or null: none chosen yet. */
+  custom: CustomSet | null;
+  /** Chooses the custom set with these degrees as the level asked. */
+  onCustomChange: (degrees: readonly DegreeId[]) => void;
   /** The chosen practice (the functional store's): name the degree heard, or sing the degree asked. */
   practice: Practice;
   onPracticeChange: (practice: Practice) => void;
@@ -52,6 +60,10 @@ interface DegreesPageProps {
  * the range). The page keeps no state besides the sheet; the level and the practice live in the functional store. In
  * short landscape the toggle, the circle and the chips sit side by side, like Training's.
  *
+ * "Custom" closes the level list (#139, decision D33): choosing it, also when it already is the level, makes the custom set
+ * the level asked and opens `CustomDegreesSheet`, where the degrees are toggled; a numbered level switches it off but keeps
+ * the degrees. Its hint is its degrees, with the mode word of a minor set and "Wide" of a wide one, like the levels'.
+ *
  * In Listen a second chip picks the melodies (#142, decision D23): "1 note" (single degrees) or "Melody 1" to
  * "Melody 3", each hinting its number of notes ("3 notes · Leaps" for M3), in an `OptionSheet` titled "Notes". The
  * level keeps giving the degrees and the mode. Sing has no melodies, so the chip is not shown there.
@@ -64,6 +76,8 @@ interface DegreesPageProps {
 export default function DegreesPage({
   level,
   onLevelChange,
+  custom,
+  onCustomChange,
   practice,
   onPracticeChange,
   melody,
@@ -76,7 +90,9 @@ export default function DegreesPage({
 }: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
-  const [sheet, setSheet] = useState<'level' | 'melody' | null>(null);
+  const [sheet, setSheet] = useState<'level' | 'melody' | 'custom' | null>(null);
+  // Closes only the given sheet: picking "Custom" in the level sheet opens the degrees sheet as it closes.
+  const closeSheet = (which: 'level' | 'melody' | 'custom') => setSheet((s) => (s === which ? null : s));
   const singleNote = t.plural('functional.melody.notes', 1, { n: 1 });
   const melodyName = (m: MelodyLevel | null) => (m === null ? singleNote : t('functional.melody.n', { n: m }));
   const chordName = (c: ChordLevel) => t('functional.chords.n', { n: c });
@@ -95,13 +111,21 @@ export default function DegreesPage({
   const levelName = (n: number) => t('level.n', { n });
   // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for levels 4, 7 and 8
   // (level 3 has the same `1–7` as level 4).
-  const levelHint = (l: FunctionalLevel, degrees: string) => {
-    const { mode, register } = FUNCTIONAL_LEVELS[l];
+  const levelHint = ({ mode, register }: FunctionalLevelSpec, degrees: string) => {
     const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];
     return words.filter((w) => w !== null).reduce((hint, word) => t('functional.levelHint', { degrees: hint, word }), degrees);
   };
   // Screen readers get the altered degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ or ♯ glyph.
-  const spokenHint = (l: FunctionalLevel) => levelHint(l, FUNCTIONAL_LEVELS[l].degrees.map(spokenDegree).join(', '));
+  const spokenHint = (spec: FunctionalLevelSpec) => levelHint(spec, spec.degrees.map(spokenDegree).join(', '));
+  const customActive = custom?.active === true;
+  const customDegrees = custom?.degrees ?? FUNCTIONAL_LEVELS[playableLevel(level)].degrees;
+  const customLevel = customSpec(customDegrees);
+  const levelOption = (value: string, label: string, spec: FunctionalLevelSpec) => ({
+    value,
+    label,
+    hint: levelHint(spec, degreesHint(spec.degrees)),
+    ...(hasAltered(spec.degrees) && { hintSpoken: spokenHint(spec) }),
+  });
   return (
     <section
       aria-labelledby="degrees-title"
@@ -119,7 +143,7 @@ export default function DegreesPage({
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {!chords && (
             <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
-              {levelName(level)}
+              {customActive ? t('level.custom') : levelName(level)}
             </button>
           )}
           {practice === 'choose' && (
@@ -134,14 +158,24 @@ export default function DegreesPage({
       <OptionSheet
         open={sheet === 'level'}
         title={t('start.level')}
-        value={String(level)}
-        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasAltered(FUNCTIONAL_LEVELS[l].degrees) && { hintSpoken: spokenHint(l) }) }))}
+        value={customActive ? 'custom' : String(level)}
+        options={[
+          ...FUNCTIONAL_LEVEL_IDS.map((l) => levelOption(String(l), levelName(l), FUNCTIONAL_LEVELS[l])),
+          levelOption('custom', t('level.custom'), customLevel),
+        ]}
         onSelect={(v) => {
+          if (v === 'custom') {
+            onCustomChange(customDegrees);
+            setSheet('custom');
+            return;
+          }
           const next = Number(v);
-          if (isFunctionalLevel(next) && next !== level) onLevelChange(next);
+          if (isFunctionalLevel(next) && (next !== level || customActive)) onLevelChange(next);
         }}
-        onClose={() => setSheet(null)}
+        onClose={() => closeSheet('level')}
       />
+
+      <CustomDegreesSheet open={sheet === 'custom'} selected={customDegrees} onChange={onCustomChange} onClose={() => closeSheet('custom')} />
 
       <OptionSheet
         open={sheet === 'melody'}
@@ -164,7 +198,7 @@ export default function DegreesPage({
             if (isChordLevel(next)) onChordChange(next);
           } else onMelodyChange(isMelodyLevel(next) ? next : null);
         }}
-        onClose={() => setSheet(null)}
+        onClose={() => closeSheet('melody')}
       />
     </section>
   );

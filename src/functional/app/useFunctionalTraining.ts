@@ -5,7 +5,7 @@ import { adaptiveOf } from '../logic/data';
 import { positionOf, type DegreeId } from '../logic/degrees';
 import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';
 import { isCorrect, melodyResults } from '../logic/evaluate';
-import { CHORD_LEVELS, FUNCTIONAL_LEVELS, isChordLevel, isMelodyLevel, playableLevel, type ChordLevel, type FunctionalLevel, type MelodyLevel } from '../logic/levels';
+import { activeCustomSpec, CHORD_LEVELS, isChordLevel, isMelodyLevel, playableLevel, specOf, type ChordLevel, type FunctionalLevel, type LevelRef, type MelodyLevel } from '../logic/levels';
 import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { generateChordQuestion, generateFunctionalQuestion, generateMelodyQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
@@ -37,8 +37,10 @@ const EMPTY_TOTALS: FunctionalSessionTotals = { answered: 0, correct: 0 };
 export interface FunctionalTraining {
   /** The running round, or null when no functional exercise is running. */
   round: FunctionalRound | null;
-  /** The level the exercise asks (the store's, `playableLevel`). */
+  /** The level the exercise asks (the store's, `playableLevel`); with `custom`, the last numbered one, not asked. */
   level: FunctionalLevel;
+  /** Whether the degrees asked are the custom set (#139, D33) rather than the level's. */
+  custom: boolean;
   /** The melody level of the next rounds (the store's), or null: single degrees. */
   melodyLevel: MelodyLevel | null;
   /** The chord level of the next rounds (the store's), or null: degrees or melodies. */
@@ -123,6 +125,9 @@ export interface FunctionalTraining {
  *   `autoPlay` on the melody plays again with its keys lit (`playMelody`; `resolution` replays it). Compare works as
  *   after a single degree, around the last note. No level suggestion is shown in a melody round: the mastery rules
  *   read single degrees only.
+ * - A custom set (#139, decision D33): while `store.custom` is active the rounds ask its degrees (`customSpec`: the mode and
+ *   register derived from them), answers are logged without a level, and no level suggestion is shown (mastery reads
+ *   numbered levels). Melodies run on it too; a chord level wins over it.
  * - Chords (#143, decisions D25, D29, D30): with a chord level chosen (`store.chord`, which wins over the level and the
  *   melodies), every round is a `ChordQuestion` (`generateChordQuestion`, uniform among the chord level's roots, at most
  *   `MAX_DEGREE_REPEATS` in a row, from the chords asked in this exercise) and the keys are its roots. Cadence, Chord (the
@@ -140,7 +145,7 @@ export function useFunctionalTraining({
   store,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level' | 'melody' | 'chord' | 'data' | 'recordAnswer' | 'setLevel'>;
+  store: Pick<FunctionalStore, 'level' | 'melody' | 'chord' | 'custom' | 'data' | 'recordAnswer' | 'setLevel'>;
 }): FunctionalTraining {
   const [{ round }, dispatch] = useReducer(functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE);
   const [totals, setTotals] = useState<FunctionalSessionTotals>(EMPTY_TOTALS);
@@ -165,6 +170,12 @@ export function useFunctionalTraining({
   /** The latest melody entry and when it was made, for `MELODY_REPEAT_GUARD_MS`. */
   const lastEntry = useRef<{ degree: DegreeId; at: number } | null>(null);
   const level = playableLevel(store.level);
+  // The custom set (#139, D33) is the level asked while it is active: its spec stands for the level, and its answers are
+  // logged without one (no stint, no offer: the mastery rules read numbered levels).
+  const customLevel = activeCustomSpec(store.custom);
+  const levelRef: LevelRef = customLevel ?? level;
+  const levelDegrees = specOf(levelRef).degrees;
+  const loggedLevel = customLevel ? undefined : level;
   const chordLevel = isChordLevel(store.chord) ? store.chord : null;
   const melodyLevel = chordLevel === null && isMelodyLevel(store.melody) ? store.melody : null;
   // The statistics reset (reachable during the exercise) empties the recent log: the planned confusions go with it.
@@ -175,13 +186,13 @@ export function useFunctionalTraining({
   // Both offers wait for the answered round; "Stay here" hides only the offer declined; the lower level wins (`pickFunctionalSuggestion`).
   // A melody or chord round offers nothing: the mastery rules read single degrees.
   const answered = round !== null && isAnswered(round);
-  const offers = round === null || round.question.kind === 'degree';
+  const offers = customLevel === null && (round === null || round.question.kind === 'degree');
   const lower = offers && answered && !declined.has(`down${level}`) ? levelDownFor(store.data.recent, level) : null;
   const up = !offers || declined.has(`up${level}`) ? null : levelUpFor(store.data.recent, level);
   const suggestion = pickFunctionalSuggestion(lower, up, answered);
 
-  function newQuestion(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): FunctionalQuestion {
-    const { mode, degrees, register } = FUNCTIONAL_LEVELS[atLevel];
+  function newQuestion(previous: FunctionalQuestion | null, atLevel: LevelRef = levelRef): FunctionalQuestion {
+    const { mode, degrees, register } = specOf(atLevel);
     const now = new Date();
     const adaptive = adaptiveOf(store.data, now);
     const weigh = (offered: readonly DegreeId[]) => degreeProbabilities(adaptive, mode, offered, now);
@@ -248,7 +259,7 @@ export function useFunctionalTraining({
       const date = new Date();
       question.melody.forEach((note, i) => {
         const asked = { mode: question.mode, kind: question.kind, asked: note.degree, answered: entries[i] ?? degree };
-        store.recordAnswer(asked, date, level, positionOf({ midi: note.midi, tonic: question.tonic }));
+        store.recordAnswer(asked, date, loggedLevel, positionOf({ midi: note.midi, tonic: question.tonic }));
       });
       const correct = melodyResults(question, entries).every(Boolean);
       setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
@@ -264,7 +275,7 @@ export function useFunctionalTraining({
       // At the chord level it was asked at, without a position nor a confusion schedule.
       store.recordAnswer(given, new Date(), question.chordLevel);
     } else {
-      store.recordAnswer(given, new Date(), level, positionOf(question));
+      store.recordAnswer(given, new Date(), loggedLevel, positionOf(question));
       queue.current = scheduleConfusion(queue.current, given, Math.random);
     }
     const correct = isCorrect(question, degree);
@@ -329,9 +340,10 @@ export function useFunctionalTraining({
   return {
     round,
     level,
+    custom: customLevel !== null,
     melodyLevel,
     chordLevel,
-    degrees: chordLevel !== null ? CHORD_LEVELS[chordLevel].roots : FUNCTIONAL_LEVELS[level].degrees,
+    degrees: chordLevel !== null ? CHORD_LEVELS[chordLevel].roots : levelDegrees,
     totals,
     playing: playback.playing,
     sounding: playback.sounding,
