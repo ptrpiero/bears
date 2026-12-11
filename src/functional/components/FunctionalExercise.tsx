@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { ArrowRightIcon, CadenceIcon, CheckIcon, ChordIcon, CrossIcon, MelodyIcon, NoteIcon, PlayIcon } from '../../components/icons';
 import SessionBar from '../../components/SessionBar';
 import SuggestionBanner from '../../components/SuggestionBanner';
@@ -13,6 +13,7 @@ import { isCorrect, melodyResults } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
 import type { FunctionalQuestion } from '../logic/question';
 import { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../logic/resolution';
+import { degreeForDigit } from '../logic/shortcuts';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
 import MelodyStrip from './MelodyStrip';
@@ -193,6 +194,9 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
  *   The feedback reads "Correct! It was V." / "Not quite. It was ii." + "You chose IV." (an inverted chord: "It was V6.";
  *   screen readers: "chord 5, major, first inversion"), and the card's replay button plays the chord's continuation with
  *   its keys lit ("▶ ii→I", named with every chord).
+ * - Digit shortcuts (#139, decision D32): `1`–`7` pressed while the focus is inside the exercise answer (or, once answered,
+ *   compare) like a tap on that key (`degreeForDigit`; chord and melody rounds too); not with Ctrl, Meta or Alt, a held key,
+ *   a field or a dialog. No visible hint, no change to the names or the tab order.
  * - Layout: one column on phones (no sticky bar: the bottom area follows the row, so nothing covers the keys);
  *   two columns on wide screens; in short landscape a `5fr | 7fr` grid that fits the screen (designer §9): the card
  *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next. With the
@@ -272,8 +276,21 @@ export default function FunctionalExercise({
     if (answered) nextRef.current?.focus();
   }, [answered]);
 
+  // Digit shortcuts (D32): only while the focus is inside the exercise (WCAG 2.1.4), so this handler sits on the
+  // section; a digit does what a tap on that key does. Nothing with a modifier, a held key, a field or a dialog.
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.defaultPrevented) return;
+    if ((event.target as HTMLElement).closest('input, textarea, select, dialog, [contenteditable="true"]')) return;
+    const degree = degreeForDigit(degrees, event.key);
+    if (degree === null) return;
+    event.preventDefault();
+    if (answered) onCompare(degree);
+    else onAnswer(degree);
+  }
+
   return (
     <section
+      onKeyDown={onKeyDown}
       aria-labelledby="functional-exercise-title"
       className={`flex flex-1 flex-col gap-4 py-3 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:py-2 ${
         offer ? 'short-landscape:grid-rows-[auto_auto_1fr] short-landscape:gap-y-2' : ''
