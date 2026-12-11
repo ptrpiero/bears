@@ -56,7 +56,7 @@ interface DegreesPageProps {
  * "Melody 3", each hinting its number of notes ("3 notes · Leaps" for M3), in an `OptionSheet` titled "Notes". The
  * level keeps giving the degrees and the mode. Sing has no melodies, so the chip is not shown there.
  *
- * The same chip picks the chords (#143, decision D29): "Chords 1" to "Chords 5" follow the melodies in the sheet (now
+ * The same chip picks the chords (#143, decision D25): "Chords 1" to "Chords 5" follow the melodies in the sheet (now
  * titled "Questions"), each hinting its chords as Roman numerals ("I IV V"; "· Inversions" at C4, "· Minor" at C5;
  * screen readers hear the roots as degrees, "1, 4, 5"). A chord level gives the chords and the mode on its own, so in
  * Listen the level chip is hidden while chords are chosen; Sing shows it as before (no chords there).
@@ -158,13 +158,11 @@ export default function DegreesPage({
           })),
         ]}
         onSelect={(v) => {
-          const chordLevel = Number(v.replace(/^c/, ''));
-          if (v.startsWith('c') && isChordLevel(chordLevel)) {
-            onChordChange(chordLevel);
-            return;
-          }
-          const next = Number(v);
-          onMelodyChange(isMelodyLevel(next) ? next : null);
+          // `c2`: a chord level; `2`: a melody level; `0`: single degrees.
+          const next = Number(v.replace(/^c/, ''));
+          if (v.startsWith('c')) {
+            if (isChordLevel(next)) onChordChange(next);
+          } else onMelodyChange(isMelodyLevel(next) ? next : null);
         }}
         onClose={() => setSheet(null)}
       />

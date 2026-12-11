@@ -15,7 +15,7 @@
  *   it sits on and above the arrival. The band's floor is the cadence bass floor (musicologist §2.5); with it, every
  *   resolution note of every question of every level (path and triad) lies inside `RESOLUTION_BAND`.
  *
- * - a chord question (#143, decision D30) sounds its four notes together for the user's `noteDuration`, at the chord
+ * - a chord question (#143, decision D29) sounds its four notes together for the user's `noteDuration`, at the chord
  *   voices' gain and in the cadence's timbre (it has a bass too); after the answer its continuation (`chordPath`) plays
  *   like the cadence, chords `CHORD_S` each, the final tonic `FINAL_CHORD_S`, one `resolution` segment per chord carrying
  *   its root, so the chord's key lights (`chordResolutionTimeline`); a chord compared after the answer plays the same way

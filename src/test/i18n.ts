@@ -1,4 +1,5 @@
-import { degreeAccidental, type DegreeId } from '../functional/logic/degrees';
+import { chordQuality } from '../functional/logic/chords';
+import { degreeAccidental, type DegreeId, type Mode } from '../functional/logic/degrees';
 import { createT, DICTIONARIES } from '../i18n/translations';
 
 /** English dictionary: tests read the UI strings from here instead of hard-coding them. */
@@ -17,6 +18,12 @@ export function spokenDegree(degree: string): string {
 export function degreeName(degree: string): string {
   const { accidental, number } = degreeAccidental(degree as DegreeId);
   return accidental ? t(`functional.degree.${accidental}`, { n: number }) : t('functional.degree', { degree });
+}
+
+/** How a chord is named (#143): "Chord 2, minor" for its key and its Stats row, "chord 2, minor" inside a sentence (`spoken`). */
+export function chordName(mode: Mode, root: string, spoken = false): string {
+  const quality = t(`functional.chord.${chordQuality(mode, root as DegreeId)}`);
+  return t(spoken ? 'functional.chord.spoken' : 'functional.chord.name', { n: spokenDegree(root), quality });
 }
 
 /** Escapes a dictionary string for use inside a `RegExp`. */

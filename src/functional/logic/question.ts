@@ -36,7 +36,7 @@
  * the sum of its notes' degree probabilities, so a weak degree comes up more often in any slot; the confusion schedule
  * (`forced`) is not used. A melody question's `degree` and `midi` are its last note: the reference of compare (D8).
  *
- * Chord functions (#143, decisions D29–D30) are `ChordQuestion`s: the same key and cadence (of the chord level's mode),
+ * Chord functions (#143, decisions D25, D29) are `ChordQuestion`s: the same key and cadence (of the chord level's mode),
  * then one chord (`chord`: MIDI notes, bass first) whose function the user names by its root (`degree`, `chords.ts`).
  * `generateChordQuestion` draws the tonic as above (listening tonics), the root uniformly among the chord level's (at
  * most `MAX_DEGREE_REPEATS` times in a row, like a degree), at an inversion level I, IV and V with their third in the

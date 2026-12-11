@@ -22,7 +22,7 @@
  *   kept by the reset; absent means single degrees. Added without a version bump. Each note of a melody is logged as
  *   one listening answer of kind `melody` (history and `recent`, never `sung`); the adaptive data learns from it as from
  *   a single degree.
- * - `chord` (optional, #143, decision D29): the chord level chosen on the Degrees page (1–5, `C1`–`C5`), a preference
+ * - `chord` (optional, #143, decision D30): the chord level chosen on the Degrees page (1–5, `C1`–`C5`), a preference
  *   kept by the reset; absent means degrees or melodies. Chords and melodies are chosen in one chip, so at most one of
  *   `melody` and `chord` is stored (`setMelody`, `setChord`). Added without a version bump. Each chord is logged as one
  *   listening answer of kind `chord` (its root asked and answered, at the chord level, without a position): the history

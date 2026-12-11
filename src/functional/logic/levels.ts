@@ -31,7 +31,7 @@
  * | M2 | 3 | a step or a skip up to a fifth, 1 … 7 semitones | any |
  * | M3 | 3 | any leap inside the narrow register (never the same note twice in a row) | any |
  *
- * Chord functions (#143, musicologist §1.5, decision D29): a **chord level** `C1`–`C5` (`CHORD_LEVELS`) is chosen in the
+ * Chord functions (#143, musicologist §1.5, decision D25): a **chord level** `C1`–`C5` (`CHORD_LEVELS`) is chosen in the
  * same chip as the melodies and replaces the level altogether: it gives the chords (by root, `chords.ts`) and the mode.
  *
  * | chord level | mode | chords | inversions |
@@ -174,7 +174,7 @@ export function isMelodyLevel(value: unknown): value is MelodyLevel {
 
 export const CHORD_LEVEL_IDS = [1, 2, 3, 4, 5] as const;
 
-/** A chord level, `C1`–`C5` (decision D29); none chosen means degrees (or melodies). */
+/** A chord level, `C1`–`C5` (decision D25); none chosen means degrees (or melodies). */
 export type ChordLevel = (typeof CHORD_LEVEL_IDS)[number];
 
 export interface ChordLevelSpec {

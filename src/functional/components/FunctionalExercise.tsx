@@ -116,11 +116,10 @@ function ChordResolutionButton({ question, playing, onClick }: { question: Funct
   const { t } = useI18n();
   const chordName = useChordName();
   const path = chordPath(question.mode, question.degree);
-  const numerals = path.map((root) => romanNumeral(question.mode, root));
   return (
     <ReplayButton
-      label={t('functional.resolution', { path: path.map((root) => chordName.spoken(question.mode, root)).join(', ') })}
-      visible={numerals.length > 1 ? `${numerals[0]}→${numerals.at(-1)}` : (numerals[0] ?? '')}
+      label={t('functional.resolution', { path: resolutionSpoken(path, (root) => chordName.spoken(question.mode, root)) })}
+      visible={resolutionLabel(path, (root) => romanNumeral(question.mode, root))}
       playing={playing}
       onClick={onClick}
     />
@@ -189,7 +188,7 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
  *   the keys fill it, Undo takes the last entry back, the last entry answers. The feedback reads "Correct! It was 5 4 3"
  *   or "Not quite. 2 of 3 right. It was 5 4 3" (screen readers: "5, 4, 3"), the strip marks each slot, the keys carry no
  *   outcome, and the card's replay button plays the melody again with its keys lit ("▶ 5 4 3", named "Melody 5, 4, 3").
- * - Chords (#143, decisions D29–D30): the badge names the chord level ("Chords 2", "Minor · Chords 5"), the question reads
+ * - Chords (#143, decisions D29, D31): the badge names the chord level ("Chords 2", "Minor · Chords 5"), the question reads
  *   "Which chord did you hear?", the Note button becomes "Chord", the keys are Roman numerals (`DegreeRow`'s `chordMode`).
  *   The feedback reads "Correct! It was V." / "Not quite. It was ii." + "You chose IV." (an inverted chord: "It was V6.";
  *   screen readers: "chord 5, major, first inversion"), and the card's replay button plays the chord's continuation with

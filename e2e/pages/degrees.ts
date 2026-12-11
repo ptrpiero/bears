@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { midiToFrequency } from '../../src/audio/midi';
-import { chordQuality } from '../../src/test/functional';
-import { degreeName } from '../../src/test/i18n';
+import { chordName, degreeName } from '../../src/test/i18n';
 import { escapeRegExp, en, SING_MS, t, templatePattern } from '../helpers';
 import { expect, type FakeVoice } from '../fixtures';
 import { home } from './home';
@@ -61,11 +60,7 @@ export function degreesExercise(page: Page) {
     /** The chord row's group: "Choose the chord" until the answer, "Listen to the chords" after it. */
     chordRow: page.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.chord.group'])}|${escapeRegExp(en['functional.chord.compare'])})$`) }),
     /** The key of a chord by its root ("Chord 2, minor", plus the correct / your-answer suffix after the answer). */
-    chordKey: (mode: 'major' | 'minor', root: Parameters<typeof chordQuality>[1]) => {
-      const n = root.startsWith('b') ? t('functional.flat', { n: root.slice(1) }) : root;
-      const name = t('functional.chord.name', { n, quality: t(`functional.chord.${chordQuality(mode, root)}`) });
-      return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(name)}`) });
-    },
+    chordKey: (mode: 'major' | 'minor', root: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(chordName(mode, root))}`) }),
     /** The resolution replay in the feedback card ("Resolution 4, 3, 2, 1"). */
     resolution: page.getByRole('button', { name: templatePattern('functional.resolution', true) }),
     skip: page.getByRole('button', { name: en['exercise.skip'] }),

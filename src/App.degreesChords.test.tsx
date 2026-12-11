@@ -5,9 +5,9 @@ import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
 import { degreesStart, dialog, headerButton, homePage, renderApp, swipeTo } from './test/app';
 import { engine } from './test/audio';
-import { CHORD_LEVELS, CHORD_PATHS, chordQuality, COMPARE_GUARD_MS, loadFunctional, romanNumeral } from './test/functional';
+import { CHORD_LEVELS, CHORD_PATHS, COMPARE_GUARD_MS, loadFunctional, romanNumeral } from './test/functional';
 import { fc, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { en, escapeRegExp, t } from './test/i18n';
+import { chordName, en, escapeRegExp, t } from './test/i18n';
 import { mic } from './test/mic';
 import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 
@@ -19,11 +19,8 @@ const next = () => button(new RegExp(en['exercise.next']));
 const degreesPage = () => homePage(en['pager.degrees']);
 const visible = (text: string | RegExp) => screen.getByText(text, { selector: ':not([aria-live])' });
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
-/** How a chord is said: "chord 2, minor" (`spoken`) or "Chord 2, minor" (the key's name). */
-const said = (mode: Mode, root: Root, key = false) => {
-  const n = root.startsWith('b') ? t('functional.flat', { n: root.slice(1) }) : root;
-  return t(key ? 'functional.chord.name' : 'functional.chord.spoken', { n, quality: t(`functional.chord.${chordQuality(mode, root)}`) });
-};
+/** How a chord is said: "chord 2, minor" in a sentence, or "Chord 2, minor" (the key's name, `key`). */
+const said = (mode: Mode, root: Root, key = false) => chordName(mode, root, !key);
 const chordGroup = () => screen.getByRole('group', { name: new RegExp(`^(${en['functional.chord.group']}|${en['functional.chord.compare']})$`) });
 const chordKey = (mode: Mode, root: Root) => within(chordGroup()).getByRole('button', { name: new RegExp(`^${escapeRegExp(said(mode, root, true))}`) });
 const typeChip = (name: string) => within(degreesPage()).getByRole('button', { name });

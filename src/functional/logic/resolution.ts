@@ -52,9 +52,9 @@ export function resolutionDegrees(mode: Mode, degree: DegreeId): readonly Degree
   return degrees;
 }
 
-/** The visible label of a path: its first and last degree ("4→1", "7→1"), the degree alone when it is the only one ("1"). */
-export function resolutionLabel(degrees: readonly DegreeId[]): string {
-  const [first = '', last = first] = [degrees[0], degrees.at(-1)].map((d) => (d ? degreeSymbol(d) : ''));
+/** The visible label of a path: its first and last degree ("4→1", "7→1"), the degree alone when it is the only one ("1"); `symbol` writes each (a chord path: its Roman numerals, "ii→I"). */
+export function resolutionLabel(degrees: readonly DegreeId[], symbol: (degree: DegreeId) => string = degreeSymbol): string {
+  const [first = '', last = first] = [degrees[0], degrees.at(-1)].map((d) => (d ? symbol(d) : ''));
   return degrees.length > 1 ? `${first}→${last}` : first;
 }
 

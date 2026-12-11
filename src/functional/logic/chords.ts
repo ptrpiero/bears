@@ -1,5 +1,5 @@
 /**
- * Chord functions (story #143, musicologist §1.5, decisions D29–D31): the triads a chord round asks, how they are
+ * Chord functions (story #143, musicologist §1.5, decisions D25, D29): the triads a chord round asks, how they are
  * written and voiced, and where each one goes after the answer.
  *
  * - A chord is named by its **root**, a `DegreeId` of the key (`1` = I, `b6` = ♭VI), so the answers sit on the degree

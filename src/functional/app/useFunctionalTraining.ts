@@ -123,7 +123,7 @@ export interface FunctionalTraining {
  *   `autoPlay` on the melody plays again with its keys lit (`playMelody`; `resolution` replays it). Compare works as
  *   after a single degree, around the last note. No level suggestion is shown in a melody round: the mastery rules
  *   read single degrees only.
- * - Chords (#143, decisions D29–D31): with a chord level chosen (`store.chord`, which wins over the level and the
+ * - Chords (#143, decisions D25, D29, D30): with a chord level chosen (`store.chord`, which wins over the level and the
  *   melodies), every round is a `ChordQuestion` (`generateChordQuestion`, uniform among the chord level's roots, at most
  *   `MAX_DEGREE_REPEATS` in a row) and the keys are its roots. Cadence, Chord (the Note button) and the answer work as
  *   for a degree; the answer is recorded as kind `chord` at the chord level (no position), without adaptive data or a
@@ -185,15 +185,15 @@ export function useFunctionalTraining({
     const now = new Date();
     const adaptive = adaptiveOf(store.data, now);
     const weigh = (offered: readonly DegreeId[]) => degreeProbabilities(adaptive, mode, offered, now);
-    if (chordLevel !== null) {
-      const question = generateChordQuestion({ chordLevel, previous, recent: recent.current, rng: Math.random });
-      recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
-      return question;
-    }
     if (melodyLevel !== null) return generateMelodyQuestion({ level: atLevel, melodyLevel, previous, rng: Math.random, selection: { weigh } });
-    const selection = { weigh, forced: dueDegrees(queue.current, mode, degrees) };
-    const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: listeningRange(register), rng: Math.random, selection });
-    queue.current = afterQuestion(queue.current, question.mode, question.degree);
+    let question: FunctionalQuestion;
+    if (chordLevel !== null) {
+      question = generateChordQuestion({ chordLevel, previous, recent: recent.current, rng: Math.random });
+    } else {
+      const selection = { weigh, forced: dueDegrees(queue.current, mode, degrees) };
+      question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: listeningRange(register), rng: Math.random, selection });
+      queue.current = afterQuestion(queue.current, question.mode, question.degree);
+    }
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     return question;
   }
@@ -219,8 +219,7 @@ export function useFunctionalTraining({
   function start(): void {
     void unlockAudio();
     // The repeat rule reads what this exercise asks: chords after chords, degrees after degrees.
-    const chords = chordLevel !== null;
-    recent.current = store.data.recent.filter((entry) => (entry.kind === 'chord') === chords).map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
+    recent.current = store.data.recent.filter((entry) => (entry.kind === 'chord') === (chordLevel !== null)).map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
     setTotals(EMPTY_TOTALS);
     queue.current = EMPTY_QUEUE;
     // Clears what an earlier replay (from the Piano page) left, such as its audio error.
