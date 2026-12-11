@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from './logic/settings';
-import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, STATS_VERSION, ADAPTIVE_KEY, ADAPTIVE_VERSION, loadAdaptive, saveAdaptive, migrate, versionedStore, FEATURES_KEY, FEATURES_VERSION, loadFeatures, saveFeatures } from './storage';
+import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, STATS_VERSION, ADAPTIVE_KEY, ADAPTIVE_VERSION, loadAdaptive, saveAdaptive, migrate, versionedStore } from './storage';
 import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -305,25 +305,5 @@ describe('versionedStore', () => {
     const scores = { updatedAt: 7, items: { 'sing:P1:ascending': 0.5 } };
     saveAdaptive(scores, s);
     expect(s.data.get(ADAPTIVE_KEY)).toBe(JSON.stringify({ version: ADAPTIVE_VERSION, ...scores }));
-  });
-});
-
-describe('feature flags storage', () => {
-  it('starts without a choice, also with the storage unavailable', () => {
-    expect(loadFeatures(memoryStorage())).toEqual({ degrees: null });
-    expect(loadFeatures(null)).toEqual({ degrees: null });
-  });
-
-  it('round-trips under its own versioned key', () => {
-    const s = memoryStorage();
-    expect(saveFeatures({ degrees: true }, s)).toBe(true);
-    expect(JSON.parse(s.data.get(FEATURES_KEY) ?? 'null')).toEqual({ version: FEATURES_VERSION, degrees: true });
-    expect(loadFeatures(s)).toEqual({ degrees: true });
-  });
-
-  it('falls back to no choice for invalid, unknown-version or non-object data', () => {
-    for (const text of ['{"version":1,"degrees":"on"}', '{"version":99,"degrees":true}', '[]', 'nope']) {
-      expect(loadFeatures(memoryStorage({ [FEATURES_KEY]: text }))).toEqual({ degrees: null });
-    }
   });
 });

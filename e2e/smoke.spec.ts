@@ -20,7 +20,7 @@ test.describe('smoke @layout @engines', () => {
   });
 
   test('no page is wider than the viewport', async ({ page, seed }) => {
-    await seed({ features: { degrees: true } });
+    await seed();
     await page.goto('/');
     const h = home(page);
     for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {

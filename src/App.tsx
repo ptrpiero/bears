@@ -22,13 +22,11 @@ import { generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
-import type { Features } from './logic/features';
 import { MAX_REPEATS, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
-import { useFeatures } from './app/useFeatures';
 import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
@@ -49,8 +47,7 @@ import { useSingRound } from './app/useSingRound';
  * State lives here and in `src/app/*`. `App` holds what is persisted (`usePersistentState`: settings,
  * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
  * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
- * level suggestion, day streak and microphone hooks. `features` (`useFeatures`: runtime flags, no UI) is
- * passed down so screens can be gated on it. The pure rules they use live in `logic/*`.
+ * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
  *
  * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercises
  * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs; in the Sing practice
@@ -61,30 +58,26 @@ import { useSingRound } from './app/useSingRound';
 export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
-  const features = useFeatures();
   // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
   const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} saveNotice={saveNotice} features={features} functional={functional} />
+      <AppContent store={store} saveNotice={saveNotice} functional={functional} />
     </I18nProvider>
   );
 }
 
-/** Pager pages by index; the app opens on Training, and Degrees (last) exists only with the `degrees` flag. */
+/** Pager pages by index; the app opens on Training, and Degrees last. */
 const TRAINING_PAGE = 1;
 const DEGREES_PAGE = 3;
 
-/** `features.degrees` adds the Degrees page and gates the Degrees section of the Stats sheet. */
 function AppContent({
   store,
   saveNotice,
-  features,
   functional,
 }: {
   store: PersistentState;
   saveNotice: SaveNoticeState;
-  features: Features;
   functional: FunctionalStore;
 }) {
   const { settings, setSettings, history } = store;
@@ -116,11 +109,11 @@ function AppContent({
   const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
   const degreesRunning = degrees.round !== null || degreesSing.round !== null;
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degreesRunning);
+  const degreesContext = (activePage === DEGREES_PAGE || degreesRunning);
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay =
-    features.degrees && lastDomain === 'degrees' && degrees.hasLast
+    lastDomain === 'degrees' && degrees.hasLast
       ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
       : null;
   const exerciseActive = round !== null || degreesRunning;
@@ -372,10 +365,9 @@ function AppContent({
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
-            // Tuner, Training, Piano (and Degrees with the flag): it opens on Training, and back from an
+            // Tuner, Training, Piano and Degrees: it opens on Training, and back from an
             // exercise on the page the exercise started from.
             initialPage={homePage}
-            contentSized={features.degrees}
             onPageChange={setActivePage}
             pages={[
               {
@@ -399,32 +391,28 @@ function AppContent({
                 icon: <PianoIcon />,
                 render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
               },
-              ...(features.degrees
-                ? [
-                    {
-                      label: t('pager.degrees'),
-                      icon: <DegreeIcon />,
-                      render: () => (
-                        <DegreesPage
-                          // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
-                          level={degrees.level}
-                          onLevelChange={functional.setLevel}
-                          custom={functional.custom}
-                          onCustomChange={functional.setCustom}
-                          practice={functional.practice}
-                          onPracticeChange={functional.setPractice}
-                          melody={degrees.melodyLevel}
-                          onMelodyChange={functional.setMelody}
-                          chord={degrees.chordLevel}
-                          onChordChange={functional.setChord}
-                          voices={settings.voices}
-                          onVoicesChange={(voices) => updateSettings({ voices })}
-                          onStart={handleStartDegrees}
-                        />
-                      ),
-                    },
-                  ]
-                : []),
+              {
+                label: t('pager.degrees'),
+                icon: <DegreeIcon />,
+                render: () => (
+                  <DegreesPage
+                    // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
+                    level={degrees.level}
+                    onLevelChange={functional.setLevel}
+                    custom={functional.custom}
+                    onCustomChange={functional.setCustom}
+                    practice={functional.practice}
+                    onPracticeChange={functional.setPractice}
+                    melody={degrees.melodyLevel}
+                    onMelodyChange={functional.setMelody}
+                    chord={degrees.chordLevel}
+                    onChordChange={functional.setChord}
+                    voices={settings.voices}
+                    onVoicesChange={(voices) => updateSettings({ voices })}
+                    onStart={handleStartDegrees}
+                  />
+                ),
+              },
             ]}
           />
         )}
@@ -452,17 +440,13 @@ function AppContent({
         history={history}
         practice={settings.practice}
         initialDomain={degreesContext ? 'degrees' : 'intervals'}
-        functional={
-          features.degrees
-            ? {
-                hasData: functional.hasProgress,
-                practice: functional.practice,
-                content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
-              }
-            : undefined
-        }
+        functional={{
+          hasData: functional.hasProgress,
+          practice: functional.practice,
+          content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
+        }}
         onReset={() => {
-          // Both domains' data, whatever the flag says; the functional level is kept.
+          // Both domains' data; the functional level is kept.
           store.resetStats();
           functional.resetProgress();
         }}

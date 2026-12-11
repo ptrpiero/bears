@@ -7,7 +7,7 @@ import { COMPARE_GUARD_MS } from './test/functional';
 import { mic } from './test/mic';
 import { fc, fm, fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const answeredGroup = () => expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.compare']);
 const openGroup = () => expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
@@ -22,7 +22,6 @@ async function startDegrees(): Promise<UserEvent> {
 describe('Degrees digit shortcuts (#139)', () => {
   beforeEach(() => {
     seedSettings({ timbre: 'sine' });
-    seedFeatures({ degrees: true });
   });
 
   it('a digit answers like a tap on that key, then compares like a tap', async () => {

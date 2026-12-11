@@ -34,7 +34,7 @@ test('without microphone support the onboarding does not offer the range check',
 });
 
 test('without microphone support the Degrees page says so in Sing', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { practice: 'sing' } });
+  await seed({ functional: { practice: 'sing' } });
   await page.goto('/');
   const h = home(page);
   await h.tab(en['pager.degrees']).click();

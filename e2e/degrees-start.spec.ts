@@ -4,7 +4,7 @@ import { openDegrees } from './pages/degrees';
 
 test.describe('Degrees start page @layout', () => {
   test('Start and the level chip are visible, and the chosen level survives a reload', async ({ page, seed }) => {
-    await seed({ features: { degrees: true } });
+    await seed();
     await page.goto('/');
     const degrees = await openDegrees(page);
     await expect(degrees.start).toBeInViewport({ ratio: 1 });
@@ -29,7 +29,7 @@ for (const viewport of [
     test.use({ viewport });
 
     test('Start and the level chip sit side by side, both visible without scrolling', async ({ page, seed }) => {
-      await seed({ features: { degrees: true } });
+      await seed();
       await page.goto('/');
       const degrees = await openDegrees(page);
       await expect(degrees.start).toBeInViewport({ ratio: 1 });

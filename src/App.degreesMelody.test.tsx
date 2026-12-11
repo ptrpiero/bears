@@ -9,7 +9,7 @@ import { CHORD_LEVELS, COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_
 import { fm, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, escapeRegExp, t } from './test/i18n';
 import { mic } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const melodyButton = () => button(new RegExp(`^${en['functional.melody']}( |$)`));
@@ -47,7 +47,6 @@ describe('Degrees melodies (#142)', () => {
 
   beforeEach(() => {
     settings = seedSettings({ timbre: 'sine', noteDuration: 0.8, volume: 0.6 });
-    seedFeatures({ degrees: true });
   });
 
   describe('the melody chip', () => {

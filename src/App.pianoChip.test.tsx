@@ -6,7 +6,7 @@ import { engine } from './test/audio';
 import { fq, functionalQuestions, scheduledNotes, startsInCadenceGapMs } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { question, questions } from './test/questions';
-import { seedFeatures, seedSettings } from './test/seed';
+import { seedSettings } from './test/seed';
 
 const pianoPage = () => within(homePage(en['pager.piano']));
 const degreesChip = () => pianoPage().queryByRole('button', { name: t('piano.replayLast', { name: en['pager.degrees'] }) });
@@ -34,7 +34,6 @@ describe('Piano chip replaying the last Degrees question', () => {
   let settings: Settings;
   beforeEach(() => {
     settings = seedSettings({ timbre: 'sine', noteDuration: 1.4, volume: 0.6 });
-    seedFeatures({ degrees: true });
   });
 
   it('is absent before any Degrees exercise', () => {
@@ -174,12 +173,5 @@ describe('Piano chip replaying the last Degrees question', () => {
     swipeTo(3);
     await user.click(degreesStart());
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('is absent with the flag off', async () => {
-    seedFeatures({ degrees: false });
-    const { user } = renderApp();
-    await openPiano(user);
-    expect(chips()).toHaveLength(0);
   });
 });

@@ -7,7 +7,7 @@ import { COMPARE_GUARD_MS, FUNCTIONAL_KEY, loadFunctional, resolutionDegrees, re
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { mic } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));
@@ -44,7 +44,6 @@ async function startDegrees(): Promise<UserEvent> {
 describe('Degrees compare after the answer', () => {
   beforeEach(() => {
     seedSettings({ timbre: 'sine', volume: 0.6 });
-    seedFeatures({ degrees: true });
   });
 
   it('renames the group, keeps every key enabled without opacity, and moves the focus to Next', async () => {

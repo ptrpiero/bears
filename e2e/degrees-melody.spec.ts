@@ -25,7 +25,7 @@ async function expectNoScroll(page: Page): Promise<void> {
 }
 
 test('a melody round on the real engine: the melody plays, the strip fills and undoes, and the answered melody replays key by key', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { level: 3, melody: 2 } });
+  await seed({ functional: { level: 3, melody: 2 } });
   await page.goto('/');
   const degrees = await openDegrees(page);
   await expect(degrees.melodyChip(2)).toBeVisible();
@@ -76,7 +76,7 @@ for (const viewport of [
     // Level 3 (one row of keys) and level 8 (two rows, the tallest row) with three-note melodies, in the widest face.
     for (const level of [3, 8] as const) {
       test(`level ${level}: the strip, Undo, the degree row, the card and Skip / Next all fit before and after the answer`, async ({ page, seed }) => {
-        await seed({ features: { degrees: true }, functional: { level, melody: 2 } });
+        await seed({ functional: { level, melody: 2 } });
         await page.goto('/');
         await (await openDegrees(page)).start.click();
         await useWideFont(page);
@@ -120,7 +120,7 @@ for (const viewport of [
 }
 
 test('the melody chip picks a melody level, kept after a reload, and Sing hides it', async ({ page, seed }) => {
-  await seed({ features: { degrees: true } });
+  await seed();
   await page.goto('/');
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();

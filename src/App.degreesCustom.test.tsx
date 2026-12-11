@@ -8,7 +8,7 @@ import { MAX_POINTS } from './logic/points';
 import { mic, singAttempt } from './test/mic';
 import { fm, fq, functionalQuestions } from './test/functionalQuestions';
 import { degreeName, en, spokenDegree, t } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const degreesPage = () => homePage(en['pager.degrees']);
 const levelChip = (name: string) => within(degreesPage()).getByRole('button', { name });
@@ -30,7 +30,6 @@ function openDegrees(): UserEvent {
 describe('Degrees: custom degree set (#139)', () => {
   beforeEach(() => {
     seedSettings({ timbre: 'sine' });
-    seedFeatures({ degrees: true });
   });
 
   it('ends the level list with Custom, hinting the degrees of the level it starts from', async () => {

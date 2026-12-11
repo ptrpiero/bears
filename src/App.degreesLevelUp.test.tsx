@@ -4,7 +4,7 @@ import { degreeKey, degreesStart, renderApp } from './test/app';
 import { FUNCTIONAL_LEVELS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const LEVEL_1 = ['1', '3', '5'] as const;
 const LEVEL_3 = ['1', '2', '3', '4', '5', '6', '7'] as const;
@@ -25,7 +25,6 @@ function seedMasteredLevel1(): void {
 describe('Degrees level-up suggestion', () => {
   beforeEach(() => {
     seedSettings({});
-    seedFeatures({ degrees: true });
   });
 
   it('appears only after the round is answered, in the banner with the next level', async () => {

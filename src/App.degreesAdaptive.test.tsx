@@ -16,7 +16,7 @@ import {
 } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const next = () => screen.getByRole('button', { name: new RegExp(`${en['exercise.next']}|${en['exercise.skip']}`) });
 /** The degrees the app asked the generator to bring back for its latest question. */
@@ -30,7 +30,6 @@ describe('Degrees adaptive selection', () => {
 
   beforeEach(() => {
     seedSettings({});
-    seedFeatures({ degrees: true });
   });
 
   it('stores the error score and the confusion of an answer in the functional key', async () => {

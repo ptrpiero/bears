@@ -65,7 +65,7 @@ test.describe('home pager @layout', () => {
 
 test.describe('home pager with the Degrees page @layout', () => {
   test('opens on Training; arrows, Home and End reach the fourth page', async ({ page, seed }) => {
-    await seed({ features: { degrees: true } });
+    await seed();
     await page.goto('/');
     const h = home(page);
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
@@ -92,7 +92,7 @@ test.describe('home pager with the Degrees page @layout', () => {
     page,
     seed,
   }) => {
-    await seed({ features: { degrees: true } });
+    await seed();
     await page.goto('/');
     const h = home(page);
     const scroller = h.training.locator('..');

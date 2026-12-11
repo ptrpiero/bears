@@ -7,7 +7,7 @@ import { COMPARE_GUARD_MS, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, reso
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { degreeName, en, spokenDegree, t } from './test/i18n';
 import { mic } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const keys = () => within(degreeGroup()).getAllByRole('button');
@@ -33,7 +33,6 @@ async function startDegrees(): Promise<UserEvent> {
 describe('Degrees exercise at the chromatic levels', () => {
   beforeEach(() => {
     seedSettings({ timbre: 'sine' });
-    seedFeatures({ degrees: true });
   });
 
   it('level 7 shows 1–7 with ♯4 and ♭7 in pitch order, a major key in the wide register, the accidentals spelled out in the names', async () => {

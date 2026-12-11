@@ -8,7 +8,7 @@ import { home } from './pages/home';
 
 test.describe('Degrees: Sing', () => {
   test.beforeEach(async ({ page, seed }) => {
-    await seed({ features: { degrees: true }, functional: { practice: 'sing' } });
+    await seed({ functional: { practice: 'sing' } });
     await page.goto('/');
   });
 
@@ -83,7 +83,7 @@ test.describe('Degrees: Sing fits the screen @layout', () => {
   test('the page, a miss and a hit: nothing wider than the screen, record, drone, resolution, Next and the level offer in view', async ({ page, seed, voice }) => {
     // Level 1 already mastered in Sing: the hit brings the level offer.
     const sung = (['1', '3', '5'] as const).flatMap((degree) => Array.from({ length: SING_MASTERY_ROUNDS }, () => ({ degree, points: MAX_POINTS as 3 })));
-    await seed({ features: { degrees: true }, functional: { practice: 'sing', sung } });
+    await seed({ functional: { practice: 'sing', sung } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     const overflow = await home(page).degrees.evaluate((el) => el.scrollHeight - el.clientHeight);

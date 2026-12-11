@@ -6,7 +6,7 @@ import { engine } from './test/audio';
 import { degreeSymbol, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { degreeName, en, spokenDegree, t } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));
@@ -34,7 +34,6 @@ async function startDegrees(): Promise<UserEvent> {
 describe('Degrees exercise in minor', () => {
   beforeEach(() => {
     seedSettings({ timbre: 'sine' });
-    seedFeatures({ degrees: true });
   });
 
   it('level 6 shows the eight keys 1 2 ♭3 4 5 ♭6 ♭7 7 in pitch order, the flat ones spelled out in their names', async () => {

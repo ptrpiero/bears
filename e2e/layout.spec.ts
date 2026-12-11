@@ -14,7 +14,6 @@ test.describe('narrow phone (320 px)', () => {
     await seed({
       settings: { practice: 'choose' },
       stats: [{ practice: 'choose', intervalId: 'M3', correct: true, date: now }],
-      features: { degrees: true },
     });
     await page.goto('/');
     const h = home(page);
@@ -145,7 +144,7 @@ test.describe('short landscape after an answer @landscape', () => {
   });
 
   test('no home page scrolls vertically, with or without the last-question chip', async ({ page, seed }) => {
-    await seed({ settings: { practice: 'choose' }, features: { degrees: true } });
+    await seed({ settings: { practice: 'choose' } });
     await page.goto('/');
     const h = home(page);
     const check = async () => {

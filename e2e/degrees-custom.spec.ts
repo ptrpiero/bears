@@ -23,7 +23,7 @@ function toggle(sheet: Locator, degree: Parameters<typeof degreeName>[0]): Promi
 
 test('a custom set on the real engine: its degrees are the keys, the answer is one of them, and the choice survives a reload', async ({ page, seed }) => {
   const set = ['1', 'b3', '5'] as const;
-  await seed({ features: { degrees: true }, functional: { custom: set } });
+  await seed({ functional: { custom: set } });
   await page.goto('/');
   const degrees = await openDegrees(page);
   await expect(degrees.customChip).toBeVisible();
@@ -43,7 +43,7 @@ test('a custom set on the real engine: its degrees are the keys, the answer is o
 // The degrees sheet: twelve toggles in the widest face, on a 320 px phone, sideways and on a desktop.
 test.describe('Degrees custom set sheet @layout', () => {
   test('is reached from the level list, fits the screen with its close button reachable, and applies each toggle at once', async ({ page, seed }) => {
-    await seed({ features: { degrees: true }, functional: { level: 1 } });
+    await seed({ functional: { level: 1 } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     await useWideFont(page);
