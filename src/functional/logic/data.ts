@@ -45,10 +45,10 @@ export const DEFAULT_LEVEL = MIN_LEVEL;
 /** The most recent answers kept in `recent`. */
 export const RECENT_CAP = 200;
 
-/** The melody levels `M1`–`M3` (`MELODY_LEVELS` of `levels.ts`). */
-export const MAX_MELODY = 3;
+/** The melody levels `M1`–`M3` (`MELODY_LEVELS` of `levels.ts`; the guard is local, as the level one). */
+const MAX_MELODY = 3;
 
-export function isMelodyNumber(v: unknown): v is number {
+function isMelodyNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_MELODY;
 }
 

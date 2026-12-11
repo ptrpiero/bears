@@ -92,7 +92,6 @@ export function PlayButton({
   );
 }
 
-export { Spoken } from './Spoken';
 
 /**
  * The resolution replay at the feedback card's right edge, rendered once the round is answered (the path is looked up
@@ -207,7 +206,7 @@ export default function FunctionalExercise({
   const offer = suggestion !== null;
   const answered = isAnswered(round);
   const melody = question.kind === 'melody' ? question.melody.map((note) => note.degree) : null;
-  const results = melody && answered && question.kind === 'melody' ? melodyResults(question, entries) : null;
+  const results = question.kind === 'melody' && answered ? melodyResults(question, entries) : null;
   const right = results?.filter(Boolean).length ?? 0;
   const correct = results ? right === results.length : answer !== null && isCorrect(question, answer);
   const noteLabel = t(melody ? 'functional.melody' : 'functional.note');

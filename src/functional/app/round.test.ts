@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fq } from '../../test/functionalQuestions';
-import { fm } from '../../test/functionalQuestions';
+import { fm, fq } from '../../test/functionalQuestions';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, isAnswered, type FunctionalRoundState } from './round';
 
 const started = (question = fq('5')): FunctionalRoundState =>
