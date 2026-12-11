@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import type { Settings } from './logic/settings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LANGUAGES, createT, DICTIONARIES, type Language } from './i18n/translations';
-import { degreeKey, renderApp } from './test/app';
+import { degreeGroup, degreeKey, renderApp } from './test/app';
 import { engine } from './test/audio';
 import { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, resolutionSpoken, rightAnswer } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
@@ -21,7 +21,6 @@ const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
 const next = () => button(new RegExp(en['exercise.next']));
 const skip = () => button(new RegExp(en['exercise.skip']));
 const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
-const group = () => screen.getByRole('group', { name: en['functional.answers.group'] });
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1)?.[0];
 
 /** Every live region currently in the document. */
@@ -147,7 +146,7 @@ describe('Degrees with a screen reader', () => {
       await user.click(degreeKey('3'));
       const accept = button(t('exercise.suggestionAccept', { n: 2 }));
       const stay = button(en['exercise.suggestionDismiss']);
-      const ordered = [accept, stay, cadenceButton(), noteButton(), ...within(group()).getAllByRole('button'), resolutionButton(), next()];
+      const ordered = [accept, stay, cadenceButton(), noteButton(), ...within(degreeGroup()).getAllByRole('button'), resolutionButton(), next()];
       for (let i = 1; i < ordered.length; i++) expect(before(ordered[i - 1] as HTMLElement, ordered[i] as HTMLElement)).toBe(true);
     });
 
@@ -177,12 +176,12 @@ describe('Degrees with a screen reader', () => {
     it('the group and the keys are named from the dictionary; empty slots are not in the accessibility tree', async () => {
       functionalQuestions.push(fq('5'));
       await startDegrees();
-      expect(group()).toHaveAccessibleName(en['functional.answers.group']);
-      const keys = within(group()).getAllByRole('button');
+      expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
+      const keys = within(degreeGroup()).getAllByRole('button');
       expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(LEVEL_1.map((degree) => t('functional.degree', { degree })));
       // The seven slots hold three buttons; the four empty ones are hidden from assistive technology.
-      const hidden = Array.from(group().children).filter((slot) => slot.getAttribute('aria-hidden') === 'true');
-      expect(group().children).toHaveLength(7);
+      const hidden = Array.from(degreeGroup().children).filter((slot) => slot.getAttribute('aria-hidden') === 'true');
+      expect(degreeGroup().children).toHaveLength(7);
       expect(hidden).toHaveLength(4);
     });
 
@@ -222,8 +221,8 @@ describe('Degrees with a screen reader', () => {
       expect(resultRegions(was)).toEqual(regions);
       expect(regions[0]?.textContent).toBe(text);
       // The keys carry their state in `aria-current`, never in a live region.
-      expect(within(group()).queryByRole('status')).toBeNull();
-      expect(group().closest('[aria-live]')).toBeNull();
+      expect(within(degreeGroup()).queryByRole('status')).toBeNull();
+      expect(degreeGroup().closest('[aria-live]')).toBeNull();
     });
 
     it('the level offer is its own status and never repeats the result', async () => {

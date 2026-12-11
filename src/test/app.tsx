@@ -26,12 +26,17 @@ export function degreesStart(): HTMLElement {
   return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
 }
 
+/** The degree row's group: "Choose the degree" until the answer, "Listen to the degrees" after it. */
+export function degreeGroup(): HTMLElement {
+  return screen.getByRole('group', { name: new RegExp(`^(${en['functional.answers.group']}|${en['functional.answers.compare']})$`) });
+}
+
 /**
  * A key of the degree row, by its degree: its name is "Degree N", followed after the answer by the correct /
  * your-answer suffix. Empty slots are not in the accessibility tree, so they are never found.
  */
 export function degreeKey(degree: string): HTMLElement {
-  return within(screen.getByRole('group', { name: en['functional.answers.group'] })).getByRole('button', {
+  return within(degreeGroup()).getByRole('button', {
     name: new RegExp(`^${degreeName(degree)}(\\b|$)`),
   });
 }

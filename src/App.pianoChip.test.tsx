@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Settings } from './logic/settings';
-import { degreeKey, dialog, degreesStart, headerButton, homePage, renderApp, trainingStart } from './test/app';
+import { degreeGroup, degreeKey, dialog, degreesStart, headerButton, homePage, renderApp, trainingStart } from './test/app';
 import { engine } from './test/audio';
 import { fq, functionalQuestions, scheduledNotes, startsInCadenceGapMs } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
@@ -155,7 +155,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await user.click(degreesStart());
     await user.click(degreeKey('3'));
     expect(engine.playSchedule.mock.calls.at(-1)?.[0]).toEqual(scheduledNotes.resolution(asked));
-    const degreeRow = () => within(screen.getByRole('group', { name: en['functional.answers.group'] }));
+    const degreeRow = () => within(degreeGroup());
     await waitFor(() => expect(degreeRow().queryAllByRole('button', { current: true })).toEqual([degreeKey('3')]));
     // Home stops the resolution; the chip then replays the question alone.
     engine.stopAll.mockClear();

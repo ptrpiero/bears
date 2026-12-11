@@ -46,6 +46,8 @@ export interface FunctionalTraining {
   cadence: () => void;
   /** Replays the note, after the cadence when it has not sounded yet in this round. */
   note: () => void;
+  /** Plays a degree tapped after the answer (compare): its note nearest the question note and its path home; changes nothing else. */
+  compare: (degree: DegreeId) => void;
   /** Plays the round's resolution again (after the answer only). */
   resolution: () => void;
   /** Accepts the suggestion: chooses its level and starts a new round there. */
@@ -76,7 +78,7 @@ export interface FunctionalTraining {
  * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
- * - `answer` takes the round's first answer only (phase 1: no compare, decision D8), stops what is playing and records
+ * - `answer` takes the round's first answer only, stops what is playing and records
  *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the
  *   position of its note (`low` / `high`, `positionOf`). Then, right or wrong, with `autoPlay` on, the question
  *   note goes home: its resolution path over the soft tonic triad (decision D10; after a wrong answer only the
@@ -87,6 +89,9 @@ export interface FunctionalTraining {
  *   level after repeated errors at this level (never at level 1), else the next level once mastered (never at the last
  *   level). "Stay here" keeps the declined offers (kind and level) in memory (until reload). Accepting sets the level
  *   and starts a new round at it.
+ * - `compare` (decision D8): after the answer the keys stay enabled; a tap plays that degree (the register nearest the
+ *   question note) and its path home, interrupting any playback like the others, and records nothing: no statistics,
+ *   totals, recent log, adaptive data or confusion schedule.
  *
  * The last question asked stays in memory after Home (`hasLast`, `replayLast`): the Piano page's chip replays it
  * through the same playback, without recording anything. A replay is not an exercise: `round` stays null.
@@ -186,6 +191,10 @@ export function useFunctionalTraining({
     if (round?.answer) void playback.playResolution(round.question, settings);
   }
 
+  function compare(degree: DegreeId): void {
+    if (round?.answer) void playback.playCompare(round.question, degree, settings);
+  }
+
   function acceptSuggestion(): void {
     if (!suggestion) return;
     store.setLevel(suggestion.level);
@@ -239,6 +248,7 @@ export function useFunctionalTraining({
     cadence,
     note,
     resolution,
+    compare,
     acceptSuggestion,
     dismissSuggestion,
     home,

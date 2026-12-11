@@ -138,6 +138,7 @@ const dictionary: Dictionary = {
   'functional.cadence': 'Cadencia',
   'functional.note': 'Nota',
   'functional.answers.group': 'Elige el grado',
+  'functional.answers.compare': 'Escucha los grados',
   'functional.was': 'Grado: {degree}.',
   'functional.chosen': 'Tu respuesta: {degree}.',
   'functional.resolution': 'Resolución {path}',

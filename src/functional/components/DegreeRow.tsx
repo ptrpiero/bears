@@ -12,6 +12,8 @@ interface DegreeRowProps {
   /** The degree sounding now (a resolution step), lit in `accent`; null when none. */
   sounding: DegreeId | null;
   onAnswer: (degree: DegreeId) => void;
+  /** A key tapped once the round is answered. */
+  onCompare: (degree: DegreeId) => void;
   className?: string;
 }
 
@@ -24,7 +26,8 @@ const STYLES: Record<State, string> = {
   idle: 'border-line hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
   correct: `border-success ${POP}`,
   wrong: `border-danger ${SHAKE}`,
-  muted: 'border-line opacity-45',
+  // Enabled after the answer (compare): `text-muted` on the normal surface, never opacity (4.5:1, WCAG 1.4.3).
+  muted: 'border-line text-muted hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
 };
 
 /**
@@ -91,8 +94,9 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * (grid placement). A key's name is "Degree 5" or "Degree flat 3" (`useDegreeName`; the visible `♭3` inside it, WCAG
  * 2.5.3, as near as the glyph allows), plus the correct / your-answer suffix after the answer.
  *
- * One answer per round: after it the keys are disabled (phase 1, decision D8), the right one gets a `success` border
- * and a check, a wrong pick a `danger` border and a cross, the others are muted (opacity is allowed on disabled keys).
+ * One answer per round: after it the right key gets a `success` border and a check, a wrong pick a `danger` border and
+ * a cross, the others are `muted` (`text-muted`, no opacity), and every key stays enabled to compare (decision D8):
+ * a tap plays that degree and its path (`onCompare`) and the group is named "Listen to the degrees".
  * One row: keys 112 px tall in portrait, 160 px on wide screens. Two rows: 64 + 88 px, 96 + 128 px on wide screens. In
  * short landscape the row takes the free height of its column (`className`) and the keys stretch with it (2fr / 3fr:
  * the flat row is the shorter one, as in portrait, for two rows), down to the 44 px minimum. Below 36rem (568 px phones)
@@ -105,7 +109,7 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * announced (designer §7.3); the lit key carries `aria-current="true"`, its state for whoever reaches it.
  */
 
-export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer, className = '' }: DegreeRowProps) {
+export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer, onCompare, className = '' }: DegreeRowProps) {
   const { t } = useI18n();
   const degreeName = useDegreeName();
   const answered = answer !== null;
@@ -116,7 +120,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
   return (
     <div
       role="group"
-      aria-label={t('functional.answers.group')}
+      aria-label={t(answered ? 'functional.answers.compare' : 'functional.answers.group')}
       className={`grid grid-cols-14 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${twoRows ? `grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr] short-landscape:max-[36rem]:grid-rows-[auto_1fr] ${WRAP_ROWS}` : ''} ${className}`}
     >
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
@@ -148,8 +152,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
           <button
             key={degree}
             type="button"
-            disabled={answered}
-            onClick={() => onAnswer(degree)}
+            onClick={() => (answered ? onCompare(degree) : onAnswer(degree))}
             aria-label={degreeName(degree) + suffix}
             aria-current={lit ? 'true' : undefined}
             style={place}
