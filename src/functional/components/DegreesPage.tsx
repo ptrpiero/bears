@@ -7,7 +7,17 @@ import { chipClass } from '../../components/chips';
 import { PracticeToggle, SingSetup } from '../../components/PracticeChoice';
 import type { Practice, Settings } from '../../logic/settings';
 import { hasAltered } from '../logic/degrees';
-import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, type FunctionalLevel } from '../logic/levels';
+import {
+  FUNCTIONAL_LEVEL_IDS,
+  FUNCTIONAL_LEVELS,
+  isFunctionalLevel,
+  isMelodyLevel,
+  levelDegreesHint,
+  MELODY_LEVEL_IDS,
+  MELODY_LEVELS,
+  type FunctionalLevel,
+  type MelodyLevel,
+} from '../logic/levels';
 
 interface DegreesPageProps {
   /** The chosen level (the functional store's). */
@@ -16,6 +26,9 @@ interface DegreesPageProps {
   /** The chosen practice (the functional store's): name the degree heard, or sing the degree asked. */
   practice: Practice;
   onPracticeChange: (practice: Practice) => void;
+  /** The chosen melody level (the functional store's), or null for single degrees. */
+  melody: MelodyLevel | null;
+  onMelodyChange: (melody: MelodyLevel | null) => void;
   /** The voices of the settings: in Sing they set the range of the sung degree (shared with Training's chips). */
   voices: Settings['voices'];
   onVoicesChange: (voices: Settings['voices']) => void;
@@ -30,11 +43,22 @@ interface DegreesPageProps {
  * microphone, Start does); in Sing the voice chips follow the level chip (`SingSetup`, the settings' voices, which set
  * the range). The page keeps no state besides the sheet; the level and the practice live in the functional store. In
  * short landscape the toggle, the circle and the chips sit side by side, like Training's.
+ *
+ * In Listen a second chip picks the melodies (#142, decision D23): "1 note" (single degrees) or "Melody 1" to
+ * "Melody 3", each hinting its number of notes ("3 notes · Leaps" for M3), in an `OptionSheet` titled "Notes". The
+ * level keeps giving the degrees and the mode. Sing has no melodies, so the chip is not shown there.
  */
-export default function DegreesPage({ level, onLevelChange, practice, onPracticeChange, voices, onVoicesChange, onStart }: DegreesPageProps) {
+export default function DegreesPage({ level, onLevelChange, practice, onPracticeChange, melody, onMelodyChange, voices, onVoicesChange, onStart }: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheet, setSheet] = useState<'level' | 'melody' | null>(null);
+  const singleNote = t.plural('functional.melody.notes', 1, { n: 1 });
+  const melodyName = (m: MelodyLevel | null) => (m === null ? singleNote : t('functional.melody.n', { n: m }));
+  const melodyHint = (m: MelodyLevel) => {
+    const { notes, maxLeap } = MELODY_LEVELS[m];
+    const count = t.plural('functional.melody.notes', notes, { n: notes });
+    return maxLeap === Infinity ? t('functional.levelHint', { degrees: count, word: t('functional.melody.leaps') }) : count;
+  };
   const levelName = (n: number) => t('level.n', { n });
   // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for levels 4, 7 and 8
   // (level 3 has the same `1–7` as level 4).
@@ -60,15 +84,20 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
-          <button type="button" onClick={() => setSheetOpen(true)} aria-haspopup="dialog" className={chipClass}>
+          <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
             {levelName(level)}
           </button>
+          {practice === 'choose' && (
+            <button type="button" onClick={() => setSheet('melody')} aria-haspopup="dialog" className={chipClass}>
+              {melodyName(melody)}
+            </button>
+          )}
         </div>
         {practice === 'sing' && <SingSetup voices={voices} onChange={onVoicesChange} />}
       </div>
 
       <OptionSheet
-        open={sheetOpen}
+        open={sheet === 'level'}
         title={t('start.level')}
         value={String(level)}
         options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasAltered(FUNCTIONAL_LEVELS[l].degrees) && { hintSpoken: spokenHint(l) }) }))}
@@ -76,7 +105,22 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
           const next = Number(v);
           if (isFunctionalLevel(next) && next !== level) onLevelChange(next);
         }}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => setSheet(null)}
+      />
+
+      <OptionSheet
+        open={sheet === 'melody'}
+        title={t('functional.melody.title')}
+        value={String(melody ?? 0)}
+        options={[
+          { value: '0', label: singleNote },
+          ...MELODY_LEVEL_IDS.map((m) => ({ value: String(m), label: melodyName(m), hint: melodyHint(m) })),
+        ]}
+        onSelect={(v) => {
+          const next = Number(v);
+          onMelodyChange(isMelodyLevel(next) ? next : null);
+        }}
+        onClose={() => setSheet(null)}
       />
     </section>
   );

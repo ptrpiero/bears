@@ -354,8 +354,9 @@ describe('adaptiveFromRecent', () => {
     expect(scoreOf(withUndated, 'major', '1')).toBeGreaterThan(PRIOR);
   });
 
-  it('ignores answers of other kinds', () => {
-    expect(adaptiveFromRecent([{ ...answer('5', '4'), kind: 'melody' }], NOW).scores).toEqual({});
+  it('learns from melody notes as from single degrees (#142), and ignores answers of other kinds', () => {
+    expect(adaptiveFromRecent([{ ...answer('5', '4'), kind: 'melody' }], NOW)).toEqual(adaptiveFromRecent([{ ...answer('5', '4'), kind: 'degree' }], NOW));
+    expect(adaptiveFromRecent([{ ...answer('5', '4'), kind: 'chord' }], NOW).scores).toEqual({});
   });
 
   it('replays the log oldest first, without decay when the days are unknown', () => {
@@ -389,9 +390,11 @@ describe('the functional data', () => {
     expect('adaptive' in sanitizeFunctionalData(JSON.parse(JSON.stringify(emptyFunctionalData())))).toBe(false);
   });
 
-  it('updates the adaptive data for degree answers only', () => {
-    const data = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'melody', asked: '5', answered: '3' }, NOW);
-    expect(data.adaptive).toBeUndefined();
+  it('updates the adaptive data for degree answers and melody notes, not for chords', () => {
+    const melody = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'melody', asked: '5', answered: '3' }, NOW);
+    expect(melody.adaptive && scoreOf(melody.adaptive, 'major', '5')).toBeGreaterThan(PRIOR);
+    const chord = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'chord', asked: '5', answered: '3' }, NOW);
+    expect(chord.adaptive).toBeUndefined();
   });
 
   it('is cleared by the statistics reset, which keeps the level', () => {

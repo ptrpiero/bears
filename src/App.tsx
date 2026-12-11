@@ -282,6 +282,7 @@ function AppContent({
           <FunctionalExercise
             round={degrees.round}
             level={degrees.level}
+            melodyLevel={degrees.melodyLevel}
             degrees={degrees.degrees}
             totals={degrees.totals}
             playing={degrees.playing}
@@ -293,6 +294,7 @@ function AppContent({
             onResolution={degrees.resolution}
             onCompare={degrees.compare}
             onAnswer={degrees.answer}
+            onUndo={degrees.undo}
             onNext={degrees.next}
             onAcceptSuggestion={degrees.acceptSuggestion}
             onDismissSuggestion={degrees.dismissSuggestion}
@@ -398,6 +400,8 @@ function AppContent({
                           onLevelChange={functional.setLevel}
                           practice={functional.practice}
                           onPracticeChange={functional.setPractice}
+                          melody={degrees.melodyLevel}
+                          onMelodyChange={functional.setMelody}
                           voices={settings.voices}
                           onVoicesChange={(voices) => updateSettings({ voices })}
                           onStart={handleStartDegrees}

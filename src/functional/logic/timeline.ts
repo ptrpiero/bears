@@ -6,7 +6,9 @@
  * Timing (fixed cadence tempo, decision D16):
  * - chords `CHORD_S` 0.65 s each, legato; the final tonic chord `FINAL_CHORD_S` 1.2 s;
  * - `CADENCE_GAP_S` 0.9 s of real silence between the end of the final chord's release and the question note;
- * - the question note lasts the user's `noteDuration` (`DEFAULT_NOTE_S` 1.0 s without one);
+ * - the question note lasts the user's `noteDuration` (`DEFAULT_NOTE_S` 1.0 s without one); a melody's notes (#142) each
+ *   last as long, one after the other (`noteTimeline`), and so they do when the melody replays after the answer with
+ *   each key lit (`melodyTimeline`, part `melody`);
  * - resolution steps `PATH_STEP_S` 0.3 s, the final tonic `FINAL_TONIC_S` 0.8 s over a soft tonic triad voiced under
  *   the arrival note (`RESOLUTION_TRIAD_OFFSETS`); when that would sound below `RESOLUTION_BAND` (an arrival in the low
  *   octaves of the wide register, where a bass is inaudible on phone speakers) the whole triad moves up an octave, so
@@ -58,10 +60,13 @@ export interface ScheduledNote {
   timbre?: Timbre;
 }
 
-/** What is sounding: the cadence, the question note, the resolution path or a degree tapped after the answer (compare). */
-export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare';
+/**
+ * What is sounding: the cadence, the question note (or melody), the resolution path, a degree tapped after the answer
+ * (compare) or a melody replayed after the answer with its keys lit.
+ */
+export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare' | 'melody';
 
-/** A stretch of a timeline. `degree` only on resolution and compare steps: the question note never names its degree. */
+/** A stretch of a timeline. `degree` only on resolution, compare and answered melody steps: the question never names its degree. */
 export interface Segment {
   part: TimelinePart;
   degree?: DegreeId;
@@ -104,11 +109,25 @@ export function cadenceTimeline(question: FunctionalQuestion, { release = () => 
   return { notes, segments: [{ part: 'cadence', from: 0, to: finalAt + FINAL_CHORD_S + finalRelease }] };
 }
 
-/** The question note alone (the "Note" replay). */
+/** The notes of a question, in order: a melody's, or the one question note. */
+function questionNotes(question: FunctionalQuestion): readonly { degree: DegreeId; midi: number }[] {
+  return question.kind === 'melody' ? question.melody : [question];
+}
+
+/** The question note alone (the "Note" replay), or a melody's notes one after the other (the "Melody" replay): one `note` segment. */
 export function noteTimeline(question: FunctionalQuestion, { noteDuration = DEFAULT_NOTE_S }: TimelineOptions = {}): Timeline {
+  const notes = questionNotes(question);
   return {
-    notes: [{ midi: question.midi, at: 0, duration: noteDuration, gain: QUESTION_NOTE_GAIN }],
-    segments: [{ part: 'note', from: 0, to: noteDuration }],
+    notes: notes.map(({ midi }, i) => ({ midi, at: i * noteDuration, duration: noteDuration, gain: QUESTION_NOTE_GAIN })),
+    segments: [{ part: 'note', from: 0, to: notes.length * noteDuration }],
+  };
+}
+
+/** A melody replayed after the answer: the same notes as `noteTimeline`, one `melody` segment per note carrying its degree, so its key lights. */
+export function melodyTimeline(question: FunctionalQuestion, { noteDuration = DEFAULT_NOTE_S }: TimelineOptions = {}): Timeline {
+  return {
+    notes: noteTimeline(question, { noteDuration }).notes,
+    segments: questionNotes(question).map(({ degree }, i) => ({ part: 'melody', degree, from: i * noteDuration, to: (i + 1) * noteDuration })),
   };
 }
 

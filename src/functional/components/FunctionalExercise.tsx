@@ -1,24 +1,28 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
-import { ArrowRightIcon, CadenceIcon, CheckIcon, CrossIcon, NoteIcon, PlayIcon } from '../../components/icons';
+import { ArrowRightIcon, CadenceIcon, CheckIcon, CrossIcon, MelodyIcon, NoteIcon, PlayIcon } from '../../components/icons';
 import SessionBar from '../../components/SessionBar';
 import SuggestionBanner from '../../components/SuggestionBanner';
 import Waveform from '../../components/Waveform';
 import { useI18n } from '../../i18n';
-import type { FunctionalRound } from '../app/round';
+import { isAnswered, type FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
-import { isCorrect } from '../logic/evaluate';
+import { isCorrect, melodyResults } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
 import type { FunctionalQuestion } from '../logic/question';
 import { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../logic/resolution';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
+import MelodyStrip from './MelodyStrip';
+import { Spoken } from './Spoken';
 import { useSpokenDegree } from './useDegreeName';
 
 interface FunctionalExerciseProps {
   round: FunctionalRound;
   level: number;
+  /** The melody level of a melody round (its badge), or null. */
+  melodyLevel: number | null;
   /** The level's degrees (the keys of the row). */
   degrees: readonly DegreeId[];
   totals: FunctionalSessionTotals;
@@ -35,6 +39,8 @@ interface FunctionalExerciseProps {
   /** A key tapped after the answer: plays that degree and its path, records nothing. */
   onCompare: (degree: DegreeId) => void;
   onAnswer: (degree: DegreeId) => void;
+  /** Takes back the last degree of the melody strip. */
+  onUndo: () => void;
   onNext: () => void;
   onAcceptSuggestion: () => void;
   onDismissSuggestion: () => void;
@@ -86,16 +92,7 @@ export function PlayButton({
   );
 }
 
-/** Visible text with a different spoken form: the visible one is hidden from screen readers, which get the other once. */
-export function Spoken({ visible, spoken }: { visible: string; spoken: string }) {
-  if (visible === spoken) return <>{visible}</>;
-  return (
-    <>
-      <span aria-hidden="true">{visible}</span>
-      <span className="sr-only">{spoken}</span>
-    </>
-  );
-}
+export { Spoken } from './Spoken';
 
 /**
  * The resolution replay at the feedback card's right edge, rendered once the round is answered (the path is looked up
@@ -107,7 +104,28 @@ export function ResolutionButton({ question, playing, onClick }: { question: Fun
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
   const path = resolutionDegrees(question.mode, question.degree);
-  const label = t('functional.resolution', { path: resolutionSpoken(path, spokenDegree) });
+  return (
+    <ReplayButton label={t('functional.resolution', { path: resolutionSpoken(path, spokenDegree) })} visible={resolutionLabel(path)} playing={playing} onClick={onClick} />
+  );
+}
+
+/** The melody replay at the feedback card's right edge (#142): the resolution button's shape, showing the melody's degrees ("5 4 3"), named "Melody 5, 4, 3". */
+function MelodyReplayButton({ degrees, playing, onClick }: { degrees: readonly DegreeId[]; playing: boolean; onClick: () => void }) {
+  const { t } = useI18n();
+  const spokenDegree = useSpokenDegree();
+  return (
+    <ReplayButton
+      label={t('functional.melody.replay', { degrees: degrees.map(spokenDegree).join(', ') })}
+      visible={degrees.map(degreeSymbol).join(' ')}
+      playing={playing}
+      onClick={onClick}
+    />
+  );
+}
+
+/** A small replay button of the feedback card: a play icon (the waveform while it sounds) above a short visible text, named by `label`. */
+function ReplayButton({ label, visible, playing, onClick }: { label: string; visible: string; playing: boolean; onClick: () => void }) {
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -125,7 +143,7 @@ export function ResolutionButton({ question, playing, onClick }: { question: Fun
       ) : (
         <PlayIcon className="text-base" />
       )}
-      {resolutionLabel(path)}
+      {visible}
     </button>
   );
 }
@@ -158,6 +176,7 @@ export function ResolutionButton({ question, playing, onClick }: { question: Fun
 export default function FunctionalExercise({
   round,
   level,
+  melodyLevel,
   degrees,
   totals,
   playing,
@@ -169,19 +188,23 @@ export default function FunctionalExercise({
   onResolution,
   onCompare,
   onAnswer,
+  onUndo,
   onNext,
   onAcceptSuggestion,
   onDismissSuggestion,
   onHome,
 }: FunctionalExerciseProps) {
   const { t } = useI18n();
-  const { question, answer } = round;
+  const { question, answer, entries } = round;
   const noteRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const offer = suggestion !== null;
-  const answered = answer !== null;
-  const correct = answer !== null && isCorrect(question, answer);
-  const noteLabel = t('functional.note');
+  const answered = isAnswered(round);
+  const melody = question.kind === 'melody' ? question.melody.map((note) => note.degree) : null;
+  const results = melody && answered && question.kind === 'melody' ? melodyResults(question, entries) : null;
+  const right = results?.filter(Boolean).length ?? 0;
+  const correct = results ? right === results.length : answer !== null && isCorrect(question, answer);
+  const noteLabel = t(melody ? 'functional.melody' : 'functional.note');
   const spokenDegree = useSpokenDegree();
   // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
   // An offer (up or down) that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
@@ -192,7 +215,9 @@ export default function FunctionalExercise({
       : offered && offered.mode !== question.mode
         ? t(suggestion.kind === 'up' ? 'exercise.levelUpMode' : 'exercise.suggestionMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
         : t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level });
-  const levelBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: t('level.n', { n: level }) }) : t('level.n', { n: level });
+  const modeBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: t('level.n', { n: level }) }) : t('level.n', { n: level });
+  // A melody round names its melody level first: "Melody 2 · Level 3".
+  const levelBadge = melody && melodyLevel !== null ? t('functional.levelBadge', { mode: t('functional.melody.n', { n: melodyLevel }), level: modeBadge }) : modeBadge;
 
   useEffect(() => {
     noteRef.current?.focus();
@@ -239,7 +264,7 @@ export default function FunctionalExercise({
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
             <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
-              {t('functional.question')}
+              {t(melody ? 'functional.melody.question' : 'functional.question')}
             </h2>
           </div>
 
@@ -254,7 +279,7 @@ export default function FunctionalExercise({
             <PlayButton
               buttonRef={noteRef}
               label={noteLabel}
-              icon={<NoteIcon />}
+              icon={melody ? <MelodyIcon /> : <NoteIcon />}
               playing={playing === 'note'}
               large
               onClick={onNote}
@@ -270,10 +295,13 @@ export default function FunctionalExercise({
       </div>
 
       <div className={`flex flex-1 flex-col gap-4 short-landscape:gap-2 ${offer ? 'short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2' : ''}`}>
+        {melody && <MelodyStrip length={melody.length} entries={entries} results={results} onUndo={onUndo} />}
+
         <DegreeRow
           degrees={degrees}
-          correct={question.degree}
+          correct={melody ? null : question.degree}
           answer={answer}
+          answered={answered}
           sounding={sounding?.degree ?? null}
           onAnswer={onAnswer}
           onCompare={onCompare}
@@ -301,11 +329,21 @@ export default function FunctionalExercise({
                   </span>
                   <p className="leading-snug">
                     <span className="font-bold">{correct ? t('exercise.correct') : t('exercise.wrong')}</span>{' '}
-                    <Spoken
-                      visible={t('functional.was', { degree: degreeSymbol(question.degree) })}
-                      spoken={t('functional.was', { degree: spokenDegree(question.degree) })}
-                    />
-                    {!correct && (
+                    {melody ? (
+                      <>
+                        {!correct && <>{t.plural('functional.melody.right', right, { n: right, total: melody.length })} </>}
+                        <Spoken
+                          visible={t('functional.was', { degree: melody.map(degreeSymbol).join(' ') })}
+                          spoken={t('functional.was', { degree: melody.map(spokenDegree).join(', ') })}
+                        />
+                      </>
+                    ) : (
+                      <Spoken
+                        visible={t('functional.was', { degree: degreeSymbol(question.degree) })}
+                        spoken={t('functional.was', { degree: spokenDegree(question.degree) })}
+                      />
+                    )}
+                    {!correct && answer !== null && (
                       <>
                         {' '}
                         <span className="block text-sm text-muted">
@@ -320,7 +358,12 @@ export default function FunctionalExercise({
                 </div>
               )}
             </div>
-            {answered && <ResolutionButton question={question} playing={playing === 'resolution'} onClick={onResolution} />}
+            {answered &&
+              (melody ? (
+                <MelodyReplayButton degrees={melody} playing={playing === 'melody'} onClick={onResolution} />
+              ) : (
+                <ResolutionButton question={question} playing={playing === 'resolution'} onClick={onResolution} />
+              ))}
           </div>
 
           {answered ? (

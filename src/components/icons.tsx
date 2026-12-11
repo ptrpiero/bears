@@ -165,6 +165,23 @@ export const NoteIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Two beamed notes: the melody of the Degrees exercise (#142), the Note icon's family. */
+export const MelodyIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="6.5" cy="18" rx="3" ry="2.3" fill="currentColor" transform="rotate(-20 6.5 18)" />
+    <ellipse cx="17" cy="15.5" rx="3" ry="2.3" fill="currentColor" transform="rotate(-20 17 15.5)" />
+    <path d="M9.3 17V6l10.5-2.5v11" />
+  </Base>
+);
+
+/** Backspace: takes back the last degree entered in the melody strip. */
+export const BackspaceIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z" />
+    <path d="m17 9-6 6M11 9l6 6" />
+  </Base>
+);
+
 export const ChartIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M3.5 20.5h17" />

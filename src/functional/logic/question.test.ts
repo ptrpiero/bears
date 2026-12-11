@@ -3,9 +3,23 @@ import { seededRng } from '../../test/rng';
 import { CADENCE_POSITIONS, cadencesOf, getCadence, voiceCadence } from './cadences';
 import { positionOf, type DegreeId } from './degrees';
 import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
-import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, NARROW_POSITIONS, WIDE_BAND, type FunctionalLevel } from './levels';
+import {
+  degreePositions,
+  FUNCTIONAL_LEVEL_IDS,
+  FUNCTIONAL_LEVELS,
+  MELODY_LEVEL_IDS,
+  MELODY_LEVELS,
+  NARROW_POSITIONS,
+  TRIAD_DEGREES,
+  WIDE_BAND,
+  type FunctionalLevel,
+  type MelodyLevel,
+} from './levels';
 import {
   generateFunctionalQuestion,
+  generateMelodyQuestion,
+  melodyContours,
+  type MelodyQuestion,
   tonicsForRange,
   type DegreeSelection,
   listeningRange,
@@ -331,3 +345,96 @@ describe('singing', () => {
   });
 });
 
+
+describe('melodies (US-13, musicologist §1.4)', () => {
+  /** `rounds` consecutive melody questions, each after the previous one as the app asks them. */
+  function melodies(level: FunctionalLevel, melodyLevel: MelodyLevel, rounds: number, seed: number): MelodyQuestion[] {
+    const rng = seededRng(seed);
+    const out: MelodyQuestion[] = [];
+    for (let i = 0; i < rounds; i++) out.push(generateMelodyQuestion({ level, melodyLevel, previous: out.at(-1) ?? null, rng }));
+    return out;
+  }
+  const leaps = (offsets: readonly number[]) => offsets.slice(1).map((o, i) => Math.abs(o - (offsets[i] ?? 0)));
+
+  it('M1: two notes a step or a triad skip apart (1–4 semitones), ending on 1, 3 or 5', () => {
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      const contours = melodyContours(level, 1);
+      expect(contours.length, `level ${level}`).toBeGreaterThan(0);
+      for (const contour of contours) {
+        expect(contour).toHaveLength(2);
+        for (const leap of leaps(contour.map((n) => n.offset))) expect(leap >= 1 && leap <= 4).toBe(true);
+        expect(TRIAD_DEGREES[FUNCTIONAL_LEVELS[level].mode]).toContain(contour[1]?.degree);
+      }
+    }
+  });
+
+  it('M1 at level 1: exactly 1→3, 3→1, 3→5 and 5→3 (the tonic triad, by skips)', () => {
+    const asText = melodyContours(1, 1).map((c) => c.map((n) => `${n.degree}@${n.offset}`).join(' '));
+    expect(asText.sort()).toEqual(['1@0 3@4', '3@4 1@0', '3@4 5@7', '5@7 3@4']);
+  });
+
+  it('M2: three notes, 1–7 semitones apart, any ending; M3: any leap in the narrow register, never the same note twice in a row', () => {
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      const m2 = melodyContours(level, 2);
+      const m3 = melodyContours(level, 3);
+      for (const contour of m2) {
+        expect(contour).toHaveLength(3);
+        for (const leap of leaps(contour.map((n) => n.offset))) expect(leap >= 1 && leap <= 7).toBe(true);
+      }
+      for (const contour of m3) {
+        expect(contour).toHaveLength(3);
+        for (const leap of leaps(contour.map((n) => n.offset))) expect(leap).toBeGreaterThanOrEqual(1);
+      }
+      // M3 adds the larger leaps (an octave 1→1', a sixth 3→1'…); M2 ends anywhere, not only on the triad (level 1 asks only the triad).
+      expect(m3.length).toBeGreaterThan(m2.length);
+      const triad = TRIAD_DEGREES[FUNCTIONAL_LEVELS[level].mode];
+      if (level !== 1) expect(m2.some((c) => !triad.includes(c[2]?.degree ?? '1'))).toBe(true);
+      expect(m3.some((c) => Math.max(...leaps(c.map((n) => n.offset))) > MELODY_LEVELS[2].maxLeap)).toBe(true);
+    }
+  });
+
+  it("uses only the level's degrees, in their narrow positions, in the level's mode, whatever the level's register", () => {
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      for (const melodyLevel of MELODY_LEVEL_IDS) {
+        for (const q of melodies(level, melodyLevel, 40, level * 10 + melodyLevel)) {
+          expect(q.kind).toBe('melody');
+          expect(q.mode).toBe(FUNCTIONAL_LEVELS[level].mode);
+          expect(q.melody).toHaveLength(MELODY_LEVELS[melodyLevel].notes);
+          for (const note of q.melody) {
+            expect(FUNCTIONAL_LEVELS[level].degrees).toContain(note.degree);
+            expect(degreePositions(note.degree)).toContain(note.midi - q.tonic);
+            expect(note.midi).toBeGreaterThanOrEqual(NARROW_RANGE.low);
+            expect(note.midi).toBeLessThanOrEqual(NARROW_RANGE.high);
+          }
+          // `degree` and `midi` repeat the last note (compare's reference).
+          expect({ degree: q.degree, midi: q.midi }).toEqual(q.melody.at(-1));
+          expect(cadencesOf(q.mode).map((c) => c.id)).toContain(q.cadenceId);
+        }
+      }
+    }
+  });
+
+  it('changes the key every round (D2) and never asks the same degrees twice in a row', () => {
+    const qs = melodies(3, 2, 200, 7);
+    for (let i = 1; i < qs.length; i++) {
+      const [a, b] = [qs[i - 1] as MelodyQuestion, qs[i] as MelodyQuestion];
+      expect(pitchClassDistance(a.tonic, b.tonic)).toBeGreaterThanOrEqual(MIN_KEY_DISTANCE);
+      expect(b.melody.map((n) => n.degree)).not.toEqual(a.melody.map((n) => n.degree));
+    }
+  });
+
+  it('weights a melody by the probabilities of its notes: a weak degree comes up more often in any slot', () => {
+    const weigh = (degrees: readonly DegreeId[]) => degrees.map((d) => (d === '4' ? 10 : 1) / (degrees.length + 9));
+    const count = (selection?: { weigh: typeof weigh }) => {
+      const rng = seededRng(3);
+      let withFour = 0;
+      let previous: MelodyQuestion | null = null;
+      for (let i = 0; i < 400; i++) {
+        previous = generateMelodyQuestion({ level: 3, melodyLevel: 2, previous, rng, ...(selection && { selection }) });
+        if (previous.melody.some((n) => n.degree === '4')) withFour++;
+      }
+      return withFour;
+    };
+    expect(count({ weigh })).toBeGreaterThan(count() * 1.3);
+  });
+});

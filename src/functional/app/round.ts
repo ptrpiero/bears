@@ -10,13 +10,24 @@ import type { FunctionalQuestion } from '../logic/question';
  * sounded in this round, so the first Note tap plays it first (designer §6.2). It turns true once the engine has
  * scheduled the cadence, so after an audio error Note still plays the cadence first, and back to false when a stop
  * cuts the cadence before its end (the app going to the background, an answer).
+ *
+ * A melody round (#142) fills `entries` instead, one degree per `answer`, in order, and `undo` takes the last one back;
+ * it is answered once every note has an entry (`isAnswered`), and nothing changes after that.
  */
 export interface FunctionalRound {
   /** Identifies the round: changes with every new question. */
   id: number;
   question: FunctionalQuestion;
+  /** The answer of a single-degree round (null for a melody round). */
   answer: DegreeId | null;
+  /** The degrees entered so far in a melody round, in order (empty for a single-degree round). */
+  entries: readonly DegreeId[];
   cadenceHeard: boolean;
+}
+
+/** Whether the round is answered: its degree chosen, or every note of its melody entered. */
+export function isAnswered({ question, answer, entries }: FunctionalRound): boolean {
+  return question.kind === 'melody' ? entries.length === question.melody.length : answer !== null;
 }
 
 export interface FunctionalRoundState {
@@ -29,8 +40,10 @@ export interface FunctionalRoundState {
 export type FunctionalRoundAction =
   /** A new round (its cadence not heard yet). */
   | { type: 'new'; question: FunctionalQuestion }
-  /** The answer (only the first one counts). */
+  /** The answer (only the first one counts); in a melody round, the next note's degree. */
   | { type: 'answer'; answer: DegreeId }
+  /** Takes back the last degree entered in an unanswered melody round. */
+  | { type: 'undo' }
   /** The cadence of `question` has been scheduled by the engine (ignored once another round runs). */
   | { type: 'cadenceHeard'; question: FunctionalQuestion }
   /** The cadence was stopped before its end (Home, an answer, the app in the background): not heard after all. */
@@ -45,10 +58,16 @@ export function functionalRoundReducer(state: FunctionalRoundState, action: Func
   switch (action.type) {
     case 'new': {
       const id = state.lastId + 1;
-      return { lastId: id, round: { id, question: action.question, answer: null, cadenceHeard: false } };
+      return { lastId: id, round: { id, question: action.question, answer: null, entries: [], cadenceHeard: false } };
     }
     case 'answer':
-      return round && !round.answer ? { ...state, round: { ...round, answer: action.answer } } : state;
+      if (!round || isAnswered(round)) return state;
+      return {
+        ...state,
+        round: round.question.kind === 'melody' ? { ...round, entries: [...round.entries, action.answer] } : { ...round, answer: action.answer },
+      };
+    case 'undo':
+      return round && round.entries.length > 0 && !isAnswered(round) ? { ...state, round: { ...round, entries: round.entries.slice(0, -1) } } : state;
     case 'cadenceHeard':
       return round && round.question === action.question && !round.cadenceHeard ? { ...state, round: { ...round, cadenceHeard: true } } : state;
     case 'cadenceCut':

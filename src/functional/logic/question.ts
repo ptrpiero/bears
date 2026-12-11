@@ -27,11 +27,30 @@
  * voice), drawn by pitch class with the same rule, then by octave (`pickTonicAnyOctave`), and the cadence and its
  * position are drawn among those whose upper voices fit (`fittingCadences`). The question note is the target the user
  * sings, judged octave-folded. The selection only changes how often a degree of the level comes up, never the pool.
+ *
+ * Melodies (#142, decision D23) are `MelodyQuestion`s: the same key and cadence, then 2–3 notes (`melody`, in order)
+ * whose degrees the user names in order. `generateMelodyQuestion` draws the tonic as above (listening tonics), then one of
+ * the level's melodies under the melody level's contour rules (`melodyContours`: every sequence of the level's degrees in
+ * their narrow positions, consecutive notes 1 … `maxLeap` semitones apart, ending on the tonic triad at `M1`), never the
+ * previous round's degrees again (unless nothing else exists), then the cadence. With a `selection` a melody's weight is
+ * the sum of its notes' degree probabilities, so a weak degree comes up more often in any slot; the confusion schedule
+ * (`forced`) is not used. A melody question's `degree` and `midi` are its last note: the reference of compare (D8).
  */
 import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
 import { pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
-import { FUNCTIONAL_LEVELS, NARROW_POSITIONS, registerPositions, WIDE_BAND, type FunctionalLevel, type Register } from './levels';
+import {
+  degreePositions,
+  FUNCTIONAL_LEVELS,
+  MELODY_LEVELS,
+  NARROW_POSITIONS,
+  registerPositions,
+  TRIAD_DEGREES,
+  WIDE_BAND,
+  type FunctionalLevel,
+  type MelodyLevel,
+  type Register,
+} from './levels';
 import { pick, pickWeighted, type Rng } from './random';
 
 /** A MIDI range, both ends included. */
@@ -56,18 +75,36 @@ export function listeningRange(register: Register): NoteRange {
 /** The same degree is asked at most this many times in a row. */
 export const MAX_DEGREE_REPEATS = 2;
 
-export interface FunctionalQuestion {
+/** One note of a melody: its degree and the MIDI note played. */
+export interface MelodyNote {
+  degree: DegreeId;
+  midi: number;
+}
+
+interface QuestionBase {
   mode: Mode;
-  kind: 'degree';
   /** MIDI note of the tonic, in `TONIC_MIN … TONIC_MAX` (singing: in any octave, `tonicsForRange`). */
   tonic: number;
   cadenceId: CadenceId;
   position: CadencePosition;
-  /** The degree asked: the answer. */
+  /** The degree asked: the answer (a melody: its last note). */
   degree: DegreeId;
-  /** MIDI note played as the question, `degree` in one of its positions. */
+  /** MIDI note played as the question, `degree` in one of its positions (a melody: its last note). */
   midi: number;
 }
+
+/** One degree to name. */
+export interface DegreeQuestion extends QuestionBase {
+  kind: 'degree';
+}
+
+/** A melody of 2–3 notes whose degrees are named in order (#142); `degree` and `midi` repeat its last note. */
+export interface MelodyQuestion extends QuestionBase {
+  kind: 'melody';
+  melody: readonly MelodyNote[];
+}
+
+export type FunctionalQuestion = DegreeQuestion | MelodyQuestion;
 
 export interface FunctionalQuestionOptions {
   level: FunctionalLevel;
@@ -164,4 +201,59 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const midi = pick(notes, rng);
   const cadence = singing ? pick(fittingCadences(mode, tonic, range), rng) : pickCadence(mode, rng);
   return { mode, kind: 'degree', tonic, ...cadence, degree, midi };
+}
+
+/** A melody's notes as degrees and offsets from the tonic. */
+export type MelodyContour = readonly { degree: DegreeId; offset: number }[];
+
+/**
+ * Every melody of `melodyLevel` over the degrees of `level` (in the level's mode), in their narrow positions: each
+ * consecutive pair 1 … `maxLeap` semitones apart, and at `M1` the last note on the tonic triad (`TRIAD_DEGREES`).
+ */
+export function melodyContours(level: FunctionalLevel, melodyLevel: MelodyLevel): MelodyContour[] {
+  const { mode, degrees } = FUNCTIONAL_LEVELS[level];
+  const { notes, maxLeap, triadEnding } = MELODY_LEVELS[melodyLevel];
+  const positions = degrees.flatMap((degree) => degreePositions(degree).map((offset) => ({ degree, offset })));
+  let contours: MelodyContour[] = positions.map((p) => [p]);
+  for (let i = 1; i < notes; i++) {
+    contours = contours.flatMap((contour) => {
+      const last = contour[contour.length - 1]?.offset ?? 0;
+      return positions.filter(({ offset }) => offset !== last && Math.abs(offset - last) <= maxLeap).map((p) => [...contour, p]);
+    });
+  }
+  return triadEnding ? contours.filter((contour) => TRIAD_DEGREES[mode].includes(contour[contour.length - 1]?.degree ?? '1')) : contours;
+}
+
+export interface MelodyQuestionOptions {
+  level: FunctionalLevel;
+  melodyLevel: MelodyLevel;
+  /** The previous round's question (its tonic is not repeated, nor a melody's degrees), or `null` for the first round. */
+  previous: FunctionalQuestion | null;
+  rng: Rng;
+  /** Adaptive selection (`adaptive.ts`): only `weigh` is read. Without it every melody is equally likely. */
+  selection?: Pick<DegreeSelection, 'weigh'>;
+}
+
+const sameDegrees = (contour: MelodyContour, previous: FunctionalQuestion | null) =>
+  previous?.kind === 'melody' && previous.melody.length === contour.length && contour.every((note, i) => note.degree === previous.melody[i]?.degree);
+
+/** A melody round of the listening practice: a new key, a melody of the level (never the previous one's degrees when another exists), the cadence. */
+export function generateMelodyQuestion({ level, melodyLevel, previous, rng, selection }: MelodyQuestionOptions): MelodyQuestion {
+  const { mode, degrees } = FUNCTIONAL_LEVELS[level];
+  const all = melodyContours(level, melodyLevel);
+  const fresh = all.filter((contour) => !sameDegrees(contour, previous));
+  const contours = fresh.length > 0 ? fresh : all;
+  if (contours.length === 0) throw new Error(`No melody M${melodyLevel} at level ${level}`);
+  const tonic = pickTonic(previous?.tonic ?? null, rng);
+  let contour: MelodyContour;
+  if (selection) {
+    const probabilities = selection.weigh(degrees);
+    const p = (degree: DegreeId) => probabilities[degrees.indexOf(degree)] ?? 0;
+    contour = pickWeighted(contours, contours.map((c) => c.reduce((sum, note) => sum + p(note.degree), 0)), rng);
+  } else {
+    contour = pick(contours, rng);
+  }
+  const melody = contour.map(({ degree, offset }) => ({ degree, midi: tonic + offset }));
+  const last = melody[melody.length - 1] as MelodyNote;
+  return { mode, kind: 'melody', tonic, ...pickCadence(mode, rng), degree: last.degree, midi: last.midi, melody };
 }
