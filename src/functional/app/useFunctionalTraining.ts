@@ -5,7 +5,7 @@ import { adaptiveOf } from '../logic/data';
 import { positionOf, type DegreeId } from '../logic/degrees';
 import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';
 import { isCorrect, melodyResults } from '../logic/evaluate';
-import { CHORD_LEVELS, customSpec, isChordLevel, isMelodyLevel, playableLevel, specOf, type ChordLevel, type FunctionalLevel, type LevelRef, type MelodyLevel } from '../logic/levels';
+import { activeCustomSpec, CHORD_LEVELS, isChordLevel, isMelodyLevel, playableLevel, specOf, type ChordLevel, type FunctionalLevel, type LevelRef, type MelodyLevel } from '../logic/levels';
 import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { generateChordQuestion, generateFunctionalQuestion, generateMelodyQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
 import type { Sounding, TimelinePart } from '../logic/timeline';
@@ -172,7 +172,7 @@ export function useFunctionalTraining({
   const level = playableLevel(store.level);
   // The custom set (#139, D33) is the level asked while it is active: its spec stands for the level, and its answers are
   // logged without one (no stint, no offer: the mastery rules read numbered levels).
-  const customLevel = store.custom?.active ? customSpec(store.custom.degrees) : null;
+  const customLevel = activeCustomSpec(store.custom);
   const levelRef: LevelRef = customLevel ?? level;
   const levelDegrees = specOf(levelRef).degrees;
   const loggedLevel = customLevel ? undefined : level;

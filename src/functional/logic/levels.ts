@@ -102,6 +102,11 @@ export function customSpec(selected: readonly DegreeId[]): FunctionalLevelSpec {
   return { mode: minor ? 'minor' : 'major', degrees, register: !minor && hasAltered(degrees) ? 'wide' : 'narrow' };
 }
 
+/** The spec of the stored custom set when it is the level asked (`active`), else null. */
+export function activeCustomSpec(custom: { degrees: readonly DegreeId[]; active: boolean } | null): FunctionalLevelSpec | null {
+  return custom?.active ? customSpec(custom.degrees) : null;
+}
+
 /**
  * The custom set after toggling `degree`: in pitch order, never fewer than `MIN_CUSTOM_DEGREES` (a removal that would go
  * below it returns the set unchanged) and only valid degrees.

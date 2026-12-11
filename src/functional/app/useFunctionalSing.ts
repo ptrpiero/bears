@@ -4,7 +4,7 @@ import { useMicFrames } from '../../app/useMicFrames';
 import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../logic/points';
 import type { Settings } from '../../logic/settings';
 import type { DegreeId } from '../logic/degrees';
-import { customSpec, playableLevel, specOf, type FunctionalLevel, type LevelRef } from '../logic/levels';
+import { activeCustomSpec, playableLevel, specOf, type FunctionalLevel, type LevelRef } from '../logic/levels';
 import { pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { singLevelUpFor } from '../logic/sing';
 import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, type FunctionalQuestion, type NoteRange } from '../logic/question';
@@ -136,7 +136,7 @@ export function useFunctionalSing({
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
   const level = playableLevel(store.level);
   // An active custom set (#139, D33) is the level asked: its rounds are stored without a level and offer no next level.
-  const customLevel = store.custom?.active ? customSpec(store.custom.degrees) : null;
+  const customLevel = activeCustomSpec(store.custom);
   const levelRef: LevelRef = customLevel ?? level;
   const resolved = progress.points !== null;
   const up = customLevel !== null || declined.has(level) ? null : singLevelUpFor(store.data.sung?.recent ?? [], level);

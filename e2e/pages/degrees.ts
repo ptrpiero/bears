@@ -14,6 +14,8 @@ export async function openDegrees(page: Page) {
   return {
     start: h.degrees.getByRole('button', { name: en['start.begin'] }),
     chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
+    /** The level chip while the custom degree set is the level ("Custom", #139). */
+    customChip: h.degrees.getByRole('button', { name: en['level.custom'] }),
     /** The melody chip: "1 note" for single degrees, else "Melody n" (#142). */
     melodyChip: (n: number | null) => h.degrees.getByRole('button', { name: n === null ? t.plural('functional.melody.notes', 1, { n: 1 }) : t('functional.melody.n', { n }) }),
     /** The chip set to a chord level ("Chords n", #143). */
