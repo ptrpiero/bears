@@ -55,7 +55,7 @@ import { useSingRound } from './app/useSingRound';
  * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercises
  * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs; in the Sing practice
  * `useFunctionalSing`, rendered as `FunctionalSingExercise`, which gets the voice range of the settings' voices,
- * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer calls `markDay`),
+ * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer or sung round calls `markDay`, through the `degreesStore` wrapper both functional exercises get),
  * and the Stats reset clears both. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
  */
 export default function App() {
