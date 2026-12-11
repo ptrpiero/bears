@@ -94,7 +94,8 @@ describe('Degrees adaptive selection', () => {
     }
   });
 
-  it('keeps a scheduled degree when its round is skipped', async () => {
+  it.each([1, 2, 3, 4, 5, 6])('consumes a scheduled degree when its round is skipped: it is not forced again (seed %i)', async (seed) => {
+    vi.spyOn(Math, 'random').mockImplementation(seededRng(seed));
     seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
@@ -102,8 +103,11 @@ describe('Degrees adaptive selection', () => {
     await user.click(degreeKey('5'));
     for (let round = 1; round <= CONFUSION_LAST && !forced().includes('5'); round++) await user.click(next());
     expect(forced()[0]).toBe('5');
+    // The generator could not ask it twice more in a row: the entry then stays planned.
+    const lately = functionalQuestions.lastCall().recent.slice(-MAX_DEGREE_REPEATS);
+    if (lately.length === MAX_DEGREE_REPEATS && lately.every((d) => d === '5')) return;
     await user.click(next());
-    expect(forced()[0]).toBe('5');
+    expect(forced()).not.toContain('5');
   });
 
   it('forgets the planned confusions when the statistics are reset during the exercise', async () => {

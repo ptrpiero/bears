@@ -24,7 +24,6 @@ import {
   sanitizeAdaptive,
   scheduleConfusion,
   scoreOf,
-  settleAnswered,
   SHARE_WINDOW,
   updateAdaptive,
   type AdaptiveData,
@@ -172,36 +171,56 @@ describe('confusion schedule', () => {
     expect(dueDegrees({ ...queue, round: 2 }, 'major', ['2', '6'])).toEqual(['2']);
   });
 
-  it('does not force a degree that would exceed MAX_SHARE of the latest questions, once a full window was asked', () => {
+  it('does not force a degree beyond the share cap of the latest questions, in a window not yet full too', () => {
     const entries = [{ mode: 'major', degree: '6', due: 1 } as const];
-    const lately = (sixes: number) => Array.from({ length: SHARE_WINDOW }, (_, i): DegreeId => (i < sixes ? '6' : '1'));
-    const tooMany = Math.ceil(MAX_SHARE * SHARE_WINDOW) + 1;
-    expect(dueDegrees({ round: 10, entries, asked: lately(tooMany) }, 'major', ['6'])).toEqual([]);
-    expect(dueDegrees({ round: 10, entries, asked: lately(0) }, 'major', ['6'])).toEqual(['6']);
-    expect(dueDegrees({ round: 3, entries, asked: ['6', '6', '6'] }, 'major', ['6'])).toEqual(['6']);
+    const sixes = (count: number, length: number) => Array.from({ length }, (_, i): DegreeId => (i < count ? '6' : '1'));
+    // Three degrees: the cap is max(1/3, MAX_SHARE), rounded up over a full window.
+    const level = ['1', '3', '6'] as const;
+    const most = Math.ceil(MAX_SHARE * SHARE_WINDOW);
+    expect(dueDegrees({ round: 10, entries, asked: sixes(most, SHARE_WINDOW) }, 'major', level)).toEqual(['6']);
+    expect(dueDegrees({ round: 10, entries, asked: sixes(most + 1, SHARE_WINDOW) }, 'major', level)).toEqual([]);
+    // Early in the exercise the share is measured against a full window: no degree is forced `most` times in a few rounds.
+    expect(dueDegrees({ round: most, entries, asked: sixes(most - 1, most) }, 'major', level)).toEqual(['6']);
+    expect(dueDegrees({ round: most, entries, asked: sixes(most, most) }, 'major', level)).toEqual([]);
+    // Two degrees: the cap is a half.
+    expect(dueDegrees({ round: 10, entries, asked: sixes(SHARE_WINDOW / 2, SHARE_WINDOW) }, 'major', ['1', '6'])).toEqual(['6']);
+    expect(dueDegrees({ round: 10, entries, asked: sixes(SHARE_WINDOW / 2 + 1, SHARE_WINDOW) }, 'major', ['1', '6'])).toEqual([]);
   });
 
-  it('settles an entry only when its round is answered, it was due and it waits for no other', () => {
+  it('does not hold x back when y cannot be forced', () => {
     const y = { mode: 'major', degree: '5', due: 4 } as const;
-    const x = { mode: 'major', degree: '4', due: 5, after: '5' } as const;
-    // x drawn by chance before y: nothing settles, the contrast "y then x" stays planned.
-    const early: ConfusionQueue = { round: 2, entries: [y, x], asked: [] };
-    expect(settleAnswered(early, 'major', '4')).toBe(early);
-    expect(settleAnswered(early, 'major', '5')).toBe(early);
-    const late: ConfusionQueue = { ...early, round: 5 };
-    expect(settleAnswered(late, 'major', '4')).toBe(late);
-    const afterY = settleAnswered(late, 'major', '5');
-    expect(afterY.entries).toEqual([x]);
-    expect(dueDegrees(afterY, 'major', ['4', '5'])).toEqual(['4']);
-    expect(settleAnswered(afterY, 'major', '4').entries).toEqual([]);
+    const x = { mode: 'major', degree: '4', due: 5 } as const;
+    const queue: ConfusionQueue = { round: 4, entries: [y, x], asked: [] };
+    // y outside the level: x comes at its own due round.
+    expect(dueDegrees(queue, 'major', ['1', '4'])).toEqual(['4']);
+    // y over the share cap: x too is only held by its own share.
+    const crowded = { ...queue, asked: Array<DegreeId>(SHARE_WINDOW).fill('5') };
+    expect(dueDegrees(crowded, 'major', ['1', '4', '5'])).toEqual(['4']);
+    expect(dueDegrees({ ...queue, round: 3 }, 'major', ['1', '4', '5'])).toEqual(['5']);
+  });
+
+  it('consumes a due entry by the question that asks its degree, answered or not, and an early ask consumes nothing', () => {
+    const y = { mode: 'major', degree: '5', due: 4 } as const;
+    const x = { mode: 'major', degree: '4', due: 5 } as const;
+    let queue: ConfusionQueue = { round: 1, entries: [y, x], asked: [] };
+    queue = afterQuestion(queue, 'major', '4'); // round 2: x by chance, before its due round
+    expect(queue.entries).toEqual([y, x]);
+    queue = afterQuestion(queue, 'major', '2'); // round 3
+    queue = afterQuestion(queue, 'minor', '5'); // round 4: the other mode's 5 is not y
+    expect(queue.entries).toEqual([y, x]);
+    queue = afterQuestion(queue, 'major', '5'); // round 5: y, due since round 4
+    expect(queue.entries).toEqual([x]);
+    expect(dueDegrees(queue, 'major', ['4', '5'])).toEqual(['4']);
+    queue = afterQuestion(queue, 'major', '4'); // round 6: x, due since round 5
+    expect(queue.entries).toEqual([]);
   });
 
   it('counts the questions, keeps a window of what was asked and drops entries that stayed out of reach', () => {
     let queue: ConfusionQueue = { round: 0, entries: [{ mode: 'major', degree: '6', due: 2 }], asked: [] };
-    for (let i = 0; i < CONFUSION_LAST + 2; i++) queue = afterQuestion(queue, '1');
+    for (let i = 0; i < CONFUSION_LAST + 2; i++) queue = afterQuestion(queue, 'major', '1');
     expect(queue.entries).toEqual([]);
     expect(queue.round).toBe(CONFUSION_LAST + 2);
-    for (let i = 0; i < SHARE_WINDOW; i++) queue = afterQuestion(queue, '3');
+    for (let i = 0; i < SHARE_WINDOW; i++) queue = afterQuestion(queue, 'major', '3');
     expect(queue.asked).toEqual(Array(SHARE_WINDOW).fill('3'));
   });
 
@@ -224,11 +243,11 @@ describe('confusion schedule', () => {
         rng,
         selection: { weigh: (offered) => degreeProbabilities(adaptive, mode, offered, NOW), forced: dueDegrees(queue, mode, degrees) },
       });
-      queue = afterQuestion(queue, question.degree);
+      queue = afterQuestion(queue, mode, question.degree);
       asked.push(question);
       const given = respond(question, round);
       adaptive = updateAdaptive(adaptive, { mode, asked: question.degree, answered: given }, NOW);
-      queue = scheduleConfusion(settleAnswered(queue, mode, question.degree), { mode, asked: question.degree, answered: given }, rng);
+      queue = scheduleConfusion(queue, { mode, asked: question.degree, answered: given }, rng);
     }
     return { asked, degrees };
   }
@@ -260,6 +279,19 @@ describe('confusion schedule', () => {
       expect(next.indexOf(x, firstY + 1), `seed ${seed}: x after y`).toBeGreaterThan(firstY);
       for (const q of asked) expect(degrees).toContain(q.degree);
       expect(longestRun(asked)).toBeLessThanOrEqual(MAX_DEGREE_REPEATS);
+    }
+  });
+
+  it('holds a degree that is always the wrong answer to the share cap, from the first rounds on', () => {
+    const level: FunctionalLevel = 1;
+    for (let seed = 1; seed <= 20; seed++) {
+      // Every answer is wrong and names 5 (4 when 5 was asked), so 5 is scheduled again and again.
+      const { asked, degrees } = simulate(level, seed, 60, (question) => (question.degree === '5' ? '3' : '5'));
+      const cap = Math.max(1 / degrees.length, MAX_SHARE);
+      for (const upTo of [6, 12, 60]) {
+        const share = asked.slice(0, upTo).filter((q) => q.degree === '5').length / Math.max(upTo, SHARE_WINDOW);
+        expect(share, `seed ${seed}, first ${upTo}`).toBeLessThanOrEqual(cap + 1 / SHARE_WINDOW);
+      }
     }
   });
 
@@ -311,6 +343,15 @@ describe('adaptiveFromRecent', () => {
     expect(scoreOf(old, 'major', '5')).toBeLessThan(scoreOf(fresh, 'major', '5'));
     expect(future).toEqual(fresh);
     expect(old.updatedAt).toBe(NOW.getTime());
+  });
+
+  it('replays an undated answer at the time of the one before it, without clamping later dated ones to now', () => {
+    const dated = { ...answer('5', '4'), kind: 'degree', day: dayKey(new Date(NOW.getTime() - 3 * DAY_MS)) };
+    const undated = { ...answer('1', '3'), kind: 'degree' };
+    const alone = adaptiveFromRecent([dated], NOW);
+    const withUndated = adaptiveFromRecent([undated, dated], NOW);
+    expect(scoreOf(withUndated, 'major', '5')).toBeCloseTo(scoreOf(alone, 'major', '5'));
+    expect(scoreOf(withUndated, 'major', '1')).toBeGreaterThan(PRIOR);
   });
 
   it('ignores answers of other kinds', () => {

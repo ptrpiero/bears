@@ -9,8 +9,9 @@
  * - the tonic, never the previous one nor a semitone away from it (`pickTonic`), among the tonics that leave at least
  *   one question note inside `range`;
  * - the degree, among the level's degrees, at most `MAX_DEGREE_REPEATS` times in a row (`recent`): uniformly, or, with a
- *   `selection` (phase 2, `adaptive.ts`), by its `weigh` probabilities over the degrees on offer, and the `forced`
- *   degree (a scheduled confusion) when it can be asked, in a tonic that has it;
+ *   `selection` (phase 2, `adaptive.ts`), by its `weigh` probabilities over the degrees on offer; its `forced` list
+ *   (scheduled confusions, most urgent first) overrides that with the first degree that can be asked at all, in a tonic
+ *   that has it, the others being ignored;
  * - its position in the level's register (uniform among the positions: the two of a narrow degree, every octave of
  *   a wide one inside `WIDE_BAND`, so low and high positions both come), inside `range` and never the previous MIDI note;
  * - the cadence and its voicing position, uniformly (`pickCadence`).
