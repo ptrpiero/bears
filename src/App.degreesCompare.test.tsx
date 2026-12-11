@@ -3,9 +3,10 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
 import { engine } from './test/audio';
-import { FUNCTIONAL_KEY, loadFunctional, resolutionDegrees, resolutionSpoken, RESOLUTION_TRIAD_OFFSETS } from './test/functional';
+import { COMPARE_GUARD_MS, FUNCTIONAL_KEY, loadFunctional, resolutionDegrees, resolutionSpoken, RESOLUTION_TRIAD_OFFSETS } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
+import { mic } from './test/mic';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -27,6 +28,12 @@ function swipeTo(index: number): void {
   });
 }
 
+/** Answers with the key of `degree`, then lets the guard against a double tap pass (the explicit clock of `performance.now()`). */
+async function answerWith(user: UserEvent, degree: string): Promise<void> {
+  await user.click(degreeKey(degree));
+  mic.advance(COMPARE_GUARD_MS);
+}
+
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
   swipeTo(3);
@@ -44,7 +51,7 @@ describe('Degrees compare after the answer', () => {
     functionalQuestions.push(fq('3'));
     const user = await startDegrees();
     expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
-    await user.click(degreeKey('5'));
+    await answerWith(user, '5');
 
     expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.compare']);
     expect(next()).toHaveFocus();
@@ -63,7 +70,7 @@ describe('Degrees compare after the answer', () => {
     const question = fq('3', { tonic: 60, midi: 64 });
     functionalQuestions.push(question);
     const user = await startDegrees();
-    await user.click(degreeKey('5'));
+    await answerWith(user, '5');
     const stored = localStorage.getItem(FUNCTIONAL_KEY);
     const logged = loadFunctional();
     const calls = engine.playSchedule.mock.calls.length;
@@ -89,10 +96,37 @@ describe('Degrees compare after the answer', () => {
     expect(next()).toBeInTheDocument();
   });
 
+  it('ignores a tap that is part of the answering gesture: a double tap answers once and compares nothing', async () => {
+    const question = fq('3', { tonic: 60, midi: 64 });
+    functionalQuestions.push(question);
+    const user = await startDegrees();
+    await user.click(degreeKey('5'));
+    const calls = engine.playSchedule.mock.calls.length;
+    // An immediate second tap, before the guard has passed: no compare, the correct path stays the only one played.
+    await user.click(degreeKey('5'));
+    expect(engine.playSchedule).toHaveBeenCalledTimes(calls);
+    expect(lastSchedule()?.[0]).toEqual(notes.resolution(question));
+    // Once the guard has passed the same key compares.
+    mic.advance(COMPARE_GUARD_MS);
+    await user.click(degreeKey('5'));
+    expect(lastSchedule()?.[0]).toEqual(notes.compare(question, '5'));
+  });
+
+  it('ignores the second click of a double click on a key after the answer', async () => {
+    const question = fq('3', { tonic: 60, midi: 64 });
+    functionalQuestions.push(question);
+    const user = await startDegrees();
+    await answerWith(user, '5');
+    const calls = engine.playSchedule.mock.calls.length;
+    await user.dblClick(degreeKey('1'));
+    // The first click of the pair compares; the second (detail 2) does not play again.
+    expect(engine.playSchedule).toHaveBeenCalledTimes(calls + 1);
+  });
+
   it('records nothing in the adaptive data either, whatever the answer', async () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
-    await user.click(degreeKey('5'));
+    await answerWith(user, '5');
     const after = loadFunctional();
     await user.click(degreeKey('3'));
     await user.click(degreeKey('1'));
@@ -106,7 +140,7 @@ describe('Degrees compare after the answer', () => {
     const question = fq('5', { tonic: 60, midi: 55 });
     functionalQuestions.push(question);
     const user = await startDegrees();
-    await user.click(degreeKey('5'));
+    await answerWith(user, '5');
     await user.click(degreeKey('4'));
     expect(lastSchedule()?.[0]).toEqual(notes.compare(question, '4'));
     expect(lastSchedule()?.[0].map((n) => n.midi).slice(0, 4)).toEqual([53, 52, 50, 48]);
@@ -117,7 +151,7 @@ describe('Degrees compare after the answer', () => {
     const question = fq('b3', { mode: 'minor', tonic: 60, midi: 63 });
     functionalQuestions.push(question);
     const user = await startDegrees();
-    await user.click(degreeKey('b3'));
+    await answerWith(user, 'b3');
     await user.click(degreeKey('b7'));
     expect(lastSchedule()?.[0]).toEqual(notes.compare(question, 'b7'));
     // The subtonic nearest E♭4 is B♭3; its path goes up to the tonic.
@@ -128,7 +162,7 @@ describe('Degrees compare after the answer', () => {
   it('takes the place of the resolution that plays by itself', async () => {
     functionalQuestions.push(fq('3'));
     const user = await startDegrees();
-    await user.click(degreeKey('3'));
+    await answerWith(user, '3');
     await waitFor(() => expect(litKeys()).toEqual([degreeKey('3')]));
     await user.click(degreeKey('1'));
     // The resolution's key is no longer lit; the compare's is.
@@ -140,7 +174,7 @@ describe('Degrees compare after the answer', () => {
     const question = fq('3');
     functionalQuestions.push(question, fq('5', { tonic: 63 }));
     const user = await startDegrees();
-    await user.click(degreeKey('3'));
+    await answerWith(user, '3');
     const compare = async () => {
       await user.click(degreeKey('1'));
       await waitFor(() => expect(litKeys()).toEqual([degreeKey('1')]));
@@ -171,7 +205,7 @@ describe('Degrees compare after the answer', () => {
     expect(litKeys()).toEqual([]);
     expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
 
-    await user.click(degreeKey('5'));
+    await answerWith(user, '5');
     await compare();
     engine.stopAll.mockClear();
     await user.click(button(en['exercise.home']));

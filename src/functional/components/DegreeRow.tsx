@@ -9,7 +9,7 @@ interface DegreeRowProps {
   /** The round's degree. */
   correct: DegreeId;
   answer: DegreeId | null;
-  /** The degree sounding now (a resolution step), lit in `accent`; null when none. */
+  /** The degree sounding now (a resolution or compare step), lit in `accent`; null when none. */
   sounding: DegreeId | null;
   onAnswer: (degree: DegreeId) => void;
   /** A key tapped once the round is answered. */
@@ -24,8 +24,9 @@ const SHAKE = 'animate-shake motion-reduce:animate-none';
 
 const STYLES: Record<State, string> = {
   idle: 'border-line hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
-  correct: `border-success ${POP}`,
-  wrong: `border-danger ${SHAKE}`,
+  // The outcome keys are compare buttons too: the same press feedback, the outcome border kept.
+  correct: `border-success ${POP} hover:bg-accent-soft active:scale-[0.97]`,
+  wrong: `border-danger ${SHAKE} hover:bg-accent-soft active:scale-[0.97]`,
   // Enabled after the answer (compare): `text-muted` on the normal surface, never opacity (4.5:1, WCAG 1.4.3).
   muted: 'border-line text-muted hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
 };
@@ -152,7 +153,11 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
           <button
             key={degree}
             type="button"
-            onClick={() => (answered ? onCompare(degree) : onAnswer(degree))}
+            onClick={(event) => {
+              // The second click of a double tap on the answered key is part of the answering gesture.
+              if (!answered) onAnswer(degree);
+              else if (event.detail <= 1) onCompare(degree);
+            }}
             aria-label={degreeName(degree) + suffix}
             aria-current={lit ? 'true' : undefined}
             style={place}

@@ -19,6 +19,13 @@ export interface FunctionalSessionTotals {
   correct: number;
 }
 
+/**
+ * After the answer, taps on a key are ignored for this long (ms): a double tap on one key must not answer and then
+ * compare, which would cut the auto-played resolution and, after a wrong answer, play the chosen degree's path
+ * (decision D10: only the correct path plays by itself). Timed with `performance.now()`.
+ */
+export const COMPARE_GUARD_MS = 600;
+
 const EMPTY_TOTALS: FunctionalSessionTotals = { answered: 0, correct: 0 };
 
 export interface FunctionalTraining {
@@ -31,7 +38,7 @@ export interface FunctionalTraining {
   totals: FunctionalSessionTotals;
   /** The part sounding now (the Cadence and Note buttons' playing state). */
   playing: TimelinePart | null;
-  /** What is sounding now: on a resolution step, its degree lights the matching key. */
+  /** What is sounding now: on a resolution or compare step, its degree lights the matching key. */
   sounding: Sounding | null;
   audioError: boolean;
   /** The level change on offer once the round is answered: the lower level after repeated errors, else the next one when mastered, else null. */
@@ -46,7 +53,7 @@ export interface FunctionalTraining {
   cadence: () => void;
   /** Replays the note, after the cadence when it has not sounded yet in this round. */
   note: () => void;
-  /** Plays a degree tapped after the answer (compare): its note nearest the question note and its path home; changes nothing else. */
+  /** Plays a degree tapped after the answer (compare): its note nearest the question note and its path home; changes nothing else. Ignored for `COMPARE_GUARD_MS` after the answer. */
   compare: (degree: DegreeId) => void;
   /** Plays the round's resolution again (after the answer only). */
   resolution: () => void;
@@ -91,7 +98,8 @@ export interface FunctionalTraining {
  *   and starts a new round at it.
  * - `compare` (decision D8): after the answer the keys stay enabled; a tap plays that degree (the register nearest the
  *   question note) and its path home, interrupting any playback like the others, and records nothing: no statistics,
- *   totals, recent log, adaptive data or confusion schedule.
+ *   totals, recent log, adaptive data or confusion schedule. Taps within `COMPARE_GUARD_MS` of the answer (a double
+ *   tap) are ignored.
  *
  * The last question asked stays in memory after Home (`hasLast`, `replayLast`): the Piano page's chip replays it
  * through the same playback, without recording anything. A replay is not an exercise: `round` stays null.
@@ -117,6 +125,8 @@ export function useFunctionalTraining({
   const queue = useRef<ConfusionQueue>(EMPTY_QUEUE);
   /** A replay from outside the exercise was started and not stopped since (its note may still be to come). */
   const replaying = useRef(false);
+  /** When the round was answered (`performance.now()`), for `COMPARE_GUARD_MS`. */
+  const answeredAt = useRef(-Infinity);
   const [last, setLast] = useState<FunctionalQuestion | null>(null);
   const level = playableLevel(store.level);
   // The statistics reset (reachable during the exercise) empties the recent log: the planned confusions go with it.
@@ -179,6 +189,7 @@ export function useFunctionalTraining({
     const { question } = round;
     // What plays stops at the answer (designer §6.2): a cadence cut here plays again before the next Note.
     playback.stop();
+    answeredAt.current = performance.now();
     dispatch({ type: 'answer', answer: degree });
     store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level, positionOf(question));
     queue.current = scheduleConfusion(queue.current, { mode: question.mode, asked: question.degree, answered: degree }, Math.random);
@@ -192,7 +203,7 @@ export function useFunctionalTraining({
   }
 
   function compare(degree: DegreeId): void {
-    if (round?.answer) void playback.playCompare(round.question, degree, settings);
+    if (round?.answer && performance.now() - answeredAt.current >= COMPARE_GUARD_MS) void playback.playCompare(round.question, degree, settings);
   }
 
   function acceptSuggestion(): void {

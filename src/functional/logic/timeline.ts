@@ -61,7 +61,7 @@ export interface ScheduledNote {
 /** What is sounding: the cadence, the question note, the resolution path or a degree tapped after the answer (compare). */
 export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare';
 
-/** A stretch of a timeline. `degree` only on resolution steps: the question note never names its degree. */
+/** A stretch of a timeline. `degree` only on resolution and compare steps: the question note never names its degree. */
 export interface Segment {
   part: TimelinePart;
   degree?: DegreeId;

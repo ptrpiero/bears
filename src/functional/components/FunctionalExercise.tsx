@@ -194,7 +194,7 @@ export default function FunctionalExercise({
     noteRef.current?.focus();
   }, [round.id]);
 
-  // After the answer the keys are disabled: move the focus to "Next".
+  // The keys stay enabled to compare after the answer, but the focus moves to "Next".
   useEffect(() => {
     if (answered) nextRef.current?.focus();
   }, [answered]);
