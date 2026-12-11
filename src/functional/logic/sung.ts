@@ -9,7 +9,9 @@
  *
  * A round is recorded at its first hit with its stars, or with 0 stars when it is left after at least one attempt; a
  * round left without attempts is not (as in interval singing). Pure; validated field by field on load like the rest of
- * the functional data (invalid days, tallies and entries are dropped one by one, points never above the maximum).
+ * the functional data (invalid days, tallies and entries are dropped one by one, points never above the maximum; the
+ * entry after a dropped one loses its level, so the stint the mastery rule reads breaks there instead of joining its
+ * neighbours).
  */
 import { CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
 import { MAX_POINTS, type Points } from '../../logic/points';
@@ -150,11 +152,18 @@ function sanitizeSungHistory(raw: unknown): SungHistory {
 function sanitizeSungRecent(raw: unknown, isLevel: (v: unknown) => v is number): SungRound[] {
   if (!Array.isArray(raw)) return [];
   const out: SungRound[] = [];
+  // After a dropped entry the next one loses its level: a break in the stint, so the entries around the dropped one
+  // never become one run of the same level (`currentStint`).
+  let broken = false;
   for (const e of raw as unknown[]) {
-    if (!isRecord(e) || !isMode(e.mode) || !isDegreeId(e.degree) || !isPoints(e.points)) continue;
+    if (!isRecord(e) || !isMode(e.mode) || !isDegreeId(e.degree) || !isPoints(e.points)) {
+      broken = true;
+      continue;
+    }
     const entry: SungRound = { mode: e.mode, degree: e.degree, points: e.points };
     if (typeof e.day === 'string' && isValidDayKey(e.day)) entry.day = e.day;
-    if (isLevel(e.level)) entry.level = e.level;
+    if (isLevel(e.level) && !broken) entry.level = e.level;
+    broken = false;
     out.push(entry);
   }
   return out.slice(-SUNG_RECENT_CAP);

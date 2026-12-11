@@ -7,7 +7,7 @@ import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { MAX_POINTS } from './logic/points';
 import type { Settings } from './logic/settings';
 import { rangeForVoices } from './logic/voices';
-import { degreeKey, degreesStart, homePage, renderApp, swipeTo } from './test/app';
+import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, swipeTo } from './test/app';
 import { engine } from './test/audio';
 import { degreeSymbol, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
@@ -127,6 +127,28 @@ describe('Degrees: Sing', () => {
       ['6', 0],
     ]);
     expect(loadFunctional().sung?.history[dayKey(TEST_NOW)]).toEqual({ major: { '5': { rounds: 1, points: 0 }, '6': { rounds: 1, points: 0 } } });
+  });
+
+  it('a statistics reset during a round voids it: its hit is not stored, the next round is', async () => {
+    seedFunctional({ practice: 'sing', sung: [{ degree: '1', points: 3 }] });
+    const q = fq('5', { tonic: 60 });
+    const after = fq('3', { tonic: 64 });
+    functionalQuestions.push(q, after);
+    const user = openDegrees();
+    await user.click(degreesStart());
+    await singAttempt(user, q.midi + 3);
+    await user.click(headerButton(en['stats.open']));
+    await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.reset'] }));
+    await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));
+    await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
+    expect(loadFunctional().sung).toBeUndefined();
+
+    await singAttempt(user, q.midi);
+    expect(visible(en['sing.hit'])).toBeInTheDocument();
+    expect(loadFunctional().sung).toBeUndefined();
+    await user.click(nextButton());
+    await singAttempt(user, after.midi);
+    expect(loadFunctional().sung?.recent.map(({ degree }) => degree)).toEqual(['3']);
   });
 
   it('the tonic drone is a hint: the tonic nearest the note to sing, one star at most, disabled while recording', async () => {

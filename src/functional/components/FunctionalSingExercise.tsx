@@ -50,6 +50,8 @@ interface FunctionalSingExerciseProps {
   onDismissSuggestion: () => void;
   /** A recording starts: playback must stop. */
   onRecordStart: () => void;
+  /** The recording ended (evaluated, without a voice, or dropped). */
+  onRecordEnd: () => void;
   /** An attempt in which a note was heard. */
   onAttempt: (hit: boolean) => void;
   onNext: () => void;
@@ -154,6 +156,7 @@ export default function FunctionalSingExercise({
   onAcceptSuggestion,
   onDismissSuggestion,
   onRecordStart,
+  onRecordEnd,
   onAttempt,
   onNext,
   onHome,
@@ -193,6 +196,11 @@ export default function FunctionalSingExercise({
   useEffect(() => {
     cadenceRef.current?.focus();
   }, [round.id]);
+
+  // However the recording ends, the hook learns it (it refuses hints while one runs).
+  useEffect(() => {
+    if (!recording) onRecordEnd();
+  }, [recording, onRecordEnd]);
 
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
   const sung = result && !result.hit ? sungOtherDegree(result.foldedMidi, question.tonic, question.degree) : null;

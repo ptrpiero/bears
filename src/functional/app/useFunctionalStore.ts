@@ -30,6 +30,8 @@ export interface FunctionalStore {
   recordSung: (round: SungResult, date: Date, level: number) => void;
   /** Clears the history, the recent log and the sung results, keeps the level and the practice. */
   resetProgress: () => void;
+  /** How many resets this session has seen (in memory): a running sing round started before one stores nothing. */
+  resets: number;
   /** Local days with at least one answer (for the day streak). */
   practiceDays: string[];
   /** Whether a reset would clear anything. */
@@ -60,9 +62,13 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     (round: SungResult, date: Date, level: number) => setData((prev) => recordSungIn(prev, round, date, level)),
     [],
   );
-  const resetProgress = useCallback(() => setData(resetProgressOf), []);
+  const [resets, setResets] = useState(0);
+  const resetProgress = useCallback(() => {
+    setData(resetProgressOf);
+    setResets((n) => n + 1);
+  }, []);
   const practiceDays = useMemo(() => functionalPracticeDays(data), [data]);
   const progress = useMemo(() => hasProgress(data), [data]);
 
-  return { data, level: data.level, setLevel, practice: practiceOf(data), setPractice, recordAnswer, recordSung, resetProgress, practiceDays, hasProgress: progress };
+  return { data, level: data.level, setLevel, practice: practiceOf(data), setPractice, recordAnswer, recordSung, resetProgress, resets, practiceDays, hasProgress: progress };
 }

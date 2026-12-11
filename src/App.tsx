@@ -321,6 +321,7 @@ function AppContent({
             onAcceptSuggestion={degreesSing.acceptSuggestion}
             onDismissSuggestion={degreesSing.dismissSuggestion}
             onRecordStart={degreesSing.recordStart}
+            onRecordEnd={degreesSing.recordEnd}
             onAttempt={degreesSing.attempt}
             onNext={degreesSing.next}
             onHome={degreesSing.home}

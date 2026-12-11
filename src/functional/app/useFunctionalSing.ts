@@ -1,4 +1,4 @@
-import { useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../audio/engine';
 import { useMicFrames } from '../../app/useMicFrames';
 import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../logic/points';
@@ -48,7 +48,7 @@ export interface FunctionalSing {
   cadence: () => void;
   /** Plays the round's resolution (the answer: a hint until the round is hit). */
   resolution: () => void;
-  /** Plays the tonic drone: a hint until the round is hit. */
+  /** Plays the tonic drone: a hint until the round is hit. Refused while recording (D28). */
   drone: () => void;
   /** The next level, offered once the round is hit when the level is mastered in Sing; else null. */
   suggestion: FunctionalSuggestion | null;
@@ -56,8 +56,10 @@ export interface FunctionalSing {
   acceptSuggestion: () => void;
   /** "Stay here": hides the offer for this level until the page is reloaded. */
   dismissSuggestion: () => void;
-  /** A recording starts: playback stops. */
+  /** A recording starts: playback stops, and the drone is refused until `recordEnd`. */
   recordStart: () => void;
+  /** The recording ended (evaluated, without a voice, or dropped). Stable. */
+  recordEnd: () => void;
   /** An evaluated attempt; the first hit finishes the round with its stars and, with `autoPlay`, plays the resolution. */
   attempt: (hit: boolean) => void;
   /** Leaves the exercise: stops the audio and the microphone; a round left after an attempt without a hit is recorded with 0 stars. */
@@ -85,6 +87,8 @@ export interface FunctionalSing {
  * - Level up (`singLevelUpFor`, over the sung log): once the round is hit and the level is mastered in Sing, the next
  *   level is offered; accepting sets the level, shared with Listen, and starts a round there; "Stay here" hides the
  *   offer for this level until reload. No level-down offer in Sing.
+ * - Hints are refused while a recording runs (`recordStart` … `recordEnd`): the microphone would hear them (D28). A
+ *   statistics reset (`store.resets`) voids the round running then: its result is no longer stored.
  * - Microphone (`useMicFrames`, owned here): started only by `start`, synchronously inside the Start tap (the record
  *   tap may start it again after a refusal); stopped by `home`. `useMicPitch` stops it in the background and on
  *   unmount and discards a permission that arrives after a stop.
@@ -95,7 +99,7 @@ export function useFunctionalSing({
   singRange,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level' | 'data' | 'recordSung' | 'setLevel'>;
+  store: Pick<FunctionalStore, 'level' | 'data' | 'recordSung' | 'setLevel' | 'resets'>;
   /** The voice range `{ low, high }` (MIDI) of the settings' voices, passed by App. */
   singRange: NoteRange;
 }): FunctionalSing {
@@ -108,6 +112,22 @@ export function useFunctionalSing({
   const { mic, registerFrameHandler } = useMicFrames();
   /** Degrees asked lately, oldest first: none more than `MAX_DEGREE_REPEATS` times in a row. */
   const recent = useRef<DegreeId[]>([]);
+  /** A recording is running: the drone, which the microphone would hear, is refused (D28). */
+  const recording = useRef(false);
+  /** The round running when the statistics were last reset: its result is no longer stored (it began before the reset). */
+  const voided = useRef<number | null>(null);
+  const roundId = round?.id ?? null;
+  // Stable: the exercise calls it from an effect on its `recording` state only.
+  const recordEnd = useCallback(() => {
+    recording.current = false;
+  }, []);
+  const { resets } = store;
+  const seenResets = useRef(resets);
+  useEffect(() => {
+    if (resets === seenResets.current) return;
+    seenResets.current = resets;
+    voided.current = roundId;
+  }, [resets, roundId]);
   /** Levels whose offer the user declined in this session (in memory only: reset by a reload). */
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
   const level = playableLevel(store.level);
@@ -134,7 +154,7 @@ export function useFunctionalSing({
 
   /** A finished round: stored (with the day streak, through App) and added to the session totals. */
   function finish(question: FunctionalQuestion, points: Points, hit: boolean): void {
-    store.recordSung({ mode: question.mode, degree: question.degree, points }, new Date(), level);
+    if (round?.id !== voided.current) store.recordSung({ mode: question.mode, degree: question.degree, points }, new Date(), level);
     setTotals((prev) => ({
       answered: prev.answered + 1,
       correct: prev.correct + (hit ? 1 : 0),
@@ -164,7 +184,7 @@ export function useFunctionalSing({
 
   /** A hint: before the hit it costs the round its higher stars (`afterHelp`). */
   function hint(play: (question: FunctionalQuestion) => void): void {
-    if (!round) return;
+    if (!round || recording.current) return;
     setProgressOf({ id: round.id, value: afterHelp(progress) });
     play(round.question);
   }
@@ -203,7 +223,11 @@ export function useFunctionalSing({
     suggestion,
     acceptSuggestion,
     dismissSuggestion: () => setDeclined((prev) => new Set(prev).add(level)),
-    recordStart: playback.stop,
+    recordStart: () => {
+      recording.current = true;
+      playback.stop();
+    },
+    recordEnd,
     attempt,
     home,
   };
