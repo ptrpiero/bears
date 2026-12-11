@@ -45,14 +45,16 @@ test('a melody round on the real engine: the melody plays, the strip fills and u
   await expect(ex.slots.first()).toHaveText(en['functional.melody.empty']);
 
   const lit = await ex.recordLit();
-  for (let i = 0; i < notes; i++) await ex.key('1').click();
+  // Three different keys: a quick repeat of one key would count once (a bounce).
+  const entered = ['1', '2', '3'] as const;
+  for (const degree of entered) await ex.key(degree).click();
   const melody = await ex.melodyAnswer();
   expect(melody).toHaveLength(notes);
   await expect(ex.undo).toBeDisabled();
   await expect(ex.row).toHaveAccessibleName(en['functional.answers.compare']);
-  // Each slot shows the 1 entered, marked right where the melody has a 1.
+  // Each slot shows the degree entered, marked right where the melody has it.
   for (const [i, degree] of melody.entries()) {
-    await expect(ex.slots.nth(i)).toHaveText('1' + (degree === '1' ? en['answers.correctSuffix'] : en['answers.wrongSuffix']));
+    await expect(ex.slots.nth(i)).toHaveText(entered[i] + (degree === entered[i] ? en['answers.correctSuffix'] : en['answers.wrongSuffix']));
   }
   // The melody plays again with its keys lit in order (autoPlay), then nothing stays lit.
   await expect.poll(() => lit.read(), { timeout: notes * DEFAULT_SETTINGS.noteDuration * 1000 + EXPECT_TIMEOUT_MS }).toEqual(melody.map(degreeSymbol));
@@ -80,7 +82,10 @@ for (const viewport of [
         await useWideFont(page);
         const ex = degreesExercise(page);
         await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[level].degrees.length);
-        await ex.key('1').click();
+        // Level 8 enters altered degrees, the widest glyphs (♭3 ♯4 ♭7): the slots must still fit the column.
+        const entries = level === 8 ? (['b3', '#4', 'b7'] as const) : (['1', '2', '3'] as const);
+        await ex.key(entries[0]).click();
+        await ex.key(entries[1]).click();
         const before = [ex.cadence, ex.melody, ...(await ex.slots.all()), ex.undo, ...(await ex.keys.all()), ex.skip];
         for (const control of before) {
           await expect(control).toBeInViewport({ ratio: 1 });
@@ -97,7 +102,7 @@ for (const viewport of [
         expect(strip && melody && strip.y >= melody.y + melody.height).toBe(true);
 
         const skip = await ex.skip.boundingBox();
-        for (let i = 1; i < MELODY_LEVELS[2].notes; i++) await ex.key('1').click();
+        await ex.key(entries[2]).click();
         await expect(ex.feedback).toBeVisible();
         expect((await ex.next.boundingBox())?.y).toBeCloseTo(skip?.y ?? NaN, 0);
         // The feedback's paragraph: the melody line inside it is an inline span, whose box centre may fall between its lines.
@@ -107,6 +112,8 @@ for (const viewport of [
           await expectNotCovered(control);
         }
         await expectNoScroll(page);
+        // Every slot keeps its glyph inside its box.
+        for (const slot of await ex.slots.all()) expect(await slot.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       });
     }
   });

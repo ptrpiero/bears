@@ -5,7 +5,7 @@ import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
 import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, swipeTo } from './test/app';
 import { engine } from './test/audio';
-import { COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
+import { COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
 import { fm, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, escapeRegExp, t } from './test/i18n';
 import { mic } from './test/mic';
@@ -34,9 +34,12 @@ async function startDegrees(): Promise<UserEvent> {
   return user;
 }
 
-/** Taps the keys of `degrees` in order. */
+/** Taps the keys of `degrees` in order, a deliberate moment apart (past the guard against a bounce). */
 async function enter(user: UserEvent, degrees: readonly string[]): Promise<void> {
-  for (const degree of degrees) await user.click(degreeKey(degree));
+  for (const degree of degrees) {
+    await user.click(degreeKey(degree));
+    mic.advance(MELODY_REPEAT_GUARD_MS);
+  }
 }
 
 describe('Degrees melodies (#142)', () => {
@@ -93,7 +96,7 @@ describe('Degrees melodies (#142)', () => {
       await waitFor(() => expect(melodyButton()).toHaveFocus());
       expect(slots()).toHaveLength(3);
       for (const slot of slots()) expect(slot).toHaveTextContent(en['functional.melody.empty']);
-      expect(undo()).toBeDisabled();
+      expect(undo()).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('fills the strip left to right, takes the last entry back with Undo, and records nothing before the last note', async () => {
@@ -101,7 +104,7 @@ describe('Degrees melodies (#142)', () => {
       const user = await startDegrees();
       await enter(user, ['5', '3']);
       expect(slots().map((s) => s.textContent)).toEqual(['5', '3', en['functional.melody.empty']]);
-      expect(undo()).toBeEnabled();
+      expect(undo()).toHaveAttribute('aria-disabled', 'false');
       // Entering plays nothing and leaves the keys answering.
       expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
       expect(loadFunctional().recent).toEqual([]);
@@ -109,8 +112,40 @@ describe('Degrees melodies (#142)', () => {
       await user.click(undo());
       expect(slots().map((s) => s.textContent)).toEqual(['5', en['functional.melody.empty'], en['functional.melody.empty']]);
       await user.click(undo());
-      expect(undo()).toBeDisabled();
+      expect(undo()).toHaveAttribute('aria-disabled', 'true');
       expect(loadFunctional().recent).toEqual([]);
+    });
+
+    it('announces each entry and each undo in a polite live region, and keeps the focus on Undo when the strip empties', async () => {
+      functionalQuestions.push(fm(['5', '4', '3']));
+      const user = await startDegrees();
+      expect(strip()).toHaveAttribute('role', 'list');
+      // The strip's own live region, beside the list and Undo.
+      const live = () => strip().parentElement?.querySelector('[aria-live="polite"]');
+      await enter(user, ['5', '3']);
+      expect(live()).toHaveTextContent(t('functional.melody.entered', { n: 2, total: 3, degree: '3' }));
+      await user.click(undo());
+      expect(live()).toHaveTextContent(t('functional.melody.removed', { n: 2 }));
+      await user.click(undo());
+      expect(live()).toHaveTextContent(t('functional.melody.removed', { n: 1 }));
+      // The strip is empty: Undo keeps the focus, says it can do nothing, and a further tap changes nothing.
+      expect(undo()).toHaveFocus();
+      expect(undo()).toHaveAttribute('aria-disabled', 'true');
+      await user.click(undo());
+      expect(slots().every((s) => s.textContent === en['functional.melody.empty'])).toBe(true);
+    });
+
+    it('enters a note once for a double tap or a bounce on one key, and again after a deliberate pause', async () => {
+      functionalQuestions.push(fm(['1', '1', '3'], { midis: [60, 72, 64] }));
+      const user = await startDegrees();
+      await user.dblClick(degreeKey('1'));
+      expect(slots().map((s) => s.textContent)).toEqual(['1', en['functional.melody.empty'], en['functional.melody.empty']]);
+      mic.advance(MELODY_REPEAT_GUARD_MS);
+      await user.click(degreeKey('1'));
+      expect(slots().map((s) => s.textContent)).toEqual(['1', '1', en['functional.melody.empty']]);
+      // Two different keys in quick succession both count.
+      await user.click(degreeKey('3'));
+      expect(loadFunctional().recent.map((e) => e.answered)).toEqual(['1', '1', '3']);
     });
 
     it('marks every slot once full, announces how many notes were right and the melody, and records each note under kind melody', async () => {
@@ -121,7 +156,7 @@ describe('Degrees melodies (#142)', () => {
 
       // Per slot: the degree entered and the outcome in its name, the marks of the keys.
       expect(slots().map((s) => s.textContent)).toEqual(['5' + en['answers.correctSuffix'], '3' + en['answers.wrongSuffix'], '3' + en['answers.correctSuffix']]);
-      expect(undo()).toBeDisabled();
+      expect(undo()).toHaveAttribute('aria-disabled', 'true');
       const feedback = visible(new RegExp(t('functional.was', { degree: '5 4 3' }).replace('.', '\\.')));
       expect(feedback.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
       const live = feedback.closest('[aria-live]') as HTMLElement;

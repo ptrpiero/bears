@@ -299,7 +299,7 @@ export default function FunctionalExercise({
         </div>
 
         {/* Under the card, so it sits right above the keys on phones and fits beside them in short landscape. */}
-        {melody && <MelodyStrip length={melody.length} entries={entries} results={results} onUndo={onUndo} />}
+        {melody && <MelodyStrip key={round.id} length={melody.length} entries={entries} results={results} onUndo={onUndo} />}
       </div>
 
       <div className={`flex flex-1 flex-col gap-4 short-landscape:gap-2 ${offer ? 'short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2' : ''}`}>

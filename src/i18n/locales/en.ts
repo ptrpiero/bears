@@ -154,6 +154,8 @@ export const dictionary = {
   'functional.melody.empty': 'empty',
   'functional.melody.right.one': '{n} of {total} right.',
   'functional.melody.right.other': '{n} of {total} right.',
+  'functional.melody.entered': 'Note {n} of {total}: {degree}',
+  'functional.melody.removed': 'Note {n} removed.',
   'functional.melody.replay': 'Melody {degrees}',
   'functional.undo': 'Undo',
   'functional.sing': 'Sing degree {degree}',

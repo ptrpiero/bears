@@ -151,6 +151,8 @@ const dictionary: Dictionary = {
   'functional.melody.empty': 'vuoto',
   'functional.melody.right.one': '{n} giusta su {total}.',
   'functional.melody.right.other': '{n} giuste su {total}.',
+  'functional.melody.entered': 'Nota {n} di {total}: {degree}',
+  'functional.melody.removed': 'Nota {n} tolta.',
   'functional.melody.replay': 'Melodia {degrees}',
   'functional.undo': 'Annulla',
   'functional.sing': 'Canta il grado {degree}',

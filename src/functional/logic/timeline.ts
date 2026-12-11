@@ -8,7 +8,7 @@
  * - `CADENCE_GAP_S` 0.9 s of real silence between the end of the final chord's release and the question note;
  * - the question note lasts the user's `noteDuration` (`DEFAULT_NOTE_S` 1.0 s without one); a melody's notes (#142) each
  *   last as long, one after the other (`noteTimeline`), and so they do when the melody replays after the answer with
- *   each key lit (`melodyTimeline`, part `melody`);
+ *   each key lit (`melodyTimeline`, part `melody`, dark for `MELODY_LIGHT_GAP_S` between notes);
  * - resolution steps `PATH_STEP_S` 0.3 s, the final tonic `FINAL_TONIC_S` 0.8 s over a soft tonic triad voiced under
  *   the arrival note (`RESOLUTION_TRIAD_OFFSETS`); when that would sound below `RESOLUTION_BAND` (an arrival in the low
  *   octaves of the wide register, where a bass is inaudible on phone speakers) the whole triad moves up an octave, so
@@ -123,11 +123,17 @@ export function noteTimeline(question: FunctionalQuestion, { noteDuration = DEFA
   };
 }
 
-/** A melody replayed after the answer: the same notes as `noteTimeline`, one `melody` segment per note carrying its degree, so its key lights. */
+/**
+ * A melody's lit key goes dark this long (s) before the next note, so two notes of the same degree in a row (`1 → 1'`
+ * at M3) show as two flashes, not one long one (`highlightPlan` passes through `null` in the gap).
+ */
+export const MELODY_LIGHT_GAP_S = 0.08;
+
+/** A melody replayed after the answer: the same notes as `noteTimeline`, one `melody` segment per note carrying its degree (ending `MELODY_LIGHT_GAP_S` early), so its key lights. */
 export function melodyTimeline(question: FunctionalQuestion, { noteDuration = DEFAULT_NOTE_S }: TimelineOptions = {}): Timeline {
   return {
     notes: noteTimeline(question, { noteDuration }).notes,
-    segments: questionNotes(question).map(({ degree }, i) => ({ part: 'melody', degree, from: i * noteDuration, to: (i + 1) * noteDuration })),
+    segments: questionNotes(question).map(({ degree }, i) => ({ part: 'melody', degree, from: i * noteDuration, to: (i + 1) * noteDuration - MELODY_LIGHT_GAP_S })),
   };
 }
 

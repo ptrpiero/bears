@@ -26,6 +26,12 @@ export interface FunctionalSessionTotals {
  */
 export const COMPARE_GUARD_MS = 600;
 
+/**
+ * In a melody round, a second tap on the same key within this long (ms) of the first is ignored: a bounce or a double
+ * tap must not enter the note twice. A deliberate repeat (`1 → 1'` at M3) waits a moment longer. Timed with `performance.now()`.
+ */
+export const MELODY_REPEAT_GUARD_MS = 300;
+
 const EMPTY_TOTALS: FunctionalSessionTotals = { answered: 0, correct: 0 };
 
 export interface FunctionalTraining {
@@ -108,7 +114,8 @@ export interface FunctionalTraining {
  * - Melodies (#142, decision D23): with a melody level chosen (`store.melody`), every round is a `MelodyQuestion`
  *   (`generateMelodyQuestion` at the level's degrees and mode, weighted by the same adaptive probabilities; the
  *   confusion schedule and the degree-repeat rule are for single degrees only). `answer` enters the next note's degree
- *   (`entries`), `undo` takes the last one back; nothing stops or is recorded until the last note is entered. Then
+ *   (`entries`, mirrored in a ref so that two answers in one render complete the melody once), `undo` takes the last one
+ *   back, and a repeat of the same key within `MELODY_REPEAT_GUARD_MS` is ignored (a bounce or double tap); nothing stops or is recorded until the last note is entered. Then
  *   what plays stops, each note is recorded as an answer of kind `melody` (degree asked, degree entered, at the level,
  *   with its own position), the session totals count the melody once (right only when every note is), and with
  *   `autoPlay` on the melody plays again with its keys lit (`playMelody`; `resolution` replays it). Compare works as
@@ -142,6 +149,13 @@ export function useFunctionalTraining({
   /** When the round was answered (`performance.now()`), for `COMPARE_GUARD_MS`. */
   const answeredAt = useRef(-Infinity);
   const [last, setLast] = useState<FunctionalQuestion | null>(null);
+  /**
+   * The melody entries of the running round, kept in step with the reducer's `entries` but updated synchronously, so two
+   * answers in the same render (before the reducer's state reaches this closure) still complete the melody exactly once.
+   */
+  const melodyEntries = useRef<DegreeId[]>([]);
+  /** The latest melody entry and when it was made, for `MELODY_REPEAT_GUARD_MS`. */
+  const lastEntry = useRef<{ degree: DegreeId; at: number } | null>(null);
   const level = playableLevel(store.level);
   const melodyLevel = isMelodyLevel(store.melody) ? store.melody : null;
   // The statistics reset (reachable during the exercise) empties the recent log: the planned confusions go with it.
@@ -180,6 +194,8 @@ export function useFunctionalTraining({
 
   function begin(question: FunctionalQuestion): void {
     dispatch({ type: 'new', question });
+    melodyEntries.current = [];
+    lastEntry.current = null;
     setLast(question);
     replaying.current = false;
     if (settings.autoPlay) playWithCadence(question, true);
@@ -204,8 +220,13 @@ export function useFunctionalTraining({
     if (!round || isAnswered(round)) return;
     const { question } = round;
     if (question.kind === 'melody') {
+      const now = performance.now();
+      if (melodyEntries.current.length >= question.melody.length) return;
+      if (lastEntry.current?.degree === degree && now - lastEntry.current.at < MELODY_REPEAT_GUARD_MS) return;
+      lastEntry.current = { degree, at: now };
+      const entries = [...melodyEntries.current, degree];
+      melodyEntries.current = entries;
       dispatch({ type: 'answer', answer: degree });
-      const entries = [...round.entries, degree];
       if (entries.length < question.melody.length) return;
       playback.stop();
       answeredAt.current = performance.now();
@@ -231,6 +252,9 @@ export function useFunctionalTraining({
   }
 
   function undo(): void {
+    if (!round || round.question.kind !== 'melody' || melodyEntries.current.length >= round.question.melody.length) return;
+    melodyEntries.current = melodyEntries.current.slice(0, -1);
+    lastEntry.current = null;
     dispatch({ type: 'undo' });
   }
 

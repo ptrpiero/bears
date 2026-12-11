@@ -155,6 +155,8 @@ const dictionary: Dictionary = {
   'functional.melody.empty': 'vazio',
   'functional.melody.right.one': '{n} de {total} certa.',
   'functional.melody.right.other': '{n} de {total} certas.',
+  'functional.melody.entered': 'Nota {n} de {total}: {degree}',
+  'functional.melody.removed': 'Nota {n} apagada.',
   'functional.melody.replay': 'Melodia {degrees}',
   'functional.undo': 'Desfazer',
   'functional.sing': 'Cante o grau {degree}',

@@ -15,6 +15,7 @@ import {
   FINAL_CHORD_S,
   FINAL_TONIC_S,
   highlightPlan,
+  MELODY_LIGHT_GAP_S,
   melodyTimeline,
   noteTimeline,
   PATH_STEP_S,
@@ -109,11 +110,19 @@ describe('melodies (#142)', () => {
   it('replays it after the answer with one melody segment per note, carrying its degree', () => {
     const timeline = melodyTimeline(melody, { noteDuration });
     expect(timeline.notes).toEqual(noteTimeline(melody, { noteDuration }).notes);
+    const end = (i: number) => i * noteDuration - MELODY_LIGHT_GAP_S;
     expect(timeline.segments).toEqual([
-      { part: 'melody', degree: '5', from: 0, to: noteDuration },
-      { part: 'melody', degree: '4', from: noteDuration, to: 2 * noteDuration },
-      { part: 'melody', degree: '3', from: 2 * noteDuration, to: 3 * noteDuration },
+      { part: 'melody', degree: '5', from: 0, to: end(1) },
+      { part: 'melody', degree: '4', from: noteDuration, to: end(2) },
+      { part: 'melody', degree: '3', from: 2 * noteDuration, to: end(3) },
     ]);
+  });
+
+  it('breaks the light between two notes of the same degree, so both show', () => {
+    const octave: MelodyQuestion = { ...melody, melody: [{ degree: '1', midi: T }, { degree: '1', midi: T + 12 }, { degree: '3', midi: T + 4 }] };
+    const plan = highlightPlan(melodyTimeline(octave, { noteDuration }).segments, 0);
+    expect(plan.map((c) => c.sounding?.degree ?? null)).toEqual(['1', null, '1', null, '3', null]);
+    expect(plan[1]?.atMs).toBe(Math.round((noteDuration - MELODY_LIGHT_GAP_S) * 1000));
   });
 });
 
