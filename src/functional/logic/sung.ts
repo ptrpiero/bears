@@ -11,10 +11,10 @@
  * round left without attempts is not (as in interval singing). Pure; validated field by field on load like the rest of
  * the functional data (invalid days, tallies and entries are dropped one by one, points never above the maximum).
  */
-import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
+import { CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
 import { MAX_POINTS, type Points } from '../../logic/points';
 import { isDegreeId, isMode, type DegreeId, type Mode } from './degrees';
-import { cleanEntries, isCount, isRecord, type BestDay, type DayPoint } from './stats';
+import { bestDayOf, cleanEntries, dailySeriesOf, isCount, isRecord, type BestDay, type DayPoint } from './stats';
 
 /** The newest sung rounds kept in `recent`. */
 export const SUNG_RECENT_CAP = 200;
@@ -105,12 +105,7 @@ export function sungPerDegree(history: SungHistory, mode: Mode): SungDegreeTalli
 
 /** The day with the most stars; with a tie the earliest keeps the record. Null without stars. */
 export function sungBestDay(history: SungHistory): BestDay | null {
-  let best: BestDay | null = null;
-  for (const key of Object.keys(history).sort()) {
-    const { points } = dayTotals(history[key]);
-    if (points > 0 && (best === null || points > best.points)) best = { key, points };
-  }
-  return best;
+  return bestDayOf(history, (day) => dayTotals(day).points);
 }
 
 /** Stars of the day of `date`. */
@@ -120,12 +115,15 @@ export function sungDayPoints(history: SungHistory, date: Date): number {
 
 /** The last `days` days up to `today`, oldest first, empty days included: the stars (`points`) of the rounds (`attempts`). */
 export function sungDailySeries(history: SungHistory, today: Date, days = CHART_DAYS): DayPoint[] {
-  const end = dayKey(today);
-  return Array.from({ length: days }, (_, i) => {
-    const key = addDays(end, i - days + 1);
-    const { rounds, points } = dayTotals(history[key]);
-    return { key, attempts: rounds, points };
-  });
+  return dailySeriesOf(
+    history,
+    today,
+    (day) => {
+      const { rounds, points } = dayTotals(day);
+      return { attempts: rounds, points };
+    },
+    days,
+  );
 }
 
 function isPoints(v: unknown): v is Points {

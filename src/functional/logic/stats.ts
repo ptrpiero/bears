@@ -104,14 +104,19 @@ export interface BestDay {
   points: number;
 }
 
-/** The day with the most right answers; with a tie the earliest keeps the record. Null without right answers. */
-export function bestDay(history: FunctionalHistory): BestDay | null {
+/** The day with the most points (`pointsOf` a day record) in `history`; with a tie the earliest keeps the record. Null without points. Shared with the sung results. */
+export function bestDayOf<D>(history: Readonly<Record<string, D>>, pointsOf: (day: D | undefined) => number): BestDay | null {
   let best: BestDay | null = null;
   for (const key of Object.keys(history).sort()) {
-    const { right } = dayTotals(history[key]);
-    if (right > 0 && (best === null || right > best.points)) best = { key, points: right };
+    const points = pointsOf(history[key]);
+    if (points > 0 && (best === null || points > best.points)) best = { key, points };
   }
   return best;
+}
+
+/** The day with the most right answers; with a tie the earliest keeps the record. Null without right answers. */
+export function bestDay(history: FunctionalHistory): BestDay | null {
+  return bestDayOf(history, (day) => dayTotals(day).right);
 }
 
 /** Right answers of the day of `date`. */
@@ -126,16 +131,31 @@ export interface DayPoint {
   points: number;
 }
 
+/** The last `days` days up to `today`, oldest first, empty days included, each through `pointOf` its day record. Shared with the sung results. */
+export function dailySeriesOf<D>(
+  history: Readonly<Record<string, D>>,
+  today: Date,
+  pointOf: (day: D | undefined) => Omit<DayPoint, 'key'>,
+  days = CHART_DAYS,
+): DayPoint[] {
+  const end = dayKey(today);
+  return Array.from({ length: days }, (_, i) => {
+    const key = addDays(end, i - days + 1);
+    return { key, ...pointOf(history[key]) };
+  });
+}
+
 /** The last `days` days up to `today`, oldest first, empty days included: points = right answers of the day. */
 export function dailySeries(history: FunctionalHistory, today: Date, days = CHART_DAYS): DayPoint[] {
-  const end = dayKey(today);
-  const out: DayPoint[] = [];
-  for (let i = days - 1; i >= 0; i--) {
-    const key = addDays(end, -i);
-    const { right, total } = dayTotals(history[key]);
-    out.push({ key, attempts: total, points: right });
-  }
-  return out;
+  return dailySeriesOf(
+    history,
+    today,
+    (day) => {
+      const { right, total } = dayTotals(day);
+      return { attempts: total, points: right };
+    },
+    days,
+  );
 }
 
 export function isCount(v: unknown): v is number {
