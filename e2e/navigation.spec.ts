@@ -81,4 +81,21 @@ test.describe('home pager @layout', () => {
       await expectIndicatorUnder(label);
     }
   });
+
+  test('a leftover feature-flag value and a ?degrees=off address are ignored: four tabs, nothing rewritten', async ({
+    page,
+    seed,
+  }) => {
+    await seed();
+    // The only hand-written storage value in the suite: it imitates what the removed flag left on a tester's device.
+    const key = 'ear-training-intervalli:features';
+    const stored = JSON.stringify({ version: 1, degrees: false });
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, stored] as const);
+    await page.goto('/?degrees=off');
+    const h = home(page);
+    await expect(page.getByRole('tab')).toHaveCount(4);
+    await expect(h.tab(en['pager.degrees'])).toBeVisible();
+    expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(stored);
+    expect(new URL(page.url()).search).toBe('?degrees=off');
+  });
 });

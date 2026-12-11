@@ -61,7 +61,7 @@ from Settings.
   voice: its questions start between C3 and C5 and never go below A2.
 
 - **Piano**: page to the right of *Training* on the home screen, reachable with a horizontal swipe or from the tabs at
-  the top (*Tuner* / *Training* / *Piano*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+  the top (*Tuner* / *Training* / *Piano* / *Degrees*). The home screen always opens on *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
   chip replays its last question and highlights its keys.
