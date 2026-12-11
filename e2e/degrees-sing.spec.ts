@@ -1,4 +1,7 @@
 import { test, expect } from './fixtures';
+import { formatPercent } from '../src/i18n/format';
+import { MAX_POINTS } from '../src/logic/points';
+import { SING_MASTERY_ROUNDS } from '../src/test/functional';
 import { bringToForeground, en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, sendToBackground } from './helpers';
 import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
@@ -29,6 +32,28 @@ test.describe('Degrees: Sing', () => {
     await expect(round.next).toBeFocused();
   });
 
+  test('the tonic drone sounds and is a hint; the round shows in the Degrees Sing statistics', async ({ page, voice }) => {
+    const degrees = await openDegrees(page);
+    await degrees.start.click();
+    const round = degreesSing(page, voice);
+    await expect(round.heading).toBeVisible();
+    await round.drone.click();
+    await expect(round.dronePlaying).toBeVisible();
+    await expect(round.stars(1)).toBeVisible();
+
+    await round.attempt(OFF_PITCH);
+    await round.attempt(await round.target(OFF_PITCH));
+    await expect(round.result('sing.hit')).toBeVisible();
+    await expect(round.stars(1, true)).toBeVisible();
+
+    await round.home.click();
+    await home(page).header.getByRole('button', { name: en['stats.open'] }).click();
+    const sheet = page.getByRole('dialog', { name: en['stats.title'] });
+    await expect(sheet.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
+    await expect(sheet.getByRole('radio', { name: en['practice.sing'] })).toBeChecked();
+    await expect(sheet.getByText(en['stats.score'], { exact: true }).locator('..')).toContainText(formatPercent('en', (1 / MAX_POINTS) * 100));
+  });
+
   test('the toggle never starts the microphone; Start does, and background and Home stop it', async ({ page, voice }) => {
     const degrees = await openDegrees(page);
     await degrees.practice('practice.choose').click();
@@ -55,8 +80,10 @@ test.describe('Degrees: Sing', () => {
 });
 
 test.describe('Degrees: Sing fits the screen @layout', () => {
-  test('the page, a miss and a hit: nothing wider than the screen, record, resolution and Next in view', async ({ page, seed, voice }) => {
-    await seed({ features: { degrees: true }, functional: { practice: 'sing' } });
+  test('the page, a miss and a hit: nothing wider than the screen, record, drone, resolution, Next and the level offer in view', async ({ page, seed, voice }) => {
+    // Level 1 already mastered in Sing: the hit brings the level offer.
+    const sung = (['1', '3', '5'] as const).flatMap((degree) => Array.from({ length: SING_MASTERY_ROUNDS }, () => ({ degree, points: MAX_POINTS as 3 })));
+    await seed({ features: { degrees: true }, functional: { practice: 'sing', sung } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     const overflow = await home(page).degrees.evaluate((el) => el.scrollHeight - el.clientHeight);
@@ -66,6 +93,8 @@ test.describe('Degrees: Sing fits the screen @layout', () => {
 
     const round = degreesSing(page, voice);
     await expect(round.record).toBeInViewport();
+    await expect(round.drone).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(round.drone);
     await expectNoHorizontalOverflow(page);
 
     await round.record.click();
@@ -81,5 +110,9 @@ test.describe('Degrees: Sing fits the screen @layout', () => {
 
     await round.attempt(await round.target(OFF_PITCH));
     await expect(round.next).toBeInViewport();
+    await expect(round.acceptLevel(2)).toBeVisible();
+    await expectNotCovered(round.acceptLevel(2));
+    await expectNotCovered(round.next);
+    await expectNoHorizontalOverflow(page);
   });
 });

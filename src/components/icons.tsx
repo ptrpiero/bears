@@ -216,6 +216,14 @@ export const FlagIcon = (p: IconProps) => (
   </Base>
 );
 
+/** A note held on: the Degrees sing exercise's tonic drone. */
+export const DroneIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="6.5" cy="12" rx="3.5" ry="2.75" />
+    <path d="M10 12h11M10 8.5h11M10 15.5h11" opacity="0.5" />
+  </Base>
+);
+
 /** Filled square: stop recording. */
 export const StopIcon = (p: IconProps) => (
   <Base {...p}>

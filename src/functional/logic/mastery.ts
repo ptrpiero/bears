@@ -79,9 +79,10 @@ function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId, reg
 /**
  * The current stint at `level`: the trailing run of `recent` logged at that level, that is, everything after the last
  * entry logged at a different level (or without one). Both offers read only this evidence, so it is never old:
- * going down and up again starts afresh, and so does returning to a level after days.
+ * going down and up again starts afresh, and so does returning to a level after days. The sing mastery rule (`sing.ts`)
+ * reads its own log the same way.
  */
-export function currentStint(recent: readonly RecentAnswer[], level: number): RecentAnswer[] {
+export function currentStint<T extends { level?: number }>(recent: readonly T[], level: number): T[] {
   let start = recent.length;
   while (start > 0 && recent[start - 1]?.level === level) start--;
   return recent.slice(start);

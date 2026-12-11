@@ -9,6 +9,7 @@ import {
   hasProgress,
   isFunctionalLevelNumber,
   recordAnswer,
+  recordSung,
   resetProgress,
   sanitizeFunctionalData,
   practiceOf,
@@ -205,3 +206,34 @@ describe('practice', () => {
   });
 });
 
+
+describe('sung rounds', () => {
+  const sung = (data = emptyFunctionalData()) => recordSung(data, { mode: 'major', degree: '5', points: 2 }, day2, 1);
+
+  it('are stored apart from the answers, absent until the first one', () => {
+    expect(emptyFunctionalData()).not.toHaveProperty('sung');
+    const data = sung(recordAnswer(emptyFunctionalData(), right('3'), day1));
+    expect(data.recent).toHaveLength(1);
+    expect(data.sung?.recent).toEqual([{ mode: 'major', degree: '5', points: 2, day: dayKey(day2), level: 1 }]);
+    expect(totals(data.history)).toEqual({ right: 1, total: 1 });
+  });
+
+  it('count for the streak and the reset, which clears them and keeps level and practice', () => {
+    const data = sung(setPractice(setLevel(emptyFunctionalData(), 2), 'sing'));
+    expect(hasProgress(data)).toBe(true);
+    expect(functionalPracticeDays(data)).toEqual([dayKey(day2)]);
+    expect(functionalPracticeDays(recordAnswer(data, right('3'), day2))).toEqual([dayKey(day2)]);
+    expect(functionalPracticeDays(recordAnswer(data, right('3'), day1)).sort()).toEqual([dayKey(day1), dayKey(day2)]);
+    expect(resetProgress(data)).toEqual({ level: 2, history: {}, recent: [], practice: 'sing' });
+  });
+
+  it('are sanitized on load: kept when valid, the field dropped when it is not an object, older data without it unchanged', () => {
+    const data = sung(recordAnswer(emptyFunctionalData(), right('3'), day1));
+    expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(data)))).toEqual(data);
+    const broken = sanitizeFunctionalData({ ...data, sung: 'many' });
+    expect(broken).not.toHaveProperty('sung');
+    expect(broken.recent).toHaveLength(1);
+    const older = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(older)))).toEqual(older);
+  });
+});

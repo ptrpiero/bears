@@ -99,6 +99,11 @@ export function degreesSing(page: Page, voice: FakeVoice) {
         escapeRegExp(en['exercise.playing']).replace(escapeRegExp('{label}'), escapeRegExp(en['functional.resolution']).replace(escapeRegExp('{path}'), '.+')),
       ),
     }),
+    /** The tonic drone hint, also while it sounds ("Tonic drone (playing)"). */
+    drone: page.getByRole('button', { name: new RegExp(`^${escapeRegExp(en['functional.drone'])}( |$)`) }),
+    dronePlaying: page.getByRole('button', { name: t('exercise.playing', { label: en['functional.drone'] }) }),
+    /** The level offer's accept button ("Go to level 2"). */
+    acceptLevel: (n: number) => page.getByRole('button', { name: t('exercise.suggestionAccept', { n }) }),
     holdRing: page.getByRole('progressbar', { name: en['sing.noteHeld'] }),
     stars: (n: number, earned = false) => page.getByRole('img', { name: t.plural(earned ? 'sing.starsEarned' : 'sing.stars', n) }),
     /** Visible result title (the same text is also in a polite live region). */

@@ -7,6 +7,7 @@ import type { FunctionalQuestion } from '../logic/question';
 import {
   cadenceTimeline,
   compareTimeline,
+  droneTimeline,
   highlightPlan,
   noteTimeline,
   resolutionTimeline,
@@ -48,6 +49,8 @@ export interface FunctionalPlayback {
   playResolution: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
   /** A degree tapped after the answer: its note nearest the question note, then its path home; `sounding.degree` follows its steps. */
   playCompare: (question: FunctionalQuestion, degree: DegreeId, s: PlaybackSettings) => Promise<boolean>;
+  /** The sing exercise's tonic drone (a hint): the tonic nearest the question note, held; `sounding.degree` is 1. */
+  playDrone: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
 }
 
 /**
@@ -157,5 +160,6 @@ export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => v
     playNote: (question, s) => play(noteTimeline(question, timelineOptions(s)), s),
     playResolution: (question, s) => play(resolutionTimeline(question), s),
     playCompare: (question, degree, s) => play(compareTimeline(question, degree), s),
+    playDrone: (question, s) => play(droneTimeline(question), s),
   };
 }

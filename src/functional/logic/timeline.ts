@@ -18,7 +18,8 @@
  * tonic at half a chord voice (`RESOLUTION_TRIAD_GAIN`).
  *
  * Timbre (decision D15): `cadenceTimbre` stamps the cadence notes, so the cadence can override a timbre whose bass is
- * inaudible on phone speakers (the hook passes the engine's choice); every other note plays in the user's timbre.
+ * inaudible on phone speakers (the hook passes the engine's choice); every other note plays in the user's timbre, except
+ * the sing exercise's tonic drone (`DRONE_TIMBRE`, sustained).
  *
  * `ScheduledNote` is structurally the engine's type (story #121, `audio/engine.ts`), defined here so the domain
  * imports no engine code: the hooks pass the notes straight through.
@@ -35,6 +36,10 @@ export const CADENCE_GAP_S = 0.9;
 export const DEFAULT_NOTE_S = 1.0;
 export const PATH_STEP_S = 0.3;
 export const FINAL_TONIC_S = 0.8;
+/** How long the sing exercise's tonic drone is held. */
+export const DRONE_S = 3;
+/** The drone's timbre, whatever the user's: it must sustain (a piano note dies away) and carry on phone speakers. */
+export const DRONE_TIMBRE: Timbre = 'triangle';
 
 export const CHORD_VOICE_GAIN = 1 / Math.sqrt(4);
 export const QUESTION_NOTE_GAIN = CHORD_VOICE_GAIN;
@@ -58,10 +63,10 @@ export interface ScheduledNote {
   timbre?: Timbre;
 }
 
-/** What is sounding: the cadence, the question note, the resolution path or a degree tapped after the answer (compare). */
-export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare';
+/** What is sounding: the cadence, the question note, the resolution path, a degree tapped after the answer (compare) or the sing exercise's tonic drone. */
+export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare' | 'drone';
 
-/** A stretch of a timeline. `degree` only on resolution and compare steps: the question note never names its degree. */
+/** A stretch of a timeline. `degree` only on resolution and compare steps and on the drone (1): the question note never names its degree. */
 export interface Segment {
   part: TimelinePart;
   degree?: DegreeId;
@@ -171,6 +176,19 @@ export function compareTimeline(question: FunctionalQuestion, degree: DegreeId):
   return {
     notes: shift === 0 ? notes : notes.map((n) => ({ ...n, midi: n.midi + shift })),
     segments: segments.map((segment) => ({ ...segment, part: 'compare' })),
+  };
+}
+
+/**
+ * The sing exercise's tonic drone (story #145, musicologist §1.6): the tonic nearest the note to sing (`nearestNote`, so
+ * it lies in the voice's register), held `DRONE_S` in `DRONE_TIMBRE` at the question note's level. A hint, never the
+ * default context: it plays only on request, and its segment carries degree 1, so the tonic's slot lights while it sounds.
+ */
+export function droneTimeline(question: FunctionalQuestion): Timeline {
+  const midi = nearestNote('1', question.tonic, question.midi);
+  return {
+    notes: [{ midi, at: 0, duration: DRONE_S, gain: QUESTION_NOTE_GAIN, timbre: DRONE_TIMBRE }],
+    segments: [{ part: 'drone', degree: '1', from: 0, to: DRONE_S }],
   };
 }
 

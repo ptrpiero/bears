@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { CHROMATIC_DEGREES, DEGREE_SEMITONES } from './degrees';
-import { sungDegree, sungOtherDegree } from './sing';
+import { MAX_POINTS, type Points } from '../../logic/points';
+import { FUNCTIONAL_LEVELS } from './levels';
+import { isSungLevelMastered, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, singLevelUpFor, sungDegree, sungOtherDegree } from './sing';
+import type { SungRound } from './sung';
 
 describe('sungDegree', () => {
   it('names every degree of the key, octave-folded', () => {
@@ -27,5 +30,47 @@ describe('sungOtherDegree', () => {
     expect(sungOtherDegree(67.3, 60, '5')).toBeNull();
     expect(sungOtherDegree(66.6, 60, '5')).toBeNull();
     expect(sungOtherDegree(67, 60, '5')).toBeNull();
+  });
+});
+
+/** `n` rounds of `degree` with `points` stars each, at `level` (major unless said otherwise). */
+const rounds = (degree: SungRound['degree'], n: number, points: Points, level = 1, mode: SungRound['mode'] = 'major'): SungRound[] =>
+  Array.from({ length: n }, () => ({ mode, degree, points, level }));
+/** Every degree of level 1 with `points` stars over the window. */
+const level1 = (points: Points) => (['1', '3', '5'] as const).flatMap((d) => rounds(d, SING_MASTERY_ROUNDS, points));
+const PASS = Math.ceil(SING_MASTERY_SHARE * MAX_POINTS) as Points;
+
+describe('Sing mastery', () => {
+  it('needs two thirds of the stars over the last SING_MASTERY_ROUNDS rounds of every degree', () => {
+    expect(SING_MASTERY_ROUNDS).toBe(6);
+    expect(isSungLevelMastered(level1(PASS), 1)).toBe(true);
+    expect(isSungLevelMastered(level1((PASS - 1) as Points), 1)).toBe(false);
+    // Exactly on the mark: 3 + 1 per pair of rounds averages 2 of 3.
+    const mixed = (['1', '3', '5'] as const).flatMap((d) => [...rounds(d, 3, 3), ...rounds(d, 3, 1)]);
+    expect(isSungLevelMastered(mixed, 1)).toBe(true);
+    expect(isSungLevelMastered([...mixed.slice(0, -1), { mode: 'major', degree: '5', points: 0, level: 1 }], 1)).toBe(false);
+  });
+
+  it('reads only the last rounds of a degree: old failures are forgotten, recent ones are not', () => {
+    const old = [...rounds('5', 10, 0), ...level1(MAX_POINTS)];
+    expect(isSungLevelMastered(old, 1)).toBe(true);
+    expect(isSungLevelMastered([...level1(MAX_POINTS), ...rounds('5', 3, 0)], 1)).toBe(false);
+  });
+
+  it('a degree with fewer rounds, another mode or another level fails', () => {
+    expect(isSungLevelMastered(level1(MAX_POINTS).slice(1), 1)).toBe(false);
+    const minor = (['1', '3', '5'] as const).flatMap((d) => rounds(d, SING_MASTERY_ROUNDS, MAX_POINTS, 1, 'minor'));
+    expect(isSungLevelMastered(minor, 1)).toBe(false);
+    // Only the current stint at the level counts.
+    expect(isSungLevelMastered([...level1(MAX_POINTS), ...rounds('2', 1, 3, 2)], 1)).toBe(false);
+    expect(isSungLevelMastered(level1(MAX_POINTS), 99)).toBe(false);
+  });
+
+  it('offers the next level, never past the last', () => {
+    expect(singLevelUpFor(level1(MAX_POINTS), 1)).toBe(2);
+    expect(singLevelUpFor(level1(1), 1)).toBeNull();
+    const all8 = FUNCTIONAL_LEVELS[8].degrees.flatMap((d) => rounds(d, SING_MASTERY_ROUNDS, MAX_POINTS, 8));
+    expect(isSungLevelMastered(all8, 8)).toBe(true);
+    expect(singLevelUpFor(all8, 8)).toBeNull();
   });
 });

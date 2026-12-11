@@ -90,6 +90,24 @@ async function checkTrainingSettingsAndStats(page: Page): Promise<void> {
   }
 }
 
+/** The Degrees sing exercise (its hint label included) and the Degrees section of Stats in Sing. */
+async function checkDegreesSing(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: de['pager.degrees'] }).click();
+  await expect(page.getByRole('tab', { name: de['pager.degrees'] })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tabpanel', { name: de['pager.degrees'] }).getByRole('button', { name: de['start.begin'] }).click();
+  await expect(page.getByRole('button', { name: new RegExp(`^${de['functional.drone']}`) })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoClippedLabels(page.getByRole('main'));
+
+  await page.getByRole('banner').getByRole('button', { name: de['stats.open'] }).click();
+  const stats = page.getByRole('dialog', { name: de['stats.title'] });
+  await expect(stats.getByRole('radio', { name: de['practice.sing'] })).toBeChecked();
+  await expectNoHorizontalOverflow(page);
+  await expectNoClippedLabels(stats);
+}
+
+const DEGREES_SING = { settings: { language: 'de' }, features: { degrees: true }, functional: { practice: 'sing', sung: [{ degree: '5', points: 2 }] } } as const;
+
 test.describe('German layout @layout', () => {
   test('Training, Settings and Stats fit: no horizontal overflow, no clipped labels', async ({ page, seed }) => {
     await seed({ settings: { language: 'de' }, stats: STATS });
@@ -97,6 +115,13 @@ test.describe('German layout @layout', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await waitForAppFont(page);
     await checkTrainingSettingsAndStats(page);
+  });
+
+  test('the Degrees sing exercise and its statistics fit', async ({ page, seed }) => {
+    await seed(DEGREES_SING);
+    await page.goto('/');
+    await waitForAppFont(page);
+    await checkDegreesSing(page);
   });
 });
 
@@ -109,5 +134,12 @@ test.describe('German layout on a narrow phone (320 px)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await waitForAppFont(page);
     await checkTrainingSettingsAndStats(page);
+  });
+
+  test('the Degrees sing exercise and its statistics fit', async ({ page, seed }) => {
+    await seed(DEGREES_SING);
+    await page.goto('/');
+    await waitForAppFont(page);
+    await checkDegreesSing(page);
   });
 });
