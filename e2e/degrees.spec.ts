@@ -480,6 +480,10 @@ test('the ♭ and ♯ of the chromatic keys render as real glyphs, inside their 
   await (await openDegrees(page)).start.click();
   const ex = degreesExercise(page);
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[8].degrees.length);
+  // The canvas draws with whatever fonts are loaded: wait for the self-hosted face, or the glyph may come from a fallback.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   for (const degree of FUNCTIONAL_LEVELS[8].degrees.filter(isAltered)) {
     const key = ex.key(degree);
     const symbol = degreeSymbol(degree);

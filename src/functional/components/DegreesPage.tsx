@@ -36,8 +36,8 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
   const spokenDegree = useSpokenDegree();
   const [sheetOpen, setSheetOpen] = useState(false);
   const levelName = (n: number) => t('level.n', { n });
-  // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for level 4 (level 3
-  // has the same `1–7`).
+  // One word after the degrees tells a level apart: the mode for the minor levels, the wide register for levels 4, 7 and 8
+  // (level 3 has the same `1–7` as level 4).
   const levelHint = (l: FunctionalLevel, degrees: string) => {
     const { mode, register } = FUNCTIONAL_LEVELS[l];
     const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];

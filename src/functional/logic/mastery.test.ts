@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { appendRecent, emptyFunctionalData, type RecentAnswer } from './data';
 import type { DegreeId, Position } from './degrees';
-import { FUNCTIONAL_LEVELS } from './levels';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS } from './levels';
 import {
   isLevelMastered,
   LEVEL_DOWN_MIN_WRONG,
   LEVEL_DOWN_WINDOW,
   currentStint,
   levelDownFor,
+  LOWER_LEVEL,
   levelUpFor,
   MASTERY_MIN_ANSWERS,
   MASTERY_MIN_PER_POSITION,
@@ -187,10 +188,10 @@ describe('chromatic levels (7 and 8)', () => {
     expect(isLevelMastered(log, 7)).toBe(false);
   });
 
-  it('steps down from level 8 to 7 and from level 7 to the minor level 6', () => {
+  it('steps down from level 8 to 7 and from level 7 to the major level 4, never to the minor level 6', () => {
     const wrong = (level: number) => Array.from({ length: LEVEL_DOWN_WINDOW }, () => entry('#4', '4', level));
     expect(levelDownFor(wrong(8), 8)).toBe(7);
-    expect(levelDownFor(wrong(7), 7)).toBe(6);
+    expect(levelDownFor(wrong(7), 7)).toBe(4);
   });
 });
 
@@ -237,6 +238,14 @@ describe('levelDownFor', () => {
   it('steps down through the minor levels and from the first minor level back to level 4', () => {
     expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 6), 6)).toBe(5);
     expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 5), 5)).toBe(4);
+  });
+
+  it('pins the lower level of every level: the previous one, except 7 back to the major level 4', () => {
+    expect(FUNCTIONAL_LEVEL_IDS.map((level) => LOWER_LEVEL[level])).toEqual([null, 1, 2, 3, 4, 5, 4, 7]);
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      const lower = LOWER_LEVEL[level];
+      if (lower !== null) expect(FUNCTIONAL_LEVELS[lower].mode === FUNCTIONAL_LEVELS[level].mode || level === 5).toBe(true);
+    }
   });
 
   it('never offers anything at level 1 or at a level that does not exist', () => {

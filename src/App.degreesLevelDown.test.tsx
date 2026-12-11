@@ -53,21 +53,28 @@ describe('Degrees level-down suggestion', () => {
     expect(accept(4)).toBeInTheDocument();
   });
 
-  it('names the mode when the chromatic level 7 offers the minor level 6', async () => {
-    seedFunctional({
-      level: 7,
-      answers: [
-        ...Array.from({ length: LEVEL_DOWN_WINDOW - LEVEL_DOWN_MIN_WRONG + 1 }, () => rightAnswer('5')),
-        ...Array.from({ length: LEVEL_DOWN_MIN_WRONG - 1 }, () => wrongAnswer('#4', '4')),
-      ],
+  for (const [level, lower] of [
+    [7, 4],
+    [8, 7],
+  ] as const) {
+    it(`offers the major level ${lower} from the chromatic level ${level}, without a mode word, never the minor level 6`, async () => {
+      seedFunctional({
+        level,
+        answers: [
+          ...Array.from({ length: LEVEL_DOWN_WINDOW - LEVEL_DOWN_MIN_WRONG + 1 }, () => rightAnswer('5')),
+          ...Array.from({ length: LEVEL_DOWN_MIN_WRONG - 1 }, () => wrongAnswer('#4', '4')),
+        ],
+      });
+      functionalQuestions.push(fq('#4'));
+      const { user } = renderApp();
+      await user.click(degreesStart());
+      await user.click(degreeKey('4'));
+      expect(banner()).toHaveTextContent(t('exercise.suggestion', { n: lower }));
+      expect(accept(6)).toBeNull();
+      await user.click(accept(lower) as HTMLElement);
+      expect(loadFunctional().level).toBe(lower);
     });
-    functionalQuestions.push(fq('#4'));
-    const { user } = renderApp();
-    await user.click(degreesStart());
-    await user.click(degreeKey('4'));
-    expect(banner()).toHaveTextContent(t('exercise.suggestionMode', { n: 6, mode: en['functional.mode.minor'] }));
-    expect(accept(6)).toBeInTheDocument();
-  });
+  }
 
   it('appears after the answer that makes the minimum number of wrong ones, not before', async () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);

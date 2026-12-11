@@ -15,7 +15,7 @@
  *
  * Narrow register: each degree has fixed positions (`NARROW_POSITIONS`, semitones from the tonic), within `T-5 … T+12`.
  * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
- * Wide register (level 4): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
+ * Wide register (levels 4, 7 and 8): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
  * (`widePositions`). The minor levels 5 and 6 are narrow: the musicologist's "narrow → wide" for level 6 is a later change
  * (§1.2), so the minor degrees have narrow positions only. The chromatic levels 7 and 8 (#137, decision D22) are major-based (a
  * major cadence; the altered degrees heard against it, as the musicologist names them) and wide, like level 4, so
@@ -53,8 +53,9 @@ export function isFunctionalLevel(value: unknown): value is FunctionalLevel {
 }
 
 /**
- * The level an exercise runs at for a stored level number: itself when it exists, else the highest existing level
- * below it (the stored data accepts levels up to `MAX_LEVEL` of `data.ts`, which later phases add), at least level 1.
+ * The level an exercise runs at for a stored level number: itself when it exists (1–8; levels 4, 7 and 8 are wide),
+ * else the highest existing level below it (the stored data accepts levels up to `MAX_LEVEL` of `data.ts`, which later
+ * phases add), at least level 1.
  */
 export function playableLevel(level: number): FunctionalLevel {
   return [...FUNCTIONAL_LEVEL_IDS].reverse().find((id) => id <= level) ?? FUNCTIONAL_LEVEL_IDS[0];

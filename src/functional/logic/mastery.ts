@@ -20,7 +20,8 @@
  * entry), and level 6's `b7` and raised `7` are separate degrees with their own recall and precision. The chromatic
  * levels 7 and 8 (#137) are major and wide: every degree, the altered ones included, needs both positions, and only
  * major answers count (a minor `b7` from level 6 is not a major-chromatic one). The order is one chain, 1 to 8: level 6
- * (minor) offers level 7 (major) and level 7 offers level 6 back, the exercise naming the mode that changes.
+ * (minor) offers level 7 (major), the exercise naming the mode that changes; going down, level 7 offers the major level 4
+ * and level 8 offers level 7 (`LOWER_LEVEL`, decision D22), never the minor level 6.
  *
  * There is no minimum number of days (lesson of #108). Both rules read only the current stint at the level
  * (`currentStint`: the trailing run of the log logged at that level; `level` is written by the exercise): answers
@@ -31,7 +32,7 @@
  *
  * Level down (musicologist §5.1, pm FE2-02, decision D6): at level 2 or above, when the stint has at least
  * `LEVEL_DOWN_WINDOW` answers and at least `LEVEL_DOWN_MIN_WRONG` of the last `LEVEL_DOWN_WINDOW` are wrong, the
- * previous level of the level order is offered (`levelDownFor`), reading the same evidence as the level-up.
+ * lower level of `LOWER_LEVEL` is offered (`levelDownFor`), reading the same evidence as the level-up.
  *
  * No user test took place (the product owner waived it): the D5 values stay as they are and no multi-day
  * requirement is added.
@@ -111,13 +112,20 @@ export const LEVEL_DOWN_WINDOW = 8;
 /** Wrong answers among them that offer the lower level. */
 export const LEVEL_DOWN_MIN_WRONG = 5;
 
+/**
+ * The level offered after repeated errors at each level (none at level 1): the previous one of the order, except the
+ * chromatic level 7, which goes back to the major scale of level 4 (wide, like it), not to the minor level 6 (D22).
+ */
+export const LOWER_LEVEL: Readonly<Record<FunctionalLevel, FunctionalLevel | null>> = { 1: null, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 7 };
+
 /** The level to offer after repeated errors at `level`, or null: level 1 (no lower level), a stint shorter than the window, or too few errors. */
 export function levelDownFor(recent: readonly RecentAnswer[], level: number): number | null {
-  const index = (FUNCTIONAL_LEVEL_IDS as readonly number[]).indexOf(level);
-  if (index <= 0) return null;
-  const evidence = levelEvidence(recent, level as FunctionalLevel);
+  if (!isFunctionalLevel(level)) return null;
+  const lower = LOWER_LEVEL[level];
+  if (lower === null) return null;
+  const evidence = levelEvidence(recent, level);
   if (evidence.length < LEVEL_DOWN_WINDOW) return null;
-  return evidence.slice(-LEVEL_DOWN_WINDOW).filter((e) => !e.right).length >= LEVEL_DOWN_MIN_WRONG ? (FUNCTIONAL_LEVEL_IDS[index - 1] as number) : null;
+  return evidence.slice(-LEVEL_DOWN_WINDOW).filter((e) => !e.right).length >= LEVEL_DOWN_MIN_WRONG ? lower : null;
 }
 
 /**
