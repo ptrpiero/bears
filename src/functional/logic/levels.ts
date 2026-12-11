@@ -18,8 +18,18 @@
  * Wide register (levels 4, 7 and 8): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
  * (`widePositions`). The minor levels 5 and 6 are narrow: the musicologist's "narrow → wide" for level 6 is a later change
  * (§1.2), so the minor degrees have narrow positions only. The chromatic levels 7 and 8 (#137, decision D22) are major-based (a
- * major cadence; the altered degrees heard against it, as the musicologist names them) and wide, like level 4, so
- * `b2` and `#4` need no narrow position.
+ * major cadence; the altered degrees heard against it, as the musicologist names them) and wide, like level 4; `b2` and
+ * `#4` still get one narrow position each (`+1`, `+6`), for the melodies.
+ *
+ * Melodies (#142, musicologist §1.4, decision D23): a melody level `M1`–`M3` (`MELODY_LEVELS`) is chosen besides the
+ * level, which keeps giving the degrees and the mode ("as the current level"); a melody's notes always lie in the narrow
+ * register, whatever the level's. The contour rules:
+ *
+ * | melody level | notes | between two notes | last note |
+ * |---|---|---|---|
+ * | M1 | 2 | a step or a triad skip, 1 … 4 semitones | 1, 3 or 5 of the mode's tonic triad (`TRIAD_DEGREES`) |
+ * | M2 | 3 | a step or a skip up to a fifth, 1 … 7 semitones | any |
+ * | M3 | 3 | any leap inside the narrow register (never the same note twice in a row) | any |
  */
 import { CHROMATIC_DEGREES, DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId, type Mode } from './degrees';
 
@@ -61,13 +71,19 @@ export function playableLevel(level: number): FunctionalLevel {
   return [...FUNCTIONAL_LEVEL_IDS].reverse().find((id) => id <= level) ?? FUNCTIONAL_LEVEL_IDS[0];
 }
 
-/** Positions of each degree in the narrow register, in semitones from the tonic (musicologist §1.2; the minor ones `b3 b6 b7` sit a semitone below their major twins). */
+/**
+ * Positions of each degree in the narrow register, in semitones from the tonic (musicologist §1.2; the minor ones `b3 b6 b7`
+ * sit a semitone below their major twins). `b2` and `#4` have one each, between their neighbours, used only by the melodies
+ * of levels 7–8 (a single chromatic degree is asked in the wide register).
+ */
 export const NARROW_POSITIONS: Readonly<Partial<Record<DegreeId, readonly number[]>>> = {
   '1': [0, 12],
+  b2: [1],
   '2': [2],
   b3: [3],
   '3': [4],
   '4': [5],
+  '#4': [6],
   '5': [-5, 7],
   b6: [-4, 8],
   '6': [-3, 9],
@@ -115,4 +131,31 @@ export function levelDegreesHint(level: FunctionalLevel): string {
 export function degreesHint(degrees: readonly DegreeId[]): string {
   const wholeScale = degrees.length === DIATONIC_DEGREES.length && degrees.every((d, i) => d === DIATONIC_DEGREES[i]);
   return wholeScale ? `${degrees[0]}–${degrees[degrees.length - 1]}` : degrees.map(degreeSymbol).join(' ');
+}
+
+export const MELODY_LEVEL_IDS = [1, 2, 3] as const;
+
+/** A melody level, `M1`–`M3` (decision D23); none chosen means single degrees. */
+export type MelodyLevel = (typeof MELODY_LEVEL_IDS)[number];
+
+export interface MelodyLevelSpec {
+  /** Notes per melody. */
+  notes: number;
+  /** Largest move between two consecutive notes, in semitones (at least 1: a note is never repeated). */
+  maxLeap: number;
+  /** The last note must be a degree of the tonic triad (`TRIAD_DEGREES`). */
+  triadEnding: boolean;
+}
+
+export const MELODY_LEVELS: Readonly<Record<MelodyLevel, MelodyLevelSpec>> = {
+  1: { notes: 2, maxLeap: 4, triadEnding: true },
+  2: { notes: 3, maxLeap: 7, triadEnding: false },
+  3: { notes: 3, maxLeap: Infinity, triadEnding: false },
+};
+
+/** The degrees of each mode's tonic triad: where an `M1` melody ends. */
+export const TRIAD_DEGREES: Readonly<Record<Mode, readonly DegreeId[]>> = { major: ['1', '3', '5'], minor: ['1', 'b3', '5'] };
+
+export function isMelodyLevel(value: unknown): value is MelodyLevel {
+  return (MELODY_LEVEL_IDS as readonly unknown[]).includes(value);
 }

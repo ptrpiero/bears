@@ -22,7 +22,8 @@ import type { FunctionalQuestion } from '../logic/question';
 import { sungOtherDegree } from '../logic/sing';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeMap from './DegreeMap';
-import { PlayButton, ResolutionButton, Spoken } from './FunctionalExercise';
+import { PlayButton, ResolutionButton } from './FunctionalExercise';
+import { Spoken } from './Spoken';
 import { useSpokenDegree } from './useDegreeName';
 
 interface FunctionalSingExerciseProps {

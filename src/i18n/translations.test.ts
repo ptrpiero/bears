@@ -42,7 +42,7 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
     'voice.S.name', 'voice.A.name', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
-    'functional.cadence', 'functional.note',
+    'functional.cadence', 'functional.note', 'functional.melody.notes.one', 'functional.melody.notes.other',
   ],
   pt: [
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',

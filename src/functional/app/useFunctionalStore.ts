@@ -8,6 +8,7 @@ import {
   recordSung as recordSungIn,
   resetProgress as resetProgressOf,
   setLevel as setLevelOf,
+  setMelody as setMelodyOf,
   setPractice as setPracticeOf,
   type FunctionalData,
 } from '../logic/data';
@@ -24,6 +25,9 @@ export interface FunctionalStore {
   /** The chosen practice of the Degrees page (`choose` or `sing`): a preference kept by the reset. */
   practice: Practice;
   setPractice: (practice: Practice) => void;
+  /** The chosen melody level (1–3, `M1`–`M3`), or null for single degrees: a preference kept by the reset. */
+  melody: number | null;
+  setMelody: (melody: number | null) => void;
   /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log. */
   recordAnswer: (answer: Answer, date: Date, level: number, position: Position) => void;
   /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` to the sung results. */
@@ -54,6 +58,7 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
 
   const setLevel = useCallback((level: number) => setData((prev) => setLevelOf(prev, level)), []);
   const setPractice = useCallback((practice: Practice) => setData((prev) => setPracticeOf(prev, practice)), []);
+  const setMelody = useCallback((melody: number | null) => setData((prev) => setMelodyOf(prev, melody)), []);
   const recordAnswer = useCallback(
     (answer: Answer, date: Date, level: number, position: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
     [],
@@ -70,5 +75,19 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
   const practiceDays = useMemo(() => functionalPracticeDays(data), [data]);
   const progress = useMemo(() => hasProgress(data), [data]);
 
-  return { data, level: data.level, setLevel, practice: practiceOf(data), setPractice, recordAnswer, recordSung, resetProgress, resets, practiceDays, hasProgress: progress };
+  return {
+    data,
+    level: data.level,
+    setLevel,
+    practice: practiceOf(data),
+    setPractice,
+    melody: data.melody ?? null,
+    setMelody,
+    recordAnswer,
+    recordSung,
+    resetProgress,
+    resets,
+    practiceDays,
+    hasProgress: progress,
+  };
 }

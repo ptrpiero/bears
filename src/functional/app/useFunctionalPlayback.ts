@@ -9,6 +9,7 @@ import {
   compareTimeline,
   droneTimeline,
   highlightPlan,
+  melodyTimeline,
   noteTimeline,
   resolutionTimeline,
   roundTimeline,
@@ -43,8 +44,10 @@ export interface FunctionalPlayback {
   playRound: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
   /** The cadence alone. */
   playCadence: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
-  /** The question note alone. */
+  /** The question note alone (a melody: its notes in order). */
   playNote: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
+  /** A melody after the answer: its notes again, `sounding.degree` lighting each note's key. */
+  playMelody: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
   /** The question note's resolution path over the soft tonic triad; `sounding.degree` follows its steps. */
   playResolution: (question: FunctionalQuestion, s: PlaybackSettings) => Promise<boolean>;
   /** A degree tapped after the answer: its note nearest the question note, then its path home; `sounding.degree` follows its steps. */
@@ -69,7 +72,7 @@ export interface FunctionalPlayback {
  * segment has ended, so the round can play the cadence again before the note. A newer playback is not a cut: the
  * user chose it. `playResolution` and `playCompare` go through the same `play`: its segments carry the degree of each step, so
  * `sounding.degree` lights the key of the note sounding (the round's segments never carry one: no key lights before
- * the answer). The path plays in the user's timbre; the engine's `startsInMs` includes the output latency.
+ * the answer); so does `playMelody` (a melody's notes after the answer, #142). The path plays in the user's timbre; the engine's `startsInMs` includes the output latency.
  */
 export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => void } = {}): FunctionalPlayback {
   const [sounding, setSounding] = useState<Sounding | null>(null);
@@ -158,6 +161,7 @@ export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => v
     playRound: (question, s) => play(roundTimeline(question, timelineOptions(s)), s),
     playCadence: (question, s) => play(cadenceTimeline(question, timelineOptions(s)), s),
     playNote: (question, s) => play(noteTimeline(question, timelineOptions(s)), s),
+    playMelody: (question, s) => play(melodyTimeline(question, timelineOptions(s)), s),
     playResolution: (question, s) => play(resolutionTimeline(question), s),
     playCompare: (question, degree, s) => play(compareTimeline(question, degree), s),
     playDrone: (question, s) => play(droneTimeline(question), s),

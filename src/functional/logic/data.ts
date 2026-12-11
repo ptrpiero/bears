@@ -18,6 +18,10 @@
  * - `sung` (optional, phase 4, story #145, `sung.ts`): the sung rounds, per day and degree (stars) and as a recent log
  *   with their points, apart from the listening answers. Absent until the first sung round is recorded; added without
  *   a version bump (an optional field changes no existing shape).
+ * - `melody` (optional, #142, decision D23): the melody level chosen on the Degrees page (1–3, `M1`–`M3`), a preference
+ *   kept by the reset; absent means single degrees. Added without a version bump. Each note of a melody is logged as
+ *   one listening answer of kind `melody` (history and `recent`, never `sung`); the adaptive data learns from it as from
+ *   a single degree.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -25,7 +29,7 @@
  */
 import { dayKey, isValidDayKey } from '../../logic/days';
 import { isPractice, type Practice } from '../../logic/settings';
-import { adaptiveFromRecent, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
+import { adaptiveFromRecent, isAdaptiveKind, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
 import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';
 import {
@@ -45,6 +49,13 @@ export const DEFAULT_LEVEL = MIN_LEVEL;
 
 /** The most recent answers kept in `recent`. */
 export const RECENT_CAP = 200;
+
+/** The melody levels `M1`–`M3` (`MELODY_LEVELS` of `levels.ts`; the guard is local, as the level one). */
+const MAX_MELODY = 3;
+
+function isMelodyNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_MELODY;
+}
 
 export function isFunctionalLevelNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= MIN_LEVEL && v <= MAX_LEVEL;
@@ -70,6 +81,8 @@ export interface FunctionalData {
   practice?: Practice;
   /** The sung rounds (`sung.ts`); absent until the first one. */
   sung?: SungResults;
+  /** The melody level (1–`MAX_MELODY`); absent: single degrees. */
+  melody?: number;
 }
 
 export function emptyFunctionalData(): FunctionalData {
@@ -104,6 +117,7 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
     ...(adaptive && { adaptive }),
     ...(isPractice(raw.practice) && { practice: raw.practice }),
     ...(sung && { sung }),
+    ...(isMelodyNumber(raw.melody) && { melody: raw.melody }),
   };
 }
 
@@ -122,7 +136,7 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),
-    ...(answer.kind === 'degree' && { adaptive: updateAdaptive(adaptiveOf(data, date), answer, date) }),
+    ...(isAdaptiveKind(answer.kind) && { adaptive: updateAdaptive(adaptiveOf(data, date), answer, date) }),
     recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }), ...(position && { position }) }),
   };
 }
@@ -142,14 +156,23 @@ export function setPractice(data: FunctionalData, practice: Practice): Functiona
   return practice === practiceOf(data) ? data : { ...data, practice };
 }
 
+/** Changes the melody level (`null`: single degrees); an invalid one is ignored, the same returns `data` itself. */
+export function setMelody(data: FunctionalData, melody: number | null): FunctionalData {
+  if (melody === (data.melody ?? null) || (melody !== null && !isMelodyNumber(melody))) return data;
+  const next = { ...data };
+  if (melody === null) delete next.melody;
+  else next.melody = melody;
+  return next;
+}
+
 /** The Degrees practice: the stored one, `choose` by default. */
 export function practiceOf(data: FunctionalData): Practice {
   return data.practice ?? 'choose';
 }
 
-/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level and practice. */
+/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level, practice and melody level. */
 export function resetProgress(data: FunctionalData): FunctionalData {
-  return { level: data.level, history: emptyHistory(), recent: [], ...(data.practice && { practice: data.practice }) };
+  return { level: data.level, history: emptyHistory(), recent: [], ...(data.practice && { practice: data.practice }), ...(data.melody && { melody: data.melody }) };
 }
 
 /** Days with at least one answer or sung round (local keys): what the day streak counts. */

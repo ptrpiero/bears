@@ -5,7 +5,11 @@ import {
   FUNCTIONAL_LEVEL_IDS,
   FUNCTIONAL_LEVELS,
   isFunctionalLevel,
+  isMelodyLevel,
   levelDegreesHint,
+  MELODY_LEVEL_IDS,
+  MELODY_LEVELS,
+  TRIAD_DEGREES,
   degreesHint,
   playableLevel,
   registerPositions,
@@ -89,9 +93,20 @@ describe('functional levels', () => {
     }
   });
 
-  it('has no narrow position for b2 and #4: only the wide chromatic levels ask them', () => {
-    expect(() => degreePositions('#4')).toThrow();
-    expect(() => degreePositions('b2')).toThrow();
+  it('gives b2 and #4 one narrow position each, between their neighbours, for the melodies of levels 7–8', () => {
+    expect(degreePositions('b2')).toEqual([1]);
+    expect(degreePositions('#4')).toEqual([6]);
+  });
+
+  it('defines the melody levels M1–M3 (musicologist §1.4)', () => {
+    expect(MELODY_LEVELS).toEqual({
+      1: { notes: 2, maxLeap: 4, triadEnding: true },
+      2: { notes: 3, maxLeap: 7, triadEnding: false },
+      3: { notes: 3, maxLeap: Infinity, triadEnding: false },
+    });
+    expect(TRIAD_DEGREES).toEqual({ major: ['1', '3', '5'], minor: ['1', 'b3', '5'] });
+    expect(MELODY_LEVEL_IDS.every(isMelodyLevel)).toBe(true);
+    for (const v of [0, 4, '1', null, 1.5]) expect(isMelodyLevel(v)).toBe(false);
   });
 
   it('guards level ids', () => {

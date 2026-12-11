@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
-import { isCorrect } from './evaluate';
+import { isCorrect, melodyResults } from './evaluate';
 import { degreeOfMidi } from './keys';
 import { generateFunctionalQuestion, NARROW_RANGE } from './question';
 
@@ -20,5 +20,14 @@ describe('isCorrect', () => {
       expect(isCorrect(q, degreeOfMidi(q.midi + 12, q.tonic))).toBe(true);
       expect(isCorrect(q, degreeOfMidi(q.midi + 1, q.tonic))).toBe(false);
     }
+  });
+});
+
+describe('melodyResults', () => {
+  it('judges every note in order: right only where the entry is that note’s degree', () => {
+    const question = { melody: [{ degree: '5', midi: 67 }, { degree: '4', midi: 65 }, { degree: '3', midi: 64 }] } as const;
+    expect(melodyResults(question, ['5', '4', '3'])).toEqual([true, true, true]);
+    expect(melodyResults(question, ['5', '3', '3'])).toEqual([true, false, true]);
+    expect(melodyResults(question, ['3', '4', '5'])).toEqual([false, true, false]);
   });
 });

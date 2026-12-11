@@ -126,8 +126,13 @@ export function updateAdaptive(data: AdaptiveData, { mode, asked, answered }: Ad
 /** An answer of the recent log: `day` (local, when known) and `kind` are optional. */
 export type LoggedAnswer = AdaptiveAnswer & { kind?: string; day?: string };
 
+/** The kinds of answer the scores and confusions learn from: single degrees and each note of a melody (#142, "adaptivity sees each note"). */
+export function isAdaptiveKind(kind: string | undefined): boolean {
+  return kind === undefined || kind === 'degree' || kind === 'melody';
+}
+
 /**
- * The data a log of answers (oldest first) would have built: every degree answer replayed at its day (local noon;
+ * The data a log of answers (oldest first) would have built: every degree answer (melody notes included) replayed at its day (local noon;
  * the time of the entry before it when the day is unknown, `now` for a day in the future), then decayed to `now`.
  * What starts the data when none is stored.
  */
@@ -136,7 +141,7 @@ export function adaptiveFromRecent(recent: readonly LoggedAnswer[], now: Date): 
   const firstDay = recent.find((entry) => entry.day)?.day;
   const data = recent.reduce(
     (acc, entry) => {
-      if (entry.kind !== undefined && entry.kind !== 'degree') return acc;
+      if (!isAdaptiveKind(entry.kind)) return acc;
       const at = entry.day ? Math.max(acc.updatedAt, noon(entry.day)) : acc.updatedAt;
       return updateAdaptive(acc, entry, new Date(at));
     },

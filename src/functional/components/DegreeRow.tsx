@@ -7,9 +7,11 @@ import { useDegreeName } from './useDegreeName';
 interface DegreeRowProps {
   /** The level's degrees: the slots that are keys. */
   degrees: readonly DegreeId[];
-  /** The round's degree. */
-  correct: DegreeId;
+  /** The round's degree; null in a melody round, whose outcome shows in its strip, not on the keys. */
+  correct: DegreeId | null;
   answer: DegreeId | null;
+  /** Whether the round is answered (default: `answer` is set); a melody round passes it, its keys then only compare. */
+  answered?: boolean;
   /** The degree sounding now (a resolution or compare step), lit in `accent`; null when none. */
   sounding: DegreeId | null;
   onAnswer: (degree: DegreeId) => void;
@@ -75,6 +77,9 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * rows (grid placement). A key's name is "Degree 5", "Degree flat 3" or "Degree sharp 4" (`useDegreeName`; the visible
  * `♭3` inside it, WCAG 2.5.3, as near as the glyph allows), plus the correct / your-answer suffix after the answer.
  *
+ * A melody round (#142) taps the keys once per note (`onAnswer` each time) and is answered once the strip is full
+ * (`answered`, no `correct`): the keys are then all `muted` and compare, the outcome being on the strip.
+ *
  * One answer per round: after it the right key gets a `success` border and a check, a wrong pick a `danger` border and
  * a cross, the others are `muted` (`text-muted`, no opacity), and every key stays enabled to compare (decision D8):
  * a tap plays that degree and its path (`onCompare`) and the group is named "Listen to the degrees".
@@ -90,10 +95,9 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * announced (designer §7.3); the lit key carries `aria-current="true"`, its state for whoever reaches it.
  */
 
-export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer, onCompare, className = '' }: DegreeRowProps) {
+export default function DegreeRow({ degrees, correct, answer, answered = answer !== null, sounding, onAnswer, onCompare, className = '' }: DegreeRowProps) {
   const { t } = useI18n();
   const degreeName = useDegreeName();
-  const answered = answer !== null;
   const twoRows = hasAltered(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
   const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';

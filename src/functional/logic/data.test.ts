@@ -14,8 +14,10 @@ import {
   sanitizeFunctionalData,
   practiceOf,
   setLevel,
+  setMelody,
   setPractice,
 } from './data';
+import { scoreOf } from './adaptive';
 import { bestDay, dayPoints, perDegree, practiceDays, totals, type Answer } from './stats';
 
 const day1 = new Date(2026, 5, 14, 12);
@@ -206,6 +208,46 @@ describe('practice', () => {
   });
 });
 
+
+describe('melody', () => {
+  it('is absent by default, set and cleared only when it changes, and kept by the reset', () => {
+    const empty = emptyFunctionalData();
+    expect(setMelody(empty, null)).toBe(empty);
+    const m2 = setMelody(recordAnswer(empty, right('5'), day1), 2);
+    expect(m2.melody).toBe(2);
+    expect(setMelody(m2, 2)).toBe(m2);
+    expect(setMelody(m2, 4)).toBe(m2);
+    expect(setMelody(m2, null)).not.toHaveProperty('melody');
+    expect(resetProgress(m2)).toEqual({ ...emptyFunctionalData(), melody: 2 });
+  });
+
+  it('is sanitized: an invalid melody level is dropped, the rest kept', () => {
+    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    expect(sanitizeFunctionalData({ ...data, melody: 3 }).melody).toBe(3);
+    for (const melody of [0, 4, 1.5, '2']) {
+      const invalid = sanitizeFunctionalData({ ...data, melody });
+      expect(invalid).not.toHaveProperty('melody');
+      expect(invalid.recent).toHaveLength(1);
+    }
+  });
+
+  it('records a melody note under its own kind, and the adaptive data learns from it as from a single degree', () => {
+    const note: Answer = { mode: 'major', kind: 'melody', asked: '4', answered: '3' };
+    const data = recordAnswer(emptyFunctionalData(), note, day1, 3, 'high');
+    expect(data.history[dayKey(day1)]).toEqual({ major: { melody: { '4': { right: 0, total: 1 } } } });
+    expect(data.recent).toEqual([{ ...note, right: false, day: dayKey(day1), level: 3, position: 'high' }]);
+    const single = recordAnswer(emptyFunctionalData(), { ...note, kind: 'degree' }, day1);
+    expect(data.adaptive && scoreOf(data.adaptive, 'major', '4')).toBe(single.adaptive && scoreOf(single.adaptive, 'major', '4'));
+  });
+
+  it('melody notes are listening answers, never sung rounds; the reset clears both and keeps the melody level', () => {
+    const sungFirst = recordSung(setMelody(emptyFunctionalData(), 3), { mode: 'major', degree: '5', points: 2 }, day1, 1);
+    const data = recordAnswer(sungFirst, { mode: 'major', kind: 'melody', asked: '4', answered: '4' }, day1, 1, 'high');
+    expect(data.sung).toEqual(sungFirst.sung);
+    expect(data.recent).toHaveLength(1);
+    expect(resetProgress(data)).toEqual({ ...emptyFunctionalData(), melody: 3 });
+  });
+});
 
 describe('sung rounds', () => {
   const sung = (data = emptyFunctionalData()) => recordSung(data, { mode: 'major', degree: '5', points: 2 }, day2, 1);
