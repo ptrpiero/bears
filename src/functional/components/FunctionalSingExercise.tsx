@@ -15,7 +15,7 @@ import type { FunctionalRound } from '../app/round';
 import type { FunctionalSingTotals } from '../app/useFunctionalSing';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import type { FunctionalQuestion } from '../logic/question';
-import { sungDegree } from '../logic/sing';
+import { sungOtherDegree } from '../logic/sing';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeMap from './DegreeMap';
 import { PlayButton, ResolutionButton, Spoken } from './FunctionalExercise';
@@ -48,7 +48,7 @@ interface FunctionalSingExerciseProps {
 
 /**
  * The outcome of the last attempt: its grade, the error against the tolerance (`CentsGauge`), on a miss the degree
- * the voice sang ("You sang 4.", `sungDegree`), and the resolution replay (the path home from the degree asked); or,
+ * the voice sang when it is another degree ("You sang 4.", `sungOtherDegree`: not under a miss by a few cents), and the resolution replay (the path home from the degree asked); or,
  * when no note was heard, a note saying so.
  */
 function SingDegreeResult({
@@ -62,7 +62,7 @@ function SingDegreeResult({
 }: {
   result: AttemptResult | null;
   title: string;
-  /** The degree sung, on a miss (`sungDegree`); null on a hit. */
+  /** The degree sung, on a miss to another degree (`sungOtherDegree`); null on a hit or a miss that rounds to the target. */
   sung: DegreeId | null;
   question: FunctionalQuestion;
   tolerance: number;
@@ -167,7 +167,7 @@ export default function FunctionalSingExercise({
   }, [round.id]);
 
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
-  const sung = result && !result.hit ? sungDegree(result.foldedMidi, question.tonic) : null;
+  const sung = result && !result.hit ? sungOtherDegree(result.foldedMidi, question.tonic, question.degree) : null;
   const resultText = sung ? `${resultTitle} ${t('functional.sung', { degree: spokenDegree(sung) })}` : resultTitle;
   const announced = recording ? t('sing.listening') : finished ? resultText : '';
 

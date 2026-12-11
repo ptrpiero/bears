@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { bringToForeground, en, OFF_PITCH, sendToBackground } from './helpers';
+import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
@@ -36,6 +37,22 @@ test.describe('microphone stopped while the permission is pending', () => {
 
     await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
     await expect(home(page).startButton).toBeVisible();
+    await voice.grant();
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    expect(await voice.liveTracks()).toBe(0);
+  });
+
+  test('Degrees singing: back to the Degrees page', async ({ page, seed, voice }) => {
+    await seed({ features: { degrees: true }, functional: { practice: 'sing' } });
+    await page.goto('/');
+    const degrees = await openDegrees(page);
+    await voice.holdPermission();
+    await degrees.start.click();
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+
+    await degreesSing(page, voice).home.click();
+    await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+    await expect(degrees.start).toBeVisible();
     await voice.grant();
     await expect.poll(() => voice.trackState()).toBe('ended');
     expect(await voice.liveTracks()).toBe(0);

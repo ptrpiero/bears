@@ -10,6 +10,8 @@ import {
   type DegreeSelection,
   listeningRange,
   MAX_DEGREE_REPEATS,
+  MIN_BASS_MIDI,
+  MIN_SING_TONIC,
   NARROW_RANGE,
   WIDE_RANGE,
   type FunctionalQuestion,
@@ -277,6 +279,22 @@ describe('singing', () => {
             expect(midi).toBeLessThanOrEqual(range.high);
           }
         }
+      }
+    }
+  });
+
+  it('keeps the cadence bass audible in a low voice range (regression: Bass alone reached MIDI 29)', () => {
+    const low = { low: 40, high: 62 };
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      const tonics = tonicsForRange(low, level);
+      expect(tonics.length).toBeGreaterThan(0);
+      expect(Math.min(...tonics)).toBeGreaterThanOrEqual(MIN_SING_TONIC);
+      for (const q of sing(level, low, 200, level)) {
+        const voiced = voiceCadence(q.cadenceId, q.position, q.tonic);
+        expect(Math.min(...voiced.map(([bass]) => bass!))).toBeGreaterThanOrEqual(MIN_BASS_MIDI);
+        const upper = voiced.flatMap(([, ...notes]) => notes);
+        expect(Math.min(...upper)).toBeGreaterThanOrEqual(low.low);
+        expect(Math.max(...upper)).toBeLessThanOrEqual(low.high);
       }
     }
   });

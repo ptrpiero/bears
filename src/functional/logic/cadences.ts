@@ -13,7 +13,7 @@
  * - `pickCadence` draws the cadence and the position uniformly; a round keeps them for every replay.
  * - Singing (phase 4, musicologist §1.6): `fittingCadences` lists the cadences and positions whose upper voices all lie
  *   inside the voice range in a given key (the bass is not sung and may lie below it), so the question generator draws
- *   among them.
+ *   among them. The bass is bounded from below instead (`MIN_BASS_MIDI` in `question.ts`, through `LOWEST_BASS_OFFSET`).
  */
 import type { Mode } from './degrees';
 import { pick, type Rng } from './random';
@@ -88,6 +88,9 @@ export const CADENCES: readonly Cadence[] = [
     positions: { A: [MINOR_I_A, chord(-5, 5, 7, 11), MINOR_I_A], B: [MINOR_I_B, chord(-5, -1, 5, 7), MINOR_I_B] },
   },
 ];
+
+/** The lowest bass of every cadence, as an offset from the tonic (`T-12`: every cadence starts on I in root position). */
+export const LOWEST_BASS_OFFSET = Math.min(...CADENCES.flatMap(({ positions }) => CADENCE_POSITIONS.flatMap((p) => positions[p].map(({ bass }) => bass))));
 
 export function getCadence(id: CadenceId): Cadence {
   const cadence = CADENCES.find((c) => c.id === id);

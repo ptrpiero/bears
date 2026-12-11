@@ -28,7 +28,7 @@
  * position are drawn among those whose upper voices fit (`fittingCadences`). The question note is the target the user
  * sings, judged octave-folded. The selection only changes how often a degree of the level comes up, never the pool.
  */
-import { fittingCadences, pickCadence, type CadenceId, type CadencePosition } from './cadences';
+import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
 import { pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import { FUNCTIONAL_LEVELS, NARROW_POSITIONS, registerPositions, WIDE_BAND, type FunctionalLevel, type Register } from './levels';
@@ -100,14 +100,25 @@ function notesInRange(degree: DegreeId, register: Register, tonic: number, range
 }
 
 /**
+ * Singing: the cadence's bass never goes below this note (MIDI 36, C2): lower, phone speakers barely play it. It is not
+ * sung, so the voice range does not bound it; `tonicsForRange` raises the tonic floor to `MIN_BASS_MIDI - LOWEST_BASS_OFFSET`
+ * (MIDI 48, C3) instead (D21). Listening tonics (`TONICS`) are always above it.
+ */
+export const MIN_BASS_MIDI = 36;
+
+/** Singing: the lowest tonic, whose cadence bass (`T-12`) is `MIN_BASS_MIDI`. */
+export const MIN_SING_TONIC = MIN_BASS_MIDI - LOWEST_BASS_OFFSET;
+
+/**
  * Singing: the tonics, in any octave, low to high, whose key fits the voice `range`: at least one cadence of the level's
  * mode has all its upper voices inside it in one of its positions, and at least one question note of the level lies
- * inside it. Upper voices span `T-1 … T+14`, so every tonic that can fit is within an octave of the range.
+ * inside it. Upper voices span `T-1 … T+14`, so every tonic that can fit is within an octave of the range. The tonic
+ * is at least `MIN_SING_TONIC`, so the bass stays audible (with Bass alone: tonics C3 … F3 instead of F2 … F3).
  */
 export function tonicsForRange(range: NoteRange, level: FunctionalLevel): number[] {
   const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
   const tonics: number[] = [];
-  for (let tonic = range.low - 12; tonic <= range.high + 12; tonic++) {
+  for (let tonic = Math.max(range.low - 12, MIN_SING_TONIC); tonic <= range.high + 12; tonic++) {
     if (fittingCadences(mode, tonic, range).length === 0) continue;
     if (degrees.some((degree) => notesInRange(degree, register, tonic, range).length > 0)) tonics.push(tonic);
   }

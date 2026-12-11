@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { voiceCadence } from '../functional/logic/cadences';
 import { MIN_KEY_DISTANCE, pitchClassDistance } from '../functional/logic/keys';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS } from '../functional/logic/levels';
-import { generateFunctionalQuestion, tonicsForRange, type FunctionalQuestion } from '../functional/logic/question';
+import { generateFunctionalQuestion, MIN_BASS_MIDI, tonicsForRange, type FunctionalQuestion } from '../functional/logic/question';
 import { rangeForVoices, VOICES, type Voice } from '../logic/voices';
 import { seededRng } from './rng';
 
@@ -23,7 +23,7 @@ describe('Degrees singing in every voice range', () => {
     }
   });
 
-  it.each(COMBINATIONS.map((voices) => [voices.join(''), voices] as const))('%s: the target and the upper voices fit, the key changes every round', (_, voices) => {
+  it.each(COMBINATIONS.map((voices) => [voices.join(''), voices] as const))('%s: the target and the upper voices fit, the bass is audible, the key changes every round', (_, voices) => {
     const range = rangeForVoices(voices);
     for (const level of FUNCTIONAL_LEVEL_IDS) {
       const rng = seededRng(level);
@@ -35,7 +35,9 @@ describe('Degrees singing in every voice range', () => {
         expect(FUNCTIONAL_LEVELS[level].degrees).toContain(q.degree);
         expect(q.midi).toBeGreaterThanOrEqual(range.low);
         expect(q.midi).toBeLessThanOrEqual(range.high);
-        const upper = voiceCadence(q.cadenceId, q.position, q.tonic).flatMap(([, ...notes]) => notes);
+        const voiced = voiceCadence(q.cadenceId, q.position, q.tonic);
+        expect(Math.min(...voiced.map(([bass]) => bass!))).toBeGreaterThanOrEqual(MIN_BASS_MIDI);
+        const upper = voiced.flatMap(([, ...notes]) => notes);
         expect(Math.min(...upper)).toBeGreaterThanOrEqual(range.low);
         expect(Math.max(...upper)).toBeLessThanOrEqual(range.high);
         asked.push(q);
