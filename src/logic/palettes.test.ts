@@ -63,6 +63,7 @@ const TEXT_PAIRS: readonly [string, string, number][] = [
   ['muted', 'bg', 4.5],
   ['muted', 'surface', 4.5],
   ['muted', 'surface-2', 4.5],
+  ['muted', 'accent-soft', 4.5],
   ['accent-ink', 'accent', 4.5],
   ['accent-ink', 'accent-2', 4.5],
   ['accent-text', 'bg', 4.5],

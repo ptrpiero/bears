@@ -32,6 +32,8 @@ interface FunctionalExerciseProps {
   onCadence: () => void;
   onNote: () => void;
   onResolution: () => void;
+  /** A key tapped after the answer: plays that degree and its path, records nothing. */
+  onCompare: (degree: DegreeId) => void;
   onAnswer: (degree: DegreeId) => void;
   onNext: () => void;
   onAcceptSuggestion: () => void;
@@ -138,6 +140,8 @@ export function ResolutionButton({ question, playing, onClick }: { question: Fun
  * - Feedback (decision D9): "Correct! It was 7" / "Not quite. It was 3" + "You chose 4", no note or key name, inside a
  *   polite atomic live region (announced once; "It was 3." and "You chose 4." are full sentences in
  *   every dictionary, so a screen reader reads them apart); `success` / `danger` only for the outcome.
+ * - Compare (decision D8): after the answer the keys stay enabled and play the degree tapped and its path (the group is
+ *   named "Listen to the degrees"); nothing is scored. Focus still goes to Next at the answer.
  * - Resolution (decision D10): at the card's right edge, outside the live region (so the announcement stays the
  *   feedback alone), a small replay button whose visible label is the path by its ends ("▶ 4→1") and whose name lists
  *   every degree ("Resolution 4, 3, 2, 1"), with the playing state while it sounds. While the path sounds,
@@ -163,6 +167,7 @@ export default function FunctionalExercise({
   onCadence,
   onNote,
   onResolution,
+  onCompare,
   onAnswer,
   onNext,
   onAcceptSuggestion,
@@ -193,7 +198,7 @@ export default function FunctionalExercise({
     noteRef.current?.focus();
   }, [round.id]);
 
-  // After the answer the keys are disabled: move the focus to "Next".
+  // The keys stay enabled to compare after the answer, but the focus moves to "Next".
   useEffect(() => {
     if (answered) nextRef.current?.focus();
   }, [answered]);
@@ -271,6 +276,7 @@ export default function FunctionalExercise({
           answer={answer}
           sounding={sounding?.degree ?? null}
           onAnswer={onAnswer}
+          onCompare={onCompare}
           className="short-landscape:flex-1"
         />
 

@@ -6,7 +6,7 @@ import type { FunctionalQuestion } from '../logic/question';
  * `app/round.ts` but not shared with it (decision D18).
  *
  * A round is one `FunctionalQuestion` (key, cadence, note), fixed until Next: replays reuse it. `answer` takes the
- * first answer only (one answer per round, the keys lock: decision D8). `cadenceHeard` says whether the cadence has
+ * first answer only (one answer per round; the keys then only compare, decision D8). `cadenceHeard` says whether the cadence has
  * sounded in this round, so the first Note tap plays it first (designer §6.2). It turns true once the engine has
  * scheduled the cadence, so after an audio error Note still plays the cadence first, and back to false when a stop
  * cuts the cadence before its end (the app going to the background, an answer).

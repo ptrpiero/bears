@@ -139,6 +139,7 @@ const dictionary: Dictionary = {
   'functional.cadence': 'Cadence',
   'functional.note': 'Note',
   'functional.answers.group': 'Choisis le degré',
+  'functional.answers.compare': 'Écoute les degrés',
   'functional.was': 'C’était le degré {degree}.',
   'functional.chosen': 'Tu as choisi\u202f: {degree}.',
   'functional.resolution': 'Résolution {path}',

@@ -62,7 +62,7 @@ export interface PathStep {
 }
 
 /** The note of `degree` (in the key of `tonic`) nearest to `from`; on a tie (a tritone away), the lower one. */
-function nearestNote(degree: DegreeId, tonic: number, from: number): number {
+export function nearestNote(degree: DegreeId, tonic: number, from: number): number {
   const up = (((tonic + DEGREE_SEMITONES[degree] - from) % 12) + 12) % 12;
   return up < 6 ? from + up : from + up - 12;
 }

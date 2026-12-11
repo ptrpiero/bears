@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import type { IntervalId } from '../logic/intervals';
-import { degreeName, en, t } from './i18n';
+import { degreeName, en, escapeRegExp, t } from './i18n';
 
 /** Renders the whole app (settings and stats must be seeded before). */
 export function renderApp() {
@@ -26,12 +26,17 @@ export function degreesStart(): HTMLElement {
   return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
 }
 
+/** The degree row's group: "Choose the degree" until the answer, "Listen to the degrees" after it. */
+export function degreeGroup(): HTMLElement {
+  return screen.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.answers.group'])}|${escapeRegExp(en['functional.answers.compare'])})$`) });
+}
+
 /**
  * A key of the degree row, by its degree: its name is "Degree N", followed after the answer by the correct /
  * your-answer suffix. Empty slots are not in the accessibility tree, so they are never found.
  */
 export function degreeKey(degree: string): HTMLElement {
-  return within(screen.getByRole('group', { name: en['functional.answers.group'] })).getByRole('button', {
+  return within(degreeGroup()).getByRole('button', {
     name: new RegExp(`^${degreeName(degree)}(\\b|$)`),
   });
 }

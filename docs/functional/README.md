@@ -36,7 +36,7 @@ Fixed rules applied when the inputs disagree:
 | D5 | Mastery (level up) | Per degree: recall at least 6 of the last 8, precision at least 6 of the last 8, and at least 20 answers in the level. No minimum number of days. Named constants, tuned after the user test (simulated: about 6, 12 and 19 min at 85% right). | musicologist §5.1, PM FE1-09, engineering C7 |
 | D6 | Level-down suggestion | Phase 2. | PM (scope) over musicologist and designer |
 | D7 | Adaptive selection and confusion memory | Phase 2, but the log of recent answers is stored from storage v1. | PM, engineering C5 |
-| D8 | Comparing degrees by tapping after the answer | Phase 2 (its own story, recommended). In phase 1 the keys are disabled after the answer, as in listening. | PM (scope) over musicologist, designer, engineering |
+| D8 | Comparing degrees by tapping after the answer | Phase 2 (its own story, recommended; built in #138). In phase 1 the keys were disabled after the answer, as in listening; now they stay enabled and play the tapped degree and its path. | PM (scope) over musicologist, designer, engineering |
 | D9 | Feedback text | "Correct! It was 7" / "Not quite. It was 3" + "You chose 4". No note or key name (locales spell notes with sharps only). | engineering C11, musicologist §4 |
 | D10 | Resolution | Played after every answer, right or wrong, with the keys lit in time. Plays by itself only with autoPlay on; it can always be replayed. On a wrong answer, only the correct note and its path play. | musicologist §4, engineering C12 |
 | D11 | Tab label and layout | "Degrees" (it "Gradi"…). Content-sized tab columns with the icon above and a 12 px label. No label cut at 320 px in any language. "Training" keeps its name. | designer §4, engineering §1.3, C8, C9 |
