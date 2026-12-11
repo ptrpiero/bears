@@ -265,7 +265,9 @@ async function expectMinorRow(page: Page): Promise<void> {
   const plain = rows.filter(({ degree }) => !degree.startsWith('b'));
   expect(flat.length + plain.length).toBe(8);
   // The flat keys sit above the bottom row, each between its neighbours (b7 between 5-or-6 side and 7), none overlapping a key.
-  for (const { box } of flat) for (const other of plain) expect(box.y + box.height).toBeLessThanOrEqual(other.box.y + 0.5);
+  // Below 348 px the row wraps to rows of four in pitch order (no flat row), so only the no-overlap check below applies.
+  const wrapped = (page.viewportSize()?.width ?? Infinity) < 348;
+  if (!wrapped) for (const { box } of flat) for (const other of plain) expect(box.y + box.height).toBeLessThanOrEqual(other.box.y + 0.5);
   for (const [i, a] of rows.entries()) {
     for (const b of rows.slice(i + 1)) {
       const apart = a.box.x + a.box.width <= b.box.x + 0.5 || b.box.x + b.box.width <= a.box.x + 0.5 || a.box.y + a.box.height <= b.box.y + 0.5 || b.box.y + b.box.height <= a.box.y + 0.5;

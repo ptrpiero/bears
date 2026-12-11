@@ -95,7 +95,9 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * and a check, a wrong pick a `danger` border and a cross, the others are muted (opacity is allowed on disabled keys).
  * One row: keys 112 px tall in portrait, 160 px on wide screens. Two rows: 64 + 88 px, 96 + 128 px on wide screens. In
  * short landscape the row takes the free height of its column (`className`) and the keys stretch with it (2fr / 3fr:
- * the flat row is the shorter one, as in portrait, for two rows), down to the 44 px minimum.
+ * the flat row is the shorter one, as in portrait, for two rows), down to the 44 px minimum. Below 36rem (568 px phones)
+ * the flat row is exactly 44 px and the others take the rest: 2fr / 3fr would size both rows from the flat row's
+ * minimum (22 px per fr, so 44 + 66 px) and push Skip off a 320 px tall screen.
  *
  * The degree `sounding` (each step of the resolution, decision D10) lights in `accent` (`SOUNDING`), also on an empty
  * slot, so a path through degrees outside the level (5 → 6 → 7 → 1 at level 1) still shows as a melody. The colour
@@ -115,7 +117,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
     <div
       role="group"
       aria-label={t('functional.answers.group')}
-      className={`grid grid-cols-14 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${twoRows ? `grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr] ${WRAP_ROWS}` : ''} ${className}`}
+      className={`grid grid-cols-14 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${twoRows ? `grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr] short-landscape:max-[36rem]:grid-rows-[auto_1fr] ${WRAP_ROWS}` : ''} ${className}`}
     >
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
         const lit = degree === sounding;
