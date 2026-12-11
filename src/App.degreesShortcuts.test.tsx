@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { degreeGroup, degreeKey, degreesStart, headerButton, dialog, renderApp, swipeTo } from './test/app';
@@ -79,7 +79,7 @@ describe('Degrees digit shortcuts (#139)', () => {
     expect(screen.getByText(en['exercise.correct'])).toBeInTheDocument();
   });
 
-  it('does nothing with a modifier, a held key, or while the focus is outside the exercise', async () => {
+  it('does nothing with a modifier, or while the focus is outside the exercise', async () => {
     seedFunctional({ level: 3 });
     functionalQuestions.push(fq('3'));
     const user = await startDegrees();
@@ -99,5 +99,29 @@ describe('Degrees digit shortcuts (#139)', () => {
     await user.keyboard('5');
     await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.close'] }));
     await waitFor(() => openGroup());
+  });
+
+  it('ignores a repeated key press and a key typed in an editable element inside the exercise', async () => {
+    seedFunctional({ level: 3 });
+    functionalQuestions.push(fq('3'));
+    await startDegrees();
+    const focused = document.activeElement as HTMLElement;
+    fireEvent.keyDown(focused, { key: '5', repeat: true });
+    openGroup();
+    const section = focused.closest('section') as HTMLElement;
+    const input = section.appendChild(document.createElement('input'));
+    const editable = section.appendChild(document.createElement('div'));
+    editable.setAttribute('contenteditable', 'true');
+    fireEvent.keyDown(input, { key: '5' });
+    fireEvent.keyDown(editable, { key: '5' });
+    openGroup();
+  });
+
+  it('answers with Shift held, which AZERTY layouts need to type a digit', async () => {
+    seedFunctional({ level: 3 });
+    functionalQuestions.push(fq('3'));
+    const user = await startDegrees();
+    await user.keyboard('{Shift>}5{/Shift}');
+    answeredGroup();
   });
 });
