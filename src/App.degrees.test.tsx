@@ -25,6 +25,18 @@ describe('Degrees page of the home pager', () => {
     expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('ignores a leftover feature-flag value and a ?degrees= address: the tab stays and nothing is rewritten', () => {
+    const key = 'ear-training-intervalli:features';
+    const stored = JSON.stringify({ version: 1, degrees: false });
+    localStorage.setItem(key, stored);
+    window.history.replaceState(null, '', '/?degrees=off&x=1');
+    renderApp();
+    expect(pagerTabs()).toHaveLength(4);
+    expect(localStorage.getItem(key)).toBe(stored);
+    expect(window.location.search).toBe('?degrees=off&x=1');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('the Degrees page has its heading and is inert while out of view', () => {
     renderApp();
     const page = homePage(en['pager.degrees']);

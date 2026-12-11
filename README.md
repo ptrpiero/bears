@@ -49,6 +49,12 @@ from Settings.
     when the page goes to the background.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
+- **Degrees**: fourth page of the home screen (after *Piano*), with the same Listen / Sing toggle. A short cadence
+  sets the key, then a note plays and you name its scale degree (the tonic is always 1; levels go from the first
+  degrees to the whole major scale, then minor and the chromatic degrees, with a wide register and melodies and
+  chords too, or a custom set of degrees), or sing it. After every answer the note's path home is available, and the
+  degree keys let you compare. It has its own statistics section (the *Intervals / Degrees* switch in the statistics
+  sheet) and shares the day streak. Details and decisions: `docs/functional/README.md`.
 - **Voice** (S/A/T/B): restricts both notes of every singing question to the range of the voice (S C4–G5,
   A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Training
   page; with more than one voice selected the questions use their combined range. Listening does not depend on the
