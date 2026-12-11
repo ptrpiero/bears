@@ -6,6 +6,7 @@ import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MI
 import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, NARROW_POSITIONS, WIDE_BAND, type FunctionalLevel } from './levels';
 import {
   generateFunctionalQuestion,
+  type DegreeSelection,
   listeningRange,
   MAX_DEGREE_REPEATS,
   NARROW_RANGE,
@@ -175,5 +176,35 @@ describe('generateFunctionalQuestion', () => {
     expect(() =>
       generateFunctionalQuestion({ level: 1, previous: null, recent: [], range: { low: below - 2, high: below }, rng: seededRng(1) }),
     ).toThrow();
+  });
+});
+
+describe('adaptive selection', () => {
+  const level: FunctionalLevel = 3;
+  const { degrees } = FUNCTIONAL_LEVELS[level];
+  const uniform = (d: readonly DegreeId[]) => d.map(() => 1 / d.length);
+  const draw = (selection: DegreeSelection, seed: number, recent: DegreeId[] = []) =>
+    generateFunctionalQuestion({ level, previous: null, recent, range: listeningRange('narrow'), rng: seededRng(seed), selection });
+
+  it('asks the forced degree whenever it can be asked', () => {
+    for (let seed = 1; seed <= 50; seed++) expect(draw({ weigh: uniform, forced: ['6'] }, seed).degree).toBe('6');
+  });
+
+  it('does not force a degree already asked the maximum number of times in a row, and takes the next askable one when the first is outside the level', () => {
+    const run = Array<DegreeId>(MAX_DEGREE_REPEATS).fill('6');
+    for (let seed = 1; seed <= 30; seed++) {
+      expect(draw({ weigh: uniform, forced: ['6'] }, seed, run).degree).not.toBe('6');
+      expect(draw({ weigh: uniform, forced: ['b3', '6'] }, seed).degree).toBe('6');
+    }
+  });
+
+  it('follows the weights, and never leaves the level', () => {
+    const counts = new Map<DegreeId, number>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const { degree } = draw({ weigh: (d) => d.map((x) => (x === '4' ? 0.7 : 0.3 / (d.length - 1))), forced: [] }, seed);
+      counts.set(degree, (counts.get(degree) ?? 0) + 1);
+    }
+    expect([...counts.keys()].every((d) => degrees.includes(d))).toBe(true);
+    expect(counts.get('4')).toBeGreaterThan(200);
   });
 });

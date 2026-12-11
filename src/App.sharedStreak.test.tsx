@@ -89,6 +89,7 @@ describe('statistics reset of both domains', () => {
     const functional = loadFunctional();
     expect(functional.history).toEqual({});
     expect(functional.recent).toEqual([]);
+    expect(functional.adaptive).toBeUndefined();
     expect(functional.level).toBe(2);
     expect(loadSettings()).toEqual(settings);
     expect(flame(1)).not.toBeInTheDocument();

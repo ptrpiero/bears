@@ -8,7 +8,10 @@
  * `generateFunctionalQuestion` draws, with the injected `Rng`:
  * - the tonic, never the previous one nor a semitone away from it (`pickTonic`), among the tonics that leave at least
  *   one question note inside `range`;
- * - the degree, uniformly among the level's degrees, at most `MAX_DEGREE_REPEATS` times in a row (`recent`);
+ * - the degree, among the level's degrees, at most `MAX_DEGREE_REPEATS` times in a row (`recent`): uniformly, or, with a
+ *   `selection` (phase 2, `adaptive.ts`), by its `weigh` probabilities over the degrees on offer; its `forced` list
+ *   (scheduled confusions, most urgent first) overrides that with the first degree that can be asked at all, in a tonic
+ *   that has it, the others being ignored;
  * - its position in the level's register (uniform among the positions: the two of a narrow degree, every octave of
  *   a wide one inside `WIDE_BAND`, so low and high positions both come), inside `range` and never the previous MIDI note;
  * - the cadence and its voicing position, uniformly (`pickCadence`).
@@ -18,13 +21,13 @@
  * generator throws only when no note of the level fits `range` at all.
  *
  * `range` bounds the question notes only: listening passes `listeningRange(register)` (`NARROW_RANGE` or `WIDE_RANGE`:
- * the register of every tonic, so no note is ever excluded); singing (phase 4) passes the voice range. Phase 2 adds adaptive weights over the same pool.
+ * the register of every tonic, so no note is ever excluded); singing (phase 4) passes the voice range. The selection only changes how often a degree of the level comes up, never the pool.
  */
 import { pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
 import { pickTonic, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import { FUNCTIONAL_LEVELS, NARROW_POSITIONS, registerPositions, WIDE_BAND, type FunctionalLevel, type Register } from './levels';
-import { pick, type Rng } from './random';
+import { pick, pickWeighted, type Rng } from './random';
 
 /** A MIDI range, both ends included. */
 export interface NoteRange {
@@ -70,10 +73,20 @@ export interface FunctionalQuestionOptions {
   /** Bounds of the question notes. */
   range: NoteRange;
   rng: Rng;
+  /** Adaptive selection (`adaptive.ts`); without it the degree is uniform. */
+  selection?: DegreeSelection;
+}
+
+/** How the adaptive layer steers the degree of a question; the pool stays the level's. */
+export interface DegreeSelection {
+  /** Probabilities (summing to 1, in the same order) of the degrees on offer. */
+  weigh: (degrees: readonly DegreeId[]) => number[];
+  /** Degrees to ask now when possible (scheduled confusions), most urgent first; the first one that can be asked is. */
+  forced: readonly DegreeId[];
 }
 
 /** Throws when no note of the level fits `range` in any key. */
-export function generateFunctionalQuestion({ level, previous, recent, range, rng }: FunctionalQuestionOptions): FunctionalQuestion {
+export function generateFunctionalQuestion({ level, previous, recent, range, rng, selection }: FunctionalQuestionOptions): FunctionalQuestion {
   const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
   const lastDegrees = recent.slice(-MAX_DEGREE_REPEATS);
   const tooMany = lastDegrees.length === MAX_DEGREE_REPEATS && lastDegrees.every((d) => d === lastDegrees[0]) ? lastDegrees[0] : null;
@@ -94,14 +107,21 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
     })).filter(({ choices }) => choices.length > 0);
 
   const strictKeys = keys(true);
-  const pool = strictKeys.length > 0 ? strictKeys : keys(false);
-  if (pool.length === 0) throw new Error(`No question of level ${level} fits ${range.low}–${range.high}`);
+  const allKeys = strictKeys.length > 0 ? strictKeys : keys(false);
+  if (allKeys.length === 0) throw new Error(`No question of level ${level} fits ${range.low}–${range.high}`);
+  // A forced degree narrows the keys to those that have it (and the choices to it); when none does, it is ignored.
+  const forced = selection?.forced.find((degree) => allKeys.some((key) => key.choices.some((c) => c.degree === degree)));
+  const withForced = forced ? allKeys.filter((key) => key.choices.some((c) => c.degree === forced)) : [];
+  const pool = withForced.length > 0 ? withForced : allKeys;
   const tonic = pickTonic(
     previous?.tonic ?? null,
     rng,
     pool.map((key) => key.tonic),
   );
-  const { degree, notes } = pick(pool.find((key) => key.tonic === tonic)?.choices ?? [], rng);
+  const choices = pool.find((key) => key.tonic === tonic)?.choices ?? [];
+  const forcedChoice = withForced.length > 0 ? choices.filter((c) => c.degree === forced) : [];
+  const { degree, notes } =
+    forcedChoice.length > 0 ? pick(forcedChoice, rng) : selection ? pickWeighted(choices, selection.weigh(choices.map((c) => c.degree)), rng) : pick(choices, rng);
   const midi = pick(notes, rng);
   return { mode, kind: 'degree', tonic, ...pickCadence(mode, rng), degree, midi };
 }
