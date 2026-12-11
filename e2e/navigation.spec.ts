@@ -2,50 +2,9 @@ import { test, expect } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';
 
-const PAGES = [en['pager.tuner'], en['pager.train'], en['pager.piano']];
-const PAGES_WITH_DEGREES = [...PAGES, en['pager.degrees']];
+const PAGES = [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']];
 
 test.describe('home pager @layout', () => {
-  test('tabs follow the keyboard: arrows, Home and End move and focus', async ({ page, seed }) => {
-    await seed();
-    await page.goto('/');
-    const h = home(page);
-    await h.tab(en['pager.train']).focus();
-
-    const expectOn = async (label: string) => {
-      await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
-      await expect(h.tab(label)).toBeFocused();
-      await expect(h.panel(label)).toBeInViewport({ ratio: 0.9 });
-    };
-    await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.piano']);
-    await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.piano']);
-    await page.keyboard.press('Home');
-    await expectOn(en['pager.tuner']);
-    await page.keyboard.press('ArrowLeft');
-    await expectOn(en['pager.tuner']);
-    await page.keyboard.press('End');
-    await expectOn(en['pager.piano']);
-    await page.keyboard.press('ArrowLeft');
-    await expectOn(en['pager.train']);
-  });
-
-  test('swiping between pages updates the selected tab; pages out of view are inert', async ({ page, seed }) => {
-    await seed();
-    await page.goto('/');
-    const h = home(page);
-    const scroller = h.training.locator('..');
-    for (const [index, label] of PAGES.entries()) {
-      await scroller.evaluate((el, i) => el.scrollTo({ left: i * el.clientWidth, behavior: 'instant' }), index);
-      await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
-      for (const other of PAGES.filter((l) => l !== label)) {
-        await expect(h.panel(other)).toHaveAttribute('inert', '');
-      }
-      await expect(h.panel(label)).not.toHaveAttribute('inert', '');
-    }
-  });
-
   test('coming back from an exercise opens the Training page', async ({ page, seed }) => {
     await seed({ settings: { practice: 'choose' } });
     await page.goto('/');
@@ -61,9 +20,7 @@ test.describe('home pager @layout', () => {
     await page.getByRole('button', { name: en['app.homeLabel'] }).click();
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
   });
-});
 
-test.describe('home pager with the Degrees page @layout', () => {
   test('opens on Training; arrows, Home and End reach the fourth page', async ({ page, seed }) => {
     await seed();
     await page.goto('/');
@@ -114,10 +71,10 @@ test.describe('home pager with the Degrees page @layout', () => {
     await expect(h.degrees).toBeInViewport({ ratio: 0.9 });
     await expectIndicatorUnder(en['pager.degrees']);
 
-    for (const [index, label] of PAGES_WITH_DEGREES.entries()) {
+    for (const [index, label] of PAGES.entries()) {
       await scroller.evaluate((el, i) => el.scrollTo({ left: i * el.clientWidth, behavior: 'instant' }), index);
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
-      for (const other of PAGES_WITH_DEGREES.filter((l) => l !== label)) {
+      for (const other of PAGES.filter((l) => l !== label)) {
         await expect(h.panel(other)).toHaveAttribute('inert', '');
       }
       await expect(h.panel(label)).not.toHaveAttribute('inert', '');

@@ -109,7 +109,7 @@ function AppContent({
   const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
   const degreesRunning = degrees.round !== null || degreesSing.round !== null;
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = (activePage === DEGREES_PAGE || degreesRunning);
+  const degreesContext = activePage === DEGREES_PAGE || degreesRunning;
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay =
