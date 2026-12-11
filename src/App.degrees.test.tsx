@@ -125,7 +125,8 @@ describe('Degrees start page', () => {
     const { user, page } = openDegrees();
     await user.click(levelChip(page, 1));
     const sheet = within(dialog(en['start.level']));
-    expect(sheet.getAllByRole('radio')).toHaveLength(8);
+    // The eight levels, then Custom.
+    expect(sheet.getAllByRole('radio')).toHaveLength(Object.keys(FUNCTIONAL_LEVELS).length + 1);
     expect(
       sheet.getByRole('radio', {
         name: new RegExp(`${t('level.n', { n: 1 })}.*1 3 5`),
