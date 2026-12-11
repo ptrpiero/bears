@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, CHART_DAYS, dayKey } from '../../logic/days';
-import { dailySeries, emptyHistory, perDegree, recordInHistory, sanitizeHistory, totals, type Answer, type FunctionalHistory } from './stats';
+import { dailySeries, emptyHistory, perChord, perDegree, recordInHistory, sanitizeHistory, totals, type Answer, type FunctionalHistory } from './stats';
 
 const TODAY = new Date(2026, 5, 15, 12);
 const daysAgo = (n: number) => new Date(2026, 5, 15 - n, 12);
@@ -82,5 +82,23 @@ describe('statistics per mode', () => {
   it('keeps a minor flat degree through the sanitizer', () => {
     const stored = sanitizeHistory(mixed);
     expect(perDegree(stored, 'minor').b3).toEqual({ right: 1, total: 2 });
+  });
+});
+
+describe('chords (#143)', () => {
+  it('keeps chord answers out of the degrees and tallies them per root and mode', () => {
+    const day = new Date(2026, 5, 14, 12);
+    const answers: Answer[] = [
+      { mode: 'major', kind: 'degree', asked: '5', answered: '5' },
+      { mode: 'major', kind: 'chord', asked: '5', answered: '5' },
+      { mode: 'major', kind: 'chord', asked: '5', answered: '4' },
+      { mode: 'minor', kind: 'chord', asked: 'b6', answered: 'b6' },
+    ];
+    const history = answers.reduce((h, a) => recordInHistory(h, a, day), emptyHistory());
+    expect(totals(history)).toEqual({ right: 3, total: 4 });
+    expect(perDegree(history)).toEqual({ '5': { right: 1, total: 1 } });
+    expect(perChord(history, 'major')).toEqual({ '5': { right: 1, total: 2 } });
+    expect(perChord(history, 'minor')).toEqual({ b6: { right: 1, total: 1 } });
+    expect(sanitizeHistory(JSON.parse(JSON.stringify(history)))).toEqual(history);
   });
 });

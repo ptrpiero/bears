@@ -1,4 +1,4 @@
-import { emptyFunctionalData, recordAnswer, recordSung, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
+import { emptyFunctionalData, recordAnswer, recordSung, setChord, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
 import type { SungResult } from '../functional/logic/sung';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
@@ -21,6 +21,8 @@ export interface FunctionalSeed {
   sung?: readonly SeedSung[];
   /** The melody level chosen on the Degrees page (default: none stored, i.e. single degrees). */
   melody?: number;
+  /** The chord level chosen on the Degrees page (#143; default: none stored). */
+  chord?: number;
 }
 
 /** A sung round of `degree` with its stars: major unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given. */
@@ -40,9 +42,10 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody }: FunctionalSeed = {}): FunctionalData {
+export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody, chord }: FunctionalSeed = {}): FunctionalData {
   const chosen = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
-  const start = melody === undefined ? chosen : setMelody(chosen, melody);
+  const withMelody = melody === undefined ? chosen : setMelody(chosen, melody);
+  const start = chord === undefined ? withMelody : setChord(withMelody, chord);
   const withLevel = level === undefined ? start : setLevel(start, level);
   const data = answers.reduce(
     (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
@@ -85,6 +88,7 @@ export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../functional/app/useF
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
 export { CHORD_LEVELS, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
+export { CHORD_PATHS, chordQuality, romanNumeral } from '../functional/logic/chords';
 export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../functional/logic/sing';
 export { isDiatonic } from '../functional/logic/degrees';
 export { voiceCadence } from '../functional/logic/cadences';

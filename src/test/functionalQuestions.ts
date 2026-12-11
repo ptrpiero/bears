@@ -1,6 +1,7 @@
 import { DEGREE_SEMITONES, type DegreeId } from '../functional/logic/degrees';
 import { NARROW_POSITIONS } from '../functional/logic/levels';
-import type { FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../functional/logic/question';
+import { chordBass, closeVoicings } from '../functional/logic/chords';
+import type { ChordQuestion, ChordQuestionOptions, FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../functional/logic/question';
 import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
 
@@ -32,9 +33,20 @@ export function fm(
 }
 
 /**
+ * A chord question: the chord on `root` in the key of `tonic` (default C4), in root position (`inverted`: its third in the
+ * bass) with its first close voicing unless `chord` gives the notes, after the I–IV–V–I cadence (i–iv–V–i in minor) in
+ * position A unless said otherwise.
+ */
+export function fc(root: DegreeId, options: Partial<Omit<ChordQuestion, 'degree' | 'kind' | 'midi'>> = {}): ChordQuestion {
+  const { tonic = 60, mode = 'major', inverted = false } = options;
+  const chord = options.chord ?? [chordBass(mode, root, inverted), ...(closeVoicings(mode, root)[0] ?? [])].map((offset) => tonic + offset);
+  return { ...fq(root, options), kind: 'chord', midi: chord.at(-1) ?? tonic, chord, inverted };
+}
+
+/**
  * Queue of the next functional questions the app will ask: `generateFunctionalQuestion` (wrapped by `setup.ts`)
  * returns them in order, then falls back to the real generator; `generateMelodyQuestion` takes the next one only when it
- * is a melody (`fm`). Every call's options are kept (`lastCall()`, `melodyCalls`), so a test can check the level,
+ * is a melody (`fm`), `generateChordQuestion` only when it is a chord (`fc`). Every call's options are kept (`lastCall()`, `melodyCalls`, `chordCalls`), so a test can check the level,
  * previous question and recent degrees the app passed.
  */
 export const functionalQuestions = {
@@ -42,6 +54,8 @@ export const functionalQuestions = {
   calls: [] as FunctionalQuestionOptions[],
   /** The options of every `generateMelodyQuestion` call. */
   melodyCalls: [] as MelodyQuestionOptions[],
+  /** The options of every `generateChordQuestion` call. */
+  chordCalls: [] as ChordQuestionOptions[],
 
   push(...items: FunctionalQuestion[]): void {
     functionalQuestions.queue.push(...items);
@@ -51,6 +65,7 @@ export const functionalQuestions = {
     functionalQuestions.queue = [];
     functionalQuestions.calls = [];
     functionalQuestions.melodyCalls = [];
+    functionalQuestions.chordCalls = [];
   },
 
   lastCall(): FunctionalQuestionOptions {
@@ -69,17 +84,31 @@ export function wrapGenerateFunctionalQuestion(
   };
 }
 
-/** The same for `generateMelodyQuestion`: the next queued question when it is a melody, else the real generator. */
-export function wrapGenerateMelodyQuestion(real: (options: MelodyQuestionOptions) => MelodyQuestion): (options: MelodyQuestionOptions) => MelodyQuestion {
+/** The same for a generator of one kind: the next queued question when it is of that kind, else the real generator; each call's options go to `calls`. */
+function wrapKind<K extends 'melody' | 'chord', O>(
+  kind: K,
+  calls: () => O[],
+  real: (options: O) => Extract<FunctionalQuestion, { kind: K }>,
+): (options: O) => Extract<FunctionalQuestion, { kind: K }> {
   return (options) => {
-    functionalQuestions.melodyCalls.push(options);
+    calls().push(options);
     const next = functionalQuestions.queue[0];
-    if (next?.kind === 'melody') {
+    if (next?.kind === kind) {
       functionalQuestions.queue.shift();
-      return next;
+      return next as Extract<FunctionalQuestion, { kind: K }>;
     }
     return real(options);
   };
+}
+
+/** `generateMelodyQuestion`, wrapped: the next queued question when it is a melody, else the real generator. */
+export function wrapGenerateMelodyQuestion(real: (options: MelodyQuestionOptions) => MelodyQuestion): (options: MelodyQuestionOptions) => MelodyQuestion {
+  return wrapKind('melody', () => functionalQuestions.melodyCalls, real);
+}
+
+/** `generateChordQuestion`, wrapped: the next queued question when it is a chord, else the real generator. */
+export function wrapGenerateChordQuestion(real: (options: ChordQuestionOptions) => ChordQuestion): (options: ChordQuestionOptions) => ChordQuestion {
+  return wrapKind('chord', () => functionalQuestions.chordCalls, real);
 }
 
 /**
@@ -90,8 +119,9 @@ export const scheduledNotes = {
   round: (question: FunctionalQuestion, s: PlaybackSettings) => roundTimeline(question, timelineOptions(s)).notes,
   cadence: (question: FunctionalQuestion, s: PlaybackSettings) => cadenceTimeline(question, timelineOptions(s)).notes,
   note: (question: FunctionalQuestion, s: PlaybackSettings) => noteTimeline(question, timelineOptions(s)).notes,
-  resolution: (question: FunctionalQuestion) => resolutionTimeline(question).notes,
-  compare: (question: FunctionalQuestion, degree: DegreeId) => compareTimeline(question, degree).notes,
+  /** A chord's continuation (#143) depends on the settings (the cadence's timbre); a degree's path does not. */
+  resolution: (question: FunctionalQuestion, s?: PlaybackSettings) => resolutionTimeline(question, s && timelineOptions(s)).notes,
+  compare: (question: FunctionalQuestion, degree: DegreeId, s?: PlaybackSettings) => compareTimeline(question, degree, s && timelineOptions(s)).notes,
   /** A melody replayed after the answer, its keys lit. */
   melody: (question: FunctionalQuestion, s: PlaybackSettings) => melodyTimeline(question, timelineOptions(s)).notes,
   drone: (question: FunctionalQuestion) => droneTimeline(question).notes,

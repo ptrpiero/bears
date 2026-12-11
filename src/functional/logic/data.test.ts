@@ -13,12 +13,14 @@ import {
   resetProgress,
   sanitizeFunctionalData,
   practiceOf,
+  setChord,
   setLevel,
   setMelody,
   setPractice,
 } from './data';
 import { scoreOf } from './adaptive';
-import { bestDay, dayPoints, perDegree, practiceDays, totals, type Answer } from './stats';
+import { bestDay, dayPoints, perChord, perDegree, practiceDays, totals, type Answer } from './stats';
+import { adaptiveFromRecent } from './adaptive';
 
 const day1 = new Date(2026, 5, 14, 12);
 const day2 = new Date(2026, 5, 15, 12);
@@ -277,5 +279,43 @@ describe('sung rounds', () => {
     expect(broken.recent).toHaveLength(1);
     const older = recordAnswer(emptyFunctionalData(), right('3'), day1);
     expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(older)))).toEqual(older);
+  });
+});
+
+describe('chord level (#143)', () => {
+  it('is absent by default, set and kept by the reset, and never stored with a melody level', () => {
+    const empty = emptyFunctionalData();
+    const c2 = setChord(setMelody(recordAnswer(empty, right('5'), day1), 2), 2);
+    expect(c2.chord).toBe(2);
+    expect(c2).not.toHaveProperty('melody');
+    expect(setChord(c2, 2)).toBe(c2);
+    expect(setChord(c2, 6)).toBe(c2);
+    expect(resetProgress(c2)).toEqual({ ...emptyFunctionalData(), chord: 2 });
+    // Back to single degrees or to a melody level: the chords go.
+    expect(setMelody(c2, null)).not.toHaveProperty('chord');
+    expect(setMelody(c2, 1)).toMatchObject({ melody: 1 });
+    expect(setMelody(c2, 1)).not.toHaveProperty('chord');
+  });
+
+  it('is sanitized: an invalid chord level is dropped, and with both stored the chords win', () => {
+    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    expect(sanitizeFunctionalData({ ...data, chord: 5 }).chord).toBe(5);
+    for (const chord of [0, 6, 2.5, '2']) expect(sanitizeFunctionalData({ ...data, chord })).not.toHaveProperty('chord');
+    const both = sanitizeFunctionalData({ ...data, chord: 1, melody: 2 });
+    expect(both.chord).toBe(1);
+    expect(both).not.toHaveProperty('melody');
+  });
+
+  it('records a chord as an answer of kind chord: counted in the totals, kept out of the degrees and the adaptive data', () => {
+    const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '4' };
+    const data = recordAnswer(recordAnswer(emptyFunctionalData(), right('5'), day1), chord, day1, 2);
+    expect(totals(data.history)).toEqual({ right: 1, total: 2 });
+    expect(perDegree(data.history)).toEqual({ '5': { right: 1, total: 1 } });
+    expect(perChord(data.history)).toEqual({ '5': { right: 0, total: 1 } });
+    expect(data.recent.at(-1)).toMatchObject({ kind: 'chord', asked: '5', answered: '4', level: 2 });
+    expect(data.recent.at(-1)).not.toHaveProperty('position');
+    expect(data.adaptive).toEqual(recordAnswer(emptyFunctionalData(), right('5'), day1).adaptive);
+    expect(adaptiveFromRecent(data.recent, day1)).toEqual(adaptiveFromRecent(data.recent.slice(0, 1), day1));
+    expect(functionalPracticeDays(data)).toEqual([dayKey(day1)]);
   });
 });
