@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import type { IntervalId } from '../logic/intervals';
-import { en, t } from './i18n';
+import { degreeName, en, t } from './i18n';
 
 /** Renders the whole app (settings and stats must be seeded before). */
 export function renderApp() {
@@ -32,7 +32,7 @@ export function degreesStart(): HTMLElement {
  */
 export function degreeKey(degree: string): HTMLElement {
   return within(screen.getByRole('group', { name: en['functional.answers.group'] })).getByRole('button', {
-    name: new RegExp(`^${t('functional.degree', { degree })}(\\b|$)`),
+    name: new RegExp(`^${degreeName(degree)}(\\b|$)`),
   });
 }
 

@@ -8,10 +8,10 @@ import { timelineOptions, type PlaybackSettings } from '../functional/app/useFun
 
 /**
  * A functional question: `degree` in the key of `tonic` (default C4, MIDI 60), played at its first narrow position
- * unless `midi` is given, after the I–IV–V–I cadence in position A unless said otherwise.
+ * unless `midi` is given, after the I–IV–V–I cadence (i–iv–V–i in minor) in position A unless said otherwise.
  */
 export function fq(degree: DegreeId, options: Partial<Omit<FunctionalQuestion, 'degree' | 'kind'>> = {}): FunctionalQuestion {
-  const { tonic = 60, mode = 'major', cadenceId = 'M-IVVI', position = 'A' } = options;
+  const { tonic = 60, mode = 'major', cadenceId = mode === 'minor' ? 'm-ivVi' : 'M-IVVI', position = 'A' } = options;
   const midi = options.midi ?? tonic + (degreePositions(degree)[0] ?? 0);
   return { mode, kind: 'degree', tonic, cadenceId, position, degree, midi };
 }

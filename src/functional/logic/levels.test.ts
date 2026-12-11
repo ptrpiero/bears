@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DIATONIC_DEGREES } from './degrees';
+import { DEGREE_SEMITONES, DIATONIC_DEGREES, MINOR_DEGREES } from './degrees';
 import {
   degreePositions,
   FUNCTIONAL_LEVEL_IDS,
@@ -14,20 +14,31 @@ import {
 } from './levels';
 
 describe('functional levels', () => {
-  it('asks 1 3 5, then 1–5, then 1–7, all in major; narrow up to level 3, wide at level 4', () => {
+  it('asks 1 3 5, then 1–5, then 1–7 in major (wide at level 4), then the minor levels 5 and 6, narrow', () => {
     expect(FUNCTIONAL_LEVELS[1].degrees).toEqual(['1', '3', '5']);
     expect(FUNCTIONAL_LEVELS[2].degrees).toEqual(['1', '2', '3', '4', '5']);
     expect(FUNCTIONAL_LEVELS[3].degrees).toEqual(DIATONIC_DEGREES);
     expect(FUNCTIONAL_LEVELS[4]).toEqual({ mode: 'major', degrees: DIATONIC_DEGREES, register: 'wide' });
+    expect(FUNCTIONAL_LEVELS[5]).toEqual({ mode: 'minor', degrees: ['1', '2', 'b3', '4', '5'], register: 'narrow' });
+    expect(FUNCTIONAL_LEVELS[6]).toEqual({ mode: 'minor', degrees: ['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'], register: 'narrow' });
     for (const level of FUNCTIONAL_LEVEL_IDS) {
-      expect(FUNCTIONAL_LEVELS[level].mode).toBe('major');
+      expect(FUNCTIONAL_LEVELS[level].mode).toBe(level >= 5 ? 'minor' : 'major');
       expect(FUNCTIONAL_LEVELS[level].register).toBe(level === 4 ? 'wide' : 'narrow');
     }
   });
 
+  it('keeps the tonic as 1 and writes the minor degrees against major, in scale order', () => {
+    for (const level of [5, 6] as const) {
+      const { degrees } = FUNCTIONAL_LEVELS[level];
+      expect(degrees[0]).toBe('1');
+      expect(degrees.map((d) => DEGREE_SEMITONES[d])).toEqual([...degrees.map((d) => DEGREE_SEMITONES[d])].sort((a, b) => a - b));
+    }
+    expect(FUNCTIONAL_LEVELS[6].degrees).toEqual(expect.arrayContaining(['b3', 'b6', 'b7', '7']));
+  });
+
   it('builds each level on the previous one', () => {
-    for (const level of [2, 3, 4] as const) {
-      const lower = FUNCTIONAL_LEVELS[(level - 1) as 1 | 2 | 3].degrees;
+    for (const level of [2, 3, 4, 6] as const) {
+      const lower = FUNCTIONAL_LEVELS[(level === 6 ? 5 : level - 1) as 1 | 2 | 3 | 5].degrees;
       expect(FUNCTIONAL_LEVELS[level].degrees).toEqual(expect.arrayContaining([...lower]));
     }
   });
@@ -37,10 +48,23 @@ describe('functional levels', () => {
     expect(positions).toEqual({ 1: [0, 12], 2: [2], 3: [4], 4: [5], 5: [-5, 7], 6: [-3, 9], 7: [-1, 11] });
   });
 
+  it('places the minor degrees a semitone below their major twins, within T-5…T+12', () => {
+    expect(Object.fromEntries(MINOR_DEGREES.map((d) => [d, degreePositions(d)]))).toEqual({
+      1: [0, 12],
+      2: [2],
+      b3: [3],
+      4: [5],
+      5: [-5, 7],
+      b6: [-4, 8],
+      b7: [-2, 10],
+      7: [-1, 11],
+    });
+  });
+
   it('runs a stored level that does not exist yet at the highest level below it', () => {
     expect(FUNCTIONAL_LEVEL_IDS.map(playableLevel)).toEqual([...FUNCTIONAL_LEVEL_IDS]);
-    expect(playableLevel(8)).toBe(4);
-    expect(playableLevel(5)).toBe(4);
+    expect(playableLevel(8)).toBe(6);
+    expect(playableLevel(7)).toBe(6);
     expect(playableLevel(0)).toBe(1);
   });
 
@@ -70,7 +94,8 @@ describe('functional levels', () => {
     expect(isFunctionalLevel(1)).toBe(true);
     expect(isFunctionalLevel(3)).toBe(true);
     expect(isFunctionalLevel(4)).toBe(true);
-    expect(isFunctionalLevel(5)).toBe(false);
+    expect(isFunctionalLevel(6)).toBe(true);
+    expect(isFunctionalLevel(7)).toBe(false);
     expect(isFunctionalLevel('1')).toBe(false);
   });
 });
@@ -81,10 +106,12 @@ describe('levelDegreesHint', () => {
     expect(levelDegreesHint(2)).toBe('1 2 3 4 5');
     expect(levelDegreesHint(3)).toBe('1–7');
     expect(levelDegreesHint(4)).toBe('1–7');
+    expect(levelDegreesHint(5)).toBe('1 2 ♭3 4 5');
+    expect(levelDegreesHint(6)).toBe('1 2 ♭3 4 5 ♭6 ♭7 7');
   });
 
   it('writes a range only for the major scale, not for another seven degrees', () => {
     expect(degreesHint(DIATONIC_DEGREES)).toBe('1–7');
-    expect(degreesHint(['1', '2', 'b3', '4', '5', 'b6', 'b7'])).toBe('1 2 b3 4 5 b6 b7');
+    expect(degreesHint(['1', '2', 'b3', '4', '5', 'b6', 'b7'])).toBe('1 2 ♭3 4 5 ♭6 ♭7');
   });
 });

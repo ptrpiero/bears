@@ -9,7 +9,7 @@ import {
   rightAnswer,
 } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { en, escapeRegExp, expectNotCovered, t } from './helpers';
+import { degreeName, degreeSymbol, en, escapeRegExp, expectNotCovered, spokenDegree, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 
@@ -127,9 +127,9 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
 });
 
 /** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */
-async function expectRoundFits(page: Page): Promise<void> {
+async function expectRoundFits(page: Page, level: 3 | 6 = 3): Promise<void> {
   const ex = degreesExercise(page);
-  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[3].degrees.length);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[level].degrees.length);
   const controls = [ex.cadence, ex.note, ...(await ex.keys.all()), ex.skip];
   for (const control of controls) {
     await expect(control).toBeInViewport({ ratio: 1 });
@@ -173,7 +173,7 @@ async function expectNoVerticalScroll(page: Page) {
   await expect.poll(overflow, { message: 'the page scrolls' }).toBe('');
 }
 
-/** Below this height the level offer's column outgrows the screen (see the offer test). */
+/** Below this height the page may scroll while a level offer shows (see the offer test). */
 const MIN_HEIGHT_FOR_OFFER = 340;
 
 // Two short phone heights: a phone turned sideways and an iPhone SE turned sideways (designer §9).
@@ -200,6 +200,16 @@ for (const viewport of [
       expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
     });
 
+    test('level 6: the eight keys in two rows, the card, Skip and Next all fit and are not covered', async ({ page, seed }) => {
+      await seed({ features: { degrees: true }, functional: { level: 6 } });
+      await page.goto('/');
+      await (await openDegrees(page)).start.click();
+      await expectRoundFits(page, 6);
+      const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+      expect(noScroll, 'the page scrolls').toBe(true);
+      for (const key of await degreesExercise(page).keys.all()) expect((await key.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    });
+
     test('with the level-up offer and a wrong answer shown, the banner, the keys, the feedback, the resolution button and Next all stay in view and uncovered', async ({
       page,
       seed,
@@ -213,6 +223,12 @@ for (const viewport of [
       });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
+      // A wide face (the runners' and many phones' system font is wider than the default one here) wraps the banner to
+      // more lines: the offer spans the screen's width so that the page still does not scroll. DejaVu Sans is the widest
+      // face of this container; where it is missing the test just runs in the default one.
+      await page.evaluate(() => {
+        document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
+      });
       const ex = degreesExercise(page);
       // The worst case is a wrong answer, whose feedback has two lines: answer the first key until it is wrong (the
       // generator asks no degree more than twice in a row, so a few rounds are enough).
@@ -232,8 +248,8 @@ for (const viewport of [
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       expect(noOverflow, 'the page is wider than the screen').toBe(true);
       if (viewport.height < MIN_HEIGHT_FOR_OFFER) {
-        // The smallest landscape (568x320, the header takes 68 px of it): the offer's column outgrows the screen and the
-        // page scrolls, as designer §9 allows for the offer; the controls stay reachable and the width stays.
+        // The smallest landscape (568x320, the header takes 68 px of it) in the widest face: the offer's rows outgrow the
+        // screen and the page scrolls, as designer §9 allows for the offer; the controls stay reachable and the width stays.
         for (const control of [accept, stay, ex.next]) await control.scrollIntoViewIfNeeded();
         return;
       }
@@ -259,4 +275,88 @@ test('level 4 plays wide-register notes and their resolution on the real engine'
   await ex.key('1').click();
   await expect(ex.feedback).toBeVisible();
   await expect(ex.next).toBeFocused();
+});
+
+/** The keys of the level-6 row: pitch order in the DOM, the flat ones on a row above the others. */
+async function expectMinorRow(page: Page): Promise<void> {
+  const ex = degreesExercise(page);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[6].degrees.length);
+  const boxes = await Promise.all((await ex.keys.all()).map((key) => key.boundingBox()));
+  const rows = FUNCTIONAL_LEVELS[6].degrees.map((degree, i) => ({ degree, box: boxes[i]! }));
+  const flat = rows.filter(({ degree }) => degree.startsWith('b'));
+  const plain = rows.filter(({ degree }) => !degree.startsWith('b'));
+  expect(flat.length + plain.length).toBe(8);
+  // The flat keys sit above the bottom row, each between its neighbours (b7 between 5-or-6 side and 7), none overlapping a key.
+  // Below 348 px the row wraps to rows of four in pitch order (no flat row), so only the no-overlap check below applies.
+  const wrapped = (page.viewportSize()?.width ?? Infinity) < 348;
+  if (!wrapped) for (const { box } of flat) for (const other of plain) expect(box.y + box.height).toBeLessThanOrEqual(other.box.y + 0.5);
+  for (const [i, a] of rows.entries()) {
+    for (const b of rows.slice(i + 1)) {
+      const apart = a.box.x + a.box.width <= b.box.x + 0.5 || b.box.x + b.box.width <= a.box.x + 0.5 || a.box.y + a.box.height <= b.box.y + 0.5 || b.box.y + b.box.height <= a.box.y + 0.5;
+      expect(apart, `${a.degree} and ${b.degree} overlap`).toBe(true);
+    }
+  }
+}
+
+test('level 6 on a 320 px portrait screen: eight keys at least 44 px tall, in view and not covered', async ({ page, seed }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await page.goto('/');
+  await (await openDegrees(page)).start.click();
+  const ex = degreesExercise(page);
+  await expectMinorRow(page);
+  for (const key of await ex.keys.all()) {
+    await expect(key).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(key);
+    const box = await key.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+  }
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(overflow, 'horizontal overflow').toBe(false);
+});
+
+test('level 6 at the phone width: the keys are at least 44 px each way', async ({ page, seed }) => {
+  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await page.goto('/');
+  await (await openDegrees(page)).start.click();
+  await expectMinorRow(page);
+  for (const key of await degreesExercise(page).keys.all()) {
+    const box = await key.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+  }
+});
+
+test('a minor level 6 round on the real engine: badge, minor cadence and note, answer, ♭ feedback, statistics', async ({ page, seed }) => {
+  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await page.goto('/');
+  const degrees = await openDegrees(page);
+  await expect(degrees.chip(6)).toBeVisible();
+  await degrees.start.click();
+  const ex = degreesExercise(page);
+  await expect(page.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: t('level.n', { n: 6 }) }))).toBeVisible();
+  await expect(ex.playing(en['functional.note'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[6].degrees.length);
+
+  // The raised 7 for the answer: right only in one round of seven, and either way the feedback names the degree asked.
+  await ex.key('7').click();
+  const asked = await ex.answer();
+  expect(FUNCTIONAL_LEVELS[6].degrees).toContain(asked);
+  // The glyph is visible and hidden from screen readers, which get the degree in words once.
+  await expect(ex.feedback).toContainText(t('functional.was', { degree: degreeSymbol(asked) }));
+  // The live region carries the degree in words (the glyph and its hidden copy are covered by the component tests,
+  // where the asked degree can be chosen: here it depends on the seed).
+  await expect(page.locator('[aria-live="polite"]').filter({ hasText: t('functional.was', { degree: spokenDegree(asked) }) }).first()).toBeAttached();
+  if (asked !== '7') {
+    await expect(ex.key(asked)).toHaveAccessibleName(degreeName(asked) + en['answers.correctSuffix']);
+  }
+  await expect(ex.next).toBeFocused();
+
+  // The statistics keep the minor answer in its own card.
+  await home(page).headerButton(en['stats.open']).click();
+  const stats = page.getByRole('dialog', { name: en['stats.title'] });
+  await expect(stats.getByText(t('stats.byDegreeMode', { mode: en['functional.mode.minor'] }))).toBeVisible();
+  const row = t('stats.degreeValue', { degree: degreeName(asked), correct: asked === '7' ? 1 : 0, n: 1 });
+  await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(row)}$`) })).toBeVisible();
 });

@@ -7,6 +7,10 @@ import { noteName } from '../src/i18n/format';
 export const en = DICTIONARIES.en;
 export const it = DICTIONARIES.it;
 
+/** How a degree is written on screen (`b3` is `♭3`) and said by a screen reader ("flat 3"), from the app's own rules. */
+export { degreeSymbol } from '../src/test/functional';
+export { degreeName, spokenDegree } from '../src/test/i18n';
+
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
 

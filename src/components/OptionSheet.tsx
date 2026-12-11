@@ -7,6 +7,8 @@ export interface SheetOption {
   value: string;
   label: string;
   hint?: string;
+  /** What a screen reader says instead of `hint` (e.g. "flat 3" for "♭3"); the visible hint is then hidden from it. */
+  hintSpoken?: string;
   icon?: ReactNode;
 }
 
@@ -61,7 +63,15 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-base font-semibold">{o.label}</span>
                 {o.hint && <span className="sr-only">, </span>}
-                {o.hint && <span className={`text-sm ${checked ? 'text-accent-text/80' : 'text-muted'}`}>{o.hint}</span>}
+                {o.hint && (
+                  <span
+                    aria-hidden={o.hintSpoken ? 'true' : undefined}
+                    className={`text-sm ${checked ? 'text-accent-text/80' : 'text-muted'}`}
+                  >
+                    {o.hint}
+                  </span>
+                )}
+                {o.hintSpoken && <span className="sr-only">{o.hintSpoken}</span>}
               </span>
               {checked && <CheckIcon className="shrink-0 text-xl" />}
             </label>

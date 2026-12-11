@@ -16,9 +16,10 @@ import {
   pickFunctionalSuggestion,
 } from './mastery';
 
-/** A logged answer at `level` (default 1). */
+/** A logged answer at `level` (default 1), in the level's mode. */
 function entry(asked: DegreeId, answered: DegreeId = asked, level = 1): RecentAnswer {
-  return { mode: 'major', kind: 'degree', asked, answered, right: asked === answered, level };
+  const mode = FUNCTIONAL_LEVELS[level as keyof typeof FUNCTIONAL_LEVELS]?.mode ?? 'major';
+  return { mode, kind: 'degree', asked, answered, right: asked === answered, level };
 }
 
 /** `rounds` full passes over `degrees` (default: level 1), every answer right, logged at `level`. */
@@ -101,7 +102,7 @@ describe('wide register mastery (level 4)', () => {
 
   it('passes with enough right answers below and at or above the tonic for every degree', () => {
     expect(isLevelMastered([...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')], 4)).toBe(true);
-    expect(levelUpFor([...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')], 4)).toBeNull();
+    expect(levelUpFor([...at(MASTERY_MIN_PER_POSITION, 'low'), ...at(MASTERY_MIN_PER_POSITION, 'high')], 4)).toBe(5);
   });
 
   it('fails when one degree has fewer low or fewer high right answers', () => {
@@ -147,19 +148,43 @@ describe('levelUpFor', () => {
   });
 
   it('never offers anything at the last level', () => {
-    const degrees = FUNCTIONAL_LEVELS[4].degrees;
-    const log = (['low', 'high'] as const).flatMap((position) =>
-      Array.from({ length: MASTERY_MIN_RIGHT }, () => degrees.map((d): RecentAnswer => ({ ...entry(d, d, 4), position }))).flat(),
+    const log = allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[6].degrees, 6);
+    expect(isLevelMastered(log, 6)).toBe(true);
+    expect(levelUpFor(log, 6)).toBeNull();
+  });
+});
+
+describe('minor levels (5 and 6)', () => {
+  it('offers level 5 from level 4, level 6 from level 5, in minor, narrow: no position split', () => {
+    const log5 = allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[5].degrees, 5);
+    expect(log5.every((e) => e.mode === 'minor' && e.position === undefined)).toBe(true);
+    expect(isLevelMastered(log5, 5)).toBe(true);
+    expect(levelUpFor(log5, 5)).toBe(6);
+    const wide = (['low', 'high'] as const).flatMap((position) =>
+      Array.from({ length: MASTERY_MIN_PER_POSITION }, () => FUNCTIONAL_LEVELS[4].degrees.map((d): RecentAnswer => ({ ...entry(d, d, 4), position }))).flat(),
     );
-    expect(isLevelMastered(log, 4)).toBe(true);
-    expect(levelUpFor(log, 4)).toBeNull();
+    expect(levelUpFor(wide, 4)).toBe(5);
+  });
+
+  it('needs every degree of the level, the flat ones included, and counts only minor answers', () => {
+    const degrees = FUNCTIONAL_LEVELS[6].degrees;
+    const log = allRight(MASTERY_MIN_RIGHT, degrees, 6);
+    expect(isLevelMastered(log, 6)).toBe(true);
+    expect(isLevelMastered(log.filter((e) => e.asked !== 'b6'), 6)).toBe(false);
+    expect(isLevelMastered(log.map((e) => ({ ...e, mode: 'major' as const })), 6)).toBe(false);
+  });
+
+  it('cannot be mastered by answering the raised 7 for the flat 7 (precision of 7 and b7)', () => {
+    const degrees = FUNCTIONAL_LEVELS[6].degrees;
+    const log = allRight(MASTERY_MIN_RIGHT, degrees, 6).map((e) => (e.asked === 'b7' ? { ...e, answered: '7' as DegreeId, right: false } : e));
+    expect(isLevelMastered(log, 6)).toBe(false);
   });
 });
 
 describe('levelDownFor', () => {
   /** `wrong` wrong answers then right ones, `LEVEL_DOWN_WINDOW` in all (the wrong ones the oldest), logged at `level`. */
   const window = (wrong: number, level = 2): RecentAnswer[] =>
-    Array.from({ length: LEVEL_DOWN_WINDOW }, (_, i) => (i < wrong ? entry('3', '1', level) : entry('1', '1', level)));
+    Array.from({ length: LEVEL_DOWN_WINDOW }, (_, i) => (i < wrong ? entry('2', '1', level) : entry('1', '1', level)));
 
   it('offers the previous level at the minimum number of wrong answers, nothing below it', () => {
     expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG - 1), 2)).toBeNull();
@@ -167,6 +192,11 @@ describe('levelDownFor', () => {
     expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG), 3)).toBeNull();
     expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 3), 3)).toBe(2);
     expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 4), 4)).toBe(3);
+  });
+
+  it('steps down through the minor levels and from the first minor level back to level 4', () => {
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 6), 6)).toBe(5);
+    expect(levelDownFor(window(LEVEL_DOWN_MIN_WRONG, 5), 5)).toBe(4);
   });
 
   it('never offers anything at level 1 or at a level that does not exist', () => {

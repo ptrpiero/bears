@@ -3,7 +3,9 @@
  *
  * - Each cadence starts and ends on I and contains degrees 4 and 7 (plain I–V–I is not used: without 4 the key could
  *   be Lydian). Major: `M-IVVI` I–IV–V–I and `M-iiVI` I–ii6–V–I (all 7 pitch classes), `M-V7I` I–V7–I (pitch
- *   classes 1 3 4 5 7: V7 omits its fifth). Minor cadences come in phase 2 (`mode` field, `cadencesOf`).
+ *   classes 1 3 4 5 7: V7 omits its fifth). Minor (phase 2, #136): `m-ivVi` i–iv–V–i, `m-iiVi` i–ii°6–V–i, `m-V7i` i–V7–i: the same shapes with ♭3 (3 instead of 4) and ♭6 (8
+ *   instead of 9). V and V7 keep the raised 7 (harmonic-minor dominant) and every cadence ends on the minor tonic chord
+ *   (no Picardy third). Pitch classes: 1 2 ♭3 4 5 ♭6 7 (i–V7–i: 1 ♭3 4 5 7).
  * - Four voices per chord: a bass and three upper voices in close keyboard position, as semitone offsets from the
  *   tonic `T`. Bass `T-12 … T-5`, upper voices `T-1 … T+14`.
  * - Two voicing positions per cadence, so the last soprano note varies: `A` ends on 1 (`T+12`), `B` on 5 (`T+7`).
@@ -13,7 +15,7 @@
 import type { Mode } from './degrees';
 import { pick, type Rng } from './random';
 
-export const CADENCE_IDS = ['M-IVVI', 'M-iiVI', 'M-V7I'] as const;
+export const CADENCE_IDS = ['M-IVVI', 'M-iiVI', 'M-V7I', 'm-ivVi', 'm-iiVi', 'm-V7i'] as const;
 
 export type CadenceId = (typeof CADENCE_IDS)[number];
 
@@ -41,8 +43,10 @@ const I_A = chord(-12, 4, 7, 12);
 const I_B = chord(-12, 0, 4, 7);
 const V_A = chord(-5, 2, 7, 11);
 const V_B = chord(-5, -1, 2, 7);
+const MINOR_I_A = chord(-12, 3, 7, 12);
+const MINOR_I_B = chord(-12, 0, 3, 7);
 
-/** The major cadences, voiced as in musicologist §2.2. */
+/** The major and minor cadences, voiced as in musicologist §2.2. */
 export const CADENCES: readonly Cadence[] = [
   {
     id: 'M-IVVI',
@@ -58,6 +62,27 @@ export const CADENCES: readonly Cadence[] = [
     id: 'M-V7I',
     mode: 'major',
     positions: { A: [I_A, chord(-5, 5, 7, 11), I_A], B: [I_B, chord(-5, -1, 5, 7), I_B] },
+  },
+  {
+    id: 'm-ivVi',
+    mode: 'minor',
+    positions: {
+      A: [MINOR_I_A, chord(-7, 5, 8, 12), V_A, MINOR_I_A],
+      B: [MINOR_I_B, chord(-7, 0, 5, 8), V_B, MINOR_I_B],
+    },
+  },
+  {
+    id: 'm-iiVi',
+    mode: 'minor',
+    positions: {
+      A: [MINOR_I_A, chord(-7, 5, 8, 14), V_A, MINOR_I_A],
+      B: [MINOR_I_B, chord(-7, 2, 5, 8), V_B, MINOR_I_B],
+    },
+  },
+  {
+    id: 'm-V7i',
+    mode: 'minor',
+    positions: { A: [MINOR_I_A, chord(-5, 5, 7, 11), MINOR_I_A], B: [MINOR_I_B, chord(-5, -1, 5, 7), MINOR_I_B] },
   },
 ];
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
-import { CADENCE_IDS, CADENCE_POSITIONS } from './cadences';
+import { CADENCE_POSITIONS, cadencesOf, getCadence } from './cadences';
 import { positionOf, type DegreeId } from './degrees';
 import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, NARROW_POSITIONS, WIDE_BAND, type FunctionalLevel } from './levels';
@@ -40,19 +40,46 @@ const longestRun = (degrees: readonly DegreeId[]) =>
   ).best;
 
 describe('generateFunctionalQuestion', () => {
-  it('asks only the degrees of the level, in their register, in major', () => {
+  it('asks only the degrees of the level, in their register and mode', () => {
     for (const level of FUNCTIONAL_LEVEL_IDS) {
       const asked = new Set<string>();
       for (const q of play(level, 600, level)) {
         expect(q.kind).toBe('degree');
-        expect(q.mode).toBe('major');
+        expect(q.mode).toBe(FUNCTIONAL_LEVELS[level].mode);
         expect(FUNCTIONAL_LEVELS[level].degrees).toContain(q.degree);
         if (FUNCTIONAL_LEVELS[level].register === 'narrow') expect(degreePositions(q.degree)).toContain(q.midi - q.tonic);
         expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
         asked.add(q.degree);
       }
-      expect([...asked].sort()).toEqual([...FUNCTIONAL_LEVELS[level].degrees]);
+      expect([...asked].sort()).toEqual([...FUNCTIONAL_LEVELS[level].degrees].sort());
     }
+  });
+
+  it('sets a minor key with a minor cadence at the minor levels, a major one elsewhere', () => {
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      const { mode } = FUNCTIONAL_LEVELS[level];
+      for (const q of play(level, 200, 300 + level)) expect(getCadence(q.cadenceId).mode).toBe(mode);
+    }
+  });
+
+  it('asks every degree of level 6 at its minor positions in every key, the flat ones included', () => {
+    const offsets = new Map<string, Set<number>>();
+    const tonics = new Set<number>();
+    for (const q of play(6, 3000, 66)) {
+      expect(q.mode).toBe('minor');
+      expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
+      tonics.add(q.tonic);
+      const set = offsets.get(q.degree) ?? new Set<number>();
+      set.add(q.midi - q.tonic);
+      offsets.set(q.degree, set);
+    }
+    expect(tonics.size).toBe(TONICS.length);
+    for (const degree of FUNCTIONAL_LEVELS[6].degrees) {
+      expect([...(offsets.get(degree) ?? [])].sort((a, b) => a - b)).toEqual(degreePositions(degree));
+    }
+    expect([...(offsets.get('b3') ?? [])]).toEqual([3]);
+    expect([...(offsets.get('b6') ?? [])].sort((a, b) => a - b)).toEqual([-4, 8]);
+    expect([...(offsets.get('b7') ?? [])].sort((a, b) => a - b)).toEqual([-2, 10]);
   });
 
   it('uses every narrow position of every degree', () => {
@@ -104,13 +131,16 @@ describe('generateFunctionalQuestion', () => {
 
   it('picks each cadence at least 20% of the time and both positions over 300 rounds', () => {
     const questions = play(3, 300, 50);
-    for (const id of CADENCE_IDS) expect(questions.filter((q) => q.cadenceId === id).length / 300).toBeGreaterThanOrEqual(0.2);
+    for (const { id } of cadencesOf('major')) expect(questions.filter((q) => q.cadenceId === id).length / 300).toBeGreaterThanOrEqual(0.2);
+    const minor = play(6, 300, 51);
+    for (const { id } of cadencesOf('minor')) expect(minor.filter((q) => q.cadenceId === id).length / 300).toBeGreaterThanOrEqual(0.2);
     expect(new Set(questions.map((q) => q.position))).toEqual(new Set(CADENCE_POSITIONS));
+    expect(new Set(minor.map((q) => q.position))).toEqual(new Set(CADENCE_POSITIONS));
   });
 
   it('sets the listening bounds to the narrow register of every tonic', () => {
     expect(NARROW_RANGE).toEqual({ low: TONIC_MIN + NARROW_LOW, high: TONIC_MAX + NARROW_HIGH });
-    for (const q of play(3, 600, 60)) {
+    for (const q of [...play(3, 600, 60), ...play(6, 600, 61)]) {
       expect(q.midi).toBeGreaterThanOrEqual(NARROW_RANGE.low);
       expect(q.midi).toBeLessThanOrEqual(NARROW_RANGE.high);
     }

@@ -358,8 +358,8 @@ describe('Degrees exercise', () => {
   it('a stored level that does not exist yet runs at the highest level', async () => {
     seedFunctional({ level: 8 });
     await startDegrees();
-    expect(functionalQuestions.lastCall().level).toBe(4);
-    expect(within(degreeGroup()).getAllByRole('button')).toHaveLength(7);
+    expect(functionalQuestions.lastCall().level).toBe(6);
+    expect(within(degreeGroup()).getAllByRole('button')).toHaveLength(8);
   });
 
   describe('resolution (D10)', () => {

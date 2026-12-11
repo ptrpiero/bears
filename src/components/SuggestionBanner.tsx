@@ -12,18 +12,25 @@ interface SuggestionBannerProps {
   message: string;
   onAccept: () => void;
   onDismiss: () => void;
+  /** Short landscape only: the buttons sit beside the text instead of under it, for a banner that spans the screen's width. */
+  beside?: boolean;
 }
 
 /**
  * Gentle proposal to change level: back one level when struggling, up one when the level is
  * mastered. It can be accepted or ignored, never forced.
  */
-export default function SuggestionBanner({ suggestion, message, onAccept, onDismiss }: SuggestionBannerProps) {
+export default function SuggestionBanner({ suggestion, message, onAccept, onDismiss, beside = false }: SuggestionBannerProps) {
   const { t } = useI18n();
   const up = suggestion.kind === 'up';
   return (
-    <div role="status" className="rounded-2xl border border-secondary/40 bg-secondary-soft p-4 motion-safe:animate-rise short-landscape:p-2">
-      <p className="flex items-start gap-2 font-medium short-landscape:text-sm">
+    <div
+      role="status"
+      className={`rounded-2xl border border-secondary/40 bg-secondary-soft p-4 motion-safe:animate-rise short-landscape:p-2 ${
+        beside ? 'short-landscape:flex short-landscape:items-center short-landscape:gap-3' : ''
+      }`}
+    >
+      <p className="flex min-w-0 flex-1 items-start gap-2 font-medium short-landscape:text-sm">
         {up ? (
           <StarIcon filled className="mt-0.5 shrink-0 text-lg short-landscape:hidden text-secondary motion-safe:animate-flame" />
         ) : (
@@ -31,7 +38,7 @@ export default function SuggestionBanner({ suggestion, message, onAccept, onDism
         )}
         <span>{message}</span>
       </p>
-      <div className="mt-3 flex flex-wrap gap-2 short-landscape:mt-1.5">
+      <div className={`mt-3 flex flex-wrap gap-2 ${beside ? 'short-landscape:mt-0 short-landscape:shrink-0' : 'short-landscape:mt-1.5'}`}>
         <button
           type="button"
           onClick={onAccept}

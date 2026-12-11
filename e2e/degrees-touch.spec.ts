@@ -1,6 +1,6 @@
 import { FUNCTIONAL_LEVELS, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, rightAnswer } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { en } from './helpers';
+import { degreeName, en } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 
 /** The smallest touch target (CSS px) of an interactive control: designer §10.4. */
@@ -34,17 +34,23 @@ for (const viewport of [
   test.describe(`Degrees exercise touch targets ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('every control is at least 44 px, before and after the answer (seven keys)', async ({ page, seed }) => {
-      await seed({ features: { degrees: true }, functional: { level: 3 } });
-      await page.goto('/');
-      await (await openDegrees(page)).start.click();
-      const ex = degreesExercise(page);
-      await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[3].degrees.length);
-      await expectTouchTargets(page);
-      await ex.keys.first().click();
-      await expect(ex.resolution).toBeVisible();
-      await expectTouchTargets(page);
-    });
+    // Level 3 is the seven-key major row; 5 and 6 the minor ones (the flat keys on a second row, wrapped to rows of four below 348 px).
+    for (const level of [3, 5, 6] as const) {
+      test(`every control is at least 44 px, before and after the answer (level ${level})`, async ({ page, seed }) => {
+        await seed({ features: { degrees: true }, functional: { level } });
+        await page.goto('/');
+        await (await openDegrees(page)).start.click();
+        const ex = degreesExercise(page);
+        const degrees = FUNCTIONAL_LEVELS[level].degrees;
+        await expect(ex.keys).toHaveCount(degrees.length);
+        // The DOM order is the pitch order, whatever the layout.
+        expect(await ex.keys.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(degrees.map((degree) => degreeName(degree)));
+        await expectTouchTargets(page);
+        await ex.keys.first().click();
+        await expect(ex.resolution).toBeVisible();
+        await expectTouchTargets(page);
+      });
+    }
 
     test('every control is at least 44 px with the level offer shown', async ({ page, seed }) => {
       const level1 = FUNCTIONAL_LEVELS[1].degrees;

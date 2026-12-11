@@ -5,3 +5,13 @@ export const en = DICTIONARIES.en;
 
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
+
+/** How a screen reader says a degree: "5", "flat 3" for a minor degree (`b3`); the ♭ glyph is for the eyes only. */
+export function spokenDegree(degree: string): string {
+  return degree.startsWith('b') ? t('functional.flat', { n: degree.slice(1) }) : degree;
+}
+
+/** The accessible name of a degree key: "Degree 5", "Degree flat 3" for a minor degree (`b3`). */
+export function degreeName(degree: string): string {
+  return degree.startsWith('b') ? t('functional.degree.flat', { n: degree.slice(1) }) : t('functional.degree', { degree });
+}

@@ -8,15 +8,18 @@
  * | 2 | `1 2 3 4 5` |
  * | 3 | `1 2 3 4 5 6 7` |
  * | 4 | `1 2 3 4 5 6 7`, wide register (#135) |
+ * | 5 | minor `1 2 b3 4 5` (#136) |
+ * | 6 | minor `1 2 b3 4 5 b6 b7 7`, the composite minor (#136) |
  *
  * Narrow register: each degree has fixed positions (`NARROW_POSITIONS`, semitones from the tonic), within `T-5 … T+12`.
  * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
  * Wide register (level 4): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
- * (`widePositions`). Phase 2 adds levels 5–8 (minor, chromatic degrees) to the same shapes.
+ * (`widePositions`). The minor levels 5 and 6 are narrow: the musicologist's "narrow → wide" for level 6 is a later change
+ * (§1.2), so the minor degrees have narrow positions only. Phase 2 adds levels 7–8 (chromatic degrees) to the same shapes.
  */
-import { DEGREE_SEMITONES, DIATONIC_DEGREES, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId, type Mode } from './degrees';
 
-export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4] as const;
+export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4, 5, 6] as const;
 
 export type FunctionalLevel = (typeof FUNCTIONAL_LEVEL_IDS)[number];
 
@@ -35,6 +38,8 @@ export const FUNCTIONAL_LEVELS: Readonly<Record<FunctionalLevel, FunctionalLevel
   2: { mode: 'major', degrees: ['1', '2', '3', '4', '5'], register: 'narrow' },
   3: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], register: 'narrow' },
   4: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], register: 'wide' },
+  5: { mode: 'minor', degrees: ['1', '2', 'b3', '4', '5'], register: 'narrow' },
+  6: { mode: 'minor', degrees: MINOR_DEGREES, register: 'narrow' },
 };
 
 export function isFunctionalLevel(value: unknown): value is FunctionalLevel {
@@ -49,14 +54,17 @@ export function playableLevel(level: number): FunctionalLevel {
   return [...FUNCTIONAL_LEVEL_IDS].reverse().find((id) => id <= level) ?? FUNCTIONAL_LEVEL_IDS[0];
 }
 
-/** Positions of each degree in the narrow register, in semitones from the tonic (the diatonic degrees of phase 1). */
+/** Positions of each degree in the narrow register, in semitones from the tonic (musicologist §1.2; the minor ones `b3 b6 b7` sit a semitone below their major twins). */
 export const NARROW_POSITIONS: Readonly<Partial<Record<DegreeId, readonly number[]>>> = {
   '1': [0, 12],
   '2': [2],
+  b3: [3],
   '3': [4],
   '4': [5],
   '5': [-5, 7],
+  b6: [-4, 8],
   '6': [-3, 9],
+  b7: [-2, 10],
   '7': [-1, 11],
 };
 
@@ -88,8 +96,9 @@ export function registerPositions(degree: DegreeId, register: Register, tonic: n
 }
 
 /**
- * The degrees of a level as a short list of numbers for the level picker's hint: `1 3 5`, `1 2 3 4 5` and, once
- * exactly the seven major degrees are asked, the range `1–7`. Digits and an en dash only, so it is the same in every language.
+ * The degrees of a level as a short list for the level picker's hint: `1 3 5`, `1 2 3 4 5` and, once exactly the
+ * seven major degrees are asked, the range `1–7`. Digits, the accidentals ♭ ♯ and an en dash only, so it is the
+ * same in every language.
  */
 export function levelDegreesHint(level: FunctionalLevel): string {
   return degreesHint(FUNCTIONAL_LEVELS[level].degrees);
@@ -98,5 +107,5 @@ export function levelDegreesHint(level: FunctionalLevel): string {
 /** The hint of a degree list: a range only for exactly the seven major degrees (a minor set must not read `1–7`). */
 export function degreesHint(degrees: readonly DegreeId[]): string {
   const wholeScale = degrees.length === DIATONIC_DEGREES.length && degrees.every((d, i) => d === DIATONIC_DEGREES[i]);
-  return wholeScale ? `${degrees[0]}–${degrees[degrees.length - 1]}` : degrees.join(' ');
+  return wholeScale ? `${degrees[0]}–${degrees[degrees.length - 1]}` : degrees.map(degreeSymbol).join(' ');
 }

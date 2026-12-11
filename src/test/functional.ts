@@ -1,5 +1,5 @@
 import { emptyFunctionalData, recordAnswer, setLevel, type FunctionalData } from '../functional/logic/data';
-import type { DegreeId, Position } from '../functional/logic/degrees';
+import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
 import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
 import { TONIC_MAX, TONIC_MIN } from '../functional/logic/keys';
@@ -71,3 +71,8 @@ export { resolutionDegrees, resolutionSpoken } from '../functional/logic/resolut
 export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
 export { ALPHA as ADAPTIVE_ALPHA, CONFUSION_LAST, degreeKey as adaptiveKey, PRIOR as ADAPTIVE_PRIOR, scoreOf as adaptiveScoreOf } from '../functional/logic/adaptive';
 export { MAX_DEGREE_REPEATS } from '../functional/logic/question';
+
+/** How a degree is written on screen (`b3` is `♭3`), for any id string a test holds. */
+export function degreeSymbol(degree: string): string {
+  return symbolOf(degree as DegreeId);
+}

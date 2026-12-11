@@ -43,8 +43,8 @@ export const RESOLUTION_TRIAD_GAIN = CHORD_VOICE_GAIN / 2;
 /** The playable band of every resolution note, path and triad: the cadence bass floor (G2) up to a wide-register arrival plus a triad above it. */
 export const RESOLUTION_BAND = { low: 43, high: 96 } as const;
 
-/** The soft tonic triad under the resolution's arrival note, in semitones from it (phase 2: minor `[-12, -9, -5]`). */
-export const RESOLUTION_TRIAD_OFFSETS: Readonly<Partial<Record<Mode, readonly number[]>>> = { major: [-12, -8, -5] };
+/** The soft tonic triad under the resolution's arrival note, in semitones from it (minor: the minor third, `[-12, -9, -5]`). */
+export const RESOLUTION_TRIAD_OFFSETS: Readonly<Partial<Record<Mode, readonly number[]>>> = { major: [-12, -8, -5], minor: [-12, -9, -5] };
 
 /**
  * A note to play: `at` and `duration` (held time, the release follows) in seconds, `gain` relative to a single note

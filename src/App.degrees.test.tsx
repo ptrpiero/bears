@@ -2,8 +2,8 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from './test/audio';
 import { dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
-import { en, t } from './test/i18n';
-import { FUNCTIONAL_KEY, loadFunctional } from './test/functional';
+import { en, spokenDegree, t } from './test/i18n';
+import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from './test/functional';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
@@ -121,11 +121,11 @@ describe('Degrees start page', () => {
     expect(page.querySelector('p')).toBeNull();
   });
 
-  it('lists the four levels with their degrees as hints, level 4 telling its wide register apart from level 3', async () => {
+  it('lists the six levels with their degrees as hints, level 4 telling its wide register apart from level 3 and the minor levels saying so', async () => {
     const { user, page } = openDegrees();
     await user.click(levelChip(page, 1));
     const sheet = within(dialog(en['start.level']));
-    expect(sheet.getAllByRole('radio')).toHaveLength(4);
+    expect(sheet.getAllByRole('radio')).toHaveLength(6);
     expect(
       sheet.getByRole('radio', {
         name: new RegExp(`${t('level.n', { n: 1 })}.*1 3 5`),
@@ -143,9 +143,19 @@ describe('Degrees start page', () => {
     ).toBeInTheDocument();
     expect(
       sheet.getByRole('radio', {
-        name: new RegExp(`${t('level.n', { n: 4 })}.*1–7 · ${en['functional.level.wide']}$`),
+        name: new RegExp(`${t('level.n', { n: 4 })}.*${t('functional.levelHint', { degrees: '1–7', word: en['functional.level.wide'] })}$`),
       }),
     ).toBeInTheDocument();
+    // The minor levels: flat degrees as symbols, and the mode word, so they never read like a major level.
+    // The accessible name has the flat degrees in words; the glyph is visible text only.
+    const spoken = (degrees: readonly string[]) => degrees.map(spokenDegree).join(', ');
+    const symbols = (degrees: readonly string[]) => degrees.map(degreeSymbol).join(' ');
+    for (const level of [5, 6] as const) {
+      const { degrees } = FUNCTIONAL_LEVELS[level];
+      const radio = sheet.getByRole('radio', { name: new RegExp(`^${t('level.n', { n: level })} ?, ${t('functional.levelHint', { degrees: spoken(degrees), word: en['functional.mode.minor'] })}$`) });
+      expect(radio).toBeInTheDocument();
+      expect(radio.parentElement).toHaveTextContent(t('functional.levelHint', { degrees: symbols(degrees), word: en['functional.mode.minor'] }));
+    }
   });
 
   it('saves the pick in the functional key and restores it after a reload', async () => {

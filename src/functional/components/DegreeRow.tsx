@@ -1,6 +1,7 @@
 import { CheckIcon, CrossIcon } from '../../components/icons';
 import { useI18n } from '../../i18n';
-import { DIATONIC_DEGREES, type DegreeId } from '../logic/degrees';
+import { CHROMATIC_DEGREES, DIATONIC_DEGREES, degreeSymbol, type DegreeId } from '../logic/degrees';
+import { useDegreeName } from './useDegreeName';
 
 interface DegreeRowProps {
   /** The level's degrees: the slots that are keys. */
@@ -20,10 +21,10 @@ const POP = 'animate-pop motion-reduce:animate-none';
 const SHAKE = 'animate-shake motion-reduce:animate-none';
 
 const STYLES: Record<State, string> = {
-  idle: 'border-line bg-surface hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
-  correct: `border-success bg-surface ${POP}`,
-  wrong: `border-danger bg-surface ${SHAKE}`,
-  muted: 'border-line bg-surface opacity-45',
+  idle: 'border-line hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
+  correct: `border-success ${POP}`,
+  wrong: `border-danger ${SHAKE}`,
+  muted: 'border-line opacity-45',
 };
 
 /**
@@ -40,46 +41,97 @@ const SOUNDING: Record<State, string> = {
   muted: `border-accent-strong ${LIT}`,
 };
 
-/** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape. */
-const SLOT = 'flex h-28 max-[21.75rem]:h-16 items-center justify-center rounded-2xl border-2 lg:h-40 short-landscape:h-auto short-landscape:min-h-11';
+/**
+ * The degrees of the top row, which sit between their neighbours like the black keys of a piano (designer §7.2):
+ * the minor ones, `b3 b6 b7`. The row of the chromatic levels 7–8 adds `b2` and `#4` here.
+ */
+const TOP_DEGREES: readonly DegreeId[] = ['b3', 'b6', 'b7'];
+
+interface Slot {
+  degree: DegreeId;
+  /** Grid column, 1-based, of the 14 the row is made of: two per bottom key, a top key starts one column after the key below-left of it. */
+  column: number;
+  top: boolean;
+}
+
+/** The slots in pitch order (which is the DOM and tab order, whatever their rows): the seven diatonic ones, plus the top ones. */
+const SLOTS: readonly Slot[] = CHROMATIC_DEGREES.flatMap((degree, semitones): Slot[] => {
+  const diatonic = DIATONIC_DEGREES.indexOf(degree as (typeof DIATONIC_DEGREES)[number]);
+  if (diatonic >= 0) return [{ degree, column: 2 * diatonic + 1, top: false }];
+  if (!TOP_DEGREES.includes(degree)) return [];
+  // The diatonic degree just below it: the key it sits above on the right.
+  const below = DIATONIC_DEGREES.filter((d) => CHROMATIC_DEGREES.indexOf(d) < semitones).length - 1;
+  return [{ degree, column: 2 * below + 2, top: true }];
+});
+
+/** Shape of every slot, key or empty: tall in portrait and on wide screens, stretching in short landscape; the two-row layout's tracks set the height instead. */
+const SLOT_ONE_ROW = 'h-28 max-[21.75rem]:h-16 lg:h-40 short-landscape:h-auto';
 
 /**
- * Touch targets of at least 44 px (designer §10.4) on narrow phones: below 376 px the seven columns would be narrower
- * than that, so the row takes 8 px of the page's padding on each side and closes the gaps to 4 px (down to 348 px);
- * below 348 px (320 px phones) it wraps to two rows of four, the keys 64 px tall, still 1 to 7 in reading order.
+ * Touch targets of at least 44 px (designer §10.4) on narrow phones: below 376 px the columns would be narrower than
+ * that, so the row takes 8 px of the page's padding on each side and closes the gaps to 4 px (down to 348 px, where a
+ * seven-slot key is 44 px wide, as is a flat key, which spans the same two of the 14 columns); below 348 px (320 px
+ * phones) it wraps to rows of four keys, 64 px tall, in reading order (pitch order). A level with flat degrees then
+ * drops its piano layout: the flat row and the empty slots go (`WRAP_FLAT`, `WRAP_EMPTY`), so level 6 reads
+ * `1 2 ♭3 4 / 5 ♭6 ♭7 7` and level 5 `1 2 ♭3 4 / 5`; a major level keeps its seven slots, wrapped, as before.
  */
 const NARROW =
   'max-[23.5rem]:-mx-2 max-[23.5rem]:gap-1 max-[21.75rem]:mx-0 max-[21.75rem]:grid-cols-4 max-[21.75rem]:gap-1.5';
+/** The two-row layout's tracks and a flat key's own place, undone where the row wraps. */
+const WRAP_ROWS = 'max-[21.75rem]:grid-rows-none max-[21.75rem]:auto-rows-[4rem]';
+const WRAP_PLACE = 'max-[21.75rem]:[grid-area:auto]! max-[21.75rem]:h-16';
+const WRAP_EMPTY = 'max-[21.75rem]:hidden';
 
 /**
- * The answer keys of the Degrees exercise (designer §7.1): seven fixed slots, 1 to 7 from low to high, so a degree
- * never moves when a level adds others. Degrees outside the level are empty slots (a dashed outline with a dot):
- * `aria-hidden`, no button, no tab stop. A key's name is "Degree 5" (the visible numeral inside it, WCAG 2.5.3), plus
- * the correct / your-answer suffix after the answer.
+ * The answer keys of the Degrees exercise (designer §7.1, §7.2): seven fixed bottom slots, 1 to 7 from low to high, so
+ * a degree never moves when a level adds others. Degrees outside the level are empty slots (a dashed outline with a
+ * dot): `aria-hidden`, no button, no tab stop. A level that asks the minor degrees (`b3 b6 b7`) gets a second row on
+ * top, shorter and in `surface-2`, with those degrees between their neighbours; the bottom slots 3 and 6 are then empty
+ * and 7 is the raised leading tone. The DOM, and so the tab and screen-reader order, is pitch order whatever the rows
+ * (grid placement). A key's name is "Degree 5" or "Degree flat 3" (`useDegreeName`; the visible `♭3` inside it, WCAG
+ * 2.5.3, as near as the glyph allows), plus the correct / your-answer suffix after the answer.
  *
  * One answer per round: after it the keys are disabled (phase 1, decision D8), the right one gets a `success` border
  * and a check, a wrong pick a `danger` border and a cross, the others are muted (opacity is allowed on disabled keys).
- * The keys are 112 px tall in portrait and 160 px on wide screens; in short landscape the row takes the free height
- * of its column (`className`) and the keys stretch with it, down to the 44 px minimum.
+ * One row: keys 112 px tall in portrait, 160 px on wide screens. Two rows: 64 + 88 px, 96 + 128 px on wide screens. In
+ * short landscape the row takes the free height of its column (`className`) and the keys stretch with it (2fr / 3fr:
+ * the flat row is the shorter one, as in portrait, for two rows), down to the 44 px minimum. Below 36rem (568 px phones)
+ * the flat row is exactly 44 px and the others take the rest: 2fr / 3fr would size both rows from the flat row's
+ * minimum (22 px per fr, so 44 + 66 px) and push Skip off a 320 px tall screen.
  *
  * The degree `sounding` (each step of the resolution, decision D10) lights in `accent` (`SOUNDING`), also on an empty
  * slot, so a path through degrees outside the level (5 → 6 → 7 → 1 at level 1) still shows as a melody. The colour
  * switches with a transition only when motion is allowed (reduced motion: colour change only). The highlight is not
  * announced (designer §7.3); the lit key carries `aria-current="true"`, its state for whoever reaches it.
  */
+
 export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer, className = '' }: DegreeRowProps) {
   const { t } = useI18n();
+  const degreeName = useDegreeName();
   const answered = answer !== null;
+  const twoRows = degrees.some((d) => TOP_DEGREES.includes(d));
+  // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
+  const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
+  const shape = `border-2 rounded-2xl flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;
   return (
-    <div role="group" aria-label={t('functional.answers.group')} className={`grid grid-cols-7 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${className}`}>
-      {DIATONIC_DEGREES.map((degree) => {
+    <div
+      role="group"
+      aria-label={t('functional.answers.group')}
+      className={`grid grid-cols-14 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${twoRows ? `grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr] short-landscape:max-[36rem]:grid-rows-[auto_1fr] ${WRAP_ROWS}` : ''} ${className}`}
+    >
+      {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
         const lit = degree === sounding;
+        const place = { gridColumn: `${column} / span 2`, gridRow: twoRows ? (top ? 1 : 2) : 1 };
+        // One row: the seven slots are 14 columns wide in pairs; wrapped (below 348 px) the row is 4 columns and `NARROW` takes over.
+        const placed = twoRows ? WRAP_PLACE : 'max-[21.75rem]:[grid-area:auto]!';
+        const fill = lit ? '' : top ? 'bg-surface-2' : 'bg-surface';
         if (!degrees.includes(degree)) {
           return (
             <span
               key={degree}
               aria-hidden="true"
-              className={`${SLOT} border-dashed motion-safe:transition-colors ${lit ? 'border-accent-strong bg-accent-soft' : 'border-line'}`}
+              style={place}
+              className={`${shape} ${placed} ${twoRows ? WRAP_EMPTY : ''} border-dashed motion-safe:transition-colors ${lit ? 'border-accent-strong bg-accent-soft' : 'border-line'}`}
             >
               <span className={`size-1.5 rounded-full ${lit ? 'bg-accent-strong' : 'bg-line'}`} />
             </span>
@@ -98,13 +150,14 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
             type="button"
             disabled={answered}
             onClick={() => onAnswer(degree)}
-            aria-label={t('functional.degree', { degree }) + suffix}
+            aria-label={degreeName(degree) + suffix}
             aria-current={lit ? 'true' : undefined}
-            className={`relative ${SLOT} motion-safe:transition ${lit ? SOUNDING[state] : STYLES[state]}`}
+            style={place}
+            className={`relative ${shape} ${placed} motion-safe:transition ${fill} ${lit ? SOUNDING[state] : STYLES[state]}`}
           >
-            {state === 'correct' && <CheckIcon className="absolute top-2 text-lg text-success" />}
-            {state === 'wrong' && <CrossIcon className="absolute top-2 text-lg text-danger" />}
-            <span className="font-display text-3xl font-bold lg:text-4xl">{degree}</span>
+            {state === 'correct' && <CheckIcon className={`absolute ${mark} text-success`} />}
+            {state === 'wrong' && <CrossIcon className={`absolute ${mark} text-danger`} />}
+            <span className="font-display text-3xl font-bold lg:text-4xl">{degreeSymbol(degree)}</span>
           </button>
         );
       })}

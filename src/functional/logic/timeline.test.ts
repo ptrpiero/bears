@@ -115,10 +115,10 @@ describe('resolution band', () => {
   it('keeps every resolution note, path and triad, inside RESOLUTION_BAND for every key, degree and position', () => {
     for (const tonic of TONICS) {
       for (const level of FUNCTIONAL_LEVEL_IDS) {
-        const { degrees, register } = FUNCTIONAL_LEVELS[level];
+        const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
         for (const degree of degrees) {
           for (const offset of registerPositions(degree, register, tonic)) {
-            const asked = question({ tonic, degree, midi: tonic + offset });
+            const asked = question({ mode, tonic, degree, midi: tonic + offset });
             for (const note of resolutionTimeline(asked).notes) {
               expect(note.midi).toBeGreaterThanOrEqual(RESOLUTION_BAND.low);
               expect(note.midi).toBeLessThanOrEqual(RESOLUTION_BAND.high);
@@ -134,6 +134,22 @@ describe('resolution band', () => {
     expect(low.slice(-3)).toEqual([43, 47, 50]);
     const high = resolutionTimeline(question({ tonic: 60, degree: '5', midi: 67 })).notes.map((n) => n.midi);
     expect(high.slice(-3)).toEqual([60, 64, 67]);
+  });
+});
+
+describe('minor resolution', () => {
+  it('voices the soft triad under the arrival as a minor triad: minor third, fifth', () => {
+    const { notes } = resolutionTimeline(question({ mode: 'minor', cadenceId: 'm-ivVi', degree: 'b6', midi: T + 8 }));
+    const triad = notes.filter((n) => n.gain === RESOLUTION_TRIAD_GAIN).map((n) => n.midi - T);
+    // The path b6 – 5 – 1' arrives on T+12: the triad is T, T+3, T+7.
+    expect(triad).toEqual([0, 3, 7]);
+    expect(triad).toEqual(RESOLUTION_TRIAD_OFFSETS.minor!.map((offset) => offset + 12));
+    expect(notes.filter((n) => n.gain === QUESTION_NOTE_GAIN).map((n) => n.midi - T)).toEqual([8, 7, 12]);
+  });
+
+  it('lights the flat degrees in the path of a b6', () => {
+    const { segments } = resolutionTimeline(question({ mode: 'minor', cadenceId: 'm-ivVi', degree: 'b6', midi: T + 8 }));
+    expect(segments.map((s) => s.degree)).toEqual(['b6', '5', '1']);
   });
 });
 

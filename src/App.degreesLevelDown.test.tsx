@@ -37,6 +37,22 @@ describe('Degrees level-down suggestion', () => {
     seedFeatures({ degrees: true });
   });
 
+  it('names the mode when the lower level is of the other mode (5 offers 4, major)', async () => {
+    seedFunctional({
+      level: 5,
+      answers: [
+        ...Array.from({ length: LEVEL_DOWN_WINDOW - LEVEL_DOWN_MIN_WRONG + 1 }, () => ({ ...rightAnswer('5'), mode: 'minor' as const })),
+        ...Array.from({ length: LEVEL_DOWN_MIN_WRONG - 1 }, () => ({ ...wrongAnswer('2', '1'), mode: 'minor' as const })),
+      ],
+    });
+    functionalQuestions.push(fq('2', { mode: 'minor' }));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('1'));
+    expect(banner()).toHaveTextContent(t('exercise.suggestionMode', { n: 4, mode: en['functional.mode.major'] }));
+    expect(accept(4)).toBeInTheDocument();
+  });
+
   it('appears after the answer that makes the minimum number of wrong ones, not before', async () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);
     functionalQuestions.push(fq('3'), fq('3'));
