@@ -315,7 +315,7 @@ test('level 4 plays wide-register notes and their resolution on the real engine'
 /**
  * The keys of a two-row level: pitch order in the DOM, none overlapping another; above 348 px the altered ones on a row
  * above the others, each between its neighbours (its centre between those of the nearest plain keys below and above
- * it in pitch). Below 348 px the row wraps to rows of four in pitch order (no top row): only the no-overlap check applies.
+ * it in pitch). Below 348 px the row wraps to rows of four in pitch order (no top row): the n-th key on row n / 4.
  */
 async function expectTwoRows(page: Page, level: 6 | 7 | 8): Promise<void> {
   const ex = degreesExercise(page);
@@ -336,6 +336,9 @@ async function expectTwoRows(page: Page, level: 6 | 7 | 8): Promise<void> {
       if (lower) expect(centre(top), `${top.degree} right of ${lower.degree}`).toBeGreaterThan(centre(lower));
       if (upper) expect(centre(top), `${top.degree} left of ${upper.degree}`).toBeLessThan(centre(upper));
     }
+  } else {
+    const rowTops = [...new Set(rows.map(({ box }) => Math.round(box.y)))].sort((a, b) => a - b);
+    expect(rows.map(({ box }) => rowTops.indexOf(Math.round(box.y))), 'rows of four in pitch order').toEqual(rows.map((_, i) => Math.floor(i / 4)));
   }
   for (const [i, a] of rows.entries()) {
     for (const b of rows.slice(i + 1)) {
@@ -345,23 +348,28 @@ async function expectTwoRows(page: Page, level: 6 | 7 | 8): Promise<void> {
   }
 }
 
-test('level 6 on a 320 px portrait screen: eight keys at least 44 px tall, in view and not covered', async ({ page, seed }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await seed({ features: { degrees: true }, functional: { level: 6 } });
-  await page.goto('/');
-  await (await openDegrees(page)).start.click();
-  const ex = degreesExercise(page);
-  await expectTwoRows(page, 6);
-  for (const key of await ex.keys.all()) {
-    await expect(key).toBeInViewport({ ratio: 1 });
-    await expectNotCovered(key);
-    const box = await key.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(MIN_KEY);
-    expect(box?.width).toBeGreaterThanOrEqual(MIN_KEY);
-  }
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  expect(overflow, 'horizontal overflow').toBe(false);
-});
+for (const level of [6, 7, 8] as const) {
+  test(`level ${level} on a 320 px portrait screen: ${FUNCTIONAL_LEVELS[level].degrees.length} keys in rows of four, at least 44 px each way, in view and not covered`, async ({
+    page,
+    seed,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await seed({ features: { degrees: true }, functional: { level } });
+    await page.goto('/');
+    await (await openDegrees(page)).start.click();
+    const ex = degreesExercise(page);
+    await expectTwoRows(page, level);
+    for (const key of await ex.keys.all()) {
+      await expect(key).toBeInViewport({ ratio: 1 });
+      await expectNotCovered(key);
+      const box = await key.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(MIN_KEY);
+      expect(box?.width).toBeGreaterThanOrEqual(MIN_KEY);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow, 'horizontal overflow').toBe(false);
+  });
+}
 
 test('level 6 at the phone width: the keys are at least 44 px each way', async ({ page, seed }) => {
   await seed({ features: { degrees: true }, functional: { level: 6 } });
