@@ -321,7 +321,7 @@ describe('highlightPlan', () => {
 
 describe('chords (#143)', () => {
   // V in C at T: G bass, G B D.
-  const chord: ChordQuestion = { ...question({ degree: '5', midi: T + 14 }), kind: 'chord', chord: [T - 5, T + 7, T + 11, T + 14], inverted: false };
+  const chord: ChordQuestion = { ...question({ degree: '5', midi: T + 14 }), kind: 'chord', chord: [T - 5, T + 7, T + 11, T + 14], inverted: false, chordLevel: 1 };
   const options = { noteDuration: 0.8, release, cadenceTimbre: 'triangle' as const };
 
   it('plays the chord as the question: its four notes together for the note duration, at the chord voices gain, in the cadence timbre', () => {

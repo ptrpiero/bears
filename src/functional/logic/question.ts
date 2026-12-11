@@ -40,8 +40,8 @@
  * then one chord (`chord`: MIDI notes, bass first) whose function the user names by its root (`degree`, `chords.ts`).
  * `generateChordQuestion` draws the tonic as above (listening tonics), the root uniformly among the chord level's (at
  * most `MAX_DEGREE_REPEATS` times in a row, like a degree), at an inversion level I, IV and V with their third in the
- * bass half the time (`inverted`), and the upper voices among the chord's close voicings (`closeVoicings`), so the top
- * note varies. No adaptive selection: the scores and confusions are about single degrees. `midi` is the chord's top note.
+ * bass half the time (`inverted`), and the upper voices among the chord's close voicings above that bass
+ * (`closeVoicings`), so the top note varies. The question keeps its `chordLevel`. No adaptive selection: the scores and confusions are about single degrees. `midi` is the chord's top note.
  */
 import { chordBass, closeVoicings, INVERTIBLE_ROOTS } from './chords';
 import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
@@ -121,6 +121,8 @@ export interface ChordQuestion extends QuestionBase {
   chord: readonly number[];
   /** Whether the bass is the chord's third (I6, IV6, V6) rather than its root. */
   inverted: boolean;
+  /** The chord level it was asked at (what its answer is recorded at). */
+  chordLevel: ChordLevel;
 }
 
 export type FunctionalQuestion = DegreeQuestion | MelodyQuestion | ChordQuestion;
@@ -295,6 +297,7 @@ export function generateChordQuestion({ chordLevel, previous, recent, rng }: Cho
   const tonic = pickTonic(previous?.tonic ?? null, rng);
   const root = pick(allowed.length > 0 ? allowed : roots, rng);
   const inverted = inversions && INVERTIBLE_ROOTS.includes(root) && rng() < 0.5;
-  const chord = [chordBass(mode, root, inverted), ...pick(closeVoicings(mode, root), rng)].map((offset) => tonic + offset);
-  return { mode, kind: 'chord', tonic, ...pickCadence(mode, rng), degree: root, midi: chord.at(-1) ?? tonic, chord, inverted };
+  const bass = chordBass(mode, root, inverted);
+  const chord = [bass, ...pick(closeVoicings(mode, root, bass), rng)].map((offset) => tonic + offset);
+  return { mode, kind: 'chord', tonic, ...pickCadence(mode, rng), degree: root, midi: chord.at(-1) ?? tonic, chord, inverted, chordLevel };
 }

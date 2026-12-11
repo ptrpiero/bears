@@ -23,8 +23,8 @@
  * (minor) offers level 7 (major), the exercise naming the mode that changes; going down, level 7 offers the major level 4
  * and level 8 offers level 7 (`LOWER_LEVEL`, decision D22), never the minor level 6.
  *
- * Chord answers (#143, kind `chord`, logged at their chord level) are left out before the stint is read: they neither
- * count nor break a stint of degree answers. Chord levels have no mastery rule yet (decision D30).
+ * Chord answers (#143) never enter the recent log (decision D30), so they neither count nor break a stint, nor evict
+ * degree answers. Chord levels have no mastery rule yet.
  *
  * There is no minimum number of days (lesson of #108). Both rules read only the current stint at the level
  * (`currentStint`: the trailing run of the log logged at that level; `level` is written by the exercise): answers
@@ -94,8 +94,7 @@ export function currentStint<T extends { level?: number }>(recent: readonly T[],
 /** The answers both rules read: the current stint at the level, of the level's mode and degrees. */
 function levelEvidence(recent: readonly RecentAnswer[], level: FunctionalLevel): RecentAnswer[] {
   const { mode, degrees } = FUNCTIONAL_LEVELS[level];
-  // Chord answers (#143) are logged at their chord level: they neither join nor break a stint of degree answers.
-  return currentStint(recent.filter((e) => e.kind !== 'chord'), level).filter((e) => e.mode === mode && e.kind === 'degree' && degrees.includes(e.asked));
+  return currentStint(recent, level).filter((e) => e.mode === mode && e.kind === 'degree' && degrees.includes(e.asked));
 }
 
 /** Whether `level` is mastered: every degree of it passes recall and precision, over at least `MASTERY_MIN_ANSWERS` answers. */

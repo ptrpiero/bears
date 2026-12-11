@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../src/logic/settings';
 import { CHORD_LEVELS, CHORD_PATHS, longestCadenceMs, romanNumeral } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { en, expectNotCovered, t } from './helpers';
+import { en, escapeRegExp, expectNotCovered, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 
 /** Playwright's default `expect` timeout (the config does not change it). */
@@ -48,10 +48,9 @@ test('a chord round on the real engine: the chord plays, the answer names it, an
 
   const lit = await ex.recordLit(ex.chordRow);
   await ex.chordKey('major', '1').click();
-  const asked = await ex.chordAnswer();
+  const root = await ex.chordAnswer('major', CHORD_LEVELS[3].roots);
   await expect(ex.chordRow).toHaveAccessibleName(en['functional.chord.compare']);
-  const root = CHORD_LEVELS[3].roots.find((r) => romanNumeral('major', r) === asked);
-  const path = (root && CHORD_PATHS.major[root]) ?? [];
+  const path = CHORD_PATHS.major[root] ?? [];
   expect(path.length).toBeGreaterThan(0);
   // The continuation (autoPlay), chord by chord: each chord's key lights, then nothing stays lit.
   await expect.poll(() => lit.read(), { timeout: path.length * 1000 + EXPECT_TIMEOUT_MS }).toEqual(path.map((r) => romanNumeral('major', r)));
@@ -134,3 +133,26 @@ for (const viewport of [
     }
   });
 }
+
+// The Questions sheet lists 1 + 3 + 5 options: on an iPhone SE turned sideways the checked one is scrolled into view and
+// the close button stays reachable above the list.
+test.describe('Degrees questions sheet, short landscape 568x320 @landscape', () => {
+  test.use({ viewport: { width: 568, height: 320 } });
+
+  test('opens with "Chords 5" in view and closes from its header', async ({ page, seed }) => {
+    await seed({ features: { degrees: true }, functional: { chord: 5 } });
+    await page.goto('/');
+    const degrees = await openDegrees(page);
+    await useWideFont(page);
+    await degrees.chordChip(5).click();
+    const sheet = page.getByRole('dialog', { name: en['functional.melody.title'] });
+    const checked = sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) });
+    await expect(checked).toBeChecked();
+    await expect(sheet.locator('label').filter({ has: checked })).toBeInViewport({ ratio: 1 });
+    const close = sheet.getByRole('button', { name: en['common.close'] });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(close);
+    await close.click();
+    await expect(sheet).toHaveCount(0);
+  });
+});

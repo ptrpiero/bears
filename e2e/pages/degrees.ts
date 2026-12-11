@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { midiToFrequency } from '../../src/audio/midi';
+import { chordSymbol, type DegreeId, type Mode } from '../../src/test/functional';
 import { chordName, degreeName } from '../../src/test/i18n';
 import { escapeRegExp, en, SING_MS, t, templatePattern } from '../helpers';
 import { expect, type FakeVoice } from '../fixtures';
@@ -99,12 +100,13 @@ export function degreesExercise(page: Page) {
       return degrees.split(' ').map((d) => d.replace('♭', 'b').replace('♯', '#'));
     },
     /** The chord asked, read from the feedback once answered: its Roman numeral ("It was ii", "It was V6"). */
-    async chordAnswer(): Promise<string> {
+    /** The root of the chord asked, among `roots`, read from the feedback once answered ("It was ii.", "It was V6."). */
+    async chordAnswer(mode: Mode, roots: readonly DegreeId[]): Promise<DegreeId> {
       await expect(feedback).toBeVisible();
-      const was = new RegExp(escapeRegExp(en['functional.was']).replace(escapeRegExp('{degree}'), '(♭?[IViv]+°?)6?'));
-      const chord = was.exec((await feedback.textContent()) ?? '')?.[1];
-      if (!chord) throw new Error(`No chord in the feedback: ${await feedback.textContent()}`);
-      return chord;
+      const text = (await feedback.textContent()) ?? '';
+      const root = roots.find((r) => [false, true].some((inverted) => text.includes(t('functional.was', { degree: chordSymbol(mode, r, inverted) }))));
+      if (!root) throw new Error(`No chord in the feedback: ${text}`);
+      return root;
     },
     /** The degree asked, read from the feedback once answered ("It was 3", "It was ♭3" for the id `b3`, "It was ♯4" for `#4`). */
     async answer(): Promise<string> {

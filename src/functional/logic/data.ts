@@ -24,10 +24,10 @@
  *   a single degree.
  * - `chord` (optional, #143, decision D30): the chord level chosen on the Degrees page (1–5, `C1`–`C5`), a preference
  *   kept by the reset; absent means degrees or melodies. Chords and melodies are chosen in one chip, so at most one of
- *   `melody` and `chord` is stored (`setMelody`, `setChord`). Added without a version bump. Each chord is logged as one
- *   listening answer of kind `chord` (its root asked and answered, at the chord level, without a position): the history
- *   keeps it apart (`perDegree`, `perChord`), the adaptive data ignores it (`isAdaptiveKind`), and the degree mastery
- *   rules skip it (`mastery.ts`).
+ *   `melody` and `chord` is stored (`setMelody`, `setChord`). Added without a version bump. Each chord is recorded as one
+ *   listening answer of kind `chord` (its root asked and answered) in the **history only** (`perDegree` leaves it out,
+ *   `perChord` reads it): never in `recent`, so chords cannot evict the degree answers the mastery rules read, nor feed
+ *   the adaptive data.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -142,8 +142,12 @@ export function appendRecent(recent: readonly RecentAnswer[], entry: RecentAnswe
   return [...recent, entry].slice(-RECENT_CAP);
 }
 
-/** Records an answer given on `date` at `level` (a chord: the chord level), on a question note in `position` (a chord has none): the day's tally under the degree asked, and the recent log. */
+/**
+ * Records an answer given on `date` at `level`, on a question note in `position`: the day's tally under the degree asked,
+ * and the recent log. A chord (#143) goes to the history only (D30): `level` and `position` are then unused.
+ */
 export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, level?: number, position?: Position): FunctionalData {
+  if (answer.kind === 'chord') return { ...data, history: recordInHistory(data.history, answer, date) };
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),

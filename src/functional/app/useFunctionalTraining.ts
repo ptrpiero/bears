@@ -125,9 +125,9 @@ export interface FunctionalTraining {
  *   read single degrees only.
  * - Chords (#143, decisions D25, D29, D30): with a chord level chosen (`store.chord`, which wins over the level and the
  *   melodies), every round is a `ChordQuestion` (`generateChordQuestion`, uniform among the chord level's roots, at most
- *   `MAX_DEGREE_REPEATS` in a row) and the keys are its roots. Cadence, Chord (the Note button) and the answer work as
- *   for a degree; the answer is recorded as kind `chord` at the chord level (no position), without adaptive data or a
- *   confusion schedule, and with `autoPlay` on the chord's continuation plays (`playResolution`; compare plays the chord
+ *   `MAX_DEGREE_REPEATS` in a row, from the chords asked in this exercise) and the keys are its roots. Cadence, Chord (the
+ *   Note button) and the answer work as for a degree; the answer is recorded as kind `chord` in the history only (D30),
+ *   without adaptive data or a confusion schedule, and with `autoPlay` on the chord's continuation plays (`playResolution`; compare plays the chord
  *   tapped and its continuation). No level suggestion in a chord round.
  *
  * The last question asked stays in memory after Home (`hasLast`, `replayLast`): the Piano page's chip replays it
@@ -218,8 +218,8 @@ export function useFunctionalTraining({
 
   function start(): void {
     void unlockAudio();
-    // The repeat rule reads what this exercise asks: chords after chords, degrees after degrees.
-    recent.current = store.data.recent.filter((entry) => (entry.kind === 'chord') === (chordLevel !== null)).map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
+    // The repeat rule starts from the logged degrees; chords are not logged (D30), so a chord exercise starts empty.
+    recent.current = chordLevel !== null ? [] : store.data.recent.map((entry) => entry.asked).slice(-MAX_DEGREE_REPEATS);
     setTotals(EMPTY_TOTALS);
     queue.current = EMPTY_QUEUE;
     // Clears what an earlier replay (from the Piano page) left, such as its audio error.
@@ -261,8 +261,8 @@ export function useFunctionalTraining({
     dispatch({ type: 'answer', answer: degree });
     const given = { mode: question.mode, kind: question.kind, asked: question.degree, answered: degree };
     if (question.kind === 'chord') {
-      // At the chord level (it cannot change during an exercise), without a position nor a confusion schedule.
-      store.recordAnswer(given, new Date(), chordLevel ?? level);
+      // At the chord level it was asked at, without a position nor a confusion schedule.
+      store.recordAnswer(given, new Date(), question.chordLevel);
     } else {
       store.recordAnswer(given, new Date(), level, positionOf(question));
       queue.current = scheduleConfusion(queue.current, given, Math.random);

@@ -20,7 +20,7 @@ import {
 } from './data';
 import { scoreOf } from './adaptive';
 import { bestDay, dayPoints, perChord, perDegree, practiceDays, totals, type Answer } from './stats';
-import { adaptiveFromRecent } from './adaptive';
+import { levelUpFor } from './mastery';
 
 const day1 = new Date(2026, 5, 14, 12);
 const day2 = new Date(2026, 5, 15, 12);
@@ -306,16 +306,26 @@ describe('chord level (#143)', () => {
     expect(both).not.toHaveProperty('melody');
   });
 
-  it('records a chord as an answer of kind chord: counted in the totals, kept out of the degrees and the adaptive data', () => {
+  it('records a chord in the history only: counted in the totals and per chord, never in the recent log nor the adaptive data', () => {
     const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '4' };
-    const data = recordAnswer(recordAnswer(emptyFunctionalData(), right('5'), day1), chord, day1, 2);
+    const degree = recordAnswer(emptyFunctionalData(), right('5'), day1);
+    const data = recordAnswer(degree, chord, day1, 2);
     expect(totals(data.history)).toEqual({ right: 1, total: 2 });
     expect(perDegree(data.history)).toEqual({ '5': { right: 1, total: 1 } });
     expect(perChord(data.history)).toEqual({ '5': { right: 0, total: 1 } });
-    expect(data.recent.at(-1)).toMatchObject({ kind: 'chord', asked: '5', answered: '4', level: 2 });
-    expect(data.recent.at(-1)).not.toHaveProperty('position');
-    expect(data.adaptive).toEqual(recordAnswer(emptyFunctionalData(), right('5'), day1).adaptive);
-    expect(adaptiveFromRecent(data.recent, day1)).toEqual(adaptiveFromRecent(data.recent.slice(0, 1), day1));
-    expect(functionalPracticeDays(data)).toEqual([dayKey(day1)]);
+    expect(data.recent).toEqual(degree.recent);
+    expect(data.adaptive).toEqual(degree.adaptive);
+    expect(functionalPracticeDays(recordAnswer(emptyFunctionalData(), chord, day2, 1))).toEqual([dayKey(day2)]);
+    expect(hasProgress(recordAnswer(emptyFunctionalData(), chord, day2, 1))).toBe(true);
+  });
+
+  it('leaves the degree stint intact after RECENT_CAP chord answers (no eviction)', () => {
+    const degrees = Array.from({ length: 30 }, (_, i) => right((['1', '3', '5'] as const)[i % 3] ?? '1'));
+    const withDegrees = degrees.reduce((d, a) => recordAnswer(d, a, day1, 1, 'high'), emptyFunctionalData());
+    const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '5' };
+    const after = Array.from({ length: RECENT_CAP }, () => chord).reduce((d, a) => recordAnswer(d, a, day1, 1), withDegrees);
+    expect(after.recent).toEqual(withDegrees.recent);
+    expect(levelUpFor(after.recent, 1)).toBe(levelUpFor(withDegrees.recent, 1));
+    expect(levelUpFor(after.recent, 1)).toBe(2);
   });
 });

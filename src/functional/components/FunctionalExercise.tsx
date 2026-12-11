@@ -6,7 +6,7 @@ import Waveform from '../../components/Waveform';
 import { useI18n } from '../../i18n';
 import { isAnswered, type FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
-import { chordPath, romanNumeral } from '../logic/chords';
+import { chordPath, chordSymbol, romanNumeral } from '../logic/chords';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect, melodyResults } from '../logic/evaluate';
@@ -241,7 +241,7 @@ export default function FunctionalExercise({
   const said = (degree: DegreeId, inverted = false) =>
     chord
       ? {
-          visible: `${romanNumeral(chord.mode, degree)}${inverted ? '6' : ''}`,
+          visible: chordSymbol(chord.mode, degree, inverted),
           spoken: inverted
             ? t('functional.chord.inverted', { chord: chordName.spoken(chord.mode, degree) })
             : chordName.spoken(chord.mode, degree),

@@ -34,13 +34,14 @@ export function fm(
 
 /**
  * A chord question: the chord on `root` in the key of `tonic` (default C4), in root position (`inverted`: its third in the
- * bass) with its first close voicing unless `chord` gives the notes, after the I–IV–V–I cadence (i–iv–V–i in minor) in
- * position A unless said otherwise.
+ * bass) with its first close voicing unless `chord` gives the notes, asked at `chordLevel` (default 1), after the
+ * I–IV–V–I cadence (i–iv–V–i in minor) in position A unless said otherwise.
  */
 export function fc(root: DegreeId, options: Partial<Omit<ChordQuestion, 'degree' | 'kind' | 'midi'>> = {}): ChordQuestion {
-  const { tonic = 60, mode = 'major', inverted = false } = options;
-  const chord = options.chord ?? [chordBass(mode, root, inverted), ...(closeVoicings(mode, root)[0] ?? [])].map((offset) => tonic + offset);
-  return { ...fq(root, options), kind: 'chord', midi: chord.at(-1) ?? tonic, chord, inverted };
+  const { tonic = 60, mode = 'major', inverted = false, chordLevel = 1 } = options;
+  const bass = chordBass(mode, root, inverted);
+  const chord = options.chord ?? [bass, ...(closeVoicings(mode, root, bass)[0] ?? [])].map((offset) => tonic + offset);
+  return { mode, tonic, cadenceId: fq(root, options).cadenceId, position: options.position ?? 'A', kind: 'chord', degree: root, midi: chord.at(-1) ?? tonic, chord, inverted, chordLevel };
 }
 
 /**

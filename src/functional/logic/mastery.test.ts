@@ -330,13 +330,3 @@ describe('pickFunctionalSuggestion', () => {
     expect(pickFunctionalSuggestion(1, 3, false)).toEqual({ level: 1, kind: 'down' });
   });
 });
-
-describe('chord answers (#143)', () => {
-  it('neither count for nor break a stint of degree answers, whatever their chord level', () => {
-    const chords = (level: number): RecentAnswer[] => Array.from({ length: 10 }, () => ({ mode: 'major', kind: 'chord', asked: '5', answered: '4', right: false, level }));
-    const log = [...allRight(5), ...chords(1), ...chords(3), ...allRight(5)];
-    expect(currentStint(log.filter((e) => e.kind !== 'chord'), 1)).toHaveLength(30);
-    expect(levelUpFor(log, 1)).toBe(2);
-    expect(levelDownFor([...allRight(10, FUNCTIONAL_LEVELS[2].degrees, 2), ...chords(2)], 2)).toBeNull();
-  });
-});

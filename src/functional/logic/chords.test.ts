@@ -15,6 +15,7 @@ import {
   nearestVoicing,
   romanNumeral,
   voiceChordPath,
+  voiceNear,
 } from './chords';
 import { DEGREE_SEMITONES, MODES, type DegreeId, type Mode } from './degrees';
 import { CHORD_LEVEL_IDS, CHORD_LEVELS, chordLevelHint, isChordLevel } from './levels';
@@ -62,7 +63,7 @@ describe('chord vocabulary', () => {
 
   it('lists close voicings inside the upper span, each chord tone once within an octave, with different top notes', () => {
     for (const [mode, root] of everyChord) {
-      const voicings = closeVoicings(mode, root);
+      const voicings = closeVoicings(mode, root, chordBass(mode, root));
       // Two at least (♭VI and ♭VII of minor have two in the span), each with its own top note.
       expect(voicings.length).toBeGreaterThanOrEqual(2);
       for (const v of voicings) {
@@ -108,6 +109,38 @@ describe('chord vocabulary', () => {
   });
 });
 
+describe('no doubled bass (review of #143)', () => {
+  /** Every note of a chord has its own pitch, and the bass is below every upper voice. */
+  const expectDistinct = (notes: readonly number[]) => {
+    expect(new Set(notes).size).toBe(notes.length);
+    const [bass = 0, ...upper] = notes;
+    for (const midi of upper) expect(midi).toBeGreaterThan(bass);
+  };
+
+  it('holds for every chord, in root position and inverted, in every voicing, and along its continuation and a compare', () => {
+    for (const [mode, root] of everyChord) {
+      for (const inverted of [false, true]) {
+        const bass = chordBass(mode, root, inverted);
+        const voicings = closeVoicings(mode, root, bass);
+        expect(voicings.length).toBeGreaterThanOrEqual(2);
+        for (const upper of voicings) {
+          const first = [bass, ...upper].map((offset) => 60 + offset);
+          expectDistinct(first);
+          for (const { notes } of voiceChordPath(mode, 60, chordPath(mode, root), first)) expectDistinct(notes);
+          for (const other of chordRoots(mode)) {
+            for (const { notes } of voiceChordPath(mode, 60, chordPath(mode, other), voiceNear(mode, other, 60, upper).notes)) expectDistinct(notes);
+          }
+        }
+      }
+    }
+  });
+
+  it('leaves no upper voice on the bass of vii° and V6 (both at T-1)', () => {
+    expect(closeVoicings('major', '7', chordBass('major', '7')).every((v) => (v[0] ?? 0) > -1)).toBe(true);
+    expect(closeVoicings('major', '5', chordBass('major', '5', true)).every((v) => (v[0] ?? 0) > -1)).toBe(true);
+  });
+});
+
 describe('chord levels (C1–C5)', () => {
   it('are cumulative in major, add inversions at C4 and end with the minor set', () => {
     expect(CHORD_LEVELS[1].roots).toEqual(['1', '4', '5']);
@@ -146,7 +179,8 @@ describe('generateChordQuestion', () => {
         expect(q.chord).toHaveLength(4);
         const [bass = 0, ...upper] = q.chord.map((m) => m - q.tonic);
         expect(bass).toBe(chordBass(mode, q.degree, q.inverted));
-        expect(closeVoicings(mode, q.degree)).toContainEqual(upper);
+        expect(closeVoicings(mode, q.degree, bass)).toContainEqual(upper);
+        expect(q.chordLevel).toBe(chordLevel);
         expect(q.midi).toBe(q.chord.at(-1));
         if (q.inverted) {
           expect(inversions).toBe(true);

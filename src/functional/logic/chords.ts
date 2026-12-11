@@ -11,8 +11,9 @@
  * - Voicing (musicologist §1.5, "root position, close position, bass = root at `T-12…T-1`"): the bass is the root
  *   (`chordBass`; an inverted chord, level C4, has its third in the bass: I6, IV6, V6) between `T-12` and `T-1`, under
  *   three upper voices in close position (each chord tone once, within an octave) inside the cadence's upper span
- *   `CHORD_UPPER` (`T-1 … T+14`). `closeVoicings` lists every such arrangement; the question draws one, so the top note
- *   never gives the chord away.
+ *   `CHORD_UPPER` (`T-1 … T+14`), every one strictly above the bass (vii° and V6 have their bass at `T-1`, so no upper
+ *   voice may double it there). `closeVoicings` lists every such arrangement; the question draws one, so the top note
+ *   never gives the chord away. No two notes of a chord ever share a pitch.
  * - After the answer the chord moves to its natural continuation (`CHORD_PATHS`, musicologist §1.5: "V–I or IV–I"):
  *   dominants straight home (V–I, vii°–I, ♭VII–i), subdominants by IV–I, ii through V, the tonic-function chords
  *   through IV (iii–IV–I, vi–IV–I), ♭VI by its half step to V. `voiceChordPath` voices it: the first chord as asked,
@@ -56,6 +57,11 @@ export function romanNumeral(mode: Mode, root: DegreeId): string {
   return `${accidental === 'flat' ? '♭' : accidental === 'sharp' ? '♯' : ''}${numeral}${quality === 'diminished' ? '°' : ''}`;
 }
 
+/** How a chord as asked is written: its numeral, with the figure `6` when its third is in the bass ("V6", "I6"). Visible text only. */
+export function chordSymbol(mode: Mode, root: DegreeId, inverted = false): string {
+  return `${romanNumeral(mode, root)}${inverted ? '6' : ''}`;
+}
+
 /** The chords asked with their third in the bass at an inversion level (I6, IV6, V6; musicologist §1.5). */
 export const INVERTIBLE_ROOTS: readonly DegreeId[] = ['1', '4', '5'];
 
@@ -81,14 +87,15 @@ export function chordBass(mode: Mode, root: DegreeId, inverted = false): number 
 }
 
 /**
- * Every close-position arrangement of the chord's three tones inside `CHORD_UPPER`, low to high, in semitones from the
- * tonic: each starts on a chord tone and adds the next two chord tones above it (root position, first and second
- * inversion of the upper voices, and an octave of one of them when it fits).
+ * Every close-position arrangement of the chord's three tones inside `CHORD_UPPER` and strictly above `bass` (offsets
+ * from the tonic), low to high: each starts on a chord tone and adds the next two chord tones above it (root position,
+ * first and second inversion of the upper voices, and an octave of one of them when it fits). Every chord has at least
+ * two above any of its basses.
  */
-export function closeVoicings(mode: Mode, root: DegreeId): number[][] {
+export function closeVoicings(mode: Mode, root: DegreeId, bass: number): number[][] {
   const classes = new Set(chordTones(mode, root).map(pitchClass));
   const voicings: number[][] = [];
-  for (let low: number = CHORD_UPPER.low; low <= CHORD_UPPER.high; low++) {
+  for (let low = Math.max(CHORD_UPPER.low, bass + 1); low <= CHORD_UPPER.high; low++) {
     if (!classes.has(pitchClass(low))) continue;
     const voicing = [low];
     for (let n = low + 1; voicing.length < 3; n++) if (classes.has(pitchClass(n))) voicing.push(n);
@@ -116,10 +123,10 @@ export interface VoicedChord {
   notes: readonly number[];
 }
 
-/** The close voicing of `root` whose upper voices move least from `from` (semitones summed; on a tie, the lower one). */
+/** The close voicing of `root` in root position whose upper voices move least from `from` (semitones summed; on a tie, the lower one). */
 export function nearestVoicing(mode: Mode, root: DegreeId, from: readonly number[]): number[] {
   const distance = (voicing: readonly number[]) => voicing.reduce((sum, offset, i) => sum + Math.abs(offset - (from[i] ?? offset)), 0);
-  const voicings = closeVoicings(mode, root);
+  const voicings = closeVoicings(mode, root, chordBass(mode, root));
   return voicings.reduce((best, v) => (distance(v) < distance(best) ? v : best), voicings[0] ?? []);
 }
 
