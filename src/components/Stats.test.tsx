@@ -227,7 +227,7 @@ describe('statistics: Degrees section', () => {
     const { sheet, user } = await openStats();
     await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
     const card = (mode: 'major' | 'minor') =>
-      within(sheet.getByText(`${en['stats.byDegree']} · ${en[`functional.mode.${mode}`]}`).parentElement as HTMLElement);
+      within(sheet.getByText(t('stats.byDegreeMode', { mode: en[`functional.mode.${mode}`] })).parentElement as HTMLElement);
     const row = (n: string, correct: number, total: number) =>
       t('stats.degreeValue', { degree: degreeName(n), correct, n: total });
     expect(card('major').getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([

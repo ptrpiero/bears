@@ -173,7 +173,7 @@ async function expectNoVerticalScroll(page: Page) {
   await expect.poll(overflow, { message: 'the page scrolls' }).toBe('');
 }
 
-/** Below this height the level offer's column outgrows the screen (see the offer test). */
+/** Below this height the page may scroll while a level offer shows (see the offer test). */
 const MIN_HEIGHT_FOR_OFFER = 340;
 
 // Two short phone heights: a phone turned sideways and an iPhone SE turned sideways (designer §9).
@@ -223,6 +223,12 @@ for (const viewport of [
       });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
+      // A wide face (the runners' and many phones' system font is wider than the default one here) wraps the banner to
+      // more lines: the offer spans the screen's width so that the page still does not scroll. DejaVu Sans is the widest
+      // face of this container; where it is missing the test just runs in the default one.
+      await page.evaluate(() => {
+        document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
+      });
       const ex = degreesExercise(page);
       // The worst case is a wrong answer, whose feedback has two lines: answer the first key until it is wrong (the
       // generator asks no degree more than twice in a row, so a few rounds are enough).
@@ -242,8 +248,8 @@ for (const viewport of [
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       expect(noOverflow, 'the page is wider than the screen').toBe(true);
       if (viewport.height < MIN_HEIGHT_FOR_OFFER) {
-        // The smallest landscape (568x320, the header takes 68 px of it): the offer's column outgrows the screen and the
-        // page scrolls, as designer §9 allows for the offer; the controls stay reachable and the width stays.
+        // The smallest landscape (568x320, the header takes 68 px of it) in the widest face: the offer's rows outgrow the
+        // screen and the page scrolls, as designer §9 allows for the offer; the controls stay reachable and the width stays.
         for (const control of [accept, stay, ex.next]) await control.scrollIntoViewIfNeeded();
         return;
       }
@@ -304,7 +310,7 @@ test('level 6 on a 320 px portrait screen: eight keys at least 44 px tall, in vi
     await expectNotCovered(key);
     const box = await key.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect(box?.width).toBeGreaterThanOrEqual(30);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow, 'horizontal overflow').toBe(false);
@@ -329,7 +335,7 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
   await expect(degrees.chip(6)).toBeVisible();
   await degrees.start.click();
   const ex = degreesExercise(page);
-  await expect(page.getByText(`${en['functional.mode.minor']} · ${t('level.n', { n: 6 })}`)).toBeVisible();
+  await expect(page.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: t('level.n', { n: 6 }) }))).toBeVisible();
   await expect(ex.playing(en['functional.note'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[6].degrees.length);
 
@@ -339,10 +345,9 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
   expect(FUNCTIONAL_LEVELS[6].degrees).toContain(asked);
   // The glyph is visible and hidden from screen readers, which get the degree in words once.
   await expect(ex.feedback).toContainText(t('functional.was', { degree: degreeSymbol(asked) }));
-  if (asked.startsWith('b')) {
-    await expect(ex.feedback.locator('span[aria-hidden="true"]').first()).toHaveText(t('functional.was', { degree: degreeSymbol(asked) }));
-    await expect(ex.feedback.locator('.sr-only').first()).toHaveText(t('functional.was', { degree: spokenDegree(asked) }));
-  }
+  // The live region carries the degree in words (the glyph and its hidden copy are covered by the component tests,
+  // where the asked degree can be chosen: here it depends on the seed).
+  await expect(page.locator('[aria-live="polite"]').filter({ hasText: t('functional.was', { degree: spokenDegree(asked) }) }).first()).toBeAttached();
   if (asked !== '7') {
     await expect(ex.key(asked)).toHaveAccessibleName(degreeName(asked) + en['answers.correctSuffix']);
   }
@@ -351,7 +356,7 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
   // The statistics keep the minor answer in its own card.
   await home(page).headerButton(en['stats.open']).click();
   const stats = page.getByRole('dialog', { name: en['stats.title'] });
-  await expect(stats.getByText(`${en['stats.byDegree']} · ${en['functional.mode.minor']}`)).toBeVisible();
+  await expect(stats.getByText(t('stats.byDegreeMode', { mode: en['functional.mode.minor'] }))).toBeVisible();
   const row = t('stats.degreeValue', { degree: degreeName(asked), correct: asked === '7' ? 1 : 0, n: 1 });
   await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(row)}$`) })).toBeVisible();
 });

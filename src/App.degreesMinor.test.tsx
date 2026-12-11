@@ -13,7 +13,7 @@ const next = () => button(new RegExp(en['exercise.next']));
 const degreeGroup = () => screen.getByRole('group', { name: en['functional.answers.group'] });
 const keys = () => within(degreeGroup()).getAllByRole('button');
 const visible = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
-const minorBadge = (level: number) => `${en['functional.mode.minor']} · ${t('level.n', { n: level })}`;
+const minorBadge = (level: number) => t('functional.levelBadge', { mode: en['functional.mode.minor'], level: t('level.n', { n: level }) });
 
 // happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
 function swipeTo(index: number): void {

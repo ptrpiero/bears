@@ -143,7 +143,7 @@ describe('Degrees start page', () => {
     ).toBeInTheDocument();
     expect(
       sheet.getByRole('radio', {
-        name: new RegExp(`${t('level.n', { n: 4 })}.*1–7 · ${en['functional.level.wide']}$`),
+        name: new RegExp(`${t('level.n', { n: 4 })}.*${t('functional.levelHint', { degrees: '1–7', word: en['functional.level.wide'] })}$`),
       }),
     ).toBeInTheDocument();
     // The minor levels: flat degrees as symbols, and the mode word, so they never read like a major level.
@@ -152,9 +152,9 @@ describe('Degrees start page', () => {
     const symbols = (degrees: readonly string[]) => degrees.map(degreeSymbol).join(' ');
     for (const level of [5, 6] as const) {
       const { degrees } = FUNCTIONAL_LEVELS[level];
-      const radio = sheet.getByRole('radio', { name: new RegExp(`^${t('level.n', { n: level })} ?, ${spoken(degrees)} · ${en['functional.mode.minor']}$`) });
+      const radio = sheet.getByRole('radio', { name: new RegExp(`^${t('level.n', { n: level })} ?, ${t('functional.levelHint', { degrees: spoken(degrees), word: en['functional.mode.minor'] })}$`) });
       expect(radio).toBeInTheDocument();
-      expect(radio.parentElement).toHaveTextContent(`${symbols(degrees)} · ${en['functional.mode.minor']}`);
+      expect(radio.parentElement).toHaveTextContent(t('functional.levelHint', { degrees: symbols(degrees), word: en['functional.mode.minor'] }));
     }
   });
 

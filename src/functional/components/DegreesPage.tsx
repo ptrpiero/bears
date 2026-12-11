@@ -30,7 +30,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
   const levelHint = (l: FunctionalLevel, degrees: string) => {
     const { mode, register } = FUNCTIONAL_LEVELS[l];
     const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];
-    return [degrees, ...words.filter((w) => w !== null)].join(' · ');
+    return words.filter((w) => w !== null).reduce((hint, word) => t('functional.levelHint', { degrees: hint, word }), degrees);
   };
   // Screen readers get the flat degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ glyph.
   const hasFlat = (l: FunctionalLevel) => FUNCTIONAL_LEVELS[l].degrees.some((d) => d.startsWith('b'));

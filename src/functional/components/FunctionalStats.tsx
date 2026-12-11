@@ -76,7 +76,7 @@ export default function FunctionalStats({ history, today }: FunctionalStatsProps
         <>
           <GrowthChart series={dailySeries(history, today)} label={(n) => t.plural('stats.correct.choose', n)} />
           {modes.map((mode) => (
-            <Card key={mode} title={modes.length > 1 || mode === 'minor' ? `${t('stats.byDegree')} · ${t(`functional.mode.${mode}`)}` : t('stats.byDegree')}>
+            <Card key={mode} title={modes.length > 1 || mode === 'minor' ? t('stats.byDegreeMode', { mode: t(`functional.mode.${mode}`) }) : t('stats.byDegree')}>
               <ul className="space-y-2.5">
                 {MODE_DEGREES[mode].map((degree) => {
                   const tally = byMode[mode][degree];

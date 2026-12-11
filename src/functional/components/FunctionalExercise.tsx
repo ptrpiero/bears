@@ -169,20 +169,21 @@ export default function FunctionalExercise({
   const { question, answer } = round;
   const noteRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
+  const offer = suggestion !== null;
   const answered = answer !== null;
   const correct = answer !== null && isCorrect(question, answer);
   const noteLabel = t('functional.note');
   const spokenDegree = useSpokenDegree();
   // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
-  // A level up that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
+  // An offer (up or down) that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
   const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
   const suggestionMessage =
     suggestion === null
       ? ''
-      : suggestion.kind === 'up' && offered && offered.mode !== question.mode
-        ? t('exercise.levelUpMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
+      : offered && offered.mode !== question.mode
+        ? t(suggestion.kind === 'up' ? 'exercise.levelUpMode' : 'exercise.suggestionMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
         : t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level });
-  const levelBadge = question.mode === 'minor' ? `${t('functional.mode.minor')} · ${t('level.n', { n: level })}` : t('level.n', { n: level });
+  const levelBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: t('level.n', { n: level }) }) : t('level.n', { n: level });
 
   useEffect(() => {
     noteRef.current?.focus();
@@ -197,27 +198,35 @@ export default function FunctionalExercise({
     <section
       aria-labelledby="functional-exercise-title"
       className={`flex flex-1 flex-col gap-4 py-3 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:py-2 ${
-        suggestion !== null ? 'short-landscape:grid-cols-[minmax(0,1fr)_minmax(20.75rem,21rem)]' : 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(20.75rem,7fr)]'
-      }`}
+        offer ? 'short-landscape:grid-rows-[auto_auto_1fr] short-landscape:gap-y-2' : ''
+      } short-landscape:grid-cols-[minmax(0,5fr)_minmax(20.75rem,7fr)]`}
     >
-      <div className="flex flex-col gap-4 short-landscape:gap-2">
-        <SessionBar stats={totals} onHome={onHome} />
+      {/* With an offer, in short landscape the left column dissolves into the screen's grid: the banner spans its width
+          (text and buttons side by side, so a long text in any language wraps instead of pushing the page down), the
+          session bar and the card sit below it on the left, the keys on the right. DOM order is unchanged. */}
+      <div className={`flex flex-col gap-4 short-landscape:gap-2 ${offer ? 'short-landscape:contents' : ''}`}>
+        <div className={offer ? 'short-landscape:col-start-1 short-landscape:row-start-2' : ''}>
+          <SessionBar stats={totals} onHome={onHome} />
+        </div>
 
         {suggestion !== null && (
-          <SuggestionBanner
-            key={`${suggestion.kind}${suggestion.level}`}
-            suggestion={suggestion}
-            message={suggestionMessage}
-            onAccept={onAcceptSuggestion}
-            onDismiss={() => {
-              onDismissSuggestion();
-              // The banner unmounts with the focused button: keep the focus in the exercise.
-              nextRef.current?.focus();
-            }}
-          />
+          <div className="short-landscape:col-span-2 short-landscape:row-start-1">
+            <SuggestionBanner
+              key={`${suggestion.kind}${suggestion.level}`}
+              suggestion={suggestion}
+              message={suggestionMessage}
+              beside
+              onAccept={onAcceptSuggestion}
+              onDismiss={() => {
+                onDismissSuggestion();
+                // The banner unmounts with the focused button: keep the focus in the exercise.
+                nextRef.current?.focus();
+              }}
+            />
+          </div>
         )}
 
-        <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 short-landscape:py-3">
+        <div className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 short-landscape:py-3 ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
             <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
@@ -251,7 +260,7 @@ export default function FunctionalExercise({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 short-landscape:gap-2">
+      <div className={`flex flex-1 flex-col gap-4 short-landscape:gap-2 ${offer ? 'short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2' : ''}`}>
         <DegreeRow
           degrees={degrees}
           correct={question.degree}

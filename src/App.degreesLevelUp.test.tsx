@@ -86,7 +86,7 @@ describe('Degrees level-up suggestion', () => {
     await user.click(accept(5) as HTMLElement);
     expect(loadFunctional().level).toBe(5);
     expect(functionalQuestions.lastCall().level).toBe(5);
-    expect(screen.getByText(`${en['functional.mode.minor']} · ${t('level.n', { n: 5 })}`)).toBeInTheDocument();
+    expect(screen.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: t('level.n', { n: 5 }) }))).toBeInTheDocument();
   });
 
   it('proposes level 6 from a mastered minor level 5 and nothing from level 6', async () => {
