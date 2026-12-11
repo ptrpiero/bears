@@ -1,7 +1,8 @@
 /**
  * Functional statistics: results aggregated per local day → mode → question kind → degree, as
  * `{ right, total }` tallies. `mode` (major) and `kind` (degree) are stored from v1, so later phases (minor,
- * melodies, chords) add buckets instead of migrating. Pure; imports only the functional vocabulary and the
+ * melodies, chords) add buckets instead of migrating. A chord (#143) is tallied under its root, kind `chord`: the
+ * totals and the day series count it as one answer, but `perDegree` leaves it out and `perChord` reads it alone. Pure; imports only the functional vocabulary and the
  * shared day helpers (never the interval domain's `logic/stats.ts`, decision D18).
  */
 import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
@@ -51,11 +52,12 @@ export function recordInHistory(history: FunctionalHistory, answer: Answer, date
   };
 }
 
-/** Every degree tally of a day record, of one `mode` or of all. */
-function* tallies(day: DayRecord | undefined, mode?: Mode): Generator<[DegreeId, Tally]> {
+/** Every degree tally of a day record, of one `mode` or of all, of the kinds `which` accepts (all by default). */
+function* tallies(day: DayRecord | undefined, mode?: Mode, which: (kind: QuestionKind) => boolean = () => true): Generator<[DegreeId, Tally]> {
   for (const [m, kinds] of Object.entries(day ?? {}) as [Mode, KindTallies][]) {
     if (mode !== undefined && m !== mode) continue;
-    for (const degrees of Object.values(kinds)) {
+    for (const [kind, degrees] of Object.entries(kinds) as [QuestionKind, DegreeTallies][]) {
+      if (!which(kind)) continue;
       for (const entry of Object.entries(degrees) as [DegreeId, Tally][]) yield entry;
     }
   }
@@ -86,11 +88,20 @@ export function totals(history: FunctionalHistory): Tally {
   return sum;
 }
 
-/** Answers per degree over the whole history, of one `mode` (the Degrees stats show major and minor apart) or of all; only the degrees asked. */
+/** Answers per degree over the whole history (single degrees and melody notes, never chords), of one `mode` (the Degrees stats show major and minor apart) or of all; only the degrees asked. */
 export function perDegree(history: FunctionalHistory, mode?: Mode): DegreeTallies {
+  return tallyBy(history, mode, (kind) => kind !== 'chord');
+}
+
+/** Answers per chord (by root) over the whole history, of one `mode` or of all; only the chords asked. */
+export function perChord(history: FunctionalHistory, mode?: Mode): DegreeTallies {
+  return tallyBy(history, mode, (kind) => kind === 'chord');
+}
+
+function tallyBy(history: FunctionalHistory, mode: Mode | undefined, which: (kind: QuestionKind) => boolean): DegreeTallies {
   const out: DegreeTallies = {};
   for (const day of Object.values(history)) {
-    for (const [degree, tally] of tallies(day, mode)) {
+    for (const [degree, tally] of tallies(day, mode, which)) {
       const before = out[degree] ?? { right: 0, total: 0 };
       out[degree] = { right: before.right + tally.right, total: before.total + tally.total };
     }

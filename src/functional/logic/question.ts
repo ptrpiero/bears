@@ -35,11 +35,20 @@
  * previous round's degrees again (unless nothing else exists), then the cadence. With a `selection` a melody's weight is
  * the sum of its notes' degree probabilities, so a weak degree comes up more often in any slot; the confusion schedule
  * (`forced`) is not used. A melody question's `degree` and `midi` are its last note: the reference of compare (D8).
+ *
+ * Chord functions (#143, decisions D29–D30) are `ChordQuestion`s: the same key and cadence (of the chord level's mode),
+ * then one chord (`chord`: MIDI notes, bass first) whose function the user names by its root (`degree`, `chords.ts`).
+ * `generateChordQuestion` draws the tonic as above (listening tonics), the root uniformly among the chord level's (at
+ * most `MAX_DEGREE_REPEATS` times in a row, like a degree), at an inversion level I, IV and V with their third in the
+ * bass half the time (`inverted`), and the upper voices among the chord's close voicings (`closeVoicings`), so the top
+ * note varies. No adaptive selection: the scores and confusions are about single degrees. `midi` is the chord's top note.
  */
+import { chordBass, closeVoicings, INVERTIBLE_ROOTS } from './chords';
 import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
 import { pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import {
+  CHORD_LEVELS,
   degreePositions,
   FUNCTIONAL_LEVELS,
   MELODY_LEVELS,
@@ -47,6 +56,7 @@ import {
   registerPositions,
   TRIAD_DEGREES,
   WIDE_BAND,
+  type ChordLevel,
   type FunctionalLevel,
   type MelodyLevel,
   type Register,
@@ -87,9 +97,9 @@ interface QuestionBase {
   tonic: number;
   cadenceId: CadenceId;
   position: CadencePosition;
-  /** The degree asked: the answer (a melody: its last note). */
+  /** The degree asked: the answer (a melody: its last note; a chord: its root). */
   degree: DegreeId;
-  /** MIDI note played as the question, `degree` in one of its positions (a melody: its last note). */
+  /** MIDI note played as the question, `degree` in one of its positions (a melody: its last note; a chord: its top note). */
   midi: number;
 }
 
@@ -104,7 +114,16 @@ export interface MelodyQuestion extends QuestionBase {
   melody: readonly MelodyNote[];
 }
 
-export type FunctionalQuestion = DegreeQuestion | MelodyQuestion;
+/** A chord whose function the user names by its root (#143): `degree` is the root, `midi` the top note. */
+export interface ChordQuestion extends QuestionBase {
+  kind: 'chord';
+  /** The chord's MIDI notes: the bass, then the three upper voices low to high. */
+  chord: readonly number[];
+  /** Whether the bass is the chord's third (I6, IV6, V6) rather than its root. */
+  inverted: boolean;
+}
+
+export type FunctionalQuestion = DegreeQuestion | MelodyQuestion | ChordQuestion;
 
 export interface FunctionalQuestionOptions {
   level: FunctionalLevel;
@@ -256,4 +275,26 @@ export function generateMelodyQuestion({ level, melodyLevel, previous, rng, sele
   const melody = contour.map(({ degree, offset }) => ({ degree, midi: tonic + offset }));
   const last = melody[melody.length - 1] as MelodyNote;
   return { mode, kind: 'melody', tonic, ...pickCadence(mode, rng), degree: last.degree, midi: last.midi, melody };
+}
+
+export interface ChordQuestionOptions {
+  chordLevel: ChordLevel;
+  /** The previous round's question (its tonic is not repeated), or `null` for the first round. */
+  previous: FunctionalQuestion | null;
+  /** Roots asked in the latest rounds, oldest first; `[]` at the start. */
+  recent: readonly DegreeId[];
+  rng: Rng;
+}
+
+/** A chord round of the listening practice: a new key, a chord of the chord level (voiced as `chords.ts` says), the cadence. */
+export function generateChordQuestion({ chordLevel, previous, recent, rng }: ChordQuestionOptions): ChordQuestion {
+  const { mode, roots, inversions } = CHORD_LEVELS[chordLevel];
+  const lastRoots = recent.slice(-MAX_DEGREE_REPEATS);
+  const tooMany = lastRoots.length === MAX_DEGREE_REPEATS && lastRoots.every((d) => d === lastRoots[0]) ? lastRoots[0] : null;
+  const allowed = roots.filter((root) => root !== tooMany);
+  const tonic = pickTonic(previous?.tonic ?? null, rng);
+  const root = pick(allowed.length > 0 ? allowed : roots, rng);
+  const inverted = inversions && INVERTIBLE_ROOTS.includes(root) && rng() < 0.5;
+  const chord = [chordBass(mode, root, inverted), ...pick(closeVoicings(mode, root), rng)].map((offset) => tonic + offset);
+  return { mode, kind: 'chord', tonic, ...pickCadence(mode, rng), degree: root, midi: chord.at(-1) ?? tonic, chord, inverted };
 }

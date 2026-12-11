@@ -8,13 +8,18 @@ import { PracticeToggle, SingSetup } from '../../components/PracticeChoice';
 import type { Practice, Settings } from '../../logic/settings';
 import { hasAltered } from '../logic/degrees';
 import {
+  CHORD_LEVEL_IDS,
+  CHORD_LEVELS,
+  chordLevelHint,
   FUNCTIONAL_LEVEL_IDS,
   FUNCTIONAL_LEVELS,
+  isChordLevel,
   isFunctionalLevel,
   isMelodyLevel,
   levelDegreesHint,
   MELODY_LEVEL_IDS,
   MELODY_LEVELS,
+  type ChordLevel,
   type FunctionalLevel,
   type MelodyLevel,
 } from '../logic/levels';
@@ -29,6 +34,9 @@ interface DegreesPageProps {
   /** The chosen melody level (the functional store's), or null for single degrees. */
   melody: MelodyLevel | null;
   onMelodyChange: (melody: MelodyLevel | null) => void;
+  /** The chosen chord level (the functional store's), or null: degrees or melodies. */
+  chord: ChordLevel | null;
+  onChordChange: (chord: ChordLevel) => void;
   /** The voices of the settings: in Sing they set the range of the sung degree (shared with Training's chips). */
   voices: Settings['voices'];
   onVoicesChange: (voices: Settings['voices']) => void;
@@ -47,13 +55,38 @@ interface DegreesPageProps {
  * In Listen a second chip picks the melodies (#142, decision D23): "1 note" (single degrees) or "Melody 1" to
  * "Melody 3", each hinting its number of notes ("3 notes · Leaps" for M3), in an `OptionSheet` titled "Notes". The
  * level keeps giving the degrees and the mode. Sing has no melodies, so the chip is not shown there.
+ *
+ * The same chip picks the chords (#143, decision D29): "Chords 1" to "Chords 5" follow the melodies in the sheet (now
+ * titled "Questions"), each hinting its chords as Roman numerals ("I IV V"; "· Inversions" at C4, "· Minor" at C5;
+ * screen readers hear the roots as degrees, "1, 4, 5"). A chord level gives the chords and the mode on its own, so in
+ * Listen the level chip is hidden while chords are chosen; Sing shows it as before (no chords there).
  */
-export default function DegreesPage({ level, onLevelChange, practice, onPracticeChange, melody, onMelodyChange, voices, onVoicesChange, onStart }: DegreesPageProps) {
+export default function DegreesPage({
+  level,
+  onLevelChange,
+  practice,
+  onPracticeChange,
+  melody,
+  onMelodyChange,
+  chord,
+  onChordChange,
+  voices,
+  onVoicesChange,
+  onStart,
+}: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
   const [sheet, setSheet] = useState<'level' | 'melody' | null>(null);
   const singleNote = t.plural('functional.melody.notes', 1, { n: 1 });
   const melodyName = (m: MelodyLevel | null) => (m === null ? singleNote : t('functional.melody.n', { n: m }));
+  const chordName = (c: ChordLevel) => t('functional.chords.n', { n: c });
+  const chords = practice === 'choose' && chord !== null;
+  // One word after the chords tells C4 (inversions) and C5 (minor) apart.
+  const chordHint = (c: ChordLevel, chordList: string) => {
+    const { mode, inversions } = CHORD_LEVELS[c];
+    const word = inversions ? t('functional.chords.inversions') : mode === 'minor' ? t('functional.mode.minor') : null;
+    return word === null ? chordList : t('functional.levelHint', { degrees: chordList, word });
+  };
   const melodyHint = (m: MelodyLevel) => {
     const { notes, maxLeap } = MELODY_LEVELS[m];
     const count = t.plural('functional.melody.notes', notes, { n: notes });
@@ -84,12 +117,14 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
-          <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
-            {levelName(level)}
-          </button>
+          {!chords && (
+            <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
+              {levelName(level)}
+            </button>
+          )}
           {practice === 'choose' && (
             <button type="button" onClick={() => setSheet('melody')} aria-haspopup="dialog" className={chipClass}>
-              {melodyName(melody)}
+              {chord !== null ? chordName(chord) : melodyName(melody)}
             </button>
           )}
         </div>
@@ -111,12 +146,23 @@ export default function DegreesPage({ level, onLevelChange, practice, onPractice
       <OptionSheet
         open={sheet === 'melody'}
         title={t('functional.melody.title')}
-        value={String(melody ?? 0)}
+        value={chord !== null ? `c${chord}` : String(melody ?? 0)}
         options={[
           { value: '0', label: singleNote },
           ...MELODY_LEVEL_IDS.map((m) => ({ value: String(m), label: melodyName(m), hint: melodyHint(m) })),
+          ...CHORD_LEVEL_IDS.map((c) => ({
+            value: `c${c}`,
+            label: chordName(c),
+            hint: chordHint(c, chordLevelHint(c)),
+            hintSpoken: chordHint(c, CHORD_LEVELS[c].roots.map(spokenDegree).join(', ')),
+          })),
         ]}
         onSelect={(v) => {
+          const chordLevel = Number(v.replace(/^c/, ''));
+          if (v.startsWith('c') && isChordLevel(chordLevel)) {
+            onChordChange(chordLevel);
+            return;
+          }
           const next = Number(v);
           onMelodyChange(isMelodyLevel(next) ? next : null);
         }}

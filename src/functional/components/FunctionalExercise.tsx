@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
-import { ArrowRightIcon, CadenceIcon, CheckIcon, CrossIcon, MelodyIcon, NoteIcon, PlayIcon } from '../../components/icons';
+import { ArrowRightIcon, CadenceIcon, CheckIcon, ChordIcon, CrossIcon, MelodyIcon, NoteIcon, PlayIcon } from '../../components/icons';
 import SessionBar from '../../components/SessionBar';
 import SuggestionBanner from '../../components/SuggestionBanner';
 import Waveform from '../../components/Waveform';
 import { useI18n } from '../../i18n';
 import { isAnswered, type FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
+import { chordPath, romanNumeral } from '../logic/chords';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect, melodyResults } from '../logic/evaluate';
@@ -16,13 +17,15 @@ import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
 import MelodyStrip from './MelodyStrip';
 import { Spoken } from './Spoken';
-import { useSpokenDegree } from './useDegreeName';
+import { useChordName, useSpokenDegree } from './useDegreeName';
 
 interface FunctionalExerciseProps {
   round: FunctionalRound;
   level: number;
   /** The melody level of a melody round (its badge), or null. */
   melodyLevel: number | null;
+  /** The chord level of a chord round (its badge), or null. */
+  chordLevel: number | null;
   /** The level's degrees (the keys of the row). */
   degrees: readonly DegreeId[];
   totals: FunctionalSessionTotals;
@@ -108,6 +111,22 @@ export function ResolutionButton({ question, playing, onClick }: { question: Fun
   );
 }
 
+/** The chord replay at the feedback card's right edge (#143): the resolution button's shape, showing the progression's ends ("ii→I"), named with every chord ("Resolution chord 2, minor, chord 5, major, chord 1, major"). */
+function ChordResolutionButton({ question, playing, onClick }: { question: FunctionalQuestion; playing: boolean; onClick: () => void }) {
+  const { t } = useI18n();
+  const chordName = useChordName();
+  const path = chordPath(question.mode, question.degree);
+  const numerals = path.map((root) => romanNumeral(question.mode, root));
+  return (
+    <ReplayButton
+      label={t('functional.resolution', { path: path.map((root) => chordName.spoken(question.mode, root)).join(', ') })}
+      visible={numerals.length > 1 ? `${numerals[0]}→${numerals.at(-1)}` : (numerals[0] ?? '')}
+      playing={playing}
+      onClick={onClick}
+    />
+  );
+}
+
 /** The melody replay at the feedback card's right edge (#142): the resolution button's shape, showing the melody's degrees ("5 4 3"), named "Melody 5, 4, 3". */
 function MelodyReplayButton({ degrees, playing, onClick }: { degrees: readonly DegreeId[]; playing: boolean; onClick: () => void }) {
   const { t } = useI18n();
@@ -170,6 +189,11 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
  *   the keys fill it, Undo takes the last entry back, the last entry answers. The feedback reads "Correct! It was 5 4 3"
  *   or "Not quite. 2 of 3 right. It was 5 4 3" (screen readers: "5, 4, 3"), the strip marks each slot, the keys carry no
  *   outcome, and the card's replay button plays the melody again with its keys lit ("▶ 5 4 3", named "Melody 5, 4, 3").
+ * - Chords (#143, decisions D29–D30): the badge names the chord level ("Chords 2", "Minor · Chords 5"), the question reads
+ *   "Which chord did you hear?", the Note button becomes "Chord", the keys are Roman numerals (`DegreeRow`'s `chordMode`).
+ *   The feedback reads "Correct! It was V." / "Not quite. It was ii." + "You chose IV." (an inverted chord: "It was V6.";
+ *   screen readers: "chord 5, major, first inversion"), and the card's replay button plays the chord's continuation with
+ *   its keys lit ("▶ ii→I", named with every chord).
  * - Layout: one column on phones (no sticky bar: the bottom area follows the row, so nothing covers the keys);
  *   two columns on wide screens; in short landscape a `5fr | 7fr` grid that fits the screen (designer §9): the card
  *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next. With the
@@ -182,6 +206,7 @@ export default function FunctionalExercise({
   round,
   level,
   melodyLevel,
+  chordLevel,
   degrees,
   totals,
   playing,
@@ -209,8 +234,22 @@ export default function FunctionalExercise({
   const results = question.kind === 'melody' && answered ? melodyResults(question, entries) : null;
   const right = results?.filter(Boolean).length ?? 0;
   const correct = results ? right === results.length : answer !== null && isCorrect(question, answer);
-  const noteLabel = t(melody ? 'functional.melody' : 'functional.note');
+  const chord = question.kind === 'chord' ? question : null;
+  const noteLabel = t(melody ? 'functional.melody' : chord ? 'functional.chord' : 'functional.note');
   const spokenDegree = useSpokenDegree();
+  const chordName = useChordName();
+  /** How the feedback writes a degree, or the chord on that root: visible text and its spoken form. */
+  const said = (degree: DegreeId, inverted = false) =>
+    chord
+      ? {
+          visible: `${romanNumeral(chord.mode, degree)}${inverted ? '6' : ''}`,
+          spoken: inverted
+            ? t('functional.chord.inverted', { chord: chordName.spoken(chord.mode, degree) })
+            : chordName.spoken(chord.mode, degree),
+        }
+      : { visible: degreeSymbol(degree), spoken: spokenDegree(degree) };
+  const was = said(question.degree, chord?.inverted);
+  const chosen = answer === null ? null : said(answer);
   // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
   // An offer (up or down) that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
   const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
@@ -220,7 +259,8 @@ export default function FunctionalExercise({
       : offered && offered.mode !== question.mode
         ? t(suggestion.kind === 'up' ? 'exercise.levelUpMode' : 'exercise.suggestionMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
         : t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level });
-  const modeBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: t('level.n', { n: level }) }) : t('level.n', { n: level });
+  const levelName = chord && chordLevel !== null ? t('functional.chords.n', { n: chordLevel }) : t('level.n', { n: level });
+  const modeBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: levelName }) : levelName;
   // A melody round names its melody level first: "Melody 2 · Level 3".
   const levelBadge = melody && melodyLevel !== null ? t('functional.levelBadge', { mode: t('functional.melody.n', { n: melodyLevel }), level: modeBadge }) : modeBadge;
 
@@ -269,7 +309,7 @@ export default function FunctionalExercise({
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null || melody ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
             <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
-              {t(melody ? 'functional.melody.question' : 'functional.question')}
+              {t(melody ? 'functional.melody.question' : chord ? 'functional.chord.question' : 'functional.question')}
             </h2>
           </div>
 
@@ -284,7 +324,7 @@ export default function FunctionalExercise({
             <PlayButton
               buttonRef={noteRef}
               label={noteLabel}
-              icon={melody ? <MelodyIcon /> : <NoteIcon />}
+              icon={melody ? <MelodyIcon /> : chord ? <ChordIcon /> : <NoteIcon />}
               playing={playing === 'note'}
               large
               onClick={onNote}
@@ -311,6 +351,7 @@ export default function FunctionalExercise({
           sounding={sounding?.degree ?? null}
           onAnswer={onAnswer}
           onCompare={onCompare}
+          chordMode={chord?.mode ?? null}
           className="short-landscape:flex-1"
         />
 
@@ -344,19 +385,13 @@ export default function FunctionalExercise({
                         />
                       </>
                     ) : (
-                      <Spoken
-                        visible={t('functional.was', { degree: degreeSymbol(question.degree) })}
-                        spoken={t('functional.was', { degree: spokenDegree(question.degree) })}
-                      />
+                      <Spoken visible={t('functional.was', { degree: was.visible })} spoken={t('functional.was', { degree: was.spoken })} />
                     )}
-                    {!correct && answer !== null && (
+                    {!correct && chosen !== null && (
                       <>
                         {' '}
                         <span className="block text-sm text-muted">
-                          <Spoken
-                            visible={t('functional.chosen', { degree: degreeSymbol(answer) })}
-                            spoken={t('functional.chosen', { degree: spokenDegree(answer) })}
-                          />
+                          <Spoken visible={t('functional.chosen', { degree: chosen.visible })} spoken={t('functional.chosen', { degree: chosen.spoken })} />
                         </span>
                       </>
                     )}
@@ -367,6 +402,8 @@ export default function FunctionalExercise({
             {answered &&
               (melody ? (
                 <MelodyReplayButton degrees={melody} playing={playing === 'melody'} onClick={onResolution} />
+              ) : chord ? (
+                <ChordResolutionButton question={question} playing={playing === 'resolution'} onClick={onResolution} />
               ) : (
                 <ResolutionButton question={question} playing={playing === 'resolution'} onClick={onResolution} />
               ))}

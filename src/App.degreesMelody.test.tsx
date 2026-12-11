@@ -5,7 +5,7 @@ import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
 import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, swipeTo } from './test/app';
 import { engine } from './test/audio';
-import { COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
+import { CHORD_LEVELS, COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
 import { fm, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, escapeRegExp, t } from './test/i18n';
 import { mic } from './test/mic';
@@ -58,7 +58,8 @@ describe('Degrees melodies (#142)', () => {
       const single = t.plural('functional.melody.notes', 1, { n: 1 });
       await user.click(melodyChip(single));
       const sheet = within(dialog(en['functional.melody.title']));
-      expect(sheet.getAllByRole('radio')).toHaveLength(4);
+      // One note, the melody levels, then the chord levels (#143).
+      expect(sheet.getAllByRole('radio')).toHaveLength(1 + Object.keys(MELODY_LEVELS).length + Object.keys(CHORD_LEVELS).length);
       expect(sheet.getByRole('radio', { name: single })).toBeChecked();
       const leaps = t('functional.levelHint', { degrees: t.plural('functional.melody.notes', MELODY_LEVELS[3].notes, { n: MELODY_LEVELS[3].notes }), word: en['functional.melody.leaps'] });
       const option = (name: string, hint: string) => sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(name)} ?, ${escapeRegExp(hint)}$`) });
