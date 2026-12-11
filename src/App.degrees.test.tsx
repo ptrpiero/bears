@@ -4,7 +4,7 @@ import { engine } from './test/audio';
 import { dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
 import { en, spokenDegree, t } from './test/i18n';
 import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from './test/functional';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
 
@@ -13,8 +13,7 @@ describe('Degrees page of the home pager', () => {
     seedSettings();
   });
 
-  it('with the flag on adds a Degrees tab after Piano and still opens on Training', () => {
-    seedFeatures({ degrees: true });
+  it('adds a Degrees tab after Piano and still opens on Training', () => {
     renderApp();
     expect(pagerTabs().map((tab) => tab.textContent)).toEqual([
       en['pager.tuner'],
@@ -26,18 +25,26 @@ describe('Degrees page of the home pager', () => {
     expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('ignores a leftover feature-flag value and a ?degrees= address: the tab stays and nothing is rewritten', () => {
+    const key = 'ear-training-intervalli:features';
+    const stored = JSON.stringify({ version: 1, degrees: false });
+    localStorage.setItem(key, stored);
+    window.history.replaceState(null, '', '/?degrees=off&x=1');
+    try {
+      renderApp();
+      expect(pagerTabs()).toHaveLength(4);
+      expect(localStorage.getItem(key)).toBe(stored);
+      expect(window.location.search).toBe('?degrees=off&x=1');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
   it('the Degrees page has its heading and is inert while out of view', () => {
-    seedFeatures({ degrees: true });
     renderApp();
     const page = homePage(en['pager.degrees']);
     expect(page).toHaveAttribute('inert');
     expect(within(page).getByRole('heading', { name: en['functional.title'] })).toBeInTheDocument();
-  });
-
-  it('with the flag off keeps three tabs and no Degrees page', () => {
-    renderApp();
-    expect(pagerTabs()).toHaveLength(3);
-    expect(screen.queryByRole('tab', { name: en['pager.degrees'] })).toBeNull();
   });
 
   describe('Home from an exercise reopens the page it started from', () => {
@@ -53,7 +60,6 @@ describe('Degrees page of the home pager', () => {
     const selected = (label: string) => expect(screen.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
 
     it('Stats opens on Degrees from the Degrees page and on Intervals from Training', async () => {
-      seedFeatures({ degrees: true });
       const { user } = renderApp();
       const sectionRadio = (name: string) => within(dialog(en['stats.title'])).getByRole('radio', { name });
       await user.click(headerButton(en['stats.open']));
@@ -67,7 +73,6 @@ describe('Degrees page of the home pager', () => {
     });
 
     it('Training, after browsing Piano and coming back', async () => {
-      seedFeatures({ degrees: true });
       const { user } = renderApp();
       swipeTo(2);
       selected(en['pager.piano']);
@@ -79,7 +84,6 @@ describe('Degrees page of the home pager', () => {
     });
 
     it('Training, after browsing Piano and running the first setup again', async () => {
-      seedFeatures({ degrees: true });
       const { user } = renderApp();
       swipeTo(2);
       selected(en['pager.piano']);
@@ -97,7 +101,6 @@ describe('Degrees page of the home pager', () => {
 describe('Degrees start page', () => {
   beforeEach(() => {
     seedSettings();
-    seedFeatures({ degrees: true });
   });
 
   afterEach(() => {

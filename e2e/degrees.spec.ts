@@ -55,7 +55,7 @@ function recordAudioContext(): void {
 
 test('a round on the real engine: cadence, note, answer, replay, statistics and next @engines', async ({ page, seed }) => {
   // The longest note: its playing state lasts long enough to be seen after the cadence's has ended.
-  await seed({ settings: { noteDuration: NOTE_DURATION_MAX }, features: { degrees: true } });
+  await seed({ settings: { noteDuration: NOTE_DURATION_MAX } });
   await page.addInitScript(recordAudioContext);
   await page.goto('/');
   const degrees = await openDegrees(page);
@@ -166,7 +166,7 @@ async function expectRoundFits(page: Page, level: 3 | 6 | 7 | 8 = 3): Promise<vo
 
 test.describe('Degrees exercise layout @layout', () => {
   test('the play buttons, all seven keys and Skip / Next are in view and not covered', async ({ page, seed }) => {
-    await seed({ features: { degrees: true }, functional: { level: 3 } });
+    await seed({ functional: { level: 3 } });
     await page.goto('/');
     await (await openDegrees(page)).start.click();
     await expectRoundFits(page);
@@ -204,7 +204,7 @@ for (const viewport of [
     test.use({ viewport });
 
     test('everything fits without scrolling: the card beside the keys, Skip / Next under them', async ({ page, seed }) => {
-      await seed({ features: { degrees: true }, functional: { level: 3 } });
+      await seed({ functional: { level: 3 } });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
@@ -219,7 +219,7 @@ for (const viewport of [
     });
 
     test('level 6: the eight keys in two rows, the card, Skip and Next all fit and are not covered', async ({ page, seed }) => {
-      await seed({ features: { degrees: true }, functional: { level: 6 } });
+      await seed({ functional: { level: 6 } });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       await expectRoundFits(page, 6);
@@ -230,7 +230,7 @@ for (const viewport of [
 
     for (const level of [7, 8] as const) {
       test(`level ${level}: the ${FUNCTIONAL_LEVELS[level].degrees.length} chromatic keys in two rows, the card, Skip and Next fit in a wide face`, async ({ page, seed }) => {
-        await seed({ features: { degrees: true }, functional: { level } });
+        await seed({ functional: { level } });
         await page.goto('/');
         await (await openDegrees(page)).start.click();
         // The widest face of this container (see the offer test below): the runners' and many phones' system font is wider than the default here.
@@ -254,7 +254,6 @@ for (const viewport of [
       const level1 = FUNCTIONAL_LEVELS[1].degrees;
       const rounds = Math.max(MASTERY_WINDOW, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
       await seed({
-        features: { degrees: true },
         functional: { answers: Array.from({ length: rounds }, () => level1.map((d) => rightAnswer(d))).flat() },
       });
       await page.goto('/');
@@ -300,7 +299,7 @@ for (const viewport of [
 }
 
 test('level 4 plays wide-register notes and their resolution on the real engine', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { level: 4 } });
+  await seed({ functional: { level: 4 } });
   await page.goto('/');
   const degrees = await openDegrees(page);
   await expect(degrees.chip(4)).toBeVisible();
@@ -355,7 +354,7 @@ for (const level of [6, 7, 8] as const) {
     seed,
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await seed({ features: { degrees: true }, functional: { level } });
+    await seed({ functional: { level } });
     await page.goto('/');
     await (await openDegrees(page)).start.click();
     const ex = degreesExercise(page);
@@ -373,7 +372,7 @@ for (const level of [6, 7, 8] as const) {
 }
 
 test('level 6 at the phone width: the keys are at least 44 px each way', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await seed({ functional: { level: 6 } });
   await page.goto('/');
   await (await openDegrees(page)).start.click();
   await expectTwoRows(page, 6);
@@ -385,7 +384,7 @@ test('level 6 at the phone width: the keys are at least 44 px each way', async (
 });
 
 test('a minor level 6 round on the real engine: badge, minor cadence and note, answer, ♭ feedback, statistics', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { level: 6 } });
+  await seed({ functional: { level: 6 } });
   await page.goto('/');
   const degrees = await openDegrees(page);
   await expect(degrees.chip(6)).toBeVisible();
@@ -423,7 +422,7 @@ test.describe('Degrees chromatic levels @layout', () => {
       page,
       seed,
     }) => {
-      await seed({ features: { degrees: true }, functional: { level } });
+      await seed({ functional: { level } });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
@@ -475,7 +474,7 @@ function drawGlyph(el: Element, char: string): { ink: boolean; box: boolean } {
 }
 
 test('the ♭ and ♯ of the chromatic keys render as real glyphs, inside their keys @engines', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { level: 8 } });
+  await seed({ functional: { level: 8 } });
   await page.goto('/');
   await (await openDegrees(page)).start.click();
   const ex = degreesExercise(page);

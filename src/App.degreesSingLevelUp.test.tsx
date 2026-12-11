@@ -6,7 +6,7 @@ import { loadFunctional, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, type SeedSung 
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { singAttempt } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 /** The fewest stars a round may average for the degree to count as mastered. */
 const PASS = Math.ceil(SING_MASTERY_SHARE * MAX_POINTS);
@@ -29,7 +29,6 @@ async function sing(sung: SeedSung[], degree: '1' | '3' | '5' = '5', level = 1) 
 describe('Degrees: Sing mastery offers the next level', () => {
   beforeEach(() => {
     seedSettings({ voices: ['A'] });
-    seedFeatures({ degrees: true });
   });
 
   it('the hit that completes the last degree offers level 2; accepting sets the shared level and sings there', async () => {

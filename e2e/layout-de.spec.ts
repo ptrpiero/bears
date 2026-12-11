@@ -106,7 +106,7 @@ async function checkDegreesSing(page: Page): Promise<void> {
   await expectNoClippedLabels(stats);
 }
 
-const DEGREES_SING = { settings: { language: 'de' }, features: { degrees: true }, functional: { practice: 'sing', sung: [{ degree: '5', points: 2 }] } } as const;
+const DEGREES_SING = { settings: { language: 'de' }, functional: { practice: 'sing', sung: [{ degree: '5', points: 2 }] } } as const;
 
 test.describe('German layout @layout', () => {
   test('Training, Settings and Stats fit: no horizontal overflow, no clipped labels', async ({ page, seed }) => {

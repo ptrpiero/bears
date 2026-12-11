@@ -8,7 +8,7 @@ import { engine } from './test/audio';
 import { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, resolutionSpoken, rightAnswer } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 /**
  * Degrees with a screen reader and with `autoPlay` off (story #131, designer §10): names, focus, one announcement
@@ -62,7 +62,6 @@ describe('Degrees with a screen reader', () => {
 
   beforeEach(() => {
     settings = seedSettings({ autoPlay: false });
-    seedFeatures({ degrees: true });
   });
 
   describe('autoPlay off', () => {

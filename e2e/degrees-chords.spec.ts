@@ -35,7 +35,7 @@ async function expectKeysFit(keys: Awaited<ReturnType<ReturnType<typeof degreesE
 }
 
 test('a chord round on the real engine: the chord plays, the answer names it, and its continuation lights the keys in order', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { chord: 3 } });
+  await seed({ functional: { chord: 3 } });
   await page.goto('/');
   const degrees = await openDegrees(page);
   await expect(degrees.chordChip(3)).toBeVisible();
@@ -61,7 +61,7 @@ test('a chord round on the real engine: the chord plays, the answer names it, an
 });
 
 test('the chip picks a chord level, kept after a reload; the level chip comes back with single degrees', async ({ page, seed }) => {
-  await seed({ features: { degrees: true }, functional: { level: 2 } });
+  await seed({ functional: { level: 2 } });
   await page.goto('/');
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
@@ -83,7 +83,7 @@ test.describe('Degrees chords, 320 px portrait', () => {
 
   for (const chord of [3, 5] as const) {
     test(`chord level ${chord}: every key holds its numeral`, async ({ page, seed }) => {
-      await seed({ features: { degrees: true }, functional: { chord } });
+      await seed({ functional: { chord } });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       await useWideFont(page);
@@ -108,7 +108,7 @@ for (const viewport of [
     // C3 (one row of seven keys) and C5 (minor: two rows), in the widest face.
     for (const chord of [3, 5] as const) {
       test(`chord level ${chord}: the card, the keys and Skip / Next fit before and after the answer`, async ({ page, seed }) => {
-        await seed({ features: { degrees: true }, functional: { chord } });
+        await seed({ functional: { chord } });
         await page.goto('/');
         await (await openDegrees(page)).start.click();
         await useWideFont(page);
@@ -140,7 +140,7 @@ test.describe('Degrees questions sheet, short landscape 568x320 @landscape', () 
   test.use({ viewport: { width: 568, height: 320 } });
 
   test('opens with "Chords 5" in view and closes from its header', async ({ page, seed }) => {
-    await seed({ features: { degrees: true }, functional: { chord: 5 } });
+    await seed({ functional: { chord: 5 } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     await useWideFont(page);

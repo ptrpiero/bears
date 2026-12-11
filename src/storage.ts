@@ -1,10 +1,9 @@
 /**
- * `localStorage` persistence: four keys (settings, statistics, adaptive scores, feature flags), each with its own version and
+ * `localStorage` persistence: three keys (settings, statistics, adaptive scores), each with its own version and
  * migrations table, validated on load by the guards of the logic modules. The functional key lives in
  * `functional/storage.ts`, on the same `versionedStore`.
  */
 import { emptyScores, sanitizeScores, type AdaptiveScores } from './logic/adaptive';
-import { NO_CHOICES, sanitizeFeatures, type FeatureChoices } from './logic/features';
 import { sanitizeSettings, type Settings } from './logic/settings';
 import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } from './logic/stats';
 
@@ -221,29 +220,4 @@ export function loadAdaptive(storage: StorageLike | null = defaultStorage()): Ad
 
 export function saveAdaptive(scores: AdaptiveScores, storage: StorageLike | null = defaultStorage()): boolean {
   return adaptiveStore.save(scores, storage);
-}
-
-/* Feature flags: app infrastructure, not a setting; the statistics reset never touches it. */
-export const FEATURES_KEY = 'ear-training-intervalli:features';
-export const FEATURES_VERSION = 1;
-
-/** Feature flags migrations, by the version they start from (they receive the whole stored object). */
-export const FEATURES_MIGRATIONS: Migrations = {};
-
-const featuresStore = versionedStore<FeatureChoices>({
-  key: FEATURES_KEY,
-  version: FEATURES_VERSION,
-  migrations: FEATURES_MIGRATIONS,
-  read: (stored) => stored,
-  write: (choices) => ({ ...choices }),
-  sanitize: sanitizeFeatures,
-  empty: () => NO_CHOICES,
-});
-
-export function loadFeatures(storage: StorageLike | null = defaultStorage()): FeatureChoices {
-  return featuresStore.load(storage);
-}
-
-export function saveFeatures(choices: FeatureChoices, storage: StorageLike | null = defaultStorage()): boolean {
-  return featuresStore.save(choices, storage);
 }

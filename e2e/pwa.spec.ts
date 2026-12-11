@@ -32,7 +32,7 @@ test('works offline once the service worker is ready, display font included', as
 });
 
 test('a Degrees round works offline: the cadence and the note play, the answer is judged', async ({ page, context, seed }) => {
-  await seed({ features: { degrees: true } });
+  await seed();
   await page.goto('/');
   await expect(home(page).startButton).toBeVisible();
   await page.evaluate(async () => {

@@ -6,7 +6,7 @@ import { degreeKey, degreesStart, dialog, headerButton, renderApp } from './test
 import { FUNCTIONAL_KEY, loadFunctional, rightAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
-import { seedAdaptive, seedFeatures, seedFunctional, seedSettings, seedStats, TEST_NOW } from './test/seed';
+import { seedAdaptive, seedFunctional, seedSettings, seedStats, TEST_NOW } from './test/seed';
 
 /** TEST_NOW `days` days ahead (negative: in the past). */
 function onDay(days: number): Date {
@@ -21,7 +21,6 @@ const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.day
 describe('one day streak for both domains', () => {
   beforeEach(() => {
     seedSettings();
-    seedFeatures({ degrees: true });
   });
 
   it('a functional result alone today gives a streak of 1', () => {
@@ -71,7 +70,6 @@ describe('statistics reset of both domains', () => {
 
   function seedBoth() {
     const settings = seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedStats([interval(0)]);
     seedAdaptive('choose', [{ intervalId: 'M3', direction: 'ascending' }]);
     seedFunctional({ level: 2, answers: [rightAnswer('3')] });

@@ -4,7 +4,7 @@ import { en } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 
 test.beforeEach(async ({ seed }) => {
-  await seed({ features: { degrees: true } });
+  await seed();
 });
 
 async function startExercise(page: Parameters<typeof openDegrees>[0]) {

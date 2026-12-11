@@ -43,7 +43,7 @@ test.describe('microphone stopped while the permission is pending', () => {
   });
 
   test('Degrees singing: back to the Degrees page', async ({ page, seed, voice }) => {
-    await seed({ features: { degrees: true }, functional: { practice: 'sing' } });
+    await seed({ functional: { practice: 'sing' } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     await voice.holdPermission();

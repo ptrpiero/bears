@@ -21,7 +21,7 @@ export function trainingStart(): HTMLElement {
   return within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] });
 }
 
-/** The Start button of the Degrees page (the `degrees` feature flag must be seeded on). */
+/** The Start button of the Degrees page. */
 export function degreesStart(): HTMLElement {
   return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
 }

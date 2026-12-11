@@ -19,7 +19,7 @@ import {
 import { fc, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { chordName, en, escapeRegExp, spokenDegree, t } from './test/i18n';
 import { mic } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 
 type Mode = 'major' | 'minor';
 type Root = Parameters<typeof romanNumeral>[1];
@@ -47,7 +47,6 @@ describe('Degrees chord functions (#143)', () => {
 
   beforeEach(() => {
     settings = seedSettings({ timbre: 'sine', noteDuration: 0.8, volume: 0.6 });
-    seedFeatures({ degrees: true });
   });
 
   it('picks a chord level in the melody chip, hiding the level chip, and goes back to single degrees', async () => {

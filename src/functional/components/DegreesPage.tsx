@@ -52,7 +52,7 @@ interface DegreesPageProps {
 }
 
 /**
- * The Degrees page of the home pager (behind the `degrees` feature flag): an `sr-only` heading, the same Start
+ * The Degrees page of the home pager: an `sr-only` heading, the same Start
  * circle as Training (`StartButton`, which also shows the audio-unsupported alert) and one "Level N" chip that
  * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ and ♯ for the altered ones), plus one word for a minor or a wide-register level. Above
  * the circle, the Listen / Sing toggle of Training (`PracticeToggle`, phase 4, story #144: it never starts the

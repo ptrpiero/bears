@@ -10,7 +10,7 @@ import { loadAdaptive, loadSettings, loadStats } from '../storage';
 import { dialog, headerButton, renderApp, swipeTo } from '../test/app';
 import { degreeName, en, t } from '../test/i18n';
 import { degreeSymbol, loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
-import { seedAdaptive, seedFeatures, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../test/seed';
+import { seedAdaptive, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../test/seed';
 
 const choose = (intervalId: Attempt['intervalId'], correct: boolean): Attempt => ({
   practice: 'choose',
@@ -146,19 +146,8 @@ const degreeRow = (n: string, correct: number, total: number) =>
   t('stats.degreeValue', { degree: t('functional.degree', { degree: n }), correct, n: total });
 
 describe('statistics: Degrees section', () => {
-  it('flag off: no section switch, the sheet is as before', async () => {
+  it('the switch opens on Intervals; the Listen/Sing switch sits under it in both domains, one choice for both', async () => {
     seedSettings({ practice: 'choose' });
-    seedFunctional({ answers: [rightAnswer('3')] });
-    const { sheet } = await openStats();
-    expect(sheet.queryByRole('radiogroup', { name: en['stats.section'] })).not.toBeInTheDocument();
-    expect(sheet.getByRole('radiogroup', { name: en['start.practice'] })).toBeInTheDocument();
-    // The sheet knows nothing of the functional data without the flag.
-    expect(sheet.queryByRole('button', { name: en['stats.reset'] })).not.toBeInTheDocument();
-  });
-
-  it('flag on: the switch opens on Intervals; the Listen/Sing switch sits under it in both domains, one choice for both', async () => {
-    seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     const { sheet, user } = await openStats();
     expect(sheet.getByRole('radio', { name: en['stats.section.intervals'] })).toBeChecked();
     expect(sheet.getByRole('radio', { name: en['practice.choose'] })).toBeChecked();
@@ -172,7 +161,6 @@ describe('statistics: Degrees section', () => {
 
   it('empty: tiles 0 / – / – and the empty card', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     const { sheet, user } = await openStats();
     await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
     const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
@@ -185,7 +173,6 @@ describe('statistics: Degrees section', () => {
 
   it('filled: rows in scale order, untried degrees as dashes, never merged with the intervals', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedStats(ATTEMPTS);
     seedFunctional({
       answers: [
@@ -217,7 +204,6 @@ describe('statistics: Degrees section', () => {
 
   it('shows minor apart from major: one card per mode, minor degrees flat in the names, phase 1 data as major', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({
       answers: [
         rightAnswer('3'),
@@ -261,7 +247,6 @@ describe('statistics: Degrees section', () => {
 
   it('adds a chromatic degree with answers to the major card, in pitch order, with its accidental; never the untried ones', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({ level: 7, answers: [rightAnswer('#4'), wrongAnswer('#4', '4'), rightAnswer('b7'), rightAnswer('5')] });
     const { sheet, user } = await openStats();
     await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
@@ -284,7 +269,6 @@ describe('statistics: Degrees section', () => {
 
   it('keeps the plain "By degree" title while only major has answers', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({ answers: [rightAnswer('3')] });
     const { sheet, user } = await openStats();
     await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
@@ -294,7 +278,6 @@ describe('statistics: Degrees section', () => {
 
   it('the 30-day chart and its table show the functional right answers, cumulative, apart from the intervals', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedStats(ATTEMPTS);
     const earlier = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 3, 12);
     seedFunctional({
@@ -316,7 +299,6 @@ describe('statistics: Degrees section', () => {
 
   it('the reset button shows with only functional data', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({ answers: [rightAnswer('3')] });
     const { sheet } = await openStats();
     expect(sheet.getByRole('button', { name: en['stats.reset'] })).toBeInTheDocument();
@@ -343,7 +325,6 @@ describe('statistics: Degrees section', () => {
 
   it('best day: highlighted when today ties the record, not when it is below it', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     const yesterday = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 1, 12);
     seedFunctional({ answers: [rightAnswer('1', yesterday), rightAnswer('3', yesterday), rightAnswer('5')] });
     const first = await openStats();
@@ -362,7 +343,6 @@ describe('statistics: Degrees section', () => {
 
   it('Sing: rounds, score in stars, best day in stars and the stars per degree, apart from the answers', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     const yesterday = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 1, 12);
     seedFunctional({
       answers: [rightAnswer('3'), wrongAnswer('5', '4')],
@@ -406,7 +386,6 @@ describe('statistics: Degrees section', () => {
 
   it('Sing without sung rounds: tiles 0 / – / – and the empty card, also with answers in Listen', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({ answers: [rightAnswer('3')] });
     const { sheet, user } = await openStats();
     await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
@@ -420,7 +399,6 @@ describe('statistics: Degrees section', () => {
 
   it('opened from the Degrees page in Sing, it shows the Degrees Sing view; the sung rounds alone keep the reset button', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({ practice: 'sing', sung: [{ degree: '1', points: 3 }] });
     const { user } = renderApp();
     swipeTo(3);
@@ -438,7 +416,6 @@ describe('statistics: Degrees section', () => {
 
   it('reset clears the functional data too, even with only those, and keeps the level', async () => {
     seedSettings({ practice: 'choose' });
-    seedFeatures({ degrees: true });
     seedFunctional({ level: 2, answers: [rightAnswer('3'), wrongAnswer('4', '5')] });
     const { sheet, user } = await openStats();
     await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));

@@ -21,7 +21,7 @@ import {
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
 import { pwa } from './test/pwa';
-import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
@@ -73,7 +73,6 @@ describe('Degrees exercise', () => {
 
   beforeEach(() => {
     settings = seedSettings({ timbre: 'sine', noteDuration: 1.4, volume: 0.6 });
-    seedFeatures({ degrees: true });
   });
 
   it('Start plays the cadence, the gap and the note, then focuses Note', async () => {

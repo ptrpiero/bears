@@ -11,7 +11,7 @@ import {
 } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFunctional, seedSettings } from './test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
@@ -34,7 +34,6 @@ function seedStruggling(wrongBefore: number): void {
 describe('Degrees level-down suggestion', () => {
   beforeEach(() => {
     seedSettings({});
-    seedFeatures({ degrees: true });
   });
 
   it('names the mode when the lower level is of the other mode (5 offers 4, major)', async () => {

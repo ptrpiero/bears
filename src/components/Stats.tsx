@@ -28,14 +28,14 @@ interface StatsProps {
   openedAt: Date | null;
   history: StatsHistory;
   practice: Practice;
-  /** Domain shown first; only meaningful with `functional`. */
+  /** Domain shown first. */
   initialDomain?: StatsDomain;
   /**
-   * The Degrees section, built by `App` (feature flag on): `content` is its body (tiles and cards) for the practice
+   * The Degrees section, built by `App`: `content` is its body (tiles and cards) for the practice
    * chosen in the sheet, `practice` the one it opens on (the Degrees page's), `hasData` keeps the reset button
-   * visible when only functional data exist. Absent: the sheet is intervals only.
+   * visible when only functional data exist.
    */
-  functional?: { hasData: boolean; practice: Practice; content: (practice: Practice) => ReactNode };
+  functional: { hasData: boolean; practice: Practice; content: (practice: Practice) => ReactNode };
   onReset: () => void;
   onClose: () => void;
 }
@@ -65,7 +65,7 @@ function PracticeSwitch({ name, value, onChange }: { name: string; value: Practi
 }
 
 /**
- * Statistics sheet (header button). With the Degrees feature on, an "Intervals / Degrees" switch tops it and
+ * Statistics sheet (header button). An "Intervals / Degrees" switch tops it and
  * the Degrees section is the `functional` slot (nothing of the functional domain is imported here; the two
  * domains are never merged). The Listen / Sing switch sits under it in both domains (designer §8, story #145): one
  * choice for the open sheet, starting on the practice of the domain shown first (Training's or the Degrees page's).
@@ -97,8 +97,8 @@ export default function Stats({
     onClose();
   }
 
-  const domain: StatsDomain = functional ? (chosenDomain ?? initialDomain) : 'intervals';
-  const practice = chosen ?? (functional && initialDomain === 'degrees' ? functional.practice : initialPractice);
+  const domain: StatsDomain = chosenDomain ?? initialDomain;
+  const practice = chosen ?? (initialDomain === 'degrees' ? functional.practice : initialPractice);
   const today = openedAt ?? new Date(0);
   // Record of the practice: the day with the most points; highlighted when today matches it.
   const best = bestDay(history, practice);
@@ -128,23 +128,21 @@ export default function Stats({
       >
         {open && (
           <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
-            {functional && (
-              <Segmented
-                name={`${nameBase}-domain`}
-                label={t('stats.section')}
-                value={domain}
-                options={[
-                  { id: 'intervals', label: t('stats.section.intervals') },
-                  { id: 'degrees', label: t('stats.section.degrees') },
-                ]}
-                onChange={setChosenDomain}
-              />
-            )}
+            <Segmented
+              name={`${nameBase}-domain`}
+              label={t('stats.section')}
+              value={domain}
+              options={[
+                { id: 'intervals', label: t('stats.section.intervals') },
+                { id: 'degrees', label: t('stats.section.degrees') },
+              ]}
+              onChange={setChosenDomain}
+            />
 
             <PracticeSwitch name={`${nameBase}-practice`} value={practice} onChange={setChosen} />
 
             {domain === 'degrees' ? (
-              functional?.content(practice)
+              functional.content(practice)
             ) : (
               <>
                 <div className="grid grid-cols-3 gap-2">
@@ -233,7 +231,7 @@ export default function Stats({
               </>
             )}
 
-            {(!empty || functional?.hasData) && (
+            {(!empty || functional.hasData) && (
               <div className="flex justify-center pt-2">
                 <button
                   type="button"

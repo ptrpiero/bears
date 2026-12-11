@@ -38,7 +38,7 @@ for (const viewport of [
     // row, wrapped to rows of four below 348 px).
     for (const level of [3, 5, 6, 7, 8] as const) {
       test(`every control is at least 44 px, before and after the answer (level ${level})`, async ({ page, seed }) => {
-        await seed({ features: { degrees: true }, functional: { level } });
+        await seed({ functional: { level } });
         await page.goto('/');
         await (await openDegrees(page)).start.click();
         const ex = degreesExercise(page);
@@ -57,7 +57,6 @@ for (const viewport of [
       const level1 = FUNCTIONAL_LEVELS[1].degrees;
       const rounds = Math.max(MASTERY_WINDOW, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
       await seed({
-        features: { degrees: true },
         functional: { answers: Array.from({ length: rounds }, () => level1.map((d) => rightAnswer(d))).flat() },
       });
       await page.goto('/');

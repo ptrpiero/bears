@@ -13,7 +13,7 @@ import { degreeSymbol, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
 import { en, spokenDegree, t } from './test/i18n';
 import { mic, NOTE_MS, singAttempt } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 import { dayKey } from './logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -50,7 +50,6 @@ describe('Degrees: Sing', () => {
 
   beforeEach(() => {
     settings = seedSettings({ voices: ['A'] });
-    seedFeatures({ degrees: true });
   });
 
   /** Starts a sing exercise on `question` (5 in C, sung as G3, by default). */
