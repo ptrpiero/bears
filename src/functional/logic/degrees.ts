@@ -42,6 +42,11 @@ export function isDiatonic(degree: DegreeId): boolean {
   return (DIATONIC_DEGREES as readonly DegreeId[]).includes(degree);
 }
 
+/** Whether some of `degrees` are altered: a level that asks one gets the degree row's top row and spoken hints. */
+export function hasAltered(degrees: readonly DegreeId[]): boolean {
+  return !degrees.every(isDiatonic);
+}
+
 export type Accidental = 'flat' | 'sharp';
 
 /** A degree id split into its accidental (`flat` for `b3`, `sharp` for `#4`, `null` for a diatonic degree) and its number. */

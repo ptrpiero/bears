@@ -1,6 +1,7 @@
 import { DEFAULT_SETTINGS, NOTE_DURATION_MAX } from '../src/logic/settings';
 import {
   FUNCTIONAL_LEVELS,
+  isDiatonic,
   longestCadenceMs,
   MASTERY_MIN_ANSWERS,
   MASTERY_WINDOW,
@@ -20,7 +21,7 @@ const EXPECT_TIMEOUT_MS = 5_000;
 const MIN_KEY = 44;
 
 /** Whether a degree id is altered (`b3`, `#4`): its key sits on the top row. */
-const isAltered = (degree: string) => /^[b#]/.test(degree);
+const isAltered = (degree: Parameters<typeof isDiatonic>[0]) => !isDiatonic(degree);
 
 /**
  * Diagnostic for engines where the cadence's playing state never ends (Firefox on CI): records, test-side only, the

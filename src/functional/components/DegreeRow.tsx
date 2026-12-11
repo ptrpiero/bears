@@ -1,7 +1,7 @@
 import { CheckIcon, CrossIcon } from '../../components/icons';
 import { useI18n } from '../../i18n';
-import { degreeSymbol, type DegreeId } from '../logic/degrees';
-import { hasTopRow, SLOTS } from './degreeSlots';
+import { degreeSymbol, hasAltered, type DegreeId } from '../logic/degrees';
+import { SLOTS } from './degreeSlots';
 import { useDegreeName } from './useDegreeName';
 
 interface DegreeRowProps {
@@ -94,7 +94,7 @@ export default function DegreeRow({ degrees, correct, answer, sounding, onAnswer
   const { t } = useI18n();
   const degreeName = useDegreeName();
   const answered = answer !== null;
-  const twoRows = hasTopRow(degrees);
+  const twoRows = hasAltered(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
   const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
   const shape = `border-2 rounded-2xl flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;

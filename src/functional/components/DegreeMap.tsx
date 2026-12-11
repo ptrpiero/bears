@@ -1,5 +1,5 @@
-import { degreeSymbol, type DegreeId } from '../logic/degrees';
-import { hasTopRow, SLOTS } from './degreeSlots';
+import { degreeSymbol, hasAltered, type DegreeId } from '../logic/degrees';
+import { SLOTS } from './degreeSlots';
 
 /**
  * The sing exercise's picture of the key: the slots of `DegreeRow` (the same places, a second row for the altered degrees
@@ -10,7 +10,7 @@ import { hasTopRow, SLOTS } from './degreeSlots';
  * degree, and the lit steps are not announced (designer §7.3).
  */
 export default function DegreeMap({ degrees, target, sounding }: { degrees: readonly DegreeId[]; target: DegreeId; sounding: DegreeId | null }) {
-  const twoRows = hasTopRow(degrees);
+  const twoRows = hasAltered(degrees);
   return (
     <div aria-hidden="true" className={`grid grid-cols-14 gap-1 sm:gap-1.5 ${twoRows ? 'grid-rows-[2.25rem_2.75rem] lg:grid-rows-[3rem_3.5rem] short-landscape:grid-rows-[1.75rem_2.25rem]' : ''}`}>
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
