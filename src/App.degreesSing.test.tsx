@@ -13,7 +13,8 @@ import { degreeSymbol, FUNCTIONAL_KEY, loadFunctional } from './test/functional'
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
 import { en, spokenDegree, t } from './test/i18n';
 import { mic, NOTE_MS, singAttempt } from './test/mic';
-import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
+import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+import { dayKey } from './logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const practiceButton = (key: 'practice.choose' | 'practice.sing') =>
@@ -34,6 +35,8 @@ const sessionStars = (points: number, max: number) => {
 };
 const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1)?.[0];
+const droneButton = () => button(new RegExp(`^${en['functional.drone']}`));
+const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.dayStreak', n) });
 
 /** Renders the app with the Degrees page in view. */
 function openDegrees(): UserEvent {
@@ -99,10 +102,52 @@ describe('Degrees: Sing', () => {
     expect(lastSchedule()).toEqual(scheduledNotes.resolution(q));
     expect(nextButton()).toHaveFocus();
     sessionStars(MAX_POINTS, MAX_POINTS);
-    // Nothing is stored: no statistics, no recent log, no streak.
+    // Stored as a sung round, apart from the listening answers, and the day counts for the streak.
+    expect(loadFunctional().sung?.recent).toEqual([{ mode: 'major', degree: '5', points: MAX_POINTS, day: dayKey(TEST_NOW), level: 1 }]);
     expect(loadFunctional().recent).toEqual([]);
-    expect(localStorage.getItem(FUNCTIONAL_KEY)).not.toBeNull();
+    expect(flame(1)).toBeInTheDocument();
   });
+
+  it('records a round left after a miss with no stars (Skip or Home), and nothing for a round left untried', async () => {
+    const { user, q } = await startSinging();
+    functionalQuestions.push(fq('3', { tonic: 64 }), fq('6', { tonic: 62 }));
+    expect(flame(1)).not.toBeInTheDocument();
+    await singAttempt(user, q.midi + 3);
+    expect(loadFunctional().sung).toBeUndefined();
+    await user.click(button(new RegExp(en['sing.skip'])));
+    expect(loadFunctional().sung?.recent).toEqual([{ mode: 'major', degree: '5', points: 0, day: dayKey(TEST_NOW), level: 1 }]);
+    expect(flame(1)).toBeInTheDocument();
+    // Skipped without an attempt: not recorded.
+    await user.click(button(new RegExp(en['sing.skip'])));
+    expect(singHeading('6')).toBeInTheDocument();
+    await singAttempt(user, fq('6', { tonic: 62 }).midi + 2);
+    await user.click(button(en['exercise.home']));
+    expect(loadFunctional().sung?.recent.map(({ degree, points }) => [degree, points])).toEqual([
+      ['5', 0],
+      ['6', 0],
+    ]);
+    expect(loadFunctional().sung?.history[dayKey(TEST_NOW)]).toEqual({ major: { '5': { rounds: 1, points: 0 }, '6': { rounds: 1, points: 0 } } });
+  });
+
+  it('the tonic drone is a hint: the tonic nearest the note to sing, one star at most, disabled while recording', async () => {
+    const { user, q } = await startSinging(fq('6', { tonic: 60 }));
+    await user.click(droneButton());
+    expect(lastSchedule()).toEqual(scheduledNotes.drone(q));
+    const tonic = lastSchedule()?.[0]?.midi ?? NaN;
+    expect(tonic % 12).toBe(q.tonic % 12);
+    expect(Math.abs(tonic - q.midi)).toBeLessThanOrEqual(6);
+    expect(stars(1)).toBeInTheDocument();
+    await user.click(recordButton());
+    expect(droneButton()).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+    await singAttempt(user, q.midi);
+    expect(stars(1, true)).toBeInTheDocument();
+    expect(loadFunctional().sung?.recent.at(-1)?.points).toBe(1);
+    // After the hit it changes nothing.
+    await user.click(droneButton());
+    expect(stars(1, true)).toBeInTheDocument();
+  });
+
 
   it('sings a chromatic degree at level 8: the sharp in words in the heading, a miss on 4 named with its glyph, then a hit', async () => {
     seedFunctional({ practice: 'sing', level: 8 });

@@ -82,6 +82,7 @@ export { COMPARE_GUARD_MS } from '../functional/app/useFunctionalTraining';
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
 export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
+export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../functional/logic/sing';
 export { isDiatonic } from '../functional/logic/degrees';
 export { voiceCadence } from '../functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
