@@ -22,6 +22,8 @@ import { useChordName, useSpokenDegree } from './useDegreeName';
 interface FunctionalExerciseProps {
   round: FunctionalRound;
   level: number;
+  /** Whether the degrees are the custom set (#139): the badge then reads "Custom" instead of the level. */
+  custom: boolean;
   /** The melody level of a melody round (its badge), or null. */
   melodyLevel: number | null;
   /** The chord level of a chord round (its badge), or null. */
@@ -204,6 +206,7 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
 export default function FunctionalExercise({
   round,
   level,
+  custom,
   melodyLevel,
   chordLevel,
   degrees,
@@ -258,7 +261,7 @@ export default function FunctionalExercise({
       : offered && offered.mode !== question.mode
         ? t(suggestion.kind === 'up' ? 'exercise.levelUpMode' : 'exercise.suggestionMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
         : t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level });
-  const levelName = chord && chordLevel !== null ? t('functional.chords.n', { n: chordLevel }) : t('level.n', { n: level });
+  const levelName = chord && chordLevel !== null ? t('functional.chords.n', { n: chordLevel }) : custom ? t('level.custom') : t('level.n', { n: level });
   const modeBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: levelName }) : levelName;
   // A melody round names its melody level first: "Melody 2 · Level 3".
   const levelBadge = melody && melodyLevel !== null ? t('functional.levelBadge', { mode: t('functional.melody.n', { n: melodyLevel }), level: modeBadge }) : modeBadge;

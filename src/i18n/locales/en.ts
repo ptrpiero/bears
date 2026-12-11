@@ -146,6 +146,7 @@ export const dictionary = {
   'functional.resolution': 'Resolution {path}',
   'functional.melody': 'Melody',
   'functional.melody.n': 'Melody {n}',
+  'functional.custom.title': 'Included degrees ({n})',
   'functional.melody.title': 'Questions',
   'functional.melody.notes.one': '{n} note',
   'functional.melody.notes.other': '{n} notes',

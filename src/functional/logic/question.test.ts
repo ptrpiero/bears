@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
 import { CADENCE_POSITIONS, cadencesOf, getCadence, voiceCadence } from './cadences';
-import { positionOf, type DegreeId } from './degrees';
+import { CHROMATIC_DEGREES, positionOf, type DegreeId } from './degrees';
 import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import {
   degreePositions,
   FUNCTIONAL_LEVEL_IDS,
   FUNCTIONAL_LEVELS,
   MELODY_LEVEL_IDS,
+  customSpec,
   MELODY_LEVELS,
   NARROW_POSITIONS,
   TRIAD_DEGREES,
@@ -436,5 +437,61 @@ describe('melodies (US-13, musicologist §1.4)', () => {
       return withFour;
     };
     expect(count({ weigh })).toBeGreaterThan(count() * 1.3);
+  });
+});
+
+describe('custom degree set (#139, decision D33)', () => {
+  const rounds = (spec: ReturnType<typeof customSpec>, n: number, seed: number) => {
+    const rng = seededRng(seed);
+    const out: FunctionalQuestion[] = [];
+    for (let i = 0; i < n; i++) {
+      out.push(generateFunctionalQuestion({ level: spec, previous: out.at(-1) ?? null, recent: out.map((q) => q.degree), range: listeningRange(spec.register), rng }));
+    }
+    return out;
+  };
+
+  it('asks only its degrees, in its mode, each of them in time', () => {
+    for (const degrees of [['1', '4', '5'], ['1', 'b3', '5'], ['2', '3', 'b7'], ['1', '5']] as DegreeId[][]) {
+      const spec = customSpec(degrees);
+      const questions = rounds(spec, 120, 11);
+      for (const q of questions) {
+        expect(degrees).toContain(q.degree);
+        expect(q.mode).toBe(spec.mode);
+        expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
+      }
+      expect(new Set(questions.map((q) => q.degree))).toEqual(new Set(degrees));
+    }
+  });
+
+  it('asks a wide-register set in the wide band, a narrow one in its narrow positions', () => {
+    const wide = rounds(customSpec(['1', 'b2', '5']), 80, 3);
+    expect(wide.every((q) => q.midi >= WIDE_BAND.low && q.midi <= WIDE_BAND.high)).toBe(true);
+    const narrow = rounds(customSpec(['1', '3', '5']), 80, 3);
+    expect(narrow.every((q) => (degreePositions(q.degree) as readonly number[]).includes(q.midi - q.tonic))).toBe(true);
+  });
+
+  it('fits a voice range when singing', () => {
+    const spec = customSpec(['1', '3', '5']);
+    const range = { low: 55, high: 74 };
+    expect(tonicsForRange(range, spec).length).toBeGreaterThan(0);
+    const q = generateFunctionalQuestion({ level: spec, previous: null, recent: [], range, rng: seededRng(5), singing: true });
+    expect(q.midi).toBeGreaterThanOrEqual(range.low);
+    expect(q.midi).toBeLessThanOrEqual(range.high);
+  });
+
+  it('has melodies at every level for every set of the minimum size or more, even without a degree of the tonic triad', () => {
+    for (let mask = 0; mask < 1 << CHROMATIC_DEGREES.length; mask++) {
+      const degrees = CHROMATIC_DEGREES.filter((_, i) => mask & (1 << i)) as DegreeId[];
+      if (degrees.length < 2) continue;
+      const spec = customSpec(degrees);
+      for (const melodyLevel of MELODY_LEVEL_IDS) expect(melodyContours(spec, melodyLevel).length).toBeGreaterThan(0);
+    }
+    // M1 still ends on the triad when the set has one.
+    const withTriad = melodyContours(customSpec(['1', '2', '4']), 1);
+    expect(withTriad.every((c) => c.at(-1)?.degree === '1')).toBe(true);
+    const without = melodyContours(customSpec(['2', '4', '6']), 1);
+    expect(without.length).toBeGreaterThan(0);
+    // Two degrees too far apart for M1's leap still make two-note melodies.
+    expect(melodyContours(customSpec(['1', '5']), 1).every((c) => c.length === 2)).toBe(true);
   });
 });

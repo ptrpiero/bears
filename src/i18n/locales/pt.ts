@@ -147,6 +147,7 @@ const dictionary: Dictionary = {
   'functional.resolution': 'Resolução {path}',
   'functional.melody': 'Melodia',
   'functional.melody.n': 'Melodia {n}',
+  'functional.custom.title': 'Graus incluídos ({n})',
   'functional.melody.title': 'Perguntas',
   'functional.melody.notes.one': '{n} nota',
   'functional.melody.notes.other': '{n} notas',

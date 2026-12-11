@@ -9,11 +9,13 @@ import {
   resetProgress as resetProgressOf,
   setLevel as setLevelOf,
   setChord as setChordOf,
+  setCustom as setCustomOf,
   setMelody as setMelodyOf,
   setPractice as setPracticeOf,
+  type CustomSet,
   type FunctionalData,
 } from '../logic/data';
-import type { Position } from '../logic/degrees';
+import type { DegreeId, Position } from '../logic/degrees';
 import type { Answer } from '../logic/stats';
 import type { SungResult } from '../logic/sung';
 import { loadFunctional, saveFunctional } from '../storage';
@@ -34,11 +36,15 @@ export interface FunctionalStore {
   chord: number | null;
   /** Chooses the chords at a chord level, leaving the melodies. */
   setChord: (chord: number) => void;
-  /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log; a chord to the history only (D30). */
-  recordAnswer: (answer: Answer, date: Date, level: number, position?: Position) => void;
-  /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` to the sung results. */
-  recordSung: (round: SungResult, date: Date, level: number) => void;
-  /** Clears the history, the recent log and the sung results, keeps the level and the practice. */
+  /** The custom degree set (#139, D33) and whether it is the level asked, or null: none chosen yet. A preference kept by the reset. */
+  custom: CustomSet | null;
+  /** Chooses the custom set with these degrees (at least `MIN_CUSTOM_DEGREES`) as the level asked. A numbered `setLevel` switches it off. */
+  setCustom: (degrees: readonly DegreeId[]) => void;
+  /** Adds an answer given on `date` at `level` (none on a custom set; its question note in `position`) to the history and the recent log; a chord to the history only (D30). */
+  recordAnswer: (answer: Answer, date: Date, level: number | undefined, position?: Position) => void;
+  /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` (none on a custom set) to the sung results. */
+  recordSung: (round: SungResult, date: Date, level: number | undefined) => void;
+  /** Clears the history, the recent log and the sung results, keeps the level, the custom set and the practice. */
   resetProgress: () => void;
   /** How many resets this session has seen (in memory): a running sing round started before one stores nothing. */
   resets: number;
@@ -66,12 +72,13 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
   const setPractice = useCallback((practice: Practice) => setData((prev) => setPracticeOf(prev, practice)), []);
   const setMelody = useCallback((melody: number | null) => setData((prev) => setMelodyOf(prev, melody)), []);
   const setChord = useCallback((chord: number) => setData((prev) => setChordOf(prev, chord)), []);
+  const setCustom = useCallback((degrees: readonly DegreeId[]) => setData((prev) => setCustomOf(prev, degrees)), []);
   const recordAnswer = useCallback(
-    (answer: Answer, date: Date, level: number, position?: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
+    (answer: Answer, date: Date, level: number | undefined, position?: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
     [],
   );
   const recordSung = useCallback(
-    (round: SungResult, date: Date, level: number) => setData((prev) => recordSungIn(prev, round, date, level)),
+    (round: SungResult, date: Date, level: number | undefined) => setData((prev) => recordSungIn(prev, round, date, level)),
     [],
   );
   const [resets, setResets] = useState(0);
@@ -92,6 +99,8 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     setMelody,
     chord: data.chord ?? null,
     setChord,
+    custom: data.custom ?? null,
+    setCustom,
     recordAnswer,
     recordSung,
     resetProgress,

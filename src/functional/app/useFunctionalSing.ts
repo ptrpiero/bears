@@ -4,7 +4,7 @@ import { useMicFrames } from '../../app/useMicFrames';
 import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../logic/points';
 import type { Settings } from '../../logic/settings';
 import type { DegreeId } from '../logic/degrees';
-import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
+import { customSpec, playableLevel, specOf, type FunctionalLevel, type LevelRef } from '../logic/levels';
 import { pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { singLevelUpFor } from '../logic/sing';
 import { generateFunctionalQuestion, MAX_DEGREE_REPEATS, type FunctionalQuestion, type NoteRange } from '../logic/question';
@@ -29,6 +29,8 @@ export interface FunctionalSing {
   /** The running round, or null when no sing exercise is running. */
   round: FunctionalRound | null;
   level: FunctionalLevel;
+  /** Whether the degrees asked are the custom set (#139, D33) rather than the level's. */
+  custom: boolean;
   /** The level's degrees: the keys of the degree row. */
   degrees: readonly DegreeId[];
   totals: FunctionalSingTotals;
@@ -84,6 +86,8 @@ export interface FunctionalSing {
  * - Results (story #145): a round is recorded (`store.recordSung`: the stars per day and degree, the sung log, and
  *   through App's wrapper the day streak) at its first hit, or with 0 stars when left (Next or Home) after at least one
  *   attempt; a round left without attempts records nothing. The session bar's totals follow the same rule, in memory.
+ * - A custom set (#139, D33), when active, is the level asked (`customSpec`); its rounds are stored without a level and
+ *   no next level is offered.
  * - Level up (`singLevelUpFor`, over the sung log): once the round is hit and the level is mastered in Sing, the next
  *   level is offered; accepting sets the level, shared with Listen, and starts a round there; "Stay here" hides the
  *   offer for this level until reload. No level-down offer in Sing.
@@ -99,7 +103,7 @@ export function useFunctionalSing({
   singRange,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level' | 'data' | 'recordSung' | 'setLevel' | 'resets'>;
+  store: Pick<FunctionalStore, 'level' | 'custom' | 'data' | 'recordSung' | 'setLevel' | 'resets'>;
   /** The voice range `{ low, high }` (MIDI) of the settings' voices, passed by App. */
   singRange: NoteRange;
 }): FunctionalSing {
@@ -131,11 +135,14 @@ export function useFunctionalSing({
   /** Levels whose offer the user declined in this session (in memory only: reset by a reload). */
   const [declined, setDeclined] = useState<ReadonlySet<number>>(() => new Set());
   const level = playableLevel(store.level);
+  // An active custom set (#139, D33) is the level asked: its rounds are stored without a level and offer no next level.
+  const customLevel = store.custom?.active ? customSpec(store.custom.degrees) : null;
+  const levelRef: LevelRef = customLevel ?? level;
   const resolved = progress.points !== null;
-  const up = declined.has(level) ? null : singLevelUpFor(store.data.sung?.recent ?? [], level);
+  const up = customLevel !== null || declined.has(level) ? null : singLevelUpFor(store.data.sung?.recent ?? [], level);
   const suggestion = pickFunctionalSuggestion(null, up, resolved);
 
-  function begin(previous: FunctionalQuestion | null, atLevel: FunctionalLevel = level): void {
+  function begin(previous: FunctionalQuestion | null, atLevel: LevelRef = levelRef): void {
     const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: singRange, rng: Math.random, singing: true });
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     dispatch({ type: 'new', question });
@@ -154,7 +161,7 @@ export function useFunctionalSing({
 
   /** A finished round: stored (with the day streak, through App) and added to the session totals. */
   function finish(question: FunctionalQuestion, points: Points, hit: boolean): void {
-    if (round?.id !== voided.current) store.recordSung({ mode: question.mode, degree: question.degree, points }, new Date(), level);
+    if (round?.id !== voided.current) store.recordSung({ mode: question.mode, degree: question.degree, points }, new Date(), customLevel ? undefined : level);
     setTotals((prev) => ({
       answered: prev.answered + 1,
       correct: prev.correct + (hit ? 1 : 0),
@@ -205,7 +212,8 @@ export function useFunctionalSing({
   return {
     round,
     level,
-    degrees: FUNCTIONAL_LEVELS[level].degrees,
+    custom: customLevel !== null,
+    degrees: specOf(levelRef).degrees,
     totals,
     progress,
     playing: playback.playing,

@@ -28,6 +28,11 @@
  *   listening answer of kind `chord` (its root asked and answered) in the **history only** (`perDegree` leaves it out,
  *   `perChord` reads it): never in `recent`, so chords cannot evict the degree answers the mastery rules read, nor feed
  *   the adaptive data.
+ * - `custom` (optional, #139, decision D33): the custom degree set chosen on the Degrees page, `degrees` (at least
+ *   `MIN_CUSTOM_DEGREES`, in pitch order) and whether it is `active` (the level the exercise asks); a preference kept by
+ *   the reset. Picking a numbered level switches it off but keeps the degrees, as the interval domain keeps its custom
+ *   intervals. Answers given on the set are logged without a level (`level` stays the last numbered one), so they join no
+ *   level's current stint. Added without a version bump.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -36,7 +41,7 @@
 import { dayKey, isValidDayKey } from '../../logic/days';
 import { isPractice, type Practice } from '../../logic/settings';
 import { adaptiveFromRecent, isAdaptiveKind, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
-import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
+import { CHROMATIC_DEGREES, isDegreeId, isMode, isPosition, isQuestionKind, MIN_CUSTOM_DEGREES, type DegreeId, type Position } from './degrees';
 import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';
 import {
   emptyHistory,
@@ -80,6 +85,18 @@ export interface RecentAnswer extends Answer {
   position?: Position;
 }
 
+/** The custom degree set (#139): its degrees in pitch order, and whether the exercise asks it. */
+export interface CustomSet {
+  degrees: DegreeId[];
+  active: boolean;
+}
+
+function sanitizeCustom(raw: unknown): CustomSet | null {
+  if (!isRecord(raw) || !Array.isArray(raw.degrees)) return null;
+  const degrees = CHROMATIC_DEGREES.filter((degree) => (raw.degrees as unknown[]).includes(degree));
+  return degrees.length >= MIN_CUSTOM_DEGREES ? { degrees, active: raw.active === true } : null;
+}
+
 export interface FunctionalData {
   level: number;
   history: FunctionalHistory;
@@ -93,6 +110,8 @@ export interface FunctionalData {
   melody?: number;
   /** The chord level (1–`MAX_CHORD`); absent: degrees or melodies. Never stored together with `melody`. */
   chord?: number;
+  /** The custom degree set; absent: none chosen yet. */
+  custom?: CustomSet;
 }
 
 export function emptyFunctionalData(): FunctionalData {
@@ -120,6 +139,7 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
   if (!isRecord(raw)) return emptyFunctionalData();
   const adaptive = sanitizeAdaptive(raw.adaptive);
   const sung = sanitizeSung(raw.sung, isFunctionalLevelNumber);
+  const custom = sanitizeCustom(raw.custom);
   return {
     level: isFunctionalLevelNumber(raw.level) ? raw.level : DEFAULT_LEVEL,
     history: sanitizeHistory(raw.history),
@@ -129,6 +149,7 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
     ...(sung && { sung }),
     // One of the two (an older bundle cannot write both; a hand edit could): the chords win.
     ...(isChordNumber(raw.chord) ? { chord: raw.chord } : isMelodyNumber(raw.melody) && { melody: raw.melody }),
+    ...(custom && { custom }),
   };
 }
 
@@ -157,13 +178,27 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
 }
 
 /** Records a round sung on `date` at `level` (`sung.ts`): its stars under the degree asked, and the sung log. */
-export function recordSung(data: FunctionalData, round: SungResult, date: Date, level: number): FunctionalData {
+export function recordSung(data: FunctionalData, round: SungResult, date: Date, level?: number): FunctionalData {
   return { ...data, sung: recordSungRound(data.sung ?? emptySung(), round, date, level) };
 }
 
-/** Changes the chosen level; an invalid one is ignored, and the same level returns `data` itself (nothing to save). */
+/**
+ * Chooses a numbered level (which switches the custom set off, keeping its degrees); an invalid one is ignored, and
+ * choosing what is already chosen returns `data` itself (nothing to save).
+ */
 export function setLevel(data: FunctionalData, level: number): FunctionalData {
-  return isFunctionalLevelNumber(level) && level !== data.level ? { ...data, level } : data;
+  if (!isFunctionalLevelNumber(level) || (level === data.level && !data.custom?.active)) return data;
+  return { ...data, level, ...(data.custom?.active && { custom: { ...data.custom, active: false } }) };
+}
+
+/**
+ * Chooses the custom set (#139): stores `degrees` (in pitch order; fewer than `MIN_CUSTOM_DEGREES` or an invalid id is
+ * ignored) and makes it the active level. The same set, already active, returns `data` itself.
+ */
+export function setCustom(data: FunctionalData, degrees: readonly DegreeId[]): FunctionalData {
+  const custom = sanitizeCustom({ degrees, active: true });
+  if (!custom || (data.custom?.active && data.custom.degrees.join() === custom.degrees.join())) return data;
+  return { ...data, custom };
 }
 
 /** Changes the Degrees practice; the same practice returns `data` itself (nothing to save). */
@@ -194,7 +229,7 @@ export function practiceOf(data: FunctionalData): Practice {
   return data.practice ?? 'choose';
 }
 
-/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level, practice, melody and chord level. */
+/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level, custom set, practice, melody and chord level. */
 export function resetProgress(data: FunctionalData): FunctionalData {
   return {
     level: data.level,
@@ -203,6 +238,7 @@ export function resetProgress(data: FunctionalData): FunctionalData {
     ...(data.practice && { practice: data.practice }),
     ...(data.melody && { melody: data.melody }),
     ...(data.chord && { chord: data.chord }),
+    ...(data.custom && { custom: data.custom }),
   };
 }
 

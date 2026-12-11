@@ -29,6 +29,8 @@ import { useSpokenDegree } from './useDegreeName';
 interface FunctionalSingExerciseProps {
   round: FunctionalRound;
   level: number;
+  /** Whether the degrees are the custom set (#139): the badge then reads "Custom" instead of the level. */
+  custom: boolean;
   /** The level's degrees (the slots of the picture of the key). */
   degrees: readonly DegreeId[];
   settings: Pick<Settings, 'tolerance' | 'singGuide'>;
@@ -141,6 +143,7 @@ function SingDegreeResult({
 export default function FunctionalSingExercise({
   round,
   level,
+  custom,
   degrees,
   settings,
   totals,
@@ -178,7 +181,8 @@ export default function FunctionalSingExercise({
       : offered && offered.mode !== question.mode
         ? t('exercise.levelUpMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
         : t('exercise.levelUp', { n: suggestion.level });
-  const levelBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: t('level.n', { n: level }) }) : t('level.n', { n: level });
+  const levelName = custom ? t('level.custom') : t('level.n', { n: level });
+  const levelBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: levelName }) : levelName;
 
   const { ringRef, voiceRingRef, holdRingRef, dotRef, liveRef, update, reset } = useVoiceMeters({ targetMidi: question.midi, tolerance, guide });
   const attempt = useSingAttempt({
