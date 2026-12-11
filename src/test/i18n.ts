@@ -6,14 +6,22 @@ export const en = DICTIONARIES.en;
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
 
-/** How a screen reader says a degree: "5", "flat 3" for a minor degree (`b3`); the ♭ glyph is for the eyes only. */
-export function spokenDegree(degree: string): string {
-  return degree.startsWith('b') ? t('functional.flat', { n: degree.slice(1) }) : degree;
+/** The accidental word of a degree id (`b3` flat, `#4` sharp) and its number, or null for a diatonic degree. */
+function accidentalOf(degree: string): { accidental: 'flat' | 'sharp'; n: string } | null {
+  const accidental = degree.startsWith('b') ? 'flat' : degree.startsWith('#') ? 'sharp' : null;
+  return accidental && { accidental, n: degree.slice(1) };
 }
 
-/** The accessible name of a degree key: "Degree 5", "Degree flat 3" for a minor degree (`b3`). */
+/** How a screen reader says a degree: "5", "flat 3" for `b3`, "sharp 4" for `#4`; the ♭ and ♯ glyphs are for the eyes only. */
+export function spokenDegree(degree: string): string {
+  const altered = accidentalOf(degree);
+  return altered ? t(`functional.${altered.accidental}`, { n: altered.n }) : degree;
+}
+
+/** The accessible name of a degree key: "Degree 5", "Degree flat 3" for `b3`, "Degree sharp 4" for `#4`. */
 export function degreeName(degree: string): string {
-  return degree.startsWith('b') ? t('functional.degree.flat', { n: degree.slice(1) }) : t('functional.degree', { degree });
+  const altered = accidentalOf(degree);
+  return altered ? t(`functional.degree.${altered.accidental}`, { n: altered.n }) : t('functional.degree', { degree });
 }
 
 /** Escapes a dictionary string for use inside a `RegExp`. */

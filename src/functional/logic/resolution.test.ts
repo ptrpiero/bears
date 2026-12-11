@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
+import { CHROMATIC_DEGREES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, WIDE_BAND, widePositions } from './levels';
 import { resolutionDegrees, resolutionLabel, resolutionPath, resolutionSpoken } from './resolution';
@@ -67,7 +67,39 @@ describe('resolutionPath', () => {
 
   it('has no minor path for a degree the minor levels do not ask', () => {
     expect(() => resolutionPath({ mode: 'minor', degree: '3', midi: TONIC_MIN + 4, tonic: TONIC_MIN })).toThrow();
-    expect(() => resolutionPath({ mode: 'major', degree: 'b3', midi: TONIC_MIN + 3, tonic: TONIC_MIN })).toThrow();
+    expect(() => resolutionPath({ mode: 'minor', degree: '#4', midi: TONIC_MIN + 6, tonic: TONIC_MIN })).toThrow();
+  });
+
+  it('goes home along the chromatic paths of the musicologist: a half step in the tendency direction, then the shortest way', () => {
+    expect(path('#4', 6)).toEqual([['#4', 6], ['5', 7], ['1', 12]]);
+    expect(path('#4', -6)).toEqual([['#4', -6], ['5', -5], ['1', 0]]);
+    expect(path('b7', 10)).toEqual([['b7', 10], ['1', 12]]);
+    expect(path('b7', -2)).toEqual([['b7', -2], ['1', 0]]);
+    expect(path('b3', 3)).toEqual([['b3', 3], ['2', 2], ['1', 0]]);
+    expect(path('b6', 8)).toEqual([['b6', 8], ['5', 7], ['1', 12]]);
+    expect(path('b6', -4)).toEqual([['b6', -4], ['5', -5], ['1', 0]]);
+    expect(path('b2', 1)).toEqual([['b2', 1], ['1', 0]]);
+    expect(path('b2', 13)).toEqual([['b2', 13], ['1', 12]]);
+  });
+
+  it('has a major path for each of the twelve degrees, at most four notes, every note of its degree, in every key and wide position', () => {
+    for (const tonic of TONICS) {
+      for (const degree of CHROMATIC_DEGREES) {
+        for (const offset of widePositions(degree, tonic)) {
+          const midi = tonic + offset;
+          const steps = resolutionPath({ mode: 'major', degree, midi, tonic });
+          expect(steps.length).toBeLessThanOrEqual(4);
+          expect(steps[0]).toEqual({ degree, midi });
+          for (const step of steps) expect(degreeOfMidi(step.midi, tonic)).toBe(step.degree);
+          const last = steps.at(-1)!;
+          expect(last.degree).toBe('1');
+          expect(Math.abs(last.midi - midi)).toBeLessThanOrEqual(6);
+          // The first step of an altered degree is its half step: ♯4 up to 5, the flat ones down (♭7 up a whole step home).
+          if (degree === '#4') expect(steps[1]!.midi - midi).toBe(1);
+          if (['b2', 'b3', 'b6'].includes(degree)) expect(steps[1]!.midi - midi).toBe(-1);
+        }
+      }
+    }
   });
 
   it('goes home along the minor paths of the musicologist, from each narrow position', () => {
@@ -132,5 +164,11 @@ describe('resolution labels', () => {
       expect(resolutionSpoken(degrees)).toBe(degrees.join(', '));
     }
     expect(resolutionLabel(resolutionDegrees('minor', 'b6'))).toContain(degreeSymbol('b6'));
+  });
+
+  it('shows a chromatic path with its accidental: ♯4→1, ♭2→1', () => {
+    expect(resolutionLabel(resolutionDegrees('major', '#4'))).toBe('♯4→1');
+    expect(resolutionLabel(resolutionDegrees('major', 'b2'))).toBe('♭2→1');
+    expect(resolutionSpoken(resolutionDegrees('major', '#4'), (d) => `<${d}>`)).toBe('<#4>, <5>, <1>');
   });
 });

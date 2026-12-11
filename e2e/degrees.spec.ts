@@ -16,6 +16,12 @@ import { home } from './pages/home';
 /** Playwright's default `expect` timeout (the config does not change it). */
 const EXPECT_TIMEOUT_MS = 5_000;
 
+/** The smallest key, each way (designer §10.4). */
+const MIN_KEY = 44;
+
+/** Whether a degree id is altered (`b3`, `#4`): its key sits on the top row. */
+const isAltered = (degree: string) => /^[b#]/.test(degree);
+
 /**
  * Diagnostic for engines where the cadence's playing state never ends (Firefox on CI): records, test-side only, the
  * playback AudioContext's state changes, how its `resume()` settles and the latencies it reports.
@@ -138,7 +144,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
 });
 
 /** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */
-async function expectRoundFits(page: Page, level: 3 | 6 = 3): Promise<void> {
+async function expectRoundFits(page: Page, level: 3 | 6 | 7 | 8 = 3): Promise<void> {
   const ex = degreesExercise(page);
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[level].degrees.length);
   const controls = [ex.cadence, ex.note, ...(await ex.keys.all()), ex.skip];
@@ -218,8 +224,26 @@ for (const viewport of [
       await expectRoundFits(page, 6);
       const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
       expect(noScroll, 'the page scrolls').toBe(true);
-      for (const key of await degreesExercise(page).keys.all()) expect((await key.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      for (const key of await degreesExercise(page).keys.all()) expect((await key.boundingBox())?.height).toBeGreaterThanOrEqual(MIN_KEY);
     });
+
+    for (const level of [7, 8] as const) {
+      test(`level ${level}: the ${FUNCTIONAL_LEVELS[level].degrees.length} chromatic keys in two rows, the card, Skip and Next fit in a wide face`, async ({ page, seed }) => {
+        await seed({ features: { degrees: true }, functional: { level } });
+        await page.goto('/');
+        await (await openDegrees(page)).start.click();
+        // The widest face of this container (see the offer test below): the runners' and many phones' system font is wider than the default here.
+        await page.evaluate(() => {
+          document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
+        });
+        await expectTwoRows(page, level);
+        await expectRoundFits(page, level);
+        await expectNoVerticalScroll(page);
+        const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+        expect(noOverflow, 'the page is wider than the screen').toBe(true);
+        for (const key of await degreesExercise(page).keys.all()) expect((await key.boundingBox())?.height).toBeGreaterThanOrEqual(MIN_KEY);
+      });
+    }
 
     test('with the level-up offer and a wrong answer shown, the banner, the keys, the feedback, the resolution button and Next all stay in view and uncovered', async ({
       page,
@@ -288,19 +312,31 @@ test('level 4 plays wide-register notes and their resolution on the real engine'
   await expect(ex.next).toBeFocused();
 });
 
-/** The keys of the level-6 row: pitch order in the DOM, the flat ones on a row above the others. */
-async function expectMinorRow(page: Page): Promise<void> {
+/**
+ * The keys of a two-row level: pitch order in the DOM, none overlapping another; above 348 px the altered ones on a row
+ * above the others, each between its neighbours (its centre between those of the nearest plain keys below and above
+ * it in pitch). Below 348 px the row wraps to rows of four in pitch order (no top row): only the no-overlap check applies.
+ */
+async function expectTwoRows(page: Page, level: 6 | 7 | 8): Promise<void> {
   const ex = degreesExercise(page);
-  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[6].degrees.length);
+  const { degrees } = FUNCTIONAL_LEVELS[level];
+  await expect(ex.keys).toHaveCount(degrees.length);
+  expect(await ex.keys.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(degrees.map((degree) => degreeName(degree)));
   const boxes = await Promise.all((await ex.keys.all()).map((key) => key.boundingBox()));
-  const rows = FUNCTIONAL_LEVELS[6].degrees.map((degree, i) => ({ degree, box: boxes[i]! }));
-  const flat = rows.filter(({ degree }) => degree.startsWith('b'));
-  const plain = rows.filter(({ degree }) => !degree.startsWith('b'));
-  expect(flat.length + plain.length).toBe(8);
-  // The flat keys sit above the bottom row, each between its neighbours (b7 between 5-or-6 side and 7), none overlapping a key.
-  // Below 348 px the row wraps to rows of four in pitch order (no flat row), so only the no-overlap check below applies.
+  const rows = degrees.map((degree, i) => ({ degree, box: boxes[i]! }));
   const wrapped = (page.viewportSize()?.width ?? Infinity) < 348;
-  if (!wrapped) for (const { box } of flat) for (const other of plain) expect(box.y + box.height).toBeLessThanOrEqual(other.box.y + 0.5);
+  if (!wrapped) {
+    const plain = rows.filter(({ degree }) => !isAltered(degree));
+    const centre = ({ box }: (typeof rows)[number]) => box.x + box.width / 2;
+    for (const [i, top] of rows.entries()) {
+      if (!isAltered(top.degree)) continue;
+      for (const other of plain) expect(top.box.y + top.box.height, `${top.degree} above ${other.degree}`).toBeLessThanOrEqual(other.box.y + 0.5);
+      const lower = rows.slice(0, i).reverse().find(({ degree }) => !isAltered(degree));
+      const upper = rows.slice(i + 1).find(({ degree }) => !isAltered(degree));
+      if (lower) expect(centre(top), `${top.degree} right of ${lower.degree}`).toBeGreaterThan(centre(lower));
+      if (upper) expect(centre(top), `${top.degree} left of ${upper.degree}`).toBeLessThan(centre(upper));
+    }
+  }
   for (const [i, a] of rows.entries()) {
     for (const b of rows.slice(i + 1)) {
       const apart = a.box.x + a.box.width <= b.box.x + 0.5 || b.box.x + b.box.width <= a.box.x + 0.5 || a.box.y + a.box.height <= b.box.y + 0.5 || b.box.y + b.box.height <= a.box.y + 0.5;
@@ -315,13 +351,13 @@ test('level 6 on a 320 px portrait screen: eight keys at least 44 px tall, in vi
   await page.goto('/');
   await (await openDegrees(page)).start.click();
   const ex = degreesExercise(page);
-  await expectMinorRow(page);
+  await expectTwoRows(page, 6);
   for (const key of await ex.keys.all()) {
     await expect(key).toBeInViewport({ ratio: 1 });
     await expectNotCovered(key);
     const box = await key.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(MIN_KEY);
+    expect(box?.width).toBeGreaterThanOrEqual(MIN_KEY);
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(overflow, 'horizontal overflow').toBe(false);
@@ -331,11 +367,11 @@ test('level 6 at the phone width: the keys are at least 44 px each way', async (
   await seed({ features: { degrees: true }, functional: { level: 6 } });
   await page.goto('/');
   await (await openDegrees(page)).start.click();
-  await expectMinorRow(page);
+  await expectTwoRows(page, 6);
   for (const key of await degreesExercise(page).keys.all()) {
     const box = await key.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect(box?.width).toBeGreaterThanOrEqual(44);
+    expect(box?.height).toBeGreaterThanOrEqual(MIN_KEY);
+    expect(box?.width).toBeGreaterThanOrEqual(MIN_KEY);
   }
 });
 
@@ -370,4 +406,80 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
   await expect(stats.getByText(t('stats.byDegreeMode', { mode: en['functional.mode.minor'] }))).toBeVisible();
   const row = t('stats.degreeValue', { degree: degreeName(asked), correct: asked === '7' ? 1 : 0, n: 1 });
   await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(row)}$`) })).toBeVisible();
+});
+
+test.describe('Degrees chromatic levels @layout', () => {
+  for (const level of [7, 8] as const) {
+    test(`level ${level}: the altered keys between their neighbours on a top row, every key at least 44 px each way, in view and not covered`, async ({
+      page,
+      seed,
+    }) => {
+      await seed({ features: { degrees: true }, functional: { level } });
+      await page.goto('/');
+      await (await openDegrees(page)).start.click();
+      const ex = degreesExercise(page);
+      await expectTwoRows(page, level);
+      for (const key of await ex.keys.all()) {
+        await expect(key).toBeInViewport({ ratio: 1 });
+        await expectNotCovered(key);
+        const box = await key.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(MIN_KEY);
+        expect(box?.width).toBeGreaterThanOrEqual(MIN_KEY);
+      }
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, 'horizontal overflow').toBe(false);
+    });
+  }
+});
+
+/**
+ * In the page: how `char` draws in the font stack of `el`, on a canvas: whether it leaves ink, and whether that ink is
+ * the hollow box of a missing glyph (a font's notdef, Firefox's hex box), whose four outer edges are all inked. A ♭ has
+ * a full stem on one side only and a ♯ no full edge, so a real glyph is never a box.
+ */
+function drawGlyph(el: Element, char: string): { ink: boolean; box: boolean } {
+  const style = getComputedStyle(el);
+  const size = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * 2;
+  const g = canvas.getContext('2d');
+  if (!g) throw new Error('No 2D canvas');
+  g.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+  g.textBaseline = 'middle';
+  g.fillText(char, size / 2, size);
+  const { data, width, height } = g.getImageData(0, 0, canvas.width, canvas.height);
+  const inked = (x: number, y: number) => (data[(y * width + x) * 4 + 3] ?? 0) > 127;
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!inked(x, y)) continue;
+      [left, top, right, bottom] = [Math.min(left, x), Math.min(top, y), Math.max(right, x), Math.max(bottom, y)];
+    }
+  }
+  if (right < 0) return { ink: false, box: false };
+  const share = (cells: boolean[]) => cells.filter(Boolean).length / cells.length;
+  const row = (y: number) => share(Array.from({ length: right - left + 1 }, (_, i) => inked(left + i, y)));
+  const column = (x: number) => share(Array.from({ length: bottom - top + 1 }, (_, i) => inked(x, top + i)));
+  // An edge is drawn when one of its two outer lines (anti-aliasing) is mostly inked.
+  const edge = (cover: (i: number) => number, a: number, b: number) => Math.max(cover(a), cover(b)) > 0.7;
+  return { ink: true, box: edge(row, top, top + 1) && edge(row, bottom, bottom - 1) && edge(column, left, left + 1) && edge(column, right, right - 1) };
+}
+
+test('the ♭ and ♯ of the chromatic keys render as real glyphs, inside their keys @engines', async ({ page, seed }) => {
+  await seed({ features: { degrees: true }, functional: { level: 8 } });
+  await page.goto('/');
+  await (await openDegrees(page)).start.click();
+  const ex = degreesExercise(page);
+  await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[8].degrees.length);
+  for (const degree of FUNCTIONAL_LEVELS[8].degrees.filter(isAltered)) {
+    const key = ex.key(degree);
+    const symbol = degreeSymbol(degree);
+    await expect(key).toHaveText(symbol);
+    const label = key.getByText(symbol, { exact: true });
+    expect(await label.evaluate(drawGlyph, symbol.charAt(0)), `${symbol}: its accidental`).toEqual({ ink: true, box: false });
+    // The symbol fits its key: no glyph wider than the 44 px key.
+    const [labelBox, keyBox] = await Promise.all([label.boundingBox(), key.boundingBox()]);
+    expect(labelBox!.x, `${symbol} inside its key`).toBeGreaterThanOrEqual(keyBox!.x);
+    expect(labelBox!.x + labelBox!.width, `${symbol} inside its key`).toBeLessThanOrEqual(keyBox!.x + keyBox!.width);
+  }
 });

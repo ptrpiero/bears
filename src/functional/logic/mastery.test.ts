@@ -148,9 +148,49 @@ describe('levelUpFor', () => {
   });
 
   it('never offers anything at the last level', () => {
-    const log = allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[6].degrees, 6);
-    expect(isLevelMastered(log, 6)).toBe(true);
-    expect(levelUpFor(log, 6)).toBeNull();
+    const log = wideRight(8);
+    expect(isLevelMastered(log, 8)).toBe(true);
+    expect(levelUpFor(log, 8)).toBeNull();
+  });
+});
+
+/** Every degree of a wide `level` right `MASTERY_MIN_RIGHT` times below the tonic and as many at or above it. */
+function wideRight(level: 4 | 7 | 8): RecentAnswer[] {
+  return (['low', 'high'] as const).flatMap((position) =>
+    Array.from({ length: Math.max(MASTERY_MIN_RIGHT, MASTERY_MIN_PER_POSITION) }, () =>
+      FUNCTIONAL_LEVELS[level].degrees.map((d): RecentAnswer => ({ ...entry(d, d, level), position })),
+    ).flat(),
+  );
+}
+
+describe('chromatic levels (7 and 8)', () => {
+  it('offers level 7 (major) from a mastered minor level 6, and level 8 from level 7', () => {
+    expect(levelUpFor(allRight(MASTERY_MIN_RIGHT, FUNCTIONAL_LEVELS[6].degrees, 6), 6)).toBe(7);
+    expect(wideRight(7).every((e) => e.mode === 'major')).toBe(true);
+    expect(levelUpFor(wideRight(7), 7)).toBe(8);
+  });
+
+  it('needs both positions for every degree, the altered ones included', () => {
+    const log = wideRight(7);
+    expect(isLevelMastered(log, 7)).toBe(true);
+    expect(isLevelMastered(log.filter((e) => !(e.asked === '#4' && e.position === 'low')), 7)).toBe(false);
+    expect(isLevelMastered(log.filter((e) => e.asked !== 'b7'), 7)).toBe(false);
+  });
+
+  it('counts only major answers: a minor b7 from level 6 is not a chromatic one', () => {
+    const log = wideRight(7);
+    expect(isLevelMastered(log.map((e) => (e.asked === 'b7' ? { ...e, mode: 'minor' as const } : e)), 7)).toBe(false);
+  });
+
+  it('cannot be mastered by answering 4 for the sharp 4 (precision of 4 and #4)', () => {
+    const log = wideRight(7).map((e) => (e.asked === '#4' ? { ...e, answered: '4' as DegreeId, right: false } : e));
+    expect(isLevelMastered(log, 7)).toBe(false);
+  });
+
+  it('steps down from level 8 to 7 and from level 7 to the minor level 6', () => {
+    const wrong = (level: number) => Array.from({ length: LEVEL_DOWN_WINDOW }, () => entry('#4', '4', level));
+    expect(levelDownFor(wrong(8), 8)).toBe(7);
+    expect(levelDownFor(wrong(7), 7)).toBe(6);
   });
 });
 

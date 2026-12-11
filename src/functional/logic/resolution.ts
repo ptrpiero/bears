@@ -6,12 +6,14 @@
  * last note). `RESOLUTION_PATHS` lists the degrees of each path; `resolutionPath` places them: every next note is
  * the nearest note of its degree to the one before, so a 5 at `T-5` resolves to `T` and a 5 at `T+7` to `T+12`.
  * The minor paths (musicologist §4.1, #136) avoid the raised 6 and include leaps: 5 – 1, ♭6 – 5 – 1, ♭7 – 1' (subtonic,
- * a whole step up). Phase 2 adds the chromatic paths to the same table.
+ * a whole step up). The chromatic degrees of levels 7–8 (#137) are major-based, so their paths sit in the major table
+ * (musicologist §4.1: first a half step in the tendency direction, then the shortest diatonic way home): ♯4 – 5 – 1,
+ * ♭7 – 1', ♭3 – 2 – 1, ♭6 – 5 – 1, ♭2 – 1.
  *
  * The feedback card's replay button shows a path by its ends (`resolutionLabel`: "4→1", "♭6→1", "1" for the tonic alone,
  * accidentals as symbols: visible text) and names it with every degree (`resolutionSpoken`: "4, 3, 2, 1", inside the
  * localized "Resolution {path}"). The name is for screen readers, which read ♭ unreliably, so the caller passes `spoken`
- * to say an accidental in words ("flat 6, 5, 1", from the dictionaries); without it the ids are joined as they are.
+ * to say an accidental in words ("flat 6, 5, 1", "sharp 4, 5, 1", from the dictionaries); without it the ids are joined as they are.
  */
 import { DEGREE_SEMITONES, degreeSymbol, type DegreeId, type Mode } from './degrees';
 
@@ -25,6 +27,11 @@ export const RESOLUTION_PATHS: Readonly<Partial<Record<Mode, Readonly<Partial<Re
     '5': ['5', '6', '7', '1'],
     '6': ['6', '7', '1'],
     '7': ['7', '1'],
+    b2: ['b2', '1'],
+    b3: ['b3', '2', '1'],
+    '#4': ['#4', '5', '1'],
+    b6: ['b6', '5', '1'],
+    b7: ['b7', '1'],
   },
   minor: {
     '1': ['1'],
@@ -51,7 +58,7 @@ export function resolutionLabel(degrees: readonly DegreeId[]): string {
   return degrees.length > 1 ? `${first}→${last}` : first;
 }
 
-/** Every degree of a path, for its accessible name: "4, 3, 2, 1"; `spoken` says each degree (a minor path: "flat 6, 5, 1"). */
+/** Every degree of a path, for its accessible name: "4, 3, 2, 1"; `spoken` says each degree ("flat 6, 5, 1", "sharp 4, 5, 1"). */
 export function resolutionSpoken(degrees: readonly DegreeId[], spoken: (degree: DegreeId) => string = (d) => d): string {
   return degrees.map(spoken).join(', ');
 }

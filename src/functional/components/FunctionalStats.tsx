@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n';
 import { formatDecimal, formatPercent } from '../../i18n/format';
 import { dayKey, keyToDate } from '../../logic/days';
 import { Card, Empty, GrowthChart, Tile } from '../../components/statsParts';
-import { degreeSymbol, MODE_DEGREES, MODES } from '../logic/degrees';
+import { CHROMATIC_DEGREES, degreeSymbol, MODE_DEGREES, MODES } from '../logic/degrees';
 import { useDegreeName } from './useDegreeName';
 import { bestDay, dailySeries, dayPoints, perDegree, totals, type FunctionalHistory } from '../logic/stats';
 
@@ -14,8 +14,10 @@ interface FunctionalStatsProps {
 
 /**
  * The Degrees section of the Stats sheet (decision D13): tiles Questions, Accuracy and Best day, and the
- * "By degree" card with one row per degree in scale order (never sorted by score; the diatonic degrees of
- * phase 1). An untried degree shows "–" and an empty track. No weakness colours: the bars are `accent-strong`
+ * "By degree" card per mode with answers, one row per degree in scale (pitch) order, never sorted by score: the
+ * mode's own degrees (the seven of major, the eight of the composite minor) always, plus each chromatic degree of
+ * levels 7–8 (`b2 b3 #4 b6 b7` in major) once it has answers, so a major-only user never sees five empty rows. An
+ * untried degree shows "–" and an empty track. No weakness colours: the bars are `accent-strong`
  * like the interval ones. Between the tiles and the card sits the shared 30-day `GrowthChart` of the right
  * answers per day (`dailySeries`), worded like the listening chart ("n correct"). Built by `App` and handed to `Stats` as its
  * functional section, so `Stats.tsx` imports no functional logic; the data are never merged with the intervals'.
@@ -78,7 +80,7 @@ export default function FunctionalStats({ history, today }: FunctionalStatsProps
           {modes.map((mode) => (
             <Card key={mode} title={modes.length > 1 || mode === 'minor' ? t('stats.byDegreeMode', { mode: t(`functional.mode.${mode}`) }) : t('stats.byDegree')}>
               <ul className="space-y-2.5">
-                {MODE_DEGREES[mode].map((degree) => {
+                {CHROMATIC_DEGREES.filter((d) => MODE_DEGREES[mode].includes(d) || byMode[mode][d]).map((degree) => {
                   const tally = byMode[mode][degree];
                   const pct = tally ? (tally.right / tally.total) * 100 : null;
                   const name = degreeName(degree);

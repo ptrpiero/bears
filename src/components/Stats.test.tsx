@@ -256,6 +256,29 @@ describe('statistics: Degrees section', () => {
     expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 5, 0))).toBeInTheDocument();
   });
 
+  it('adds a chromatic degree with answers to the major card, in pitch order, with its accidental; never the untried ones', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFeatures({ degrees: true });
+    seedFunctional({ level: 7, answers: [rightAnswer('#4'), wrongAnswer('#4', '4'), rightAnswer('b7'), rightAnswer('5')] });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const row = (n: string, correct: number, total: number) => t('stats.degreeValue', { degree: degreeName(n), correct, n: total });
+    const rows = within(sheet.getByText(en['stats.byDegree']).parentElement as HTMLElement).getAllByRole('listitem');
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      degreeName('3'),
+      degreeName('4'),
+      row('#4', 1, 2),
+      row('5', 1, 1),
+      degreeName('6'),
+      row('b7', 1, 1),
+      degreeName('7'),
+    ]);
+    expect(rows[4]).toHaveTextContent(degreeSymbol('#4'));
+    expect(rows[4]?.getAttribute('aria-label')).not.toMatch(/[♭♯]/);
+  });
+
   it('keeps the plain "By degree" title while only major has answers', async () => {
     seedSettings({ practice: 'choose' });
     seedFeatures({ degrees: true });

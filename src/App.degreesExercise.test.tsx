@@ -354,11 +354,11 @@ describe('Degrees exercise', () => {
     expect(stats.getByText(en['stats.byDegree'])).toBeInTheDocument();
   });
 
-  it('a stored level that does not exist yet runs at the highest level', async () => {
+  it('a stored level 8, the highest, runs at level 8 with its twelve keys', async () => {
     seedFunctional({ level: 8 });
     await startDegrees();
-    expect(functionalQuestions.lastCall().level).toBe(6);
-    expect(within(degreeGroup()).getAllByRole('button')).toHaveLength(8);
+    expect(functionalQuestions.lastCall().level).toBe(8);
+    expect(within(degreeGroup()).getAllByRole('button')).toHaveLength(12);
   });
 
   describe('resolution (D10)', () => {

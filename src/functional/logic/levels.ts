@@ -10,16 +10,20 @@
  * | 4 | `1 2 3 4 5 6 7`, wide register (#135) |
  * | 5 | minor `1 2 b3 4 5` (#136) |
  * | 6 | minor `1 2 b3 4 5 b6 b7 7`, the composite minor (#136) |
+ * | 7 | major `1–7` plus `#4 b7`, wide register (#137) |
+ * | 8 | major, all twelve degrees `1 b2 2 b3 3 4 #4 5 b6 6 b7 7`, wide register (#137) |
  *
  * Narrow register: each degree has fixed positions (`NARROW_POSITIONS`, semitones from the tonic), within `T-5 … T+12`.
  * Degrees 1, 5, 6 and 7 have two, one picked at random, which breaks "1 = the lowest note" and "7 = the highest".
  * Wide register (level 4): any octave of the degree inside the fixed band `WIDE_BAND`, whatever the tonic
  * (`widePositions`). The minor levels 5 and 6 are narrow: the musicologist's "narrow → wide" for level 6 is a later change
- * (§1.2), so the minor degrees have narrow positions only. Phase 2 adds levels 7–8 (chromatic degrees) to the same shapes.
+ * (§1.2), so the minor degrees have narrow positions only. The chromatic levels 7 and 8 (#137, decision D21) are major-based (a
+ * major cadence; the altered degrees heard against it, as the musicologist names them) and wide, like level 4, so
+ * `b2` and `#4` need no narrow position.
  */
-import { DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId, type Mode } from './degrees';
+import { CHROMATIC_DEGREES, DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId, type Mode } from './degrees';
 
-export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4, 5, 6] as const;
+export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 export type FunctionalLevel = (typeof FUNCTIONAL_LEVEL_IDS)[number];
 
@@ -28,7 +32,7 @@ export type Register = 'narrow' | 'wide';
 
 export interface FunctionalLevelSpec {
   mode: Mode;
-  /** Degrees asked, in scale order; also the answer buttons. */
+  /** Degrees asked, in pitch order (scale order); also the answer buttons. */
   degrees: readonly DegreeId[];
   register: Register;
 }
@@ -40,6 +44,8 @@ export const FUNCTIONAL_LEVELS: Readonly<Record<FunctionalLevel, FunctionalLevel
   4: { mode: 'major', degrees: ['1', '2', '3', '4', '5', '6', '7'], register: 'wide' },
   5: { mode: 'minor', degrees: ['1', '2', 'b3', '4', '5'], register: 'narrow' },
   6: { mode: 'minor', degrees: MINOR_DEGREES, register: 'narrow' },
+  7: { mode: 'major', degrees: ['1', '2', '3', '4', '#4', '5', '6', 'b7', '7'], register: 'wide' },
+  8: { mode: 'major', degrees: CHROMATIC_DEGREES, register: 'wide' },
 };
 
 export function isFunctionalLevel(value: unknown): value is FunctionalLevel {

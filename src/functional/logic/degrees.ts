@@ -7,7 +7,11 @@
  *   never needs an "unknown" bucket when later phases add them.
  * - `Mode`: the key's mode (`major` from phase 1, `minor` from phase 2). The minor degrees (`MINOR_DEGREES`) are the
  *   composite minor of level 6: `1 2 b3 4 5 b6 b7 7`, the raised 7 of the cadence's dominant included.
- * - `degreeSymbol`: how a degree is written on screen (`b3` is `♭3`); the ids stay plain ASCII.
+ * - Spelling (musicologist §1.1, decision D21): each pitch class has one id, the spelling of the chromatic levels 7–8:
+ *   `b2 b3 #4 b6 b7` (♯4, never ♭5: the leading tone of V). The flat ids `b3 b6 b7` are the minor degrees too, so
+ *   the stored data, statistics and adaptive keys share the ids; the `Mode` keeps the minor and major-chromatic `b7` apart.
+ * - `degreeSymbol`: how a degree is written on screen (`b3` is `♭3`, `#4` is `♯4`); the ids stay plain ASCII.
+ *   `degreeAccidental` splits an id into its accidental and number, for the words a screen reader says.
  * - `QuestionKind`: what a round asks (`degree` from phase 1, `melody` and `chord` in phase 3).
  *
  * The functional domain imports nothing from the interval domain's logic (ESLint boundary rule in
@@ -31,6 +35,20 @@ export const MODE_DEGREES: Readonly<Record<Mode, readonly DegreeId[]>> = { major
 /** How a degree is written on screen: `b3` is `♭3`, `#4` is `♯4`, the diatonic ones unchanged. */
 export function degreeSymbol(degree: DegreeId): string {
   return degree.replace('b', '♭').replace('#', '♯');
+}
+
+/** Whether a degree belongs to the major scale (the bottom row of the degree keys) rather than being altered. */
+export function isDiatonic(degree: DegreeId): boolean {
+  return (DIATONIC_DEGREES as readonly DegreeId[]).includes(degree);
+}
+
+export type Accidental = 'flat' | 'sharp';
+
+/** A degree id split into its accidental (`flat` for `b3`, `sharp` for `#4`, `null` for a diatonic degree) and its number. */
+export function degreeAccidental(degree: DegreeId): { accidental: Accidental | null; number: string } {
+  if (degree.startsWith('b')) return { accidental: 'flat', number: degree.slice(1) };
+  if (degree.startsWith('#')) return { accidental: 'sharp', number: degree.slice(1) };
+  return { accidental: null, number: degree };
 }
 
 /** Semitones above the tonic, within one octave (0–11). */

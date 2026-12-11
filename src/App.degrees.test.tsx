@@ -121,11 +121,11 @@ describe('Degrees start page', () => {
     expect(page.querySelector('p')).toBeNull();
   });
 
-  it('lists the six levels with their degrees as hints, level 4 telling its wide register apart from level 3 and the minor levels saying so', async () => {
+  it('lists the eight levels with their degrees as hints, level 4 telling its wide register apart from level 3, the minor levels saying so, the chromatic ones with ♯ and ♭', async () => {
     const { user, page } = openDegrees();
     await user.click(levelChip(page, 1));
     const sheet = within(dialog(en['start.level']));
-    expect(sheet.getAllByRole('radio')).toHaveLength(6);
+    expect(sheet.getAllByRole('radio')).toHaveLength(8);
     expect(
       sheet.getByRole('radio', {
         name: new RegExp(`${t('level.n', { n: 1 })}.*1 3 5`),
@@ -155,6 +155,12 @@ describe('Degrees start page', () => {
       const radio = sheet.getByRole('radio', { name: new RegExp(`^${t('level.n', { n: level })} ?, ${t('functional.levelHint', { degrees: spoken(degrees), word: en['functional.mode.minor'] })}$`) });
       expect(radio).toBeInTheDocument();
       expect(radio.parentElement).toHaveTextContent(t('functional.levelHint', { degrees: symbols(degrees), word: en['functional.mode.minor'] }));
+    }
+    // The chromatic levels: major (no mode word) and wide, every degree in pitch order, the accidentals in words for screen readers.
+    for (const level of [7, 8] as const) {
+      const { degrees } = FUNCTIONAL_LEVELS[level];
+      const radio = sheet.getByRole('radio', { name: new RegExp(`^${t('level.n', { n: level })} ?, ${t('functional.levelHint', { degrees: spoken(degrees), word: en['functional.level.wide'] })}$`) });
+      expect(radio.parentElement).toHaveTextContent(t('functional.levelHint', { degrees: symbols(degrees), word: en['functional.level.wide'] }));
     }
   });
 

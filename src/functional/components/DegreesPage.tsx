@@ -4,6 +4,7 @@ import { useSpokenDegree } from './useDegreeName';
 import OptionSheet from '../../components/OptionSheet';
 import StartButton from '../../components/StartButton';
 import { chipClass } from '../../components/chips';
+import { isDiatonic } from '../logic/degrees';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, levelDegreesHint, type FunctionalLevel } from '../logic/levels';
 
 interface DegreesPageProps {
@@ -16,7 +17,7 @@ interface DegreesPageProps {
 /**
  * The Degrees page of the home pager (behind the `degrees` feature flag): an `sr-only` heading, the same Start
  * circle as Training (`StartButton`, which also shows the audio-unsupported alert) and one "Level N" chip that
- * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ for the minor ones), plus one word for a minor or a wide-register level. The page keeps
+ * opens an `OptionSheet` with the levels, each hinting its degrees as numbers (`levelDegreesHint`, with ♭ and ♯ for the altered ones), plus one word for a minor or a wide-register level. The page keeps
  * no state besides the sheet; the level lives in the functional store. In short landscape the circle and the chip
  * sit side by side, like Training's. No Listen/Sing toggle until phase 4.
  */
@@ -32,8 +33,8 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
     const words = [mode === 'minor' ? t('functional.mode.minor') : null, register === 'wide' ? t('functional.level.wide') : null];
     return words.filter((w) => w !== null).reduce((hint, word) => t('functional.levelHint', { degrees: hint, word }), degrees);
   };
-  // Screen readers get the flat degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ glyph.
-  const hasFlat = (l: FunctionalLevel) => FUNCTIONAL_LEVELS[l].degrees.some((d) => d.startsWith('b'));
+  // Screen readers get the altered degrees in words ("1, 2, flat 3, 4, 5"), never the ♭ or ♯ glyph.
+  const hasAccidental = (l: FunctionalLevel) => !FUNCTIONAL_LEVELS[l].degrees.every(isDiatonic);
   const spokenHint = (l: FunctionalLevel) => levelHint(l, FUNCTIONAL_LEVELS[l].degrees.map(spokenDegree).join(', '));
   return (
     <section
@@ -58,7 +59,7 @@ export default function DegreesPage({ level, onLevelChange, onStart }: DegreesPa
         open={sheetOpen}
         title={t('start.level')}
         value={String(level)}
-        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasFlat(l) && { hintSpoken: spokenHint(l) }) }))}
+        options={FUNCTIONAL_LEVEL_IDS.map((l) => ({ value: String(l), label: levelName(l), hint: levelHint(l, levelDegreesHint(l)), ...(hasAccidental(l) && { hintSpoken: spokenHint(l) }) }))}
         onSelect={(v) => {
           const next = Number(v);
           if (isFunctionalLevel(next) && next !== level) onLevelChange(next);
