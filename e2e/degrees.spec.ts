@@ -155,6 +155,24 @@ test.describe('Degrees exercise layout @layout', () => {
   });
 });
 
+/**
+ * The page does not scroll vertically. Polled, since a control's entry animation (`rise`, `pop`) moves it for a moment;
+ * on failure the message lists the elements that end below the screen.
+ */
+async function expectNoVerticalScroll(page: Page) {
+  const overflow = () =>
+    page.evaluate(() => {
+      const { scrollHeight } = document.documentElement;
+      if (scrollHeight <= window.innerHeight) return '';
+      const below = [...document.querySelectorAll('body *')]
+        .map((el) => ({ el, bottom: el.getBoundingClientRect().bottom }))
+        .filter(({ bottom }) => bottom > window.innerHeight)
+        .map(({ el, bottom }) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ends at ${bottom}`);
+      return `scrollHeight ${scrollHeight} > ${window.innerHeight}: ${below.join('; ')}`;
+    });
+  await expect.poll(overflow, { message: 'the page scrolls' }).toBe('');
+}
+
 /** Below this height the level offer's column outgrows the screen (see the offer test). */
 const MIN_HEIGHT_FOR_OFFER = 340;
 
@@ -173,8 +191,7 @@ for (const viewport of [
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
       await expectRoundFits(page);
-      const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
-      expect(noScroll, 'the page scrolls').toBe(true);
+      await expectNoVerticalScroll(page);
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       expect(noOverflow, 'the page is wider than the screen').toBe(true);
       // Two columns: the keys sit to the right of the question card.
@@ -235,8 +252,7 @@ for (const viewport of [
         await expect(control).toBeInViewport({ ratio: 1 });
         await expectNotCovered(control);
       }
-      const noScroll = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
-      expect(noScroll, 'the page scrolls').toBe(true);
+      await expectNoVerticalScroll(page);
     });
   });
 }
