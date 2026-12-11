@@ -9,7 +9,7 @@ import type { Settings } from './logic/settings';
 import { rangeForVoices } from './logic/voices';
 import { degreeKey, degreesStart, homePage, renderApp, swipeTo } from './test/app';
 import { engine } from './test/audio';
-import { degreeSymbol, FUNCTIONAL_KEY, loadFunctional } from './test/functional';
+import { degreeSymbol, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
 import { en, spokenDegree, t } from './test/i18n';
 import { mic, NOTE_MS, singAttempt } from './test/mic';
