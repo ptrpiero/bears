@@ -64,9 +64,9 @@ describe('Degrees melodies (#142)', () => {
       expect(melodyChip(t('functional.melody.n', { n: 2 }))).toBeInTheDocument();
       expect(loadFunctional()).toMatchObject({ melody: 2, level: 3 });
 
-      await user.click(within(degreesPage()).getByRole('button', { name: en['practice.sing'], exact: true }));
+      await user.click(within(degreesPage()).getByRole('button', { name: en['practice.sing'] }));
       expect(within(degreesPage()).queryByRole('button', { name: t('functional.melody.n', { n: 2 }) })).toBeNull();
-      await user.click(within(degreesPage()).getByRole('button', { name: en['practice.choose'], exact: true }));
+      await user.click(within(degreesPage()).getByRole('button', { name: en['practice.choose'] }));
 
       // Back to single degrees: nothing stored.
       await user.click(melodyChip(t('functional.melody.n', { n: 2 })));

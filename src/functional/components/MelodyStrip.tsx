@@ -26,8 +26,8 @@ export default function MelodyStrip({ length, entries, results, onUndo }: Melody
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
   return (
-    <div className="flex items-center gap-2">
-      <ol aria-label={t('functional.melody.strip')} className="flex flex-1 items-center justify-center gap-2">
+    <div className="flex items-center gap-2 short-landscape:gap-1">
+      <ol aria-label={t('functional.melody.strip')} className="flex flex-1 items-center justify-center gap-2 short-landscape:gap-1">
         {Array.from({ length }, (_, i) => {
           const entry = entries[i];
           const result = results?.[i];
@@ -36,7 +36,7 @@ export default function MelodyStrip({ length, entries, results, onUndo }: Melody
           return (
             <li
               key={i}
-              className={`relative grid h-11 min-w-14 place-items-center rounded-xl border-2 bg-surface px-2 font-display text-2xl font-bold ${border}`}
+              className={`relative grid h-11 min-w-14 place-items-center rounded-xl border-2 bg-surface px-2 font-display short-landscape:min-w-10 short-landscape:px-1 text-2xl font-bold ${border}`}
             >
               {entry ? (
                 <span>

@@ -165,6 +165,12 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
  *   every degree ("Resolution 4, 3, 2, 1"), with the playing state while it sounds. While the path sounds,
  *   `DegreeRow` lights the key of each step. The feedback area keeps one height before and after the answer, so Next
  *   lands where Skip was.
+ * - Melodies (#142, decision D23): the badge names the melody level first ("Melody 2 · Level 3"), the question reads
+ *   "Which degrees did you hear?", the Note button becomes "Melody" (its notes in order), and `MelodyStrip` sits under
+ *   the card (right above the keys on phones, beside them in short landscape, where the card's text is then `sr-only`):
+ *   the keys fill it, Undo takes the last entry back, the last entry answers. The feedback reads "Correct! It was 5 4 3"
+ *   or "Not quite. 2 of 3 right. It was 5 4 3" (screen readers: "5, 4, 3"), the strip marks each slot, the keys carry no
+ *   outcome, and the card's replay button plays the melody again with its keys lit ("▶ 5 4 3", named "Melody 5, 4, 3").
  * - Layout: one column on phones (no sticky bar: the bottom area follows the row, so nothing covers the keys);
  *   two columns on wide screens; in short landscape a `5fr | 7fr` grid that fits the screen (designer §9): the card
  *   on the left, on the right the degree row stretching to the free height, the feedback and Skip / Next. With the
@@ -260,8 +266,8 @@ export default function FunctionalExercise({
           </div>
         )}
 
-        <div className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 short-landscape:py-3 ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
-          <div className={`flex flex-col items-start gap-2 ${suggestion !== null ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
+        <div className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 ${melody ? 'short-landscape:py-2' : 'short-landscape:py-3'} ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
+          <div className={`flex flex-col items-start gap-2 ${suggestion !== null || melody ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
             <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
               {t(melody ? 'functional.melody.question' : 'functional.question')}
@@ -292,11 +298,12 @@ export default function FunctionalExercise({
             </p>
           )}
         </div>
+
+        {/* Under the card, so it sits right above the keys on phones and fits beside them in short landscape. */}
+        {melody && <MelodyStrip length={melody.length} entries={entries} results={results} onUndo={onUndo} />}
       </div>
 
       <div className={`flex flex-1 flex-col gap-4 short-landscape:gap-2 ${offer ? 'short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2' : ''}`}>
-        {melody && <MelodyStrip length={melody.length} entries={entries} results={results} onUndo={onUndo} />}
-
         <DegreeRow
           degrees={degrees}
           correct={melody ? null : question.degree}
