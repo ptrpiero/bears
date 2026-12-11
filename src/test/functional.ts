@@ -1,4 +1,5 @@
-import { emptyFunctionalData, recordAnswer, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
+import { emptyFunctionalData, recordAnswer, recordSung, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
+import type { SungResult } from '../functional/logic/sung';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
 import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
@@ -16,9 +17,14 @@ export interface FunctionalSeed {
   adaptive?: false;
   /** The practice chosen on the Degrees page (default: none stored, i.e. `choose`). */
   practice?: Practice;
+  /** Sung rounds (oldest first), recorded after the answers. */
+  sung?: readonly SeedSung[];
   /** The melody level chosen on the Degrees page (default: none stored, i.e. single degrees). */
   melody?: number;
 }
+
+/** A sung round of `degree` with its stars: major unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given. */
+export type SeedSung = Pick<SungResult, 'degree' | 'points'> & Partial<Pick<SungResult, 'mode'>> & { date?: Date; level?: number };
 
 /** An answer to a degree (`position`: where its question note lay, for the wide register's mastery): major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
 export type SeedAnswer = Pick<Answer, 'asked' | 'answered'> & Partial<Pick<Answer, 'mode' | 'kind'>> & { date?: Date; level?: number; position?: Position };
@@ -34,7 +40,7 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive, practice, melody }: FunctionalSeed = {}): FunctionalData {
+export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody }: FunctionalSeed = {}): FunctionalData {
   const chosen = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
   const start = melody === undefined ? chosen : setMelody(chosen, melody);
   const withLevel = level === undefined ? start : setLevel(start, level);
@@ -43,9 +49,14 @@ export function functionalData({ level, answers = [], adaptive, practice, melody
       recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
     withLevel,
   );
-  return adaptive === false
-    ? { level: data.level, history: data.history, recent: data.recent, ...(data.practice && { practice: data.practice }), ...(data.melody && { melody: data.melody }) }
-    : data;
+  const withSung = sung.reduce(
+    (acc, { date = new Date(), mode = 'major', degree, points, level: roundLevel = withLevel.level }) => recordSung(acc, { mode, degree, points }, date, roundLevel),
+    data,
+  );
+  if (adaptive !== false) return withSung;
+  const rest = { ...withSung };
+  delete rest.adaptive;
+  return rest;
 }
 
 /**
@@ -74,6 +85,7 @@ export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../functional/app/useF
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
 export { FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
+export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../functional/logic/sing';
 export { isDiatonic } from '../functional/logic/degrees';
 export { voiceCadence } from '../functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';

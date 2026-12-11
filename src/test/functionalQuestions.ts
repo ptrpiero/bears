@@ -1,7 +1,7 @@
 import { DEGREE_SEMITONES, type DegreeId } from '../functional/logic/degrees';
 import { NARROW_POSITIONS } from '../functional/logic/levels';
 import type { FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../functional/logic/question';
-import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../functional/logic/timeline';
+import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
 
 // Only types come from `functional/logic/question`: `setup.ts` wraps that module and imports this one.
@@ -83,7 +83,7 @@ export function wrapGenerateMelodyQuestion(real: (options: MelodyQuestionOptions
 }
 
 /**
- * The notes the app hands `engine.playSchedule` for a round's start, its cadence, its note, its resolution and a degree compared after the answer (the
+ * The notes the app hands `engine.playSchedule` for a round's start, its cadence, its note, its resolution, a degree compared after the answer and the sing exercise's tonic drone (the
  * path over the soft tonic triad, the same with any settings), with these settings.
  */
 export const scheduledNotes = {
@@ -94,6 +94,7 @@ export const scheduledNotes = {
   compare: (question: FunctionalQuestion, degree: DegreeId) => compareTimeline(question, degree).notes,
   /** A melody replayed after the answer, its keys lit. */
   melody: (question: FunctionalQuestion, s: PlaybackSettings) => melodyTimeline(question, timelineOptions(s)).notes,
+  drone: (question: FunctionalQuestion) => droneTimeline(question).notes,
 };
 
 /** The `startsInMs` that puts a round's playback in the silence between its cadence and its note (the cadence has ended). */

@@ -14,11 +14,14 @@
  *   Added without a version bump (an optional field changes no existing shape).
  * - `practice` (optional, phase 4): the practice chosen on the Degrees page, a preference kept by the reset: `choose`
  *   (name the degree heard) or `sing` (sing the degree asked), the shared `Practice` of the settings, so the page's
- *   toggle is Training's. Absent means `choose`; stored only once changed, without a version bump. Sung rounds
- *   are not stored (story #144: session totals only).
+ *   toggle is Training's. Absent means `choose`; stored only once changed, without a version bump.
+ * - `sung` (optional, phase 4, story #145, `sung.ts`): the sung rounds, per day and degree (stars) and as a recent log
+ *   with their points, apart from the listening answers. Absent until the first sung round is recorded; added without
+ *   a version bump (an optional field changes no existing shape).
  * - `melody` (optional, #142, decision D23): the melody level chosen on the Degrees page (1–3, `M1`–`M3`), a preference
  *   kept by the reset; absent means single degrees. Added without a version bump. Each note of a melody is logged as
- *   one answer of kind `melody` (history and `recent`); the adaptive data learns from it as from a single degree.
+ *   one listening answer of kind `melody` (history and `recent`, never `sung`); the adaptive data learns from it as from
+ *   a single degree.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -28,8 +31,10 @@ import { dayKey, isValidDayKey } from '../../logic/days';
 import { isPractice, type Practice } from '../../logic/settings';
 import { adaptiveFromRecent, isAdaptiveKind, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
+import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';
 import {
   emptyHistory,
+  isRecord,
   isRight,
   practiceDays,
   recordInHistory,
@@ -74,16 +79,14 @@ export interface FunctionalData {
   adaptive?: AdaptiveData;
   /** The Degrees practice; absent: `choose`. */
   practice?: Practice;
+  /** The sung rounds (`sung.ts`); absent until the first one. */
+  sung?: SungResults;
   /** The melody level (1–`MAX_MELODY`); absent: single degrees. */
   melody?: number;
 }
 
 export function emptyFunctionalData(): FunctionalData {
   return { level: DEFAULT_LEVEL, history: emptyHistory(), recent: [] };
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 function sanitizeRecent(raw: unknown): RecentAnswer[] {
@@ -106,12 +109,14 @@ function sanitizeRecent(raw: unknown): RecentAnswer[] {
 export function sanitizeFunctionalData(raw: unknown): FunctionalData {
   if (!isRecord(raw)) return emptyFunctionalData();
   const adaptive = sanitizeAdaptive(raw.adaptive);
+  const sung = sanitizeSung(raw.sung, isFunctionalLevelNumber);
   return {
     level: isFunctionalLevelNumber(raw.level) ? raw.level : DEFAULT_LEVEL,
     history: sanitizeHistory(raw.history),
     recent: sanitizeRecent(raw.recent),
     ...(adaptive && { adaptive }),
     ...(isPractice(raw.practice) && { practice: raw.practice }),
+    ...(sung && { sung }),
     ...(isMelodyNumber(raw.melody) && { melody: raw.melody }),
   };
 }
@@ -134,6 +139,11 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
     ...(isAdaptiveKind(answer.kind) && { adaptive: updateAdaptive(adaptiveOf(data, date), answer, date) }),
     recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }), ...(position && { position }) }),
   };
+}
+
+/** Records a round sung on `date` at `level` (`sung.ts`): its stars under the degree asked, and the sung log. */
+export function recordSung(data: FunctionalData, round: SungResult, date: Date, level: number): FunctionalData {
+  return { ...data, sung: recordSungRound(data.sung ?? emptySung(), round, date, level) };
 }
 
 /** Changes the chosen level; an invalid one is ignored, and the same level returns `data` itself (nothing to save). */
@@ -160,17 +170,18 @@ export function practiceOf(data: FunctionalData): Practice {
   return data.practice ?? 'choose';
 }
 
-/** The statistics reset: clears the history, the recent log and the adaptive data, keeps the chosen level, practice and melody level. */
+/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level, practice and melody level. */
 export function resetProgress(data: FunctionalData): FunctionalData {
   return { level: data.level, history: emptyHistory(), recent: [], ...(data.practice && { practice: data.practice }), ...(data.melody && { melody: data.melody }) };
 }
 
-/** Days with at least one answer (local keys): what the day streak counts. */
+/** Days with at least one answer or sung round (local keys): what the day streak counts. */
 export function functionalPracticeDays(data: FunctionalData): string[] {
-  return practiceDays(data.history);
+  const days = practiceDays(data.history);
+  return data.sung ? [...new Set([...days, ...sungDays(data.sung.history)])] : days;
 }
 
 /** Whether there is anything the reset would clear. */
 export function hasProgress(data: FunctionalData): boolean {
-  return data.recent.length > 0 || practiceDays(data.history).length > 0;
+  return data.recent.length > 0 || (data.sung?.recent.length ?? 0) > 0 || functionalPracticeDays(data).length > 0;
 }

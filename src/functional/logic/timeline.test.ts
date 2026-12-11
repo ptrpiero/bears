@@ -12,6 +12,9 @@ import {
   CHORD_VOICE_GAIN,
   compareTimeline,
   DEFAULT_NOTE_S,
+  DRONE_S,
+  DRONE_TIMBRE,
+  droneTimeline,
   FINAL_CHORD_S,
   FINAL_TONIC_S,
   highlightPlan,
@@ -258,6 +261,17 @@ describe('compareTimeline', () => {
         }
       }
     }
+  });
+});
+
+describe('droneTimeline', () => {
+  it('holds the tonic nearest the note to sing, sustained, at the question note level, lighting degree 1', () => {
+    expect(droneTimeline(question({ degree: '6', tonic: 60, midi: 69 }))).toEqual({
+      notes: [{ midi: 72, at: 0, duration: DRONE_S, gain: QUESTION_NOTE_GAIN, timbre: DRONE_TIMBRE }],
+      segments: [{ part: 'drone', degree: '1', from: 0, to: DRONE_S }],
+    });
+    expect(droneTimeline(question({ degree: '3', tonic: 60, midi: 52 })).notes[0]?.midi).toBe(48);
+    expect(droneTimeline(question({ degree: '1', tonic: 48, midi: 60 })).notes[0]?.midi).toBe(60);
   });
 });
 

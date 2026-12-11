@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useFrameHandler, type RegisterFrameHandler } from '../../app/useMicFrames';
 import { useSingAttempt } from '../../app/useSingAttempt';
-import { CadenceIcon, CheckIcon, MicIcon } from '../../components/icons';
+import { CadenceIcon, CheckIcon, DroneIcon, MicIcon } from '../../components/icons';
 import RecordBar from '../../components/RecordBar';
 import SessionBar from '../../components/SessionBar';
+import { AidButton } from '../../components/SingAids';
+import SuggestionBanner from '../../components/SuggestionBanner';
 import { CentsGauge, GuideLane, Stars, VoiceRing } from '../../components/SingFeedback';
 import { useVoiceMeters } from '../../components/useVoiceMeters';
 import { useI18n } from '../../i18n';
@@ -14,6 +16,8 @@ import type { Settings } from '../../logic/settings';
 import type { FunctionalRound } from '../app/round';
 import type { FunctionalSingTotals } from '../app/useFunctionalSing';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
+import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
+import type { FunctionalSuggestion } from '../logic/mastery';
 import type { FunctionalQuestion } from '../logic/question';
 import { sungOtherDegree } from '../logic/sing';
 import type { Sounding, TimelinePart } from '../logic/timeline';
@@ -39,8 +43,16 @@ interface FunctionalSingExerciseProps {
   registerFrameHandler: RegisterFrameHandler;
   onCadence: () => void;
   onResolution: () => void;
+  /** Plays the tonic drone (a hint). */
+  onDrone: () => void;
+  /** The next level on offer once the round is hit (Sing mastery), or null. */
+  suggestion: FunctionalSuggestion | null;
+  onAcceptSuggestion: () => void;
+  onDismissSuggestion: () => void;
   /** A recording starts: playback must stop. */
   onRecordStart: () => void;
+  /** The recording ended (evaluated, without a voice, or dropped). */
+  onRecordEnd: () => void;
   /** An attempt in which a note was heard. */
   onAttempt: (hit: boolean) => void;
   onNext: () => void;
@@ -106,10 +118,15 @@ function SingDegreeResult({
  * come from `useFunctionalSing` through `App`; the attempt runs in the neutral `useSingAttempt` and the live meters in
  * `useVoiceMeters`, as in the interval singing exercise (frames through refs, never React state).
  *
+ * - The level offer (`SuggestionBanner`, `secondary`, story #145) under the session bar once the round is hit and the
+ *   level is mastered in Sing (as in interval singing).
  * - The question card: the level badge (with the mode word in minor), "Sing degree 5" (the ♭ glyph visible, said in
  *   words to screen readers), the Cadence replay (disabled while recording, so the microphone never hears it; no Note
- *   button: the degree is never played before the answer), the stars still available (`Stars`, `secondary`) under it, and
- *   the picture of the key (`DegreeMap`: the degree to sing in `accent`, the resolution steps lit as they sound).
+ *   button: the degree is never played before the answer); under them, as in interval singing, the stars still
+ *   available (`Stars`, `secondary`) and the hint: the tonic drone (`AidButton`, short label "Tonic", story #145),
+ *   disabled while recording for the same reason (a drone under the voice would be what the microphone hears); then
+ *   the picture of the key (`DegreeMap`: the degree to sing in `accent`, the resolution steps and the drone's tonic lit
+ *   as they sound).
  * - While recording: the live guide lane only with the `singGuide` setting, else the voice ring; the record button's
  *   hold ring (#116) shows how long the note has been held, pitch-neutral.
  * - After an attempt: `SingDegreeResult` (grade, cents, the degree sung on a miss, the resolution replay, which is a hint
@@ -135,7 +152,12 @@ export default function FunctionalSingExercise({
   registerFrameHandler,
   onCadence,
   onResolution,
+  onDrone,
+  suggestion,
+  onAcceptSuggestion,
+  onDismissSuggestion,
   onRecordStart,
+  onRecordEnd,
   onAttempt,
   onNext,
   onHome,
@@ -147,6 +169,15 @@ export default function FunctionalSingExercise({
   const cadenceRef = useRef<HTMLButtonElement>(null);
   const resolved = progress.points !== null;
   const cadenceLabel = t('functional.cadence');
+  const droneLabel = t('functional.drone');
+  // An offer that changes the mode names it ("ready for level 7 (Major)?"), as in Listen.
+  const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
+  const suggestionMessage =
+    suggestion === null
+      ? ''
+      : offered && offered.mode !== question.mode
+        ? t('exercise.levelUpMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
+        : t('exercise.levelUp', { n: suggestion.level });
   const levelBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: t('level.n', { n: level }) }) : t('level.n', { n: level });
 
   const { ringRef, voiceRingRef, holdRingRef, dotRef, liveRef, update, reset } = useVoiceMeters({ targetMidi: question.midi, tolerance, guide });
@@ -167,6 +198,11 @@ export default function FunctionalSingExercise({
     cadenceRef.current?.focus();
   }, [round.id]);
 
+  // However the recording ends, the hook learns it (it refuses hints while one runs).
+  useEffect(() => {
+    if (!recording) onRecordEnd();
+  }, [recording, onRecordEnd]);
+
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
   const sung = result && !result.hit ? sungOtherDegree(result.foldedMidi, question.tonic, question.degree) : null;
   const resultText = sung ? `${resultTitle} ${t('functional.sung', { degree: spokenDegree(sung) })}` : resultTitle;
@@ -175,6 +211,17 @@ export default function FunctionalSingExercise({
   return (
     <section aria-labelledby="functional-sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
       <SessionBar stats={totals} stars onHome={onHome} />
+
+      {suggestion !== null && (
+        <SuggestionBanner
+          key={suggestion.level}
+          suggestion={suggestion}
+          message={suggestionMessage}
+          beside
+          onAccept={onAcceptSuggestion}
+          onDismiss={onDismissSuggestion}
+        />
+      )}
 
       <div className="flex flex-1 flex-col gap-3 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:grid short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-4">
         <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:gap-2 short-landscape:py-3">
@@ -187,7 +234,6 @@ export default function FunctionalSingExercise({
                   spoken={t('functional.sing', { degree: spokenDegree(question.degree) })}
                 />
               </h2>
-              <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
             </div>
             <PlayButton
               buttonRef={cadenceRef}
@@ -197,6 +243,18 @@ export default function FunctionalSingExercise({
               large={false}
               disabled={recording}
               onClick={onCadence}
+            />
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-3 short-landscape:pt-2">
+            <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
+            <AidButton
+              label={playing === 'drone' ? t('exercise.playing', { label: droneLabel }) : droneLabel}
+              short={t('functional.droneShort')}
+              icon={<DroneIcon />}
+              active={playing === 'drone'}
+              disabled={recording}
+              onClick={onDrone}
             />
           </div>
 

@@ -27,6 +27,15 @@ describe('functional storage', () => {
     expect(loadFunctional(storage)).toEqual(data);
   });
 
+  it('round-trips the sung rounds, an optional field of version 1 (no migration)', () => {
+    const storage = memory();
+    const data = functionalData({ ...seed, practice: 'sing', sung: [{ degree: '5', points: 3, date: day }, { degree: 'b3', mode: 'minor', points: 0, date: day }] });
+    expect(data.sung?.recent).toHaveLength(2);
+    saveFunctional(data, storage);
+    expect(JSON.parse(storage.map.get(FUNCTIONAL_KEY) ?? '')).toMatchObject({ version: FUNCTIONAL_VERSION });
+    expect(loadFunctional(storage)).toEqual(data);
+  });
+
   it('starts empty without a key, without storage and on invalid JSON', () => {
     expect(loadFunctional(memory())).toEqual(emptyFunctionalData());
     expect(loadFunctional(null)).toEqual(emptyFunctionalData());

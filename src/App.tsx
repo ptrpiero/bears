@@ -55,7 +55,7 @@ import { useSingRound } from './app/useSingRound';
  * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercises
  * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs; in the Sing practice
  * `useFunctionalSing`, rendered as `FunctionalSingExercise`, which gets the voice range of the settings' voices,
- * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer calls `markDay`),
+ * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer or sung round calls `markDay`, through the `degreesStore` wrapper both functional exercises get),
  * and the Stats reset clears both. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
  */
 export default function App() {
@@ -100,17 +100,20 @@ function AppContent({
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
-  // A functional answer counts for the streak the moment it is recorded, like an interval result.
+  // A functional answer or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
     recordAnswer: (answer, date, level, position) => {
       functional.recordAnswer(answer, date, level, position);
       markDay(date);
     },
+    recordSung: (result, date, level) => {
+      functional.recordSung(result, date, level);
+      markDay(date);
+    },
   };
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
-  // The Sing practice of Degrees stores nothing yet (story #144): no streak, no statistics.
-  const degreesSing = useFunctionalSing({ settings, store: functional, singRange: rangeForVoices(settings.voices) });
+  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
   const degreesRunning = degrees.round !== null || degreesSing.round !== null;
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
   const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degreesRunning);
@@ -315,7 +318,12 @@ function AppContent({
             registerFrameHandler={degreesSing.registerFrameHandler}
             onCadence={degreesSing.cadence}
             onResolution={degreesSing.resolution}
+            onDrone={degreesSing.drone}
+            suggestion={degreesSing.suggestion}
+            onAcceptSuggestion={degreesSing.acceptSuggestion}
+            onDismissSuggestion={degreesSing.dismissSuggestion}
             onRecordStart={degreesSing.recordStart}
+            onRecordEnd={degreesSing.recordEnd}
             onAttempt={degreesSing.attempt}
             onNext={degreesSing.next}
             onHome={degreesSing.home}
@@ -441,7 +449,8 @@ function AppContent({
           features.degrees
             ? {
                 hasData: functional.hasProgress,
-                content: <FunctionalStats history={functional.data.history} today={statsOpenedAt ?? new Date(0)} />,
+                practice: functional.practice,
+                content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
               }
             : undefined
         }
