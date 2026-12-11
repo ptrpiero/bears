@@ -23,6 +23,9 @@
  * (minor) offers level 7 (major), the exercise naming the mode that changes; going down, level 7 offers the major level 4
  * and level 8 offers level 7 (`LOWER_LEVEL`, decision D22), never the minor level 6.
  *
+ * Chord answers (#143) never enter the recent log (decision D30), so they neither count nor break a stint, nor evict
+ * degree answers. Chord levels have no mastery rule yet.
+ *
  * There is no minimum number of days (lesson of #108). Both rules read only the current stint at the level
  * (`currentStint`: the trailing run of the log logged at that level; `level` is written by the exercise): answers
  * given at another level, entries logged before `level` existed, and everything before the last such entry count for

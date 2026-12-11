@@ -15,6 +15,12 @@
  *   it sits on and above the arrival. The band's floor is the cadence bass floor (musicologist §2.5); with it, every
  *   resolution note of every question of every level (path and triad) lies inside `RESOLUTION_BAND`.
  *
+ * - a chord question (#143, decision D29) sounds its four notes together for the user's `noteDuration`, at the chord
+ *   voices' gain and in the cadence's timbre (it has a bass too); after the answer its continuation (`chordPath`) plays
+ *   like the cadence, chords `CHORD_S` each, the final tonic `FINAL_CHORD_S`, one `resolution` segment per chord carrying
+ *   its root, so the chord's key lights (`chordResolutionTimeline`); a chord compared after the answer plays the same way
+ *   from that chord, voiced near the question's.
+ *
  * Gains are relative to a single note: each of the 4 chord voices `CHORD_VOICE_GAIN` (1/√4), the question note and
  * the path at the soprano's level (`QUESTION_NOTE_GAIN`, so loudness hints at nothing), the triad under the final
  * tonic at half a chord voice (`RESOLUTION_TRIAD_GAIN`).
@@ -28,8 +34,9 @@
  */
 import type { Timbre } from '../../logic/settings';
 import { voiceCadence } from './cadences';
+import { chordPath, voiceChordPath, voiceNear, type VoicedChord } from './chords';
 import type { DegreeId, Mode } from './degrees';
-import type { FunctionalQuestion } from './question';
+import type { ChordQuestion, FunctionalQuestion } from './question';
 import { nearestNote, resolutionPath } from './resolution';
 
 export const CHORD_S = 0.65;
@@ -119,8 +126,16 @@ function questionNotes(question: FunctionalQuestion): readonly { degree: DegreeI
   return question.kind === 'melody' ? question.melody : [question];
 }
 
-/** The question note alone (the "Note" replay), or a melody's notes one after the other (the "Melody" replay): one `note` segment. */
-export function noteTimeline(question: FunctionalQuestion, { noteDuration = DEFAULT_NOTE_S }: TimelineOptions = {}): Timeline {
+/** The note of each chord voice: held `duration`, at the chord voices' gain, in the cadence's timbre. */
+function chordNotes(chord: readonly number[], at: number, duration: (midi: number) => number, cadenceTimbre?: Timbre): ScheduledNote[] {
+  return chord.map((midi) => ({ midi, at, duration: duration(midi), gain: CHORD_VOICE_GAIN, ...(cadenceTimbre && { timbre: cadenceTimbre }) }));
+}
+
+/** The question note alone (the "Note" replay), a melody's notes one after the other (the "Melody" replay) or a chord's notes together (the "Chord" replay): one `note` segment. */
+export function noteTimeline(question: FunctionalQuestion, { noteDuration = DEFAULT_NOTE_S, cadenceTimbre }: TimelineOptions = {}): Timeline {
+  if (question.kind === 'chord') {
+    return { notes: chordNotes(question.chord, 0, () => noteDuration, cadenceTimbre), segments: [{ part: 'note', from: 0, to: noteDuration }] };
+  }
   const notes = questionNotes(question);
   return {
     notes: notes.map(({ midi }, i) => ({ midi, at: i * noteDuration, duration: noteDuration, gain: QUESTION_NOTE_GAIN })),
@@ -153,11 +168,30 @@ export function roundTimeline(question: FunctionalQuestion, options: TimelineOpt
   };
 }
 
+/** A progression of chords played like the cadence: `CHORD_S` each (released in time), the last `FINAL_CHORD_S`; one `resolution` segment per chord, carrying its root. */
+function progressionTimeline(chords: readonly VoicedChord[], { release = () => 0, cadenceTimbre }: TimelineOptions): Timeline {
+  const finalAt = (chords.length - 1) * CHORD_S;
+  const last = (i: number) => i === chords.length - 1;
+  return {
+    notes: chords.flatMap(({ notes }, i) =>
+      chordNotes(notes, i * CHORD_S, (midi) => (last(i) ? FINAL_CHORD_S : Math.max(CHORD_S / 2, CHORD_S - release(midi))), cadenceTimbre),
+    ),
+    segments: chords.map(({ root }, i) => ({ part: 'resolution', degree: root, from: i * CHORD_S, to: last(i) ? finalAt + FINAL_CHORD_S : (i + 1) * CHORD_S })),
+  };
+}
+
+/** A chord's continuation after the answer (#143): the chord as asked, then its path home (`chordPath`), voiced smoothly. */
+function chordResolutionTimeline(question: ChordQuestion, options: TimelineOptions): Timeline {
+  return progressionTimeline(voiceChordPath(question.mode, question.tonic, chordPath(question.mode, question.degree), question.chord), options);
+}
+
 /**
  * The question note's way home (`resolutionPath`), one segment per step, with the soft tonic triad under the final
- * tonic. After a wrong answer only this path plays (the correct identity, decision D10).
+ * tonic. After a wrong answer only this path plays (the correct identity, decision D10). A chord question plays its
+ * continuation instead (`chordResolutionTimeline`, in the cadence's timbre from `options`).
  */
-export function resolutionTimeline(question: FunctionalQuestion): Timeline {
+export function resolutionTimeline(question: FunctionalQuestion, options: TimelineOptions = {}): Timeline {
+  if (question.kind === 'chord') return chordResolutionTimeline(question, options);
   const path = resolutionPath(question);
   const finalAt = (path.length - 1) * PATH_STEP_S;
   const arrival = path.at(-1)?.midi ?? question.tonic;
@@ -188,10 +222,18 @@ export function resolutionTimeline(question: FunctionalQuestion): Timeline {
  * A degree tapped after the answer (compare, decision D8): its note in the round's key, in the register nearest the
  * question note (`nearestNote`), then its own path home, the same as the resolution's (`resolutionTimeline` of the
  * question moved onto that degree; its first step is the note itself, an octave higher or lower when that would leave
- * `RESOLUTION_BAND`). The segments are `compare` ones that carry
+ * `RESOLUTION_BAND`). A chord question compares chords: the chord tapped, voiced near the question's, and its continuation.
+ * The segments are `compare` ones that carry
  * each step's degree, so its key lights in time; the resolution button does not show the playing state.
  */
-export function compareTimeline(question: FunctionalQuestion, degree: DegreeId): Timeline {
+export function compareTimeline(question: FunctionalQuestion, degree: DegreeId, options: TimelineOptions = {}): Timeline {
+  if (question.kind === 'chord') {
+    // The chord tapped, in root position near the question's upper voices, then its own continuation.
+    const from = question.chord.slice(1).map((midi) => midi - question.tonic);
+    const first = voiceNear(question.mode, degree, question.tonic, from).notes;
+    const { notes, segments } = progressionTimeline(voiceChordPath(question.mode, question.tonic, chordPath(question.mode, degree), first), options);
+    return { notes, segments: segments.map((segment) => ({ ...segment, part: 'compare' })) };
+  }
   const midi = nearestNote(degree, question.tonic, question.midi);
   const { notes, segments } = resolutionTimeline({ ...question, degree, midi });
   // A degree a tritone below a low question note, or above a high one, could leave the band: the whole timeline then moves an octave.

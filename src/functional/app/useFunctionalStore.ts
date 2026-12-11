@@ -8,6 +8,7 @@ import {
   recordSung as recordSungIn,
   resetProgress as resetProgressOf,
   setLevel as setLevelOf,
+  setChord as setChordOf,
   setMelody as setMelodyOf,
   setPractice as setPracticeOf,
   type FunctionalData,
@@ -27,9 +28,14 @@ export interface FunctionalStore {
   setPractice: (practice: Practice) => void;
   /** The chosen melody level (1–3, `M1`–`M3`), or null for single degrees: a preference kept by the reset. */
   melody: number | null;
+  /** Chooses single degrees (`null`) or a melody level, leaving the chords. */
   setMelody: (melody: number | null) => void;
-  /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log. */
-  recordAnswer: (answer: Answer, date: Date, level: number, position: Position) => void;
+  /** The chosen chord level (1–5, `C1`–`C5`), or null: a preference kept by the reset. */
+  chord: number | null;
+  /** Chooses the chords at a chord level, leaving the melodies. */
+  setChord: (chord: number) => void;
+  /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log; a chord to the history only (D30). */
+  recordAnswer: (answer: Answer, date: Date, level: number, position?: Position) => void;
   /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` to the sung results. */
   recordSung: (round: SungResult, date: Date, level: number) => void;
   /** Clears the history, the recent log and the sung results, keeps the level and the practice. */
@@ -59,8 +65,9 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
   const setLevel = useCallback((level: number) => setData((prev) => setLevelOf(prev, level)), []);
   const setPractice = useCallback((practice: Practice) => setData((prev) => setPracticeOf(prev, practice)), []);
   const setMelody = useCallback((melody: number | null) => setData((prev) => setMelodyOf(prev, melody)), []);
+  const setChord = useCallback((chord: number) => setData((prev) => setChordOf(prev, chord)), []);
   const recordAnswer = useCallback(
-    (answer: Answer, date: Date, level: number, position: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
+    (answer: Answer, date: Date, level: number, position?: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
     [],
   );
   const recordSung = useCallback(
@@ -83,6 +90,8 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     setPractice,
     melody: data.melody ?? null,
     setMelody,
+    chord: data.chord ?? null,
+    setChord,
     recordAnswer,
     recordSung,
     resetProgress,

@@ -4,7 +4,8 @@ import { DIATONIC_DEGREES } from './degrees';
 import { TONIC_MIN, TONICS } from './keys';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, registerPositions } from './levels';
 import { resolutionDegrees } from './resolution';
-import type { DegreeQuestion, MelodyQuestion } from './question';
+import type { ChordQuestion, DegreeQuestion, MelodyQuestion } from './question';
+import { chordPath } from './chords';
 import {
   CADENCE_GAP_S,
   cadenceTimeline,
@@ -315,5 +316,42 @@ describe('highlightPlan', () => {
 
   it('is empty without segments', () => {
     expect(highlightPlan([], 100)).toEqual([]);
+  });
+});
+
+describe('chords (#143)', () => {
+  // V in C at T: G bass, G B D.
+  const chord: ChordQuestion = { ...question({ degree: '5', midi: T + 14 }), kind: 'chord', chord: [T - 5, T + 7, T + 11, T + 14], inverted: false, chordLevel: 1 };
+  const options = { noteDuration: 0.8, release, cadenceTimbre: 'triangle' as const };
+
+  it('plays the chord as the question: its four notes together for the note duration, at the chord voices gain, in the cadence timbre', () => {
+    const { notes, segments } = noteTimeline(chord, options);
+    expect(notes).toEqual(chord.chord.map((midi) => ({ midi, at: 0, duration: 0.8, gain: CHORD_VOICE_GAIN, timbre: 'triangle' })));
+    expect(segments).toEqual([{ part: 'note', from: 0, to: 0.8 }]);
+    const round = roundTimeline(chord, options);
+    expect(round.notes.filter((n) => n.at === round.segments.at(-1)?.from)).toHaveLength(4);
+  });
+
+  it('resolves to its continuation like a cadence, each chord lighting its root', () => {
+    const { notes, segments } = resolutionTimeline(chord, options);
+    expect(segments.map((s) => s.degree)).toEqual(chordPath('major', '5'));
+    expect(segments).toEqual([
+      { part: 'resolution', degree: '5', from: 0, to: CHORD_S },
+      { part: 'resolution', degree: '1', from: CHORD_S, to: CHORD_S + FINAL_CHORD_S },
+    ]);
+    expect(notes.slice(0, 4).map((n) => n.midi)).toEqual(chord.chord);
+    expect(notes.slice(0, 4).every((n) => n.duration === CHORD_S - release(n.midi) && n.timbre === 'triangle')).toBe(true);
+    expect(notes.slice(4).map((n) => n.midi)).toEqual([T - 12, T + 4, T + 7, T + 12]);
+    expect(notes.slice(4).every((n) => n.at === CHORD_S && n.duration === FINAL_CHORD_S)).toBe(true);
+  });
+
+  it('compares another chord: that chord near the question, then its continuation, as compare segments', () => {
+    const { notes, segments } = compareTimeline(chord, '4', options);
+    expect(segments.map((s) => [s.part, s.degree])).toEqual([
+      ['compare', '4'],
+      ['compare', '1'],
+    ]);
+    // IV in root position, its upper voices nearest G B D.
+    expect(notes.slice(0, 4).map((n) => n.midi)).toEqual([T - 7, T + 5, T + 9, T + 12]);
   });
 });

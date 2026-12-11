@@ -22,6 +22,12 @@
  *   kept by the reset; absent means single degrees. Added without a version bump. Each note of a melody is logged as
  *   one listening answer of kind `melody` (history and `recent`, never `sung`); the adaptive data learns from it as from
  *   a single degree.
+ * - `chord` (optional, #143, decision D30): the chord level chosen on the Degrees page (1–5, `C1`–`C5`), a preference
+ *   kept by the reset; absent means degrees or melodies. Chords and melodies are chosen in one chip, so at most one of
+ *   `melody` and `chord` is stored (`setMelody`, `setChord`). Added without a version bump. Each chord is recorded as one
+ *   listening answer of kind `chord` (its root asked and answered) in the **history only** (`perDegree` leaves it out,
+ *   `perChord` reads it): never in `recent`, so chords cannot evict the degree answers the mastery rules read, nor feed
+ *   the adaptive data.
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
@@ -52,10 +58,12 @@ export const RECENT_CAP = 200;
 
 /** The melody levels `M1`–`M3` (`MELODY_LEVELS` of `levels.ts`; the guard is local, as the level one). */
 const MAX_MELODY = 3;
+/** The chord levels `C1`–`C5` (`CHORD_LEVELS` of `levels.ts`). */
+const MAX_CHORD = 5;
 
-function isMelodyNumber(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_MELODY;
-}
+const isNumberUpTo = (max: number) => (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+const isMelodyNumber = isNumberUpTo(MAX_MELODY);
+const isChordNumber = isNumberUpTo(MAX_CHORD);
 
 export function isFunctionalLevelNumber(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= MIN_LEVEL && v <= MAX_LEVEL;
@@ -83,6 +91,8 @@ export interface FunctionalData {
   sung?: SungResults;
   /** The melody level (1–`MAX_MELODY`); absent: single degrees. */
   melody?: number;
+  /** The chord level (1–`MAX_CHORD`); absent: degrees or melodies. Never stored together with `melody`. */
+  chord?: number;
 }
 
 export function emptyFunctionalData(): FunctionalData {
@@ -117,7 +127,8 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
     ...(adaptive && { adaptive }),
     ...(isPractice(raw.practice) && { practice: raw.practice }),
     ...(sung && { sung }),
-    ...(isMelodyNumber(raw.melody) && { melody: raw.melody }),
+    // One of the two (an older bundle cannot write both; a hand edit could): the chords win.
+    ...(isChordNumber(raw.chord) ? { chord: raw.chord } : isMelodyNumber(raw.melody) && { melody: raw.melody }),
   };
 }
 
@@ -131,8 +142,12 @@ export function appendRecent(recent: readonly RecentAnswer[], entry: RecentAnswe
   return [...recent, entry].slice(-RECENT_CAP);
 }
 
-/** Records an answer given on `date` at `level`, on a question note in `position`: the day's tally under the degree asked, and the recent log. */
+/**
+ * Records an answer given on `date` at `level`, on a question note in `position`: the day's tally under the degree asked,
+ * and the recent log. A chord (#143) goes to the history only (D30): `level` and `position` are then unused.
+ */
 export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, level?: number, position?: Position): FunctionalData {
+  if (answer.kind === 'chord') return { ...data, history: recordInHistory(data.history, answer, date) };
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),
@@ -156,12 +171,21 @@ export function setPractice(data: FunctionalData, practice: Practice): Functiona
   return practice === practiceOf(data) ? data : { ...data, practice };
 }
 
-/** Changes the melody level (`null`: single degrees); an invalid one is ignored, the same returns `data` itself. */
+/** Changes the melody level (`null`: single degrees) and leaves the chords; an invalid one is ignored, the same returns `data` itself. */
 export function setMelody(data: FunctionalData, melody: number | null): FunctionalData {
-  if (melody === (data.melody ?? null) || (melody !== null && !isMelodyNumber(melody))) return data;
+  if ((melody === (data.melody ?? null) && data.chord === undefined) || (melody !== null && !isMelodyNumber(melody))) return data;
   const next = { ...data };
+  delete next.chord;
   if (melody === null) delete next.melody;
   else next.melody = melody;
+  return next;
+}
+
+/** Chooses the chords at a chord level, leaving the melodies; an invalid one is ignored, the same returns `data` itself. */
+export function setChord(data: FunctionalData, chord: number): FunctionalData {
+  if (chord === data.chord || !isChordNumber(chord)) return data;
+  const next = { ...data, chord };
+  delete next.melody;
   return next;
 }
 
@@ -170,9 +194,16 @@ export function practiceOf(data: FunctionalData): Practice {
   return data.practice ?? 'choose';
 }
 
-/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level, practice and melody level. */
+/** The statistics reset: clears the history, the recent log, the adaptive data and the sung rounds, keeps the chosen level, practice, melody and chord level. */
 export function resetProgress(data: FunctionalData): FunctionalData {
-  return { level: data.level, history: emptyHistory(), recent: [], ...(data.practice && { practice: data.practice }), ...(data.melody && { melody: data.melody }) };
+  return {
+    level: data.level,
+    history: emptyHistory(),
+    recent: [],
+    ...(data.practice && { practice: data.practice }),
+    ...(data.melody && { melody: data.melody }),
+    ...(data.chord && { chord: data.chord }),
+  };
 }
 
 /** Days with at least one answer or sung round (local keys): what the day streak counts. */

@@ -165,6 +165,16 @@ export const NoteIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Three note heads stacked on one stem: the chord of the Degrees exercise (#143), the Note icon's family. */
+export const ChordIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="9" cy="19" rx="3.2" ry="2.3" fill="currentColor" transform="rotate(-20 9 19)" />
+    <ellipse cx="9" cy="14" rx="3.2" ry="2.3" fill="currentColor" transform="rotate(-20 9 14)" />
+    <ellipse cx="9" cy="9" rx="3.2" ry="2.3" fill="currentColor" transform="rotate(-20 9 9)" />
+    <path d="M12 18V3l5 2.5" />
+  </Base>
+);
+
 /** Two beamed notes: the melody of the Degrees exercise (#142), the Note icon's family. */
 export const MelodyIcon = (p: IconProps) => (
   <Base {...p}>

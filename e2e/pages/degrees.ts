@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { midiToFrequency } from '../../src/audio/midi';
-import { degreeName } from '../../src/test/i18n';
+import { chordSymbol, type DegreeId, type Mode } from '../../src/test/functional';
+import { chordName, degreeName } from '../../src/test/i18n';
 import { escapeRegExp, en, SING_MS, t, templatePattern } from '../helpers';
 import { expect, type FakeVoice } from '../fixtures';
 import { home } from './home';
@@ -15,6 +16,8 @@ export async function openDegrees(page: Page) {
     chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
     /** The melody chip: "1 note" for single degrees, else "Melody n" (#142). */
     melodyChip: (n: number | null) => h.degrees.getByRole('button', { name: n === null ? t.plural('functional.melody.notes', 1, { n: 1 }) : t('functional.melody.n', { n }) }),
+    /** The chip set to a chord level ("Chords n", #143). */
+    chordChip: (n: number) => h.degrees.getByRole('button', { name: t('functional.chords.n', { n }) }),
     /** The Listen / Sing toggle's buttons. */
     practice: (key: 'practice.choose' | 'practice.sing') => h.degrees.getByRole('button', { name: en[key], exact: true }),
   };
@@ -51,6 +54,14 @@ export function degreesExercise(page: Page) {
     keys: row.getByRole('button'),
     /** The key of a degree ("Degree 5", plus the correct / your-answer suffix after the answer). */
     key: (degree: string) => row.getByRole('button', { name: new RegExp(`^${escapeRegExp(degreeName(degree))}(?!\\d)`) }),
+    /** The Chord play button of a chord round ("Chord", "Chord (playing)", #143). */
+    chord: page.getByRole('button', {
+      name: new RegExp(`^(${escapeRegExp(en['functional.chord'])}|${escapeRegExp(t('exercise.playing', { label: en['functional.chord'] }))})$`),
+    }),
+    /** The chord row's group: "Choose the chord" until the answer, "Listen to the chords" after it. */
+    chordRow: page.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.chord.group'])}|${escapeRegExp(en['functional.chord.compare'])})$`) }),
+    /** The key of a chord by its root ("Chord 2, minor", plus the correct / your-answer suffix after the answer). */
+    chordKey: (mode: 'major' | 'minor', root: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(chordName(mode, root))}`) }),
     /** The resolution replay in the feedback card ("Resolution 4, 3, 2, 1"). */
     resolution: page.getByRole('button', { name: templatePattern('functional.resolution', true) }),
     skip: page.getByRole('button', { name: en['exercise.skip'] }),
@@ -60,10 +71,10 @@ export function degreesExercise(page: Page) {
 
     /**
      * Starts recording the degrees whose key lights up as sounding (`aria-current`), in order: `read()` gives them so
-     * far, `clear()` starts over. A `MutationObserver` in the page sees every change, however short the step.
+     * far, `clear()` starts over. `group`: the chord row in a chord round. A `MutationObserver` in the page sees every change, however short the step.
      */
-    async recordLit() {
-      const lit = await row.evaluateHandle((group) => {
+    async recordLit(group: Locator = row) {
+      const lit = await group.evaluateHandle((group) => {
         const seen: string[] = [];
         new MutationObserver((records) => {
           for (const { target } of records) {
@@ -87,6 +98,15 @@ export function degreesExercise(page: Page) {
       const degrees = was.exec((await feedback.textContent()) ?? '')?.[1];
       if (!degrees) throw new Error(`No melody in the feedback: ${await feedback.textContent()}`);
       return degrees.split(' ').map((d) => d.replace('♭', 'b').replace('♯', '#'));
+    },
+    /** The chord asked, read from the feedback once answered: its Roman numeral ("It was ii", "It was V6"). */
+    /** The root of the chord asked, among `roots`, read from the feedback once answered ("It was ii.", "It was V6."). */
+    async chordAnswer(mode: Mode, roots: readonly DegreeId[]): Promise<DegreeId> {
+      await expect(feedback).toBeVisible();
+      const text = (await feedback.textContent()) ?? '';
+      const root = roots.find((r) => [false, true].some((inverted) => text.includes(t('functional.was', { degree: chordSymbol(mode, r, inverted) }))));
+      if (!root) throw new Error(`No chord in the feedback: ${text}`);
+      return root;
     },
     /** The degree asked, read from the feedback once answered ("It was 3", "It was ♭3" for the id `b3`, "It was ♯4" for `#4`). */
     async answer(): Promise<string> {

@@ -30,7 +30,19 @@
  * | M1 | 2 | a step or a triad skip, 1 … 4 semitones | 1, 3 or 5 of the mode's tonic triad (`TRIAD_DEGREES`) |
  * | M2 | 3 | a step or a skip up to a fifth, 1 … 7 semitones | any |
  * | M3 | 3 | any leap inside the narrow register (never the same note twice in a row) | any |
+ *
+ * Chord functions (#143, musicologist §1.5, decision D25): a **chord level** `C1`–`C5` (`CHORD_LEVELS`) is chosen in the
+ * same chip as the melodies and replaces the level altogether: it gives the chords (by root, `chords.ts`) and the mode.
+ *
+ * | chord level | mode | chords | inversions |
+ * |---|---|---|---|
+ * | C1 | major | `I IV V` | no |
+ * | C2 | major | `I ii IV V vi` | no |
+ * | C3 | major | `I ii iii IV V vi vii°` | no |
+ * | C4 | major | as C3 | I, IV and V half the time with their third in the bass (I6, IV6, V6) |
+ * | C5 | minor | `i ii° iv V ♭VI ♭VII` | no |
  */
+import { chordRoots, romanNumeral } from './chords';
 import { CHROMATIC_DEGREES, DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId, type Mode } from './degrees';
 
 export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -158,4 +170,35 @@ export const TRIAD_DEGREES: Readonly<Record<Mode, readonly DegreeId[]>> = { majo
 
 export function isMelodyLevel(value: unknown): value is MelodyLevel {
   return (MELODY_LEVEL_IDS as readonly unknown[]).includes(value);
+}
+
+export const CHORD_LEVEL_IDS = [1, 2, 3, 4, 5] as const;
+
+/** A chord level, `C1`–`C5` (decision D25); none chosen means degrees (or melodies). */
+export type ChordLevel = (typeof CHORD_LEVEL_IDS)[number];
+
+export interface ChordLevelSpec {
+  mode: Mode;
+  /** The roots of the chords asked, in pitch order (`chords.ts`): also the answer keys. */
+  roots: readonly DegreeId[];
+  /** Whether I, IV and V may come with their third in the bass (`INVERTIBLE_ROOTS`). */
+  inversions: boolean;
+}
+
+export const CHORD_LEVELS: Readonly<Record<ChordLevel, ChordLevelSpec>> = {
+  1: { mode: 'major', roots: ['1', '4', '5'], inversions: false },
+  2: { mode: 'major', roots: ['1', '2', '4', '5', '6'], inversions: false },
+  3: { mode: 'major', roots: chordRoots('major'), inversions: false },
+  4: { mode: 'major', roots: chordRoots('major'), inversions: true },
+  5: { mode: 'minor', roots: chordRoots('minor'), inversions: false },
+};
+
+export function isChordLevel(value: unknown): value is ChordLevel {
+  return (CHORD_LEVEL_IDS as readonly unknown[]).includes(value);
+}
+
+/** The chords of a chord level as Roman numerals for the picker's hint: `I IV V`, `i ii° iv V ♭VI ♭VII`. The same in every language. */
+export function chordLevelHint(level: ChordLevel): string {
+  const { mode, roots } = CHORD_LEVELS[level];
+  return roots.map((root) => romanNumeral(mode, root)).join(' ');
 }

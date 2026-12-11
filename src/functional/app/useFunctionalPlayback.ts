@@ -162,8 +162,8 @@ export function useFunctionalPlayback({ onCadenceCut }: { onCadenceCut?: () => v
     playCadence: (question, s) => play(cadenceTimeline(question, timelineOptions(s)), s),
     playNote: (question, s) => play(noteTimeline(question, timelineOptions(s)), s),
     playMelody: (question, s) => play(melodyTimeline(question, timelineOptions(s)), s),
-    playResolution: (question, s) => play(resolutionTimeline(question), s),
-    playCompare: (question, degree, s) => play(compareTimeline(question, degree), s),
+    playResolution: (question, s) => play(resolutionTimeline(question, timelineOptions(s)), s),
+    playCompare: (question, degree, s) => play(compareTimeline(question, degree, timelineOptions(s)), s),
     playDrone: (question, s) => play(droneTimeline(question), s),
   };
 }

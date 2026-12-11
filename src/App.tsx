@@ -286,6 +286,7 @@ function AppContent({
             round={degrees.round}
             level={degrees.level}
             melodyLevel={degrees.melodyLevel}
+            chordLevel={degrees.chordLevel}
             degrees={degrees.degrees}
             totals={degrees.totals}
             playing={degrees.playing}
@@ -410,6 +411,8 @@ function AppContent({
                           onPracticeChange={functional.setPractice}
                           melody={degrees.melodyLevel}
                           onMelodyChange={functional.setMelody}
+                          chord={degrees.chordLevel}
+                          onChordChange={functional.setChord}
                           voices={settings.voices}
                           onVoicesChange={(voices) => updateSettings({ voices })}
                           onStart={handleStartDegrees}

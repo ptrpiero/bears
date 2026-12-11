@@ -13,12 +13,14 @@ import {
   resetProgress,
   sanitizeFunctionalData,
   practiceOf,
+  setChord,
   setLevel,
   setMelody,
   setPractice,
 } from './data';
 import { scoreOf } from './adaptive';
-import { bestDay, dayPoints, perDegree, practiceDays, totals, type Answer } from './stats';
+import { bestDay, dayPoints, perChord, perDegree, practiceDays, totals, type Answer } from './stats';
+import { levelUpFor } from './mastery';
 
 const day1 = new Date(2026, 5, 14, 12);
 const day2 = new Date(2026, 5, 15, 12);
@@ -277,5 +279,53 @@ describe('sung rounds', () => {
     expect(broken.recent).toHaveLength(1);
     const older = recordAnswer(emptyFunctionalData(), right('3'), day1);
     expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(older)))).toEqual(older);
+  });
+});
+
+describe('chord level (#143)', () => {
+  it('is absent by default, set and kept by the reset, and never stored with a melody level', () => {
+    const empty = emptyFunctionalData();
+    const c2 = setChord(setMelody(recordAnswer(empty, right('5'), day1), 2), 2);
+    expect(c2.chord).toBe(2);
+    expect(c2).not.toHaveProperty('melody');
+    expect(setChord(c2, 2)).toBe(c2);
+    expect(setChord(c2, 6)).toBe(c2);
+    expect(resetProgress(c2)).toEqual({ ...emptyFunctionalData(), chord: 2 });
+    // Back to single degrees or to a melody level: the chords go.
+    expect(setMelody(c2, null)).not.toHaveProperty('chord');
+    expect(setMelody(c2, 1)).toMatchObject({ melody: 1 });
+    expect(setMelody(c2, 1)).not.toHaveProperty('chord');
+  });
+
+  it('is sanitized: an invalid chord level is dropped, and with both stored the chords win', () => {
+    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    expect(sanitizeFunctionalData({ ...data, chord: 5 }).chord).toBe(5);
+    for (const chord of [0, 6, 2.5, '2']) expect(sanitizeFunctionalData({ ...data, chord })).not.toHaveProperty('chord');
+    const both = sanitizeFunctionalData({ ...data, chord: 1, melody: 2 });
+    expect(both.chord).toBe(1);
+    expect(both).not.toHaveProperty('melody');
+  });
+
+  it('records a chord in the history only: counted in the totals and per chord, never in the recent log nor the adaptive data', () => {
+    const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '4' };
+    const degree = recordAnswer(emptyFunctionalData(), right('5'), day1);
+    const data = recordAnswer(degree, chord, day1, 2);
+    expect(totals(data.history)).toEqual({ right: 1, total: 2 });
+    expect(perDegree(data.history)).toEqual({ '5': { right: 1, total: 1 } });
+    expect(perChord(data.history)).toEqual({ '5': { right: 0, total: 1 } });
+    expect(data.recent).toEqual(degree.recent);
+    expect(data.adaptive).toEqual(degree.adaptive);
+    expect(functionalPracticeDays(recordAnswer(emptyFunctionalData(), chord, day2, 1))).toEqual([dayKey(day2)]);
+    expect(hasProgress(recordAnswer(emptyFunctionalData(), chord, day2, 1))).toBe(true);
+  });
+
+  it('leaves the degree stint intact after RECENT_CAP chord answers (no eviction)', () => {
+    const degrees = Array.from({ length: 30 }, (_, i) => right((['1', '3', '5'] as const)[i % 3] ?? '1'));
+    const withDegrees = degrees.reduce((d, a) => recordAnswer(d, a, day1, 1, 'high'), emptyFunctionalData());
+    const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '5' };
+    const after = Array.from({ length: RECENT_CAP }, () => chord).reduce((d, a) => recordAnswer(d, a, day1, 1), withDegrees);
+    expect(after.recent).toEqual(withDegrees.recent);
+    expect(levelUpFor(after.recent, 1)).toBe(levelUpFor(withDegrees.recent, 1));
+    expect(levelUpFor(after.recent, 1)).toBe(2);
   });
 });

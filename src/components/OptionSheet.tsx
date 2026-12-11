@@ -23,7 +23,9 @@ interface OptionSheetProps {
 
 /**
  * A single-choice list in a modal sheet: it rises from the bottom on phones and is centred on wider
- * screens. Picking an option applies it and closes the sheet.
+ * screens. Picking an option applies it and closes the sheet. On opening, the checked option is scrolled into view
+ * (a long list in short landscape, the Degrees "Questions" sheet: nine options); rows are 44 px tall there, and the
+ * header with the close button stays on top (`Modal`'s sticky sheet header).
  */
 export default function OptionSheet({ open, title, value, options, onSelect, onClose }: OptionSheetProps) {
   const { t } = useI18n();
@@ -31,14 +33,22 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
   const name = useId();
 
   return (
-    <Modal open={open} variant="sheet" title={title} closeLabel={t('common.close')} onClose={onClose} titleId={titleId}>
+    <Modal
+      open={open}
+      variant="sheet"
+      title={title}
+      closeLabel={t('common.close')}
+      onClose={onClose}
+      onOpen={(dialog) => dialog.querySelector('input:checked')?.closest('label')?.scrollIntoView({ block: 'nearest' })}
+      titleId={titleId}
+    >
       <div role="radiogroup" aria-labelledby={titleId} className="flex flex-col gap-1 px-3 pb-4">
         {options.map((o) => {
           const checked = o.value === value;
           return (
             <label
               key={o.value}
-              className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl px-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
+              className={`flex min-h-14 cursor-pointer short-landscape:min-h-11 items-center gap-3 rounded-xl px-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
                 checked ? 'bg-accent-soft text-accent-text' : 'hover:bg-surface-2'
               }`}
             >

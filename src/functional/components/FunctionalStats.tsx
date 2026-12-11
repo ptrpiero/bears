@@ -7,8 +7,9 @@ import { Card, Empty, GrowthChart, Tile } from '../../components/statsParts';
 import { StarIcon } from '../../components/icons';
 import type { FunctionalData } from '../logic/data';
 import { CHROMATIC_DEGREES, degreeSymbol, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
-import { useDegreeName } from './useDegreeName';
-import { bestDay, dailySeries, dayPoints, perDegree, totals, type BestDay, type DayPoint } from '../logic/stats';
+import { chordRoots, romanNumeral } from '../logic/chords';
+import { useChordName, useDegreeName } from './useDegreeName';
+import { bestDay, dailySeries, dayPoints, perChord, perDegree, totals, type BestDay, type DayPoint, type DegreeTallies } from '../logic/stats';
 import { emptySung, sungBestDay, sungDailySeries, sungDayPoints, sungPerDegree, sungTotals } from '../logic/sung';
 
 /** One degree's score: what the bar and the percentage show, and its accessible value (null: untried). */
@@ -27,6 +28,8 @@ interface PracticeView {
   todayPoints: number;
   series: DayPoint[];
   byDegree: (mode: Mode) => Partial<Record<DegreeId, DegreeScore>>;
+  /** Listen only (#143): the chords answered, by root. */
+  byChord?: (mode: Mode) => Partial<Record<DegreeId, DegreeScore>>;
 }
 
 const percent = (part: number, whole: number) => (part / whole) * 100;
@@ -50,10 +53,15 @@ interface FunctionalStatsProps {
  * `GrowthChart` of the right answers (Sing: stars) per day, worded like the interval charts. Built by `App` and handed
  * to `Stats` as its functional section, so `Stats.tsx` imports no functional logic; the data are never merged with the
  * intervals'.
+ *
+ * Chords (#143, decision D30): in Listen the tiles and the chart count a chord as one answer, the "By degree" cards leave
+ * chords out, and a "By chord" card per mode with chord answers follows them, one row per chord of the mode in pitch
+ * order (the Roman numeral, named "Chord 2, minor: 3 of 5").
  */
 export default function FunctionalStats({ data, practice, today }: FunctionalStatsProps) {
   const { t, language, locale } = useI18n();
   const degreeName = useDegreeName();
+  const chordName = useChordName();
   const num = (n: number) => formatDecimal(language, n, 0);
   const view = practice === 'sing' ? singView(data, today, t, num) : chooseView(data, today, t, num);
   const { best } = view;
@@ -68,6 +76,8 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
   // One "By degree" card per mode with results (major first); the plain title while only major has any.
   const byMode = { major: view.byDegree('major'), minor: view.byDegree('minor') };
   const modes = MODES.filter((mode) => Object.keys(byMode[mode]).length > 0);
+  const byChord = { major: view.byChord?.('major') ?? {}, minor: view.byChord?.('minor') ?? {} };
+  const chordModes = MODES.filter((mode) => Object.keys(byChord[mode]).length > 0);
   const pointsLabel = (n: number) => t.plural(`stats.correct.${practice}`, n);
 
   return (
@@ -113,35 +123,48 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
           <GrowthChart series={view.series} label={pointsLabel} />
           {modes.map((mode) => (
             <Card key={mode} title={modes.length > 1 || mode === 'minor' ? t('stats.byDegreeMode', { mode: t(`functional.mode.${mode}`) }) : t('stats.byDegree')}>
-              <ul className="space-y-2.5">
-                {CHROMATIC_DEGREES.filter((d) => MODE_DEGREES[mode].includes(d) || byMode[mode][d]).map((degree) => {
-                  const score = byMode[mode][degree];
-                  const name = degreeName(degree);
-                  return (
-                    <li key={degree} className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm" aria-label={score ? score.value(name) : name}>
-                      <span aria-hidden="true" className="truncate font-medium">
-                        {degreeSymbol(degree)}
-                      </span>
-                      <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-                        {score && (
-                          <span
-                            className="block h-full rounded-full bg-accent-strong"
-                            style={{ width: `${Math.max(score.pct, 2)}%` }}
-                          />
-                        )}
-                      </span>
-                      <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-                        {score ? formatPercent(language, score.pct) : '–'}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ScoreRows
+                rows={CHROMATIC_DEGREES.filter((d) => MODE_DEGREES[mode].includes(d) || byMode[mode][d]).map((degree) => ({
+                  degree,
+                  label: degreeSymbol(degree),
+                  name: degreeName(degree),
+                  score: byMode[mode][degree],
+                }))}
+              />
+            </Card>
+          ))}
+          {chordModes.map((mode) => (
+            <Card key={`chord-${mode}`} title={chordModes.length > 1 || mode === 'minor' ? t('stats.byChordMode', { mode: t(`functional.mode.${mode}`) }) : t('stats.byChord')}>
+              <ScoreRows
+                rows={chordRoots(mode).map((root) => ({ degree: root, label: romanNumeral(mode, root), name: chordName.key(mode, root), score: byChord[mode][root] }))}
+              />
             </Card>
           ))}
         </>
       )}
     </>
+  );
+}
+
+/** The rows of a "By degree" or "By chord" card: the label, a bar and the percentage, named with the score ("Degree 4: 9 of 18"). */
+function ScoreRows({ rows }: { rows: readonly { degree: DegreeId; label: string; name: string; score: DegreeScore | undefined }[] }) {
+  const { language } = useI18n();
+  return (
+    <ul className="space-y-2.5">
+      {rows.map(({ degree, label, name, score }) => (
+        <li key={degree} className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm" aria-label={score ? score.value(name) : name}>
+          <span aria-hidden="true" className="truncate font-medium">
+            {label}
+          </span>
+          <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
+            {score && <span className="block h-full rounded-full bg-accent-strong" style={{ width: `${Math.max(score.pct, 2)}%` }} />}
+          </span>
+          <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+            {score ? formatPercent(language, score.pct) : '–'}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -158,14 +181,18 @@ function chooseView({ history }: FunctionalStatsProps['data'], today: Date, t: T
     best: bestDay(history),
     todayPoints: dayPoints(history, today),
     series: dailySeries(history, today),
-    byDegree: (mode) => {
-      const out: Partial<Record<DegreeId, DegreeScore>> = {};
-      for (const [degree, { right, total }] of Object.entries(perDegree(history, mode)) as [DegreeId, { right: number; total: number }][]) {
-        out[degree] = { pct: percent(right, total), value: (name) => t('stats.degreeValue', { degree: name, correct: num(right), n: num(total) }) };
-      }
-      return out;
-    },
+    byDegree: (mode) => answerScores(perDegree(history, mode), t, num),
+    byChord: (mode) => answerScores(perChord(history, mode), t, num),
   };
+}
+
+/** The score of each tally: right answers out of the answers. */
+function answerScores(tallies: DegreeTallies, t: T, num: Num): Partial<Record<DegreeId, DegreeScore>> {
+  const out: Partial<Record<DegreeId, DegreeScore>> = {};
+  for (const [degree, { right, total }] of Object.entries(tallies) as [DegreeId, { right: number; total: number }][]) {
+    out[degree] = { pct: percent(right, total), value: (name) => t('stats.degreeValue', { degree: name, correct: num(right), n: num(total) }) };
+  }
+  return out;
 }
 
 /** Sing: the sung rounds; the score is the stars out of `MAX_POINTS` per round. */

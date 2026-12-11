@@ -1,8 +1,9 @@
 import { CheckIcon, CrossIcon } from '../../components/icons';
 import { useI18n } from '../../i18n';
-import { degreeSymbol, hasAltered, type DegreeId } from '../logic/degrees';
+import { romanNumeral } from '../logic/chords';
+import { degreeSymbol, hasAltered, type DegreeId, type Mode } from '../logic/degrees';
 import { SLOTS } from './degreeSlots';
-import { useDegreeName } from './useDegreeName';
+import { useChordName, useDegreeName } from './useDegreeName';
 
 interface DegreeRowProps {
   /** The level's degrees: the slots that are keys. */
@@ -17,6 +18,8 @@ interface DegreeRowProps {
   onAnswer: (degree: DegreeId) => void;
   /** A key tapped once the round is answered. */
   onCompare: (degree: DegreeId) => void;
+  /** A chord round (#143): the keys are the chords of this mode on those roots, written as Roman numerals. */
+  chordMode?: Mode | null;
   className?: string;
 }
 
@@ -77,6 +80,11 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * rows (grid placement). A key's name is "Degree 5", "Degree flat 3" or "Degree sharp 4" (`useDegreeName`; the visible
  * `♭3` inside it, WCAG 2.5.3, as near as the glyph allows), plus the correct / your-answer suffix after the answer.
  *
+ * A chord round (#143, designer §7.4) uses the same slots for the chords on those roots: the key shows the Roman numeral
+ * (`romanNumeral`: case and ° visible, a size smaller so `vii°` and `♭VII` fit a 44 px key), is named "Chord 2, minor"
+ * (`useChordName`), and the group "Choose the chord" / "Listen to the chords"; ♭VI and ♭VII of the minor chord level sit
+ * on the top row like ♭6 and ♭7.
+ *
  * A melody round (#142) taps the keys once per note (`onAnswer` each time) and is answered once the strip is full
  * (`answered`, no `correct`): the keys are then all `muted` and compare, the outcome being on the strip.
  *
@@ -95,9 +103,13 @@ const WRAP_EMPTY = 'max-[21.75rem]:hidden';
  * announced (designer §7.3); the lit key carries `aria-current="true"`, its state for whoever reaches it.
  */
 
-export default function DegreeRow({ degrees, correct, answer, answered = answer !== null, sounding, onAnswer, onCompare, className = '' }: DegreeRowProps) {
+export default function DegreeRow({ degrees, correct, answer, answered = answer !== null, sounding, onAnswer, onCompare, chordMode = null, className = '' }: DegreeRowProps) {
   const { t } = useI18n();
   const degreeName = useDegreeName();
+  const chordName = useChordName();
+  const label = (degree: DegreeId) => (chordMode ? romanNumeral(chordMode, degree) : degreeSymbol(degree));
+  const name = (degree: DegreeId) => (chordMode ? chordName.key(chordMode, degree) : degreeName(degree));
+  const group = chordMode ? (answered ? 'functional.chord.compare' : 'functional.chord.group') : answered ? 'functional.answers.compare' : 'functional.answers.group';
   const twoRows = hasAltered(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
   const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
@@ -105,7 +117,7 @@ export default function DegreeRow({ degrees, correct, answer, answered = answer 
   return (
     <div
       role="group"
-      aria-label={t(answered ? 'functional.answers.compare' : 'functional.answers.group')}
+      aria-label={t(group)}
       className={`grid grid-cols-14 gap-1.5 sm:gap-2 short-landscape:gap-1 ${NARROW} ${twoRows ? `grid-rows-[4rem_5.5rem] lg:grid-rows-[6rem_8rem] short-landscape:grid-rows-[2fr_3fr] short-landscape:max-[36rem]:grid-rows-[auto_1fr] ${WRAP_ROWS}` : ''} ${className}`}
     >
       {SLOTS.filter(({ top }) => twoRows || !top).map(({ degree, column, top }) => {
@@ -142,14 +154,14 @@ export default function DegreeRow({ degrees, correct, answer, answered = answer 
               if (!answered) onAnswer(degree);
               else if (event.detail <= 1) onCompare(degree);
             }}
-            aria-label={degreeName(degree) + suffix}
+            aria-label={name(degree) + suffix}
             aria-current={lit ? 'true' : undefined}
             style={place}
             className={`relative ${shape} ${placed} motion-safe:transition ${fill} ${lit ? SOUNDING[state] : STYLES[state]}`}
           >
             {state === 'correct' && <CheckIcon className={`absolute ${mark} text-success`} />}
             {state === 'wrong' && <CrossIcon className={`absolute ${mark} text-danger`} />}
-            <span className="font-display text-3xl font-bold lg:text-4xl">{degreeSymbol(degree)}</span>
+            <span className={`font-display font-bold ${chordMode ? 'text-xl tracking-tight lg:text-3xl' : 'text-3xl lg:text-4xl'}`}>{label(degree)}</span>
           </button>
         );
       })}
