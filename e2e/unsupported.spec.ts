@@ -32,3 +32,13 @@ test('without microphone support the onboarding does not offer the range check',
   await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
   await expect(page.getByRole('button', { name: en['onboarding.measure'] })).toHaveCount(0);
 });
+
+test('without microphone support the Degrees page says so in Sing', async ({ page, seed }) => {
+  await seed({ functional: { practice: 'sing' } });
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.degrees']).click();
+  await expect(h.degrees.getByRole('alert')).toHaveText(en['sing.micUnsupported']);
+  await h.degrees.getByRole('button', { name: en['practice.choose'], exact: true }).click();
+  await expect(h.degrees.getByRole('alert')).toHaveCount(0);
+});

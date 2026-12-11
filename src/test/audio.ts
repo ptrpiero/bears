@@ -6,7 +6,8 @@ export const FAKE_DURATION = 0.01;
 
 /**
  * Stand-in for `audio/engine.ts` (no Web Audio in happy-dom): every call is recorded and the play
- * functions resolve to a short duration. Installed by `setup.ts` with `vi.mock`.
+ * functions resolve to a short duration (`playSchedule`: as its `total`, starting at once). Installed by
+ * `setup.ts` with `vi.mock`.
  */
 export const engine = {
   isAudioSupported: vi.fn<typeof Engine.isAudioSupported>(() => true),
@@ -15,5 +16,6 @@ export const engine = {
   playNote: vi.fn<typeof Engine.playNote>(async () => FAKE_DURATION),
   playInterval: vi.fn<typeof Engine.playInterval>(async () => FAKE_DURATION),
   playSequence: vi.fn<typeof Engine.playSequence>(async () => FAKE_DURATION),
+  playSchedule: vi.fn<typeof Engine.playSchedule>(async () => ({ total: FAKE_DURATION, startsInMs: 0 })),
   startHeldNote: vi.fn<typeof Engine.startHeldNote>(() => ({ release: vi.fn() })),
 } satisfies typeof Engine;

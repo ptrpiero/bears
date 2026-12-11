@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { CHART_DAYS, cumulativePoints, streakFromDays } from './days';
 import {
   addDays,
   bestDay,
   dayPoints,
-  cumulativePoints,
-  currentStreak,
+  practiceDays,
   msUntilNextDay,
   dailySeries,
   dayKey,
@@ -31,6 +31,8 @@ function withDays(keys: string[]): StatsHistory {
     emptyHistory(),
   );
 }
+
+const streak = (history: StatsHistory, today: Date) => streakFromDays(new Set(practiceDays(history)), today);
 
 describe('stats', () => {
   it('computes local date keys and adds days', () => {
@@ -71,10 +73,10 @@ describe('stats', () => {
 
   it('current streak: includes today, or still holds up to yesterday', () => {
     const h = withDays(['2026-12-01', '2026-12-02', '2026-12-03']);
-    expect(currentStreak(h, at('2026-12-03'))).toBe(3);
-    expect(currentStreak(h, at('2026-12-04'))).toBe(3);
-    expect(currentStreak(h, at('2026-12-05'))).toBe(0);
-    expect(currentStreak(emptyHistory(), at('2026-12-05'))).toBe(0);
+    expect(streak(h, at('2026-12-03'))).toBe(3);
+    expect(streak(h, at('2026-12-04'))).toBe(3);
+    expect(streak(h, at('2026-12-05'))).toBe(0);
+    expect(streak(emptyHistory(), at('2026-12-05'))).toBe(0);
   });
 
   it('best day per practice: most points, the earliest day wins a tie', () => {
@@ -97,7 +99,7 @@ describe('stats', () => {
   it('daily series of the last 30 days and cumulative', () => {
     const h = withDays(['2026-11-01', '2026-12-04', '2026-12-04', '2026-12-05']);
     const series = dailySeries(h, 'choose', at('2026-12-05'));
-    expect(series).toHaveLength(30);
+    expect(series).toHaveLength(CHART_DAYS);
     expect(series[0]!.key).toBe('2026-11-06');
     expect(series.at(-1)).toEqual({ key: '2026-12-05', attempts: 1, correct: 1, points: 1, maxPoints: 1 });
     expect(cumulativePoints(series).at(-1)).toBe(3);
@@ -130,7 +132,7 @@ describe('stats', () => {
     expect(cumulativePoints(dailySeries(h, 'sing', at('2026-12-02'))).at(-1)).toBe(8);
     // a singing round with 0 points still counts as a practice day
     const zero = recordAttempt(emptyHistory(), { practice: 'sing', intervalId: 'P1', points: 0, date: at('2026-12-01') });
-    expect(currentStreak(zero, at('2026-12-01'))).toBe(1);
+    expect(streak(zero, at('2026-12-01'))).toBe(1);
   });
 
   it('drops invalid data', () => {

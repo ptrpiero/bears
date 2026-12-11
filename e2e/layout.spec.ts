@@ -1,39 +1,20 @@
-import type { Locator } from '@playwright/test';
 import { midiToFrequency } from '../src/audio/midi';
 import { noteName } from '../src/i18n/format';
 import { EXPERIENCES } from '../src/logic/levels';
-import { test, expect, type Page } from './fixtures';
-import { en, templatePattern } from './helpers';
+import { test, expect } from './fixtures';
+import { en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, templatePattern } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
-
-/** Off any semitone by a quarter tone: never a hit (see singing.spec.ts). */
-const OFF_PITCH = 61.5;
-
-/** The element at the centre of `locator` is the locator itself or inside it: nothing covers it. */
-async function expectNotCovered(locator: Locator): Promise<void> {
-  const onTop = await locator.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-    return hit !== null && el.contains(hit);
-  });
-  expect(onTop, 'covered by another element').toBe(true);
-}
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
-}
 
 test.describe('narrow phone (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   test('home, header with the streak, exercises and sheets fit the width', async ({ page, seed }) => {
     const now = new Date();
-    await seed({ settings: { practice: 'choose' }, stats: [{ practice: 'choose', intervalId: 'M3', correct: true, date: now }] });
+    await seed({
+      settings: { practice: 'choose' },
+      stats: [{ practice: 'choose', intervalId: 'M3', correct: true, date: now }],
+    });
     await page.goto('/');
     const h = home(page);
     await expect(page.getByRole('img', { name: /streak/ })).toBeVisible();
@@ -46,7 +27,7 @@ test.describe('narrow phone (320 px)', () => {
     expect(wordmark).toHaveLength(2);
     for (const part of wordmark) expect((await part.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
 
-    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);
@@ -167,7 +148,7 @@ test.describe('short landscape after an answer @landscape', () => {
     await page.goto('/');
     const h = home(page);
     const check = async () => {
-      for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+      for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
         await h.tab(label).click();
         await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
         const overflow = await h.panel(label).evaluate((el) => el.scrollHeight - el.clientHeight);

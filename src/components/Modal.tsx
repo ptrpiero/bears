@@ -4,7 +4,7 @@ import { useModalDialog } from './useModalDialog';
 
 /**
  * - `sheet`: rises from the bottom on phones (with a drag handle), centred from `sm` (OptionSheet,
- *   IntervalSheet);
+ *   IntervalSheet), with a sticky header;
  * - `panel`: bottom sheet on phones, centred from `sm`, a right-hand panel from `lg`, with a sticky
  *   blurred header (Settings, Themes, Stats);
  * - `dialog`: a small centred box (ConfirmDialog, Privacy).
@@ -38,7 +38,8 @@ const DIALOG_CLASS: Record<ModalVariant, string> = {
 };
 
 const HEADER_CLASS: Record<ModalVariant, string> = {
-  sheet: 'flex items-center justify-between px-5 pt-2 pb-1',
+  // Sticky, so a long list scrolls under it and the close button stays reachable (short landscape).
+  sheet: 'sticky top-0 z-10 flex items-center justify-between bg-bg px-5 pt-2 pb-1',
   panel: 'sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur',
   dialog: 'flex items-center justify-between gap-2 py-2 pr-2 pl-5',
 };

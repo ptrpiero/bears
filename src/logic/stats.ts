@@ -2,6 +2,10 @@ import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from 
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import { PRACTICES, type Practice } from './settings';
+import { addDays, CHART_DAYS, dayKey, isValidDayKey } from './days';
+
+// The day helpers live in `days.ts` (shared with the functional domain); re-exported for the interval code.
+export { addDays, dayKey, keyToDate, msUntilNextDay } from './days';
 
 /** Listening: [attempts, correct] */
 export type ChooseTally = [attempts: number, correct: number];
@@ -52,37 +56,8 @@ export interface IntervalPoint extends Totals {
   id: IntervalId;
 }
 
-const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 export function emptyHistory(): StatsHistory {
   return { days: {} };
-}
-
-/** Local date in YYYY-MM-DD format. */
-export function dayKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-/** Local date of a key (at noon, so that DST changes do not affect it). */
-export function keyToDate(key: string): Date {
-  const match = DAY_KEY.exec(key);
-  if (!match) throw new Error(`Invalid date: ${key}`);
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12);
-}
-
-/** Milliseconds from `now` to the next local midnight (DST-aware: days can be 23 or 25 hours long). */
-export function msUntilNextDay(now: Date): number {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  return next.getTime() - now.getTime();
-}
-
-export function addDays(key: string, n: number): string {
-  const date = keyToDate(key);
-  date.setDate(date.getDate() + n);
-  return dayKey(date);
 }
 
 function addChoose([attempts, correct]: ChooseTally, hit: boolean): ChooseTally {
@@ -176,19 +151,9 @@ function isActive(history: StatsHistory, key: string): boolean {
   return dayTotal(history.days[key]).attempts > 0;
 }
 
-/**
- * Consecutive practice days up to today. If the user has not practised yet today,
- * the streak still holds up to yesterday.
- */
-export function currentStreak(history: StatsHistory, today: Date): number {
-  let key = dayKey(today);
-  if (!isActive(history, key)) key = addDays(key, -1);
-  let count = 0;
-  while (isActive(history, key)) {
-    count += 1;
-    key = addDays(key, -1);
-  }
-  return count;
+/** The days with at least one result, in no particular order. */
+export function practiceDays(history: StatsHistory): string[] {
+  return Object.keys(history.days).filter((key) => isActive(history, key));
 }
 
 export interface BestDay {
@@ -215,7 +180,7 @@ export function dayPoints(history: StatsHistory, practice: Practice, date: Date)
 }
 
 /** One point per day, from the oldest up to and including today. */
-export function dailySeries(history: StatsHistory, practice: Practice, today: Date, days = 30): DayPoint[] {
+export function dailySeries(history: StatsHistory, practice: Practice, today: Date, days = CHART_DAYS): DayPoint[] {
   const end = dayKey(today);
   const out: DayPoint[] = [];
   for (let i = days - 1; i >= 0; i--) {
@@ -223,12 +188,6 @@ export function dailySeries(history: StatsHistory, practice: Practice, today: Da
     out.push({ key, ...dayTotal(history.days[key], [practice]) });
   }
   return out;
-}
-
-/** Points accumulated day by day along the series (listening: right answers; singing: stars). */
-export function cumulativePoints(series: readonly DayPoint[]): number[] {
-  let total = 0;
-  return series.map((p) => (total += p.points));
 }
 
 /** Totals per interval over the whole history, in order of size; only the intervals tried. */
@@ -260,15 +219,6 @@ export function isEmptyHistory(history: StatsHistory): boolean {
 
 function isCount(v: unknown): v is number {
   return typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
-}
-
-/** Key in the right format and a date that really exists (no 2026-02-30). */
-function isValidDayKey(key: string): boolean {
-  const match = DAY_KEY.exec(key);
-  if (!match) return false;
-  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  if (y < 1970 || m < 1 || m > 12 || d < 1) return false;
-  return d <= new Date(y, m, 0).getDate();
 }
 
 function isChooseTally(t: unknown): t is ChooseTally {

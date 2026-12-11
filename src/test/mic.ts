@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import { act } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
+import { midiToFrequency } from '../audio/midi';
 import type { PitchResult } from '../audio/pitch';
+import { END_SILENCE_MS, MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../logic/attempt';
 import type * as MicModule from '../audio/useMicPitch';
 import type { MicStatus } from '../logic/mic';
+import { en } from './i18n';
 
 type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;
 
@@ -107,3 +111,14 @@ export const micModule = {
   useMicPitch: useFakeMicPitch,
   isMicSupported: () => true,
 } satisfies typeof MicModule;
+
+/** A sung note comfortably longer than MIN_NOTE_MS (and shorter than HIT_HOLD_MS). */
+export const NOTE_MS = MIN_NOTE_MS + 350;
+
+/** One sung attempt: tap record, wait out the quiet start, sing `midi` (fractional allowed), then the silence that ends it. */
+export async function singAttempt(user: UserEvent, midi: number): Promise<void> {
+  await user.click(screen.getByRole('button', { name: en['sing.record'] }));
+  mic.advance(QUIET_AFTER_START_MS);
+  mic.hold(midiToFrequency(midi), NOTE_MS);
+  mic.hold(null, END_SILENCE_MS + FRAME_MS);
+}

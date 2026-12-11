@@ -139,6 +139,58 @@ export const PianoIcon = (p: IconProps) => (
   </Base>
 );
 
+/** The scale-degree notation ^1: a caret over a 1. */
+export const DegreeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 8l4-4 4 4" />
+    <path d="M10.5 12.5 12 12v8M10 20h4" />
+  </Base>
+);
+
+/** Three chord blocks: the cadence of the Degrees exercise. */
+export const CadenceIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="2.5" y="9" width="5" height="11" rx="1.5" />
+    <rect x="9.5" y="5" width="5" height="11" rx="1.5" />
+    <rect x="16.5" y="9" width="5" height="11" rx="1.5" />
+    <path d="M4 13h2M4 16.5h2M11 8.5h2M11 12h2M18 13h2M18 16.5h2" />
+  </Base>
+);
+
+/** A single note: the question note of the Degrees exercise. */
+export const NoteIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="9" cy="17.5" rx="3.5" ry="2.6" fill="currentColor" transform="rotate(-20 9 17.5)" />
+    <path d="M12.2 16.5V4l5 2.5" />
+  </Base>
+);
+
+/** Three note heads stacked on one stem: the chord of the Degrees exercise (#143), the Note icon's family. */
+export const ChordIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="9" cy="19" rx="3.2" ry="2.3" fill="currentColor" transform="rotate(-20 9 19)" />
+    <ellipse cx="9" cy="14" rx="3.2" ry="2.3" fill="currentColor" transform="rotate(-20 9 14)" />
+    <ellipse cx="9" cy="9" rx="3.2" ry="2.3" fill="currentColor" transform="rotate(-20 9 9)" />
+    <path d="M12 18V3l5 2.5" />
+  </Base>
+);
+
+/** Two beamed notes: the melody of the Degrees exercise (#142), the Note icon's family. */
+export const MelodyIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="6.5" cy="18" rx="3" ry="2.3" fill="currentColor" transform="rotate(-20 6.5 18)" />
+    <ellipse cx="17" cy="15.5" rx="3" ry="2.3" fill="currentColor" transform="rotate(-20 17 15.5)" />
+    <path d="M9.3 17V6l10.5-2.5v11" />
+  </Base>
+);
+
+/** Backspace: takes back the last degree entered in the melody strip. */
+export const BackspaceIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z" />
+    <path d="m17 9-6 6M11 9l6 6" />
+  </Base>
+);
 
 export const ChartIcon = (p: IconProps) => (
   <Base {...p}>
@@ -188,6 +240,14 @@ export const GuideIcon = (p: IconProps) => (
 export const FlagIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+  </Base>
+);
+
+/** A note held on: the Degrees sing exercise's tonic drone. */
+export const DroneIcon = (p: IconProps) => (
+  <Base {...p}>
+    <ellipse cx="6.5" cy="12" rx="3.5" ry="2.75" />
+    <path d="M10 12h11M10 8.5h11M10 15.5h11" opacity="0.5" />
   </Base>
 );
 

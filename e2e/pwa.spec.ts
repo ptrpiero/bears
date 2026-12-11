@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { en } from './helpers';
+import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 
 /** Whether the self-hosted display font (Nunito) has been downloaded and is in use on the page. */
@@ -28,6 +29,24 @@ test('works offline once the service worker is ready, display font included', as
   await expect.poll(() => displayFontLoaded(page)).toBe(true);
   await home(page).start();
   await expect(page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first()).toBeEnabled();
+});
+
+test('a Degrees round works offline: the cadence and the note play, the answer is judged', async ({ page, context, seed }) => {
+  await seed();
+  await page.goto('/');
+  await expect(home(page).startButton).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+
+  await context.setOffline(true);
+  await page.reload();
+  await (await openDegrees(page)).start.click();
+  const ex = degreesExercise(page);
+  await expect(ex.playing(en['functional.cadence'])).toBeVisible();
+  await ex.keys.first().click();
+  await ex.answer();
+  await expect(ex.next).toBeVisible();
 });
 
 test('serves a valid manifest', async ({ page, seed }) => {

@@ -1,11 +1,15 @@
-import { expect, type Page } from '@playwright/test';
-import { createT, DICTIONARIES, type TranslationKey } from '../src/i18n/translations';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { createT, DICTIONARIES, type Language, type TranslationKey } from '../src/i18n/translations';
 import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
 import { noteName } from '../src/i18n/format';
 
 /** English dictionary: selectors read the UI strings from here, never hard-coded. */
 export const en = DICTIONARIES.en;
 export const it = DICTIONARIES.it;
+
+/** How a degree is written on screen (`b3` is `♭3`) and said by a screen reader ("flat 3"), from the app's own rules. */
+export { degreeSymbol } from '../src/test/functional';
+export { degreeName, spokenDegree } from '../src/test/i18n';
 
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
@@ -25,6 +29,16 @@ export async function waitForAppFont(page: Page): Promise<void> {
     .toBe(true);
 }
 
+/** The element at the centre of `locator` is the locator itself or inside it: nothing covers it. */
+export async function expectNotCovered(locator: Locator): Promise<void> {
+  const onTop = await locator.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && el.contains(hit);
+  });
+  expect(onTop, 'covered by another element').toBe(true);
+}
+
 /** Escapes a string for use inside a RegExp. */
 export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -34,24 +48,25 @@ export function escapeRegExp(text: string): string {
  * A regex for a translated template: every `{placeholder}` becomes a capture group. `anchored`
  * matches the whole string (needed to capture a placeholder at the end).
  */
-export function templatePattern(key: TranslationKey, anchored = false): RegExp {
-  const parts = en[key].split(/\{\w+\}/g).map(escapeRegExp);
+export function templatePattern(key: TranslationKey, anchored = false, language: Language = 'en'): RegExp {
+  // Any space matches any space: the accessible name turns no-break spaces (French punctuation) into plain ones.
+  const parts = DICTIONARIES[language][key].split(/\{\w+\}/g).map((part) => escapeRegExp(part).replace(/[\u00a0\u202f ]/g, '[\\s\\u00a0\\u202f]'));
   const body = parts.join('(.+?)');
   return new RegExp(anchored ? `^${body}$` : body);
 }
 
-/** MIDI number of an English note name such as `C♯4` (the inverse of the app's `noteName`). */
-export function midiFromName(name: string): number {
-  for (let midi = 0; midi <= 127; midi++) if (noteName(midi, 'en') === name) return midi;
+/** MIDI number of a note name such as `C♯4` (the inverse of the app's `noteName`; English unless `language` is given). */
+export function midiFromName(name: string, language: Language = 'en'): number {
+  for (let midi = 0; midi <= 127; midi++) if (noteName(midi, language) === name) return midi;
   throw new Error(`Unknown note name: ${name}`);
 }
 
 /** The notes named by the result strip label (`sing.keys`). */
-export function parseKeyStrip(label: string): { start: number; target: number; sung: number } {
-  const match = templatePattern('sing.keys', true).exec(label);
+export function parseKeyStrip(label: string, language: Language = 'en'): { start: number; target: number; sung: number } {
+  const match = templatePattern('sing.keys', true, language).exec(label);
   if (!match) throw new Error(`Unexpected key strip label: ${label}`);
   const [, start, target, sung] = match as unknown as [string, string, string, string];
-  return { start: midiFromName(start), target: midiFromName(target), sung: midiFromName(sung) };
+  return { start: midiFromName(start, language), target: midiFromName(target, language), sung: midiFromName(sung, language) };
 }
 
 /**
@@ -74,4 +89,19 @@ export function bringToForeground(page: Page): Promise<void> {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+}
+
+/**
+ * Halfway between two semitones: at least 50 cents from every possible target, so it is never a hit with the default
+ * tolerance (25 cents), whatever question the seeded RNG asks.
+ */
+export const OFF_PITCH = 61.5;
+
+/** The document is no wider than the viewport (nothing makes mobile browsers zoom out). */
+export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
 }

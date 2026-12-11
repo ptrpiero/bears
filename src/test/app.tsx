@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import type { IntervalId } from '../logic/intervals';
-import { en, t } from './i18n';
+import { degreeName, en, escapeRegExp, t } from './i18n';
 
 /** Renders the whole app (settings and stats must be seeded before). */
 export function renderApp() {
@@ -19,6 +19,26 @@ export function homePage(label: string): HTMLElement {
 /** The big Start button of the Training page. */
 export function trainingStart(): HTMLElement {
   return within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] });
+}
+
+/** The Start button of the Degrees page. */
+export function degreesStart(): HTMLElement {
+  return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
+}
+
+/** The degree row's group: "Choose the degree" until the answer, "Listen to the degrees" after it. */
+export function degreeGroup(): HTMLElement {
+  return screen.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.answers.group'])}|${escapeRegExp(en['functional.answers.compare'])})$`) });
+}
+
+/**
+ * A key of the degree row, by its degree: its name is "Degree N", followed after the answer by the correct /
+ * your-answer suffix. Empty slots are not in the accessibility tree, so they are never found.
+ */
+export function degreeKey(degree: string): HTMLElement {
+  return within(degreeGroup()).getByRole('button', {
+    name: new RegExp(`^${degreeName(degree)}(\\b|$)`),
+  });
 }
 
 /** A header button (statistics, themes, settings). */
@@ -38,5 +58,15 @@ export function dialog(title: string): HTMLElement {
 export function answerButton(id: IntervalId): HTMLElement {
   return within(screen.getByRole('group', { name: en['answers.group'] })).getByRole('button', {
     name: new RegExp(t(`interval.${id}.name`)),
+  });
+}
+
+/** Scrolls the home pager to page `index`, as a swipe does (happy-dom has no layout: the scroller gets a width). */
+export function swipeTo(index: number): void {
+  const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
+  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
+  act(() => {
+    scroller.scrollLeft = index * 100;
+    fireEvent.scroll(scroller);
   });
 }

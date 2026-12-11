@@ -1,7 +1,7 @@
-import { useReducer, useRef, useState } from 'react';
+import { useMemo, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
-import { PianoIcon, TunerIcon, WaveIcon } from './components/icons';
+import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
 import SingExercise from './components/SingExercise';
 import type { Aid } from './components/SingAids';
 import Settings from './components/Settings';
@@ -9,6 +9,7 @@ import Stats from './components/Stats';
 import Themes from './components/Themes';
 import Header from './components/Header';
 import HomePager from './components/HomePager';
+import DegreesPage from './functional/components/DegreesPage';
 import Piano from './components/Piano';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
@@ -29,6 +30,15 @@ import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
 import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
 import { useLevelSuggestion } from './app/useLevelSuggestion';
+import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
+import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
+import FunctionalStats from './functional/components/FunctionalStats';
+import FunctionalExercise from './functional/components/FunctionalExercise';
+import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
+import { useFunctionalSing } from './functional/app/useFunctionalSing';
+import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
+import { rangeForVoices } from './logic/voices';
+import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
 import { useSingRound } from './app/useSingRound';
@@ -38,23 +48,75 @@ import { useSingRound } from './app/useSingRound';
  * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
  * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
  * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
+ *
+ * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercises
+ * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs; in the Sing practice
+ * `useFunctionalSing`, rendered as `FunctionalSingExercise`, which gets the voice range of the settings' voices,
+ * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer or sung round calls `markDay`, through the `degreesStore` wrapper both functional exercises get),
+ * and the Stats reset clears both. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
  */
 export default function App() {
-  const store = usePersistentState();
+  const saveNotice = useSaveNotice();
+  const store = usePersistentState(saveNotice.checkSaved);
+  // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
+  const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
     <I18nProvider preference={store.settings.language}>
-      <AppContent store={store} />
+      <AppContent store={store} saveNotice={saveNotice} functional={functional} />
     </I18nProvider>
   );
 }
 
-function AppContent({ store }: { store: PersistentState }) {
+/** Pager pages by index; the app opens on Training, and Degrees last. */
+const TRAINING_PAGE = 1;
+const DEGREES_PAGE = 3;
+
+function AppContent({
+  store,
+  saveNotice,
+  functional,
+}: {
+  store: PersistentState;
+  saveNotice: SaveNoticeState;
+  functional: FunctionalStore;
+}) {
   const { settings, setSettings, history } = store;
+  // One streak over the practised days of both domains: the header only ever sees day keys.
+  const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays]), [history, functional.practiceDays]);
   const { t } = useI18n();
   const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
+  // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
+  // itself opens on Training). A functional exercise started from Degrees therefore returns there.
+  const [activePage, setActivePage] = useState(TRAINING_PAGE);
+  const [homePage, setHomePage] = useState(TRAINING_PAGE);
+  const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
+  // A functional answer or sung round counts for the streak the moment it is recorded, like an interval result.
+  const degreesStore: FunctionalStore = {
+    ...functional,
+    recordAnswer: (answer, date, level, position) => {
+      functional.recordAnswer(answer, date, level, position);
+      markDay(date);
+    },
+    recordSung: (result, date, level) => {
+      functional.recordSung(result, date, level);
+      markDay(date);
+    },
+  };
+  const degrees = useFunctionalTraining({ settings, store: degreesStore });
+  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
+  const degreesRunning = degrees.round !== null || degreesSing.round !== null;
+  // Stats opens on Degrees from the Degrees page and during a functional exercise.
+  const degreesContext = activePage === DEGREES_PAGE || degreesRunning;
+  // The Piano page's chip replays the last question of the most recent exercise, of either domain.
+  const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
+  const pianoReplay =
+    lastDomain === 'degrees' && degrees.hasLast
+      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      : null;
+  const exerciseActive = round !== null || degreesRunning;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -62,7 +124,6 @@ function AppContent({ store }: { store: PersistentState }) {
   const playback = usePlayback();
   const { mic, registerFrameHandler } = useMicFrames();
   useTheme(settings.theme, settings.palette);
-  const { dayStreak, flamePops, markDay } = useDayStreak(history);
 
   /** A finished round: statistics, adaptive scores, day streak and session totals. */
   function recordResult(question: Question, result: RoundResult): void {
@@ -96,6 +157,9 @@ function AppContent({ store }: { store: PersistentState }) {
   }
 
   function handleStart(): void {
+    setHomePage(activePage);
+    setLastDomain('intervals');
+    degrees.stopReplay();
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
@@ -104,6 +168,21 @@ function AppContent({ store }: { store: PersistentState }) {
     setStats(EMPTY_SESSION);
     dispatch({ type: 'new', question, played: settings.autoPlay });
     if (settings.autoPlay) playback.playOpening(question, settings);
+  }
+
+  /**
+   * Degrees' Start: Home returns to the page it was started from (Degrees, decision D12). In Sing the microphone is
+   * asked here, inside the tap; the Piano chip keeps replaying the last listening question.
+   */
+  function handleStartDegrees(): void {
+    setHomePage(activePage);
+    if (functional.practice === 'sing') {
+      degrees.stopReplay();
+      degreesSing.start();
+      return;
+    }
+    setLastDomain('degrees');
+    degrees.start();
   }
 
   function handleReplay(): void {
@@ -165,7 +244,7 @@ function AppContent({ store }: { store: PersistentState }) {
   }
 
   // First run: a short setup before the home screen (also re-run from Settings).
-  const onboarding = !settings.onboarded && round === null;
+  const onboarding = !settings.onboarded && !exerciseActive;
 
   function goHome(): void {
     sing.leave();
@@ -177,25 +256,75 @@ function AppContent({ store }: { store: PersistentState }) {
   return (
     <div
       className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 short-landscape:max-w-none short-landscape:pl-[max(env(safe-area-inset-left),1rem)] short-landscape:pr-[max(env(safe-area-inset-right),1rem)] short-landscape:pt-[max(env(safe-area-inset-top),0.25rem)] ${
-        // During an exercise the bottom bar is sticky and handles the safe area itself.
-        round ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
+        // During an exercise the bottom area handles the safe area itself.
+        exerciseActive ? '' : 'pb-[max(env(safe-area-inset-bottom),1rem)]'
       }`}
     >
       <Header
         palette={settings.palette}
         dayStreak={dayStreak}
         flamePops={flamePops}
-        onHome={round ? goHome : null}
+        onHome={round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null}
         actionsHidden={onboarding}
         onStats={() => setStatsOpenedAt(new Date())}
         onThemes={() => setThemesOpen(true)}
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {store.saveNoticeShown && <SaveNotice onDismiss={store.dismissSaveNotice} />}
+      {saveNotice.shown && <SaveNotice onDismiss={saveNotice.dismiss} />}
 
       <main className="flex flex-1 flex-col">
-        {round && singing ? (
+        {degrees.round ? (
+          <FunctionalExercise
+            round={degrees.round}
+            level={degrees.level}
+            custom={degrees.custom}
+            melodyLevel={degrees.melodyLevel}
+            chordLevel={degrees.chordLevel}
+            degrees={degrees.degrees}
+            totals={degrees.totals}
+            playing={degrees.playing}
+            sounding={degrees.sounding}
+            audioError={degrees.audioError}
+            suggestion={degrees.suggestion}
+            onCadence={degrees.cadence}
+            onNote={degrees.note}
+            onResolution={degrees.resolution}
+            onCompare={degrees.compare}
+            onAnswer={degrees.answer}
+            onUndo={degrees.undo}
+            onNext={degrees.next}
+            onAcceptSuggestion={degrees.acceptSuggestion}
+            onDismissSuggestion={degrees.dismissSuggestion}
+            onHome={degrees.home}
+          />
+        ) : degreesSing.round ? (
+          <FunctionalSingExercise
+            round={degreesSing.round}
+            level={degreesSing.level}
+            custom={degreesSing.custom}
+            degrees={degreesSing.degrees}
+            settings={settings}
+            totals={degreesSing.totals}
+            progress={degreesSing.progress}
+            playing={degreesSing.playing}
+            sounding={degreesSing.sounding}
+            audioError={degreesSing.audioError}
+            mic={degreesSing.mic}
+            registerFrameHandler={degreesSing.registerFrameHandler}
+            onCadence={degreesSing.cadence}
+            onResolution={degreesSing.resolution}
+            onDrone={degreesSing.drone}
+            suggestion={degreesSing.suggestion}
+            onAcceptSuggestion={degreesSing.acceptSuggestion}
+            onDismissSuggestion={degreesSing.dismissSuggestion}
+            onRecordStart={degreesSing.recordStart}
+            onRecordEnd={degreesSing.recordEnd}
+            onAttempt={degreesSing.attempt}
+            onNext={degreesSing.next}
+            onHome={degreesSing.home}
+          />
+        ) : round && singing ? (
           <SingExercise
             round={round}
             settings={settings}
@@ -236,8 +365,10 @@ function AppContent({ store }: { store: PersistentState }) {
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
-            // Tuner, Training, Piano: it always opens on Training, also back from an exercise.
-            initialPage={1}
+            // Tuner, Training, Piano and Degrees: it opens on Training, and back from an
+            // exercise on the page the exercise started from.
+            initialPage={homePage}
+            onPageChange={setActivePage}
             pages={[
               {
                 label: t('pager.tuner'),
@@ -258,14 +389,36 @@ function AppContent({ store }: { store: PersistentState }) {
               {
                 label: t('pager.piano'),
                 icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} lastQuestion={lastQuestion} />,
+                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
+              },
+              {
+                label: t('pager.degrees'),
+                icon: <DegreeIcon />,
+                render: () => (
+                  <DegreesPage
+                    // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
+                    level={degrees.level}
+                    onLevelChange={functional.setLevel}
+                    custom={functional.custom}
+                    onCustomChange={functional.setCustom}
+                    practice={functional.practice}
+                    onPracticeChange={functional.setPractice}
+                    melody={degrees.melodyLevel}
+                    onMelodyChange={functional.setMelody}
+                    chord={degrees.chordLevel}
+                    onChordChange={functional.setChord}
+                    voices={settings.voices}
+                    onVoicesChange={(voices) => updateSettings({ voices })}
+                    onStart={handleStartDegrees}
+                  />
+                ),
               },
             ]}
           />
         )}
       </main>
 
-      <UpdateNotice hidden={round !== null} />
+      <UpdateNotice hidden={exerciseActive} />
 
       <Settings
         open={settingsOpen}
@@ -286,7 +439,17 @@ function AppContent({ store }: { store: PersistentState }) {
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        onReset={store.resetStats}
+        initialDomain={degreesContext ? 'degrees' : 'intervals'}
+        functional={{
+          hasData: functional.hasProgress,
+          practice: functional.practice,
+          content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
+        }}
+        onReset={() => {
+          // Both domains' data; the functional level is kept.
+          store.resetStats();
+          functional.resetProgress();
+        }}
         onClose={() => setStatsOpenedAt(null)}
       />
     </div>

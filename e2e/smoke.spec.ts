@@ -1,14 +1,6 @@
-import { test, expect, type Page } from './fixtures';
-import { en } from './helpers';
+import { test, expect } from './fixtures';
+import { en, expectNoHorizontalOverflow } from './helpers';
 import { home } from './pages/home';
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
-}
 
 test.describe('smoke @layout @engines', () => {
   test('loads on the Training page and switches between the pages', async ({ page, seed }) => {
@@ -31,7 +23,7 @@ test.describe('smoke @layout @engines', () => {
     await seed();
     await page.goto('/');
     const h = home(page);
-    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano']]) {
+    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);

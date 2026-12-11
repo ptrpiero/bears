@@ -2,18 +2,10 @@ import type { Locator } from '@playwright/test';
 import { DICTIONARIES } from '../src/i18n/translations';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
-import { waitForAppFont } from './helpers';
+import { expectNoHorizontalOverflow, waitForAppFont } from './helpers';
 
 /** German: usually the longest UI language (compound words), so the one most likely to overflow. */
 const de = DICTIONARIES.de;
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-    scrollWidth: document.documentElement.scrollWidth,
-    innerWidth: window.innerWidth,
-  }));
-  expect(scrollWidth, 'document wider than the viewport').toBeLessThanOrEqual(innerWidth);
-}
 
 /**
  * Every visible text inside a button, a tab or a segment label (radio) of `scope` lies within that
@@ -98,6 +90,24 @@ async function checkTrainingSettingsAndStats(page: Page): Promise<void> {
   }
 }
 
+/** The Degrees sing exercise (its hint label included) and the Degrees section of Stats in Sing. */
+async function checkDegreesSing(page: Page): Promise<void> {
+  await page.getByRole('tab', { name: de['pager.degrees'] }).click();
+  await expect(page.getByRole('tab', { name: de['pager.degrees'] })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tabpanel', { name: de['pager.degrees'] }).getByRole('button', { name: de['start.begin'] }).click();
+  await expect(page.getByRole('button', { name: new RegExp(`^${de['functional.drone']}`) })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectNoClippedLabels(page.getByRole('main'));
+
+  await page.getByRole('banner').getByRole('button', { name: de['stats.open'] }).click();
+  const stats = page.getByRole('dialog', { name: de['stats.title'] });
+  await expect(stats.getByRole('radio', { name: de['practice.sing'] })).toBeChecked();
+  await expectNoHorizontalOverflow(page);
+  await expectNoClippedLabels(stats);
+}
+
+const DEGREES_SING = { settings: { language: 'de' }, functional: { practice: 'sing', sung: [{ degree: '5', points: 2 }] } } as const;
+
 test.describe('German layout @layout', () => {
   test('Training, Settings and Stats fit: no horizontal overflow, no clipped labels', async ({ page, seed }) => {
     await seed({ settings: { language: 'de' }, stats: STATS });
@@ -105,6 +115,13 @@ test.describe('German layout @layout', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await waitForAppFont(page);
     await checkTrainingSettingsAndStats(page);
+  });
+
+  test('the Degrees sing exercise and its statistics fit', async ({ page, seed }) => {
+    await seed(DEGREES_SING);
+    await page.goto('/');
+    await waitForAppFont(page);
+    await checkDegreesSing(page);
   });
 });
 
@@ -117,5 +134,12 @@ test.describe('German layout on a narrow phone (320 px)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
     await waitForAppFont(page);
     await checkTrainingSettingsAndStats(page);
+  });
+
+  test('the Degrees sing exercise and its statistics fit', async ({ page, seed }) => {
+    await seed(DEGREES_SING);
+    await page.goto('/');
+    await waitForAppFont(page);
+    await checkDegreesSing(page);
   });
 });

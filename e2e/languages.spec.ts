@@ -11,16 +11,22 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await page.goto('/');
       await waitForAppFont(page);
       const tabs = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] }).getByRole('tab');
-      await expect(tabs).toHaveCount(3);
+      await expect(tabs).toHaveCount(4);
       // The label is `truncate`d: wider text would end in an ellipsis.
-      const overflows = await tabs.evaluateAll((els) =>
-        els.flatMap((el) =>
-          [...el.querySelectorAll('span')]
-            .filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth)
-            .map((span) => span.textContent),
-        ),
-      );
-      expect(overflows).toEqual([]);
+      await expect
+        .poll(() =>
+          tabs.evaluateAll((els) =>
+            els.flatMap((el) =>
+              [...el.querySelectorAll('span')]
+                .filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth)
+                .map((span) => span.textContent),
+            ),
+          ),
+        )
+        .toEqual([]);
+      // Content-sized columns never shrink below their label: if they did not fit, the list itself would overflow.
+      const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
+      await expect.poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     });
   }
 });

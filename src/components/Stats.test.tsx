@@ -1,10 +1,16 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Attempt } from '../logic/stats';
+import { I18nProvider } from '../i18n';
+import { formatDecimal, formatPercent } from '../i18n/format';
+import { MAX_POINTS } from '../logic/points';
+import Stats from './Stats';
+import { emptyHistory } from '../logic/stats';
 import { loadAdaptive, loadSettings, loadStats } from '../storage';
-import { dialog, headerButton, renderApp } from '../test/app';
-import { en, t } from '../test/i18n';
-import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from '../test/seed';
+import { dialog, headerButton, renderApp, swipeTo } from '../test/app';
+import { degreeName, en, t } from '../test/i18n';
+import { degreeSymbol, loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
+import { seedAdaptive, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../test/seed';
 
 const choose = (intervalId: Attempt['intervalId'], correct: boolean): Attempt => ({
   practice: 'choose',
@@ -133,5 +139,293 @@ describe('statistics', () => {
     const tile = again.sheet.getByText(en['stats.bestDay']).parentElement as HTMLElement;
     expect(within(tile).getByText(t.plural('stats.correct.choose', 4))).toBeInTheDocument();
     expect(within(tile).getByText(en['stats.today'])).toBeInTheDocument();
+  });
+});
+
+const degreeRow = (n: string, correct: number, total: number) =>
+  t('stats.degreeValue', { degree: t('functional.degree', { degree: n }), correct, n: total });
+
+describe('statistics: Degrees section', () => {
+  it('the switch opens on Intervals; the Listen/Sing switch sits under it in both domains, one choice for both', async () => {
+    seedSettings({ practice: 'choose' });
+    const { sheet, user } = await openStats();
+    expect(sheet.getByRole('radio', { name: en['stats.section.intervals'] })).toBeChecked();
+    expect(sheet.getByRole('radio', { name: en['practice.choose'] })).toBeChecked();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    expect(sheet.getByRole('radiogroup', { name: en['start.practice'] })).toBeInTheDocument();
+    await user.click(sheet.getByRole('radio', { name: en['practice.sing'] }));
+    expect(within(sheet.getByText(en['stats.score']).parentElement as HTMLElement).getByText('–')).toBeInTheDocument();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.intervals'] }));
+    expect(sheet.getByRole('radio', { name: en['practice.sing'] })).toBeChecked();
+  });
+
+  it('empty: tiles 0 / – / – and the empty card', async () => {
+    seedSettings({ practice: 'choose' });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 0, 0))).toBeInTheDocument();
+    expect(within(tile(en['stats.accuracy'])).getByText('–')).toBeInTheDocument();
+    expect(within(tile(en['stats.bestDay'])).getByText('–')).toBeInTheDocument();
+    expect(sheet.getByText(en['stats.empty'])).toBeInTheDocument();
+    expect(sheet.queryByText(en['stats.byDegree'])).not.toBeInTheDocument();
+  });
+
+  it('filled: rows in scale order, untried degrees as dashes, never merged with the intervals', async () => {
+    seedSettings({ practice: 'choose' });
+    seedStats(ATTEMPTS);
+    seedFunctional({
+      answers: [
+        ...Array.from({ length: 9 }, () => rightAnswer('4')),
+        ...Array.from({ length: 9 }, () => wrongAnswer('4', '5')),
+        rightAnswer('1'),
+      ],
+    });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 19, 0))).toBeInTheDocument();
+    expect(within(tile(en['stats.accuracy'])).getByText(formatPercent('en', (10 / 19) * 100))).toBeInTheDocument();
+    const card = within(sheet.getByText(en['stats.byDegree']).parentElement as HTMLElement);
+    const rows = card.getAllByRole('listitem');
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeRow('1', 1, 1),
+      t('functional.degree', { degree: '2' }),
+      t('functional.degree', { degree: '3' }),
+      degreeRow('4', 9, 18),
+      t('functional.degree', { degree: '5' }),
+      t('functional.degree', { degree: '6' }),
+      t('functional.degree', { degree: '7' }),
+    ]);
+    expect(rows[3]).toHaveTextContent(formatPercent('en', 50));
+    expect(rows[1]).toHaveTextContent('–');
+    expect(sheet.queryByText(en['stats.byInterval'])).not.toBeInTheDocument();
+  });
+
+  it('shows minor apart from major: one card per mode, minor degrees flat in the names, phase 1 data as major', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({
+      answers: [
+        rightAnswer('3'),
+        rightAnswer('3'),
+        { ...rightAnswer('b3'), mode: 'minor' },
+        { ...wrongAnswer('b3', '2'), mode: 'minor' },
+        { ...rightAnswer('b7'), mode: 'minor' },
+      ],
+    });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const card = (mode: 'major' | 'minor') =>
+      within(sheet.getByText(t('stats.byDegreeMode', { mode: en[`functional.mode.${mode}`] })).parentElement as HTMLElement);
+    const row = (n: string, correct: number, total: number) =>
+      t('stats.degreeValue', { degree: degreeName(n), correct, n: total });
+    expect(card('major').getAllByRole('listitem').map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      row('3', 2, 2),
+      degreeName('4'),
+      degreeName('5'),
+      degreeName('6'),
+      degreeName('7'),
+    ]);
+    const minor = card('minor').getAllByRole('listitem');
+    expect(minor.map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      row('b3', 1, 2),
+      degreeName('4'),
+      degreeName('5'),
+      degreeName('b6'),
+      row('b7', 1, 1),
+      degreeName('7'),
+    ]);
+    expect(minor[2]).toHaveTextContent(degreeSymbol('b3'));
+    // The tiles total both modes.
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 5, 0))).toBeInTheDocument();
+  });
+
+  it('adds a chromatic degree with answers to the major card, in pitch order, with its accidental; never the untried ones', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({ level: 7, answers: [rightAnswer('#4'), wrongAnswer('#4', '4'), rightAnswer('b7'), rightAnswer('5')] });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const row = (n: string, correct: number, total: number) => t('stats.degreeValue', { degree: degreeName(n), correct, n: total });
+    const rows = within(sheet.getByText(en['stats.byDegree']).parentElement as HTMLElement).getAllByRole('listitem');
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      degreeName('3'),
+      degreeName('4'),
+      row('#4', 1, 2),
+      row('5', 1, 1),
+      degreeName('6'),
+      row('b7', 1, 1),
+      degreeName('7'),
+    ]);
+    expect(rows[4]).toHaveTextContent(degreeSymbol('#4'));
+    expect(rows[4]?.getAttribute('aria-label')).not.toMatch(/[♭♯]/);
+  });
+
+  it('keeps the plain "By degree" title while only major has answers', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({ answers: [rightAnswer('3')] });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    expect(sheet.getByText(en['stats.byDegree'])).toBeInTheDocument();
+    expect(sheet.queryByText(new RegExp(en['functional.mode.minor']))).not.toBeInTheDocument();
+  });
+
+  it('the 30-day chart and its table show the functional right answers, cumulative, apart from the intervals', async () => {
+    seedSettings({ practice: 'choose' });
+    seedStats(ATTEMPTS);
+    const earlier = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 3, 12);
+    seedFunctional({
+      answers: [rightAnswer('1', earlier), rightAnswer('3', earlier), wrongAnswer('4', '5', earlier), rightAnswer('5')],
+    });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const table = within(sheet.getByRole('table', { name: en['stats.month'] }));
+    expect(table.getAllByRole('row')).toHaveLength(3);
+    expect(table.getByRole('row', { name: `${shortDate(earlier)} ${t.plural('stats.correct.choose', 2)}` })).toBeInTheDocument();
+    expect(table.getByRole('row', { name: `${shortDate(TEST_NOW)} ${t.plural('stats.correct.choose', 3)}` })).toBeInTheDocument();
+
+    // The Intervals section keeps its own chart (7 attempts, 5 right today), not the degrees' one.
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.intervals'] }));
+    const intervals = within(sheet.getByRole('table', { name: en['stats.month'] }));
+    expect(intervals.getAllByRole('row')).toHaveLength(2);
+    expect(intervals.getByRole('row', { name: `${shortDate(TEST_NOW)} ${t.plural('stats.correct.choose', 5)}` })).toBeInTheDocument();
+  });
+
+  it('the reset button shows with only functional data', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({ answers: [rightAnswer('3')] });
+    const { sheet } = await openStats();
+    expect(sheet.getByRole('button', { name: en['stats.reset'] })).toBeInTheDocument();
+  });
+
+  it('opens on the domain given by initialDomain, on that domain\'s practice', () => {
+    render(
+      <I18nProvider preference="en">
+        <Stats
+          openedAt={TEST_NOW}
+          history={emptyHistory()}
+          practice="choose"
+          initialDomain="degrees"
+          functional={{ hasData: false, practice: 'sing', content: (practice) => <p>degrees section: {practice}</p> }}
+          onReset={() => {}}
+          onClose={() => {}}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
+    expect(screen.getByText('degrees section: sing')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: en['practice.sing'] })).toBeChecked();
+  });
+
+  it('best day: highlighted when today ties the record, not when it is below it', async () => {
+    seedSettings({ practice: 'choose' });
+    const yesterday = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 1, 12);
+    seedFunctional({ answers: [rightAnswer('1', yesterday), rightAnswer('3', yesterday), rightAnswer('5')] });
+    const first = await openStats();
+    await first.user.click(first.sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const tile = () => first.sheet.getByText(en['stats.bestDay']).parentElement as HTMLElement;
+    expect(within(tile()).getByText(shortDate(yesterday))).toBeInTheDocument();
+    expect(within(tile()).getByText(shortDate(yesterday))).not.toHaveClass('font-semibold');
+    first.unmount();
+
+    seedFunctional({ answers: [rightAnswer('1', yesterday), rightAnswer('3'), rightAnswer('5')] });
+    const again = await openStats();
+    await again.user.click(again.sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    const best = again.sheet.getByText(en['stats.bestDay']).parentElement as HTMLElement;
+    expect(within(best).getByText(en['stats.today'])).toHaveClass('font-semibold');
+  });
+
+  it('Sing: rounds, score in stars, best day in stars and the stars per degree, apart from the answers', async () => {
+    seedSettings({ practice: 'choose' });
+    const yesterday = new Date(TEST_NOW.getFullYear(), TEST_NOW.getMonth(), TEST_NOW.getDate() - 1, 12);
+    seedFunctional({
+      answers: [rightAnswer('3'), wrongAnswer('5', '4')],
+      sung: [
+        { degree: '5', points: 3, date: yesterday },
+        { degree: '5', points: 0, date: yesterday },
+        { degree: '3', points: 2 },
+        { degree: 'b3', mode: 'minor', points: 1 },
+      ],
+    });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    await user.click(sheet.getByRole('radio', { name: en['practice.sing'] }));
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 4, 0))).toBeInTheDocument();
+    expect(within(tile(en['stats.score'])).getByText(formatPercent('en', (6 / (4 * MAX_POINTS)) * 100))).toBeInTheDocument();
+    expect(within(tile(en['stats.bestDay'])).getByText(t.plural('stats.correct.sing', 3))).toBeInTheDocument();
+    expect(within(tile(en['stats.bestDay'])).getByText(shortDate(yesterday))).toBeInTheDocument();
+    const card = (mode: 'major' | 'minor') =>
+      within(sheet.getByText(t('stats.byDegreeMode', { mode: en[`functional.mode.${mode}`] })).parentElement as HTMLElement);
+    const row = (n: string, points: number, rounds: number) => t('stats.degreeValue.sing', { degree: degreeName(n), points, max: rounds * MAX_POINTS });
+    const major = card('major').getAllByRole('listitem');
+    expect(major.map((r) => r.getAttribute('aria-label'))).toEqual([
+      degreeName('1'),
+      degreeName('2'),
+      row('3', 2, 1),
+      degreeName('4'),
+      row('5', 3, 2),
+      degreeName('6'),
+      degreeName('7'),
+    ]);
+    expect(major[4]).toHaveTextContent(formatPercent('en', 50));
+    expect(card('minor').getByRole('listitem', { name: row('b3', 1, 1) })).toBeInTheDocument();
+    const table = within(sheet.getByRole('table', { name: en['stats.month'] }));
+    expect(table.getByRole('row', { name: `${shortDate(TEST_NOW)} ${t.plural('stats.correct.sing', 6)}` })).toBeInTheDocument();
+
+    // Listen keeps its own answers.
+    await user.click(sheet.getByRole('radio', { name: en['practice.choose'] }));
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 2, 0))).toBeInTheDocument();
+  });
+
+  it('Sing without sung rounds: tiles 0 / – / – and the empty card, also with answers in Listen', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({ answers: [rightAnswer('3')] });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    await user.click(sheet.getByRole('radio', { name: en['practice.sing'] }));
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 0, 0))).toBeInTheDocument();
+    expect(within(tile(en['stats.score'])).getByText('–')).toBeInTheDocument();
+    expect(within(tile(en['stats.bestDay'])).getByText('–')).toBeInTheDocument();
+    expect(sheet.getByText(en['stats.empty'])).toBeInTheDocument();
+  });
+
+  it('opened from the Degrees page in Sing, it shows the Degrees Sing view; the sung rounds alone keep the reset button', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({ practice: 'sing', sung: [{ degree: '1', points: 3 }] });
+    const { user } = renderApp();
+    swipeTo(3);
+    await user.click(headerButton(en['stats.open']));
+    const sheet = within(dialog(en['stats.title']));
+    expect(sheet.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
+    expect(sheet.getByRole('radio', { name: en['practice.sing'] })).toBeChecked();
+    expect(within(sheet.getByText(en['stats.score']).parentElement as HTMLElement).getByText(formatPercent('en', 100))).toBeInTheDocument();
+    await user.click(sheet.getByRole('button', { name: en['stats.reset'] }));
+    await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));
+    expect(loadFunctional().sung).toBeUndefined();
+    expect(loadFunctional().practice).toBe('sing');
+    expect(sheet.queryByRole('button', { name: en['stats.reset'] })).not.toBeInTheDocument();
+  });
+
+  it('reset clears the functional data too, even with only those, and keeps the level', async () => {
+    seedSettings({ practice: 'choose' });
+    seedFunctional({ level: 2, answers: [rightAnswer('3'), wrongAnswer('4', '5')] });
+    const { sheet, user } = await openStats();
+    await user.click(sheet.getByRole('radio', { name: en['stats.section.degrees'] }));
+    await user.click(sheet.getByRole('button', { name: en['stats.reset'] }));
+    await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));
+    const tile = (label: string) => sheet.getByText(label).parentElement as HTMLElement;
+    expect(within(tile(en['stats.answers'])).getByText(formatDecimal('en', 0, 0))).toBeInTheDocument();
+    expect(within(tile(en['stats.accuracy'])).getByText('–')).toBeInTheDocument();
+    expect(sheet.getByText(en['stats.empty'])).toBeInTheDocument();
+    expect(sheet.queryByRole('button', { name: en['stats.reset'] })).not.toBeInTheDocument();
+    expect(loadFunctional().level).toBe(2);
   });
 });

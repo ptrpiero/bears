@@ -11,6 +11,7 @@ export function home(page: Page) {
     training: panel(en['pager.train']),
     tuner: panel(en['pager.tuner']),
     piano: panel(en['pager.piano']),
+    degrees: panel(en['pager.degrees']),
     startButton: panel(en['pager.train']).getByRole('button', { name: en['start.begin'] }),
     header: page.getByRole('banner'),
     headerButton: (label: string) => page.getByRole('banner').getByRole('button', { name: label }),

@@ -1,0 +1,108 @@
+import { emptyFunctionalData, recordAnswer, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
+import type { SungResult } from '../functional/logic/sung';
+import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
+import type { Answer } from '../functional/logic/stats';
+import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
+import { TONIC_MAX, TONIC_MIN } from '../functional/logic/keys';
+import type { FunctionalQuestion } from '../functional/logic/question';
+import { cadenceTimeline } from '../functional/logic/timeline';
+import { cadenceTimbre, noteRelease } from '../audio/envelope';
+import type { Practice, Settings } from '../logic/settings';
+
+/** What a test seeds into the functional key: the chosen level and the answers given (oldest first). */
+export interface FunctionalSeed {
+  level?: number;
+  answers?: readonly SeedAnswer[];
+  /** `false`: store the answers without the adaptive field, as data saved before it existed. */
+  adaptive?: false;
+  /** The practice chosen on the Degrees page (default: none stored, i.e. `choose`). */
+  practice?: Practice;
+  /** Sung rounds (oldest first), recorded after the answers. */
+  sung?: readonly SeedSung[];
+  /** The melody level chosen on the Degrees page (default: none stored, i.e. single degrees). */
+  melody?: number;
+  /** The chord level chosen on the Degrees page (#143; default: none stored). */
+  chord?: number;
+  /** The custom degree set (#139), chosen as the level asked (default: none stored). */
+  custom?: readonly DegreeId[];
+}
+
+/** A sung round of `degree` with its stars: major unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given. */
+export type SeedSung = Pick<SungResult, 'degree' | 'points'> & Partial<Pick<SungResult, 'mode'>> & { date?: Date; level?: number };
+
+/** An answer to a degree (`position`: where its question note lay, for the wide register's mastery): major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
+export type SeedAnswer = Pick<Answer, 'asked' | 'answered'> & Partial<Pick<Answer, 'mode' | 'kind'>> & { date?: Date; level?: number; position?: Position };
+
+/** A right answer to `degree`. */
+export function rightAnswer(degree: DegreeId, date?: Date): SeedAnswer {
+  return { asked: degree, answered: degree, date };
+}
+
+/** A wrong answer: `answered` instead of `asked`. */
+export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): SeedAnswer {
+  return { asked, answered, date };
+}
+
+/** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
+export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody, chord, custom }: FunctionalSeed = {}): FunctionalData {
+  const chosen = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
+  const withMelody = melody === undefined ? chosen : setMelody(chosen, melody);
+  const start = chord === undefined ? withMelody : setChord(withMelody, chord);
+  const numbered = level === undefined ? start : setLevel(start, level);
+  // After the level, which would switch the set off.
+  const withLevel = custom === undefined ? numbered : setCustom(numbered, custom);
+  const data = answers.reduce(
+    (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
+      recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
+    withLevel,
+  );
+  const withSung = sung.reduce(
+    (acc, { date = new Date(), mode = 'major', degree, points, level: roundLevel = withLevel.level }) => recordSung(acc, { mode, degree, points }, date, roundLevel),
+    data,
+  );
+  if (adaptive !== false) return withSung;
+  const rest = { ...withSung };
+  delete rest.adaptive;
+  return rest;
+}
+
+/**
+ * How long the longest cadence the app can play lasts, in ms, release included, for the user's `timbre` and over every
+ * cadence, voicing position and tonic: what an E2E test waits for a cadence's playing state to end, on top of the
+ * engine's start-up (resuming the audio, output latency).
+ */
+export function longestCadenceMs(timbre: Settings['timbre']): number {
+  // As `timelineOptions` of useFunctionalPlayback (not imported: it would pull the engine into Node).
+  const played = cadenceTimbre(timbre);
+  const options = { cadenceTimbre: played, release: (midi: number) => noteRelease(played, midi) };
+  let longest = 0;
+  for (const cadenceId of CADENCE_IDS) {
+    for (const position of CADENCE_POSITIONS) {
+      for (let tonic = TONIC_MIN; tonic <= TONIC_MAX; tonic++) {
+        const question = { cadenceId, position, tonic } as Pick<FunctionalQuestion, 'cadenceId' | 'position' | 'tonic'> as FunctionalQuestion;
+        longest = Math.max(longest, ...cadenceTimeline(question, options).segments.map((s) => s.to));
+      }
+    }
+  }
+  return longest * 1000;
+}
+
+// What tests outside src/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
+export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../functional/app/useFunctionalTraining';
+export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
+export { listeningRange, NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
+export { CHORD_LEVELS, chordLevelHint, customSpec, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
+export { CHORD_PATHS, chordQuality, chordSymbol, romanNumeral } from '../functional/logic/chords';
+export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../functional/logic/sing';
+export { isDiatonic, MIN_CUSTOM_DEGREES, type DegreeId, type Mode } from '../functional/logic/degrees';
+export { voiceCadence } from '../functional/logic/cadences';
+export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
+export { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../functional/logic/resolution';
+export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
+export { ALPHA as ADAPTIVE_ALPHA, CONFUSION_LAST, degreeKey as adaptiveKey, PRIOR as ADAPTIVE_PRIOR, scoreOf as adaptiveScoreOf } from '../functional/logic/adaptive';
+export { MAX_DEGREE_REPEATS } from '../functional/logic/question';
+
+/** How a degree is written on screen (`b3` is `♭3`), for any id string a test holds. */
+export function degreeSymbol(degree: string): string {
+  return symbolOf(degree as DegreeId);
+}
