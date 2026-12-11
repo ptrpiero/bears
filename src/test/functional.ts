@@ -1,4 +1,4 @@
-import { emptyFunctionalData, recordAnswer, setLevel, setPractice, type FunctionalData } from '../functional/logic/data';
+import { emptyFunctionalData, recordAnswer, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
 import type { Answer } from '../functional/logic/stats';
 import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
@@ -16,6 +16,8 @@ export interface FunctionalSeed {
   adaptive?: false;
   /** The practice chosen on the Degrees page (default: none stored, i.e. `choose`). */
   practice?: Practice;
+  /** The melody level chosen on the Degrees page (default: none stored, i.e. single degrees). */
+  melody?: number;
 }
 
 /** An answer to a degree (`position`: where its question note lay, for the wide register's mastery): major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
@@ -32,15 +34,18 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive, practice }: FunctionalSeed = {}): FunctionalData {
-  const start = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
+export function functionalData({ level, answers = [], adaptive, practice, melody }: FunctionalSeed = {}): FunctionalData {
+  const chosen = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
+  const start = melody === undefined ? chosen : setMelody(chosen, melody);
   const withLevel = level === undefined ? start : setLevel(start, level);
   const data = answers.reduce(
     (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
       recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
     withLevel,
   );
-  return adaptive === false ? { level: data.level, history: data.history, recent: data.recent, ...(data.practice && { practice: data.practice }) } : data;
+  return adaptive === false
+    ? { level: data.level, history: data.history, recent: data.recent, ...(data.practice && { practice: data.practice }), ...(data.melody && { melody: data.melody }) }
+    : data;
 }
 
 /**
@@ -68,7 +73,7 @@ export function longestCadenceMs(timbre: Settings['timbre']): number {
 export { COMPARE_GUARD_MS } from '../functional/app/useFunctionalTraining';
 export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
 export { NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
-export { FUNCTIONAL_LEVELS } from '../functional/logic/levels';
+export { FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
 export { isDiatonic } from '../functional/logic/degrees';
 export { voiceCadence } from '../functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';

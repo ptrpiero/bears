@@ -1,0 +1,210 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import type { UserEvent } from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { dayKey } from './logic/days';
+import type { Settings } from './logic/settings';
+import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, swipeTo } from './test/app';
+import { engine } from './test/audio';
+import { COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
+import { fm, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
+import { en, escapeRegExp, t } from './test/i18n';
+import { mic } from './test/mic';
+import { seedFeatures, seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const melodyButton = () => button(new RegExp(`^${en['functional.melody']}( |$)`));
+const undo = () => button(en['functional.undo']);
+const next = () => button(new RegExp(en['exercise.next']));
+const strip = () => screen.getByRole('list', { name: en['functional.melody.strip'] });
+const slots = () => within(strip()).getAllByRole('listitem');
+/** A visible feedback text (`:not([aria-live])`: never a copy kept only for screen readers). */
+const visible = (text: string | RegExp) => screen.getByText(text, { selector: ':not([aria-live])' });
+const sessionScore = (correct: number, answered: number) =>
+  within(screen.getByRole('region', { name: en['functional.melody.question'] })).getByText(`${correct}/${answered}`, { exact: false });
+const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
+const litKeys = () => within(degreeGroup()).queryAllByRole('button', { current: true });
+const degreesPage = () => homePage(en['pager.degrees']);
+const melodyChip = (name: string) => within(degreesPage()).getByRole('button', { name });
+
+/** Renders the app with the Degrees page in view and starts its exercise. */
+async function startDegrees(): Promise<UserEvent> {
+  const { user } = renderApp();
+  swipeTo(3);
+  await user.click(degreesStart());
+  return user;
+}
+
+/** Taps the keys of `degrees` in order. */
+async function enter(user: UserEvent, degrees: readonly string[]): Promise<void> {
+  for (const degree of degrees) await user.click(degreeKey(degree));
+}
+
+describe('Degrees melodies (#142)', () => {
+  let settings: Settings;
+
+  beforeEach(() => {
+    settings = seedSettings({ timbre: 'sine', noteDuration: 0.8, volume: 0.6 });
+    seedFeatures({ degrees: true });
+  });
+
+  describe('the melody chip', () => {
+    it('picks a melody level in Listen, stored with the level kept, and is not offered in Sing', async () => {
+      seedFunctional({ level: 3 });
+      const { user } = renderApp();
+      swipeTo(3);
+      const single = t.plural('functional.melody.notes', 1, { n: 1 });
+      await user.click(melodyChip(single));
+      const sheet = within(dialog(en['functional.melody.title']));
+      expect(sheet.getAllByRole('radio')).toHaveLength(4);
+      expect(sheet.getByRole('radio', { name: single })).toBeChecked();
+      const leaps = t('functional.levelHint', { degrees: t.plural('functional.melody.notes', MELODY_LEVELS[3].notes, { n: MELODY_LEVELS[3].notes }), word: en['functional.melody.leaps'] });
+      const option = (name: string, hint: string) => sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(name)} ?, ${escapeRegExp(hint)}$`) });
+      expect(option(t('functional.melody.n', { n: 3 }), leaps)).toBeInTheDocument();
+      await user.click(option(t('functional.melody.n', { n: 2 }), t.plural('functional.melody.notes', MELODY_LEVELS[2].notes, { n: MELODY_LEVELS[2].notes })));
+      expect(melodyChip(t('functional.melody.n', { n: 2 }))).toBeInTheDocument();
+      expect(loadFunctional()).toMatchObject({ melody: 2, level: 3 });
+
+      await user.click(within(degreesPage()).getByRole('button', { name: en['practice.sing'], exact: true }));
+      expect(within(degreesPage()).queryByRole('button', { name: t('functional.melody.n', { n: 2 }) })).toBeNull();
+      await user.click(within(degreesPage()).getByRole('button', { name: en['practice.choose'], exact: true }));
+
+      // Back to single degrees: nothing stored.
+      await user.click(melodyChip(t('functional.melody.n', { n: 2 })));
+      await user.click(within(dialog(en['functional.melody.title'])).getByRole('radio', { name: single }));
+      expect(loadFunctional()).not.toHaveProperty('melody');
+    });
+  });
+
+  describe('a melody round', () => {
+    beforeEach(() => {
+      seedFunctional({ level: 3, melody: 2 });
+    });
+
+    it('asks a melody of the level, plays the cadence then its notes, and names it in the badge and the Melody button', async () => {
+      const question = fm(['5', '4', '3']);
+      functionalQuestions.push(question);
+      await startDegrees();
+      expect(functionalQuestions.melodyCalls.at(-1)).toMatchObject({ level: 3, melodyLevel: 2, previous: null });
+      expect(screen.getByRole('heading', { name: en['functional.melody.question'] })).toBeInTheDocument();
+      expect(
+        visible(t('functional.levelBadge', { mode: t('functional.melody.n', { n: 2 }), level: t('level.n', { n: 3 }) })),
+      ).toBeInTheDocument();
+      expect(lastSchedule()?.[0]).toEqual(notes.round(question, settings));
+      await waitFor(() => expect(melodyButton()).toHaveFocus());
+      expect(slots()).toHaveLength(3);
+      for (const slot of slots()) expect(slot).toHaveTextContent(en['functional.melody.empty']);
+      expect(undo()).toBeDisabled();
+    });
+
+    it('fills the strip left to right, takes the last entry back with Undo, and records nothing before the last note', async () => {
+      functionalQuestions.push(fm(['5', '4', '3']));
+      const user = await startDegrees();
+      await enter(user, ['5', '3']);
+      expect(slots().map((s) => s.textContent)).toEqual(['5', '3', en['functional.melody.empty']]);
+      expect(undo()).toBeEnabled();
+      // Entering plays nothing and leaves the keys answering.
+      expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
+      expect(loadFunctional().recent).toEqual([]);
+
+      await user.click(undo());
+      expect(slots().map((s) => s.textContent)).toEqual(['5', en['functional.melody.empty'], en['functional.melody.empty']]);
+      await user.click(undo());
+      expect(undo()).toBeDisabled();
+      expect(loadFunctional().recent).toEqual([]);
+    });
+
+    it('marks every slot once full, announces how many notes were right and the melody, and records each note under kind melody', async () => {
+      const question = fm(['5', '4', '3'], { tonic: 60, midis: [55, 65, 64] });
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      await enter(user, ['5', '3', '3']);
+
+      // Per slot: the degree entered and the outcome in its name, the marks of the keys.
+      expect(slots().map((s) => s.textContent)).toEqual(['5' + en['answers.correctSuffix'], '3' + en['answers.wrongSuffix'], '3' + en['answers.correctSuffix']]);
+      expect(undo()).toBeDisabled();
+      const feedback = visible(new RegExp(t('functional.was', { degree: '5 4 3' }).replace('.', '\\.')));
+      expect(feedback.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
+      const live = feedback.closest('[aria-live]') as HTMLElement;
+      expect(live).toHaveTextContent(new RegExp(`^${escapeRegExp(`${en['exercise.wrong']} ${t.plural('functional.melody.right', 2, { n: 2, total: 3 })}`)}`));
+      // Screen readers hear the degrees apart ("5, 4, 3"), the screen shows "5 4 3".
+      expect(feedback).toHaveAttribute('aria-hidden', 'true');
+      expect(within(live).getByText(t('functional.was', { degree: '5, 4, 3' }))).toHaveClass('sr-only');
+      expect(sessionScore(0, 1)).toBeInTheDocument();
+      expect(next()).toHaveFocus();
+      // The keys compare now, none marked: the outcome is on the strip.
+      expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.compare']);
+      for (const key of within(degreeGroup()).getAllByRole('button')) expect(key.textContent).toMatch(/^\d$/);
+
+      const data = loadFunctional();
+      expect(data.recent.map(({ kind, asked, answered, right, level, position }) => ({ kind, asked, answered, right, level, position }))).toEqual([
+        { kind: 'melody', asked: '5', answered: '5', right: true, level: 3, position: 'low' },
+        { kind: 'melody', asked: '4', answered: '3', right: false, level: 3, position: 'high' },
+        { kind: 'melody', asked: '3', answered: '3', right: true, level: 3, position: 'high' },
+      ]);
+      expect(data.history[dayKey(TEST_NOW)]?.major?.melody).toEqual({ '5': { right: 1, total: 1 }, '4': { right: 0, total: 1 }, '3': { right: 1, total: 1 } });
+      expect(data.history[dayKey(TEST_NOW)]?.major?.degree).toBeUndefined();
+    });
+
+    it('with every note right says Correct, counts one right melody, and replays the melody with each key lit', async () => {
+      const question = fm(['1', '2', '3']);
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      await enter(user, ['1', '2', '3']);
+      expect(visible(en['exercise.correct'])).toBeInTheDocument();
+      expect(screen.queryByText(t.plural('functional.melody.right', 3, { n: 3, total: 3 }), { exact: false })).toBeNull();
+      expect(sessionScore(1, 1)).toBeInTheDocument();
+      // autoPlay: the melody again, its keys lit in turn (the first one once the engine has scheduled it).
+      expect(lastSchedule()?.[0]).toEqual(notes.melody(question, settings));
+      await waitFor(() => expect(litKeys()).toEqual([degreeKey('1')]));
+
+      const replay = button(new RegExp(`^${escapeRegExp(t('functional.melody.replay', { degrees: '1, 2, 3' }))}`));
+      expect(replay).toHaveTextContent('1 2 3');
+      mic.advance(COMPARE_GUARD_MS);
+      const calls = engine.playSchedule.mock.calls.length;
+      await user.click(replay);
+      expect(engine.playSchedule).toHaveBeenCalledTimes(calls + 1);
+      expect(lastSchedule()?.[0]).toEqual(notes.melody(question, settings));
+      expect(loadFunctional().recent).toHaveLength(3);
+    });
+
+    it('replays the cadence and the melody freely, recording nothing', async () => {
+      const question = fm(['3', '2']);
+      functionalQuestions.push(question);
+      const user = await startDegrees();
+      await user.click(melodyButton());
+      expect(lastSchedule()?.[0]).toEqual(notes.note(question, settings));
+      await user.click(button(new RegExp(`^${en['functional.cadence']}`)));
+      expect(lastSchedule()?.[0]).toEqual(notes.cadence(question, settings));
+      expect(loadFunctional().recent).toEqual([]);
+    });
+
+    it('Next asks another melody after this one', async () => {
+      const first = fm(['5', '4', '3']);
+      functionalQuestions.push(first);
+      const user = await startDegrees();
+      await enter(user, ['5', '4', '3']);
+      await user.click(next());
+      expect(functionalQuestions.melodyCalls.at(-1)).toMatchObject({ level: 3, melodyLevel: 2, previous: first });
+      expect(slots().every((s) => s.textContent === en['functional.melody.empty'])).toBe(true);
+    });
+  });
+
+  it('offers no level change in a melody round, even with the level mastered', async () => {
+    const level1 = FUNCTIONAL_LEVELS[1].degrees;
+    const rounds = Math.max(MASTERY_WINDOW, Math.ceil(MASTERY_MIN_ANSWERS / level1.length));
+    seedFunctional({ melody: 1, answers: Array.from({ length: rounds }, () => level1.map((d) => rightAnswer(d))).flat() });
+    functionalQuestions.push(fm(['1', '3']));
+    const user = await startDegrees();
+    await enter(user, ['1', '3']);
+    expect(visible(en['exercise.correct'])).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('keeps single-degree rounds without a strip when no melody level is chosen', async () => {
+    functionalQuestions.push(fq('5'));
+    await startDegrees();
+    expect(screen.queryByRole('list', { name: en['functional.melody.strip'] })).toBeNull();
+    expect(button(new RegExp(`^${en['functional.note']}`))).toBeInTheDocument();
+    expect(functionalQuestions.melodyCalls).toEqual([]);
+  });
+});

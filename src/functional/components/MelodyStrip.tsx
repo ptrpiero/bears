@@ -39,7 +39,10 @@ export default function MelodyStrip({ length, entries, results, onUndo }: Melody
               className={`relative grid h-11 min-w-14 place-items-center rounded-xl border-2 bg-surface px-2 font-display text-2xl font-bold ${border}`}
             >
               {entry ? (
-                <Spoken visible={degreeSymbol(entry)} spoken={spokenDegree(entry) + suffix} />
+                <span>
+                  <Spoken visible={degreeSymbol(entry)} spoken={spokenDegree(entry)} />
+                  {suffix && <span className="sr-only">{suffix}</span>}
+                </span>
               ) : (
                 <>
                   <span aria-hidden="true" className="h-0.5 w-5 rounded-full bg-line" />
