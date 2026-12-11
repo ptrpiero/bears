@@ -95,7 +95,7 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
   };
 }
 
-/** The adaptive data: the stored one, or what the recent log would have built (`now`: no decay in that case). */
+/** The adaptive data: the stored one, or what the recent log would have built, decayed to `now`. */
 export function adaptiveOf(data: FunctionalData, now: Date): AdaptiveData {
   return data.adaptive ?? adaptiveFromRecent(data.recent, now);
 }
@@ -110,7 +110,7 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
   return {
     ...data,
     history: recordInHistory(data.history, answer, date),
-    adaptive: updateAdaptive(adaptiveOf(data, date), answer, date),
+    ...(answer.kind === 'degree' && { adaptive: updateAdaptive(adaptiveOf(data, date), answer, date) }),
     recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }), ...(position && { position }) }),
   };
 }

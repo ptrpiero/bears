@@ -1,9 +1,9 @@
-import { useCallback, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../audio/engine';
 import type { Settings } from '../../logic/settings';
 import { adaptiveOf } from '../logic/data';
 import { positionOf, type DegreeId } from '../logic/degrees';
-import { afterQuestion, degreeProbabilities, dueDegree, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';
+import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, settleAnswered, type ConfusionQueue } from '../logic/adaptive';
 import { isCorrect } from '../logic/evaluate';
 import { FUNCTIONAL_LEVELS, playableLevel, type FunctionalLevel } from '../logic/levels';
 import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
@@ -72,7 +72,7 @@ export interface FunctionalTraining {
  *   with `autoPlay` on, play the cadence, a gap and the note. With it off nothing plays until Cadence or Note.
  * - The degree of a question follows the adaptive selection (`adaptive.ts`, over the store's `adaptive` data or the recent
  *   log): weak and confused degrees come up more often within the level, and after a wrong answer the degree answered and
- *   then the one asked are brought back within a few rounds (`ConfusionQueue`, in memory, empty at Start).
+ *   then the one asked are brought back within a few rounds (`ConfusionQueue`, in memory, empty at Start and when the statistics reset empties the log; settled when the round is answered, not when it is generated).
  * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
@@ -114,6 +114,11 @@ export function useFunctionalTraining({
   const replaying = useRef(false);
   const [last, setLast] = useState<FunctionalQuestion | null>(null);
   const level = playableLevel(store.level);
+  // The statistics reset (reachable during the exercise) empties the recent log: the planned confusions go with it.
+  const logged = store.data.recent.length;
+  useEffect(() => {
+    if (logged === 0) queue.current = EMPTY_QUEUE;
+  }, [logged]);
   // Both offers wait for the answered round; "Stay here" hides only the offer declined; the lower level wins (`pickFunctionalSuggestion`).
   const answered = round?.answer != null;
   const lower = answered && !declined.has(`down${level}`) ? levelDownFor(store.data.recent, level) : null;
@@ -126,10 +131,10 @@ export function useFunctionalTraining({
     const adaptive = adaptiveOf(store.data, now);
     const selection = {
       weigh: (offered: readonly DegreeId[]) => degreeProbabilities(adaptive, mode, offered, now),
-      forced: dueDegree(queue.current, mode, degrees),
+      forced: dueDegrees(queue.current, mode, degrees),
     };
     const question = generateFunctionalQuestion({ level: atLevel, previous, recent: recent.current, range: listeningRange(register), rng: Math.random, selection });
-    queue.current = afterQuestion(queue.current, question.mode, question.degree);
+    queue.current = afterQuestion(queue.current, question.degree);
     recent.current = [...recent.current, question.degree].slice(-MAX_DEGREE_REPEATS);
     return question;
   }
@@ -171,7 +176,7 @@ export function useFunctionalTraining({
     playback.stop();
     dispatch({ type: 'answer', answer: degree });
     store.recordAnswer({ mode: question.mode, kind: question.kind, asked: question.degree, answered: degree }, new Date(), level, positionOf(question));
-    queue.current = scheduleConfusion(queue.current, { mode: question.mode, asked: question.degree, answered: degree }, Math.random);
+    queue.current = scheduleConfusion(settleAnswered(queue.current, question.mode, question.degree), { mode: question.mode, asked: question.degree, answered: degree }, Math.random);
     const correct = isCorrect(question, degree);
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
     if (settings.autoPlay) void playback.playResolution(question, settings);

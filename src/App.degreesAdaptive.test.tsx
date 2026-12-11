@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { seededRng } from './test/rng';
 import { degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
 import {
   ADAPTIVE_ALPHA,
@@ -7,8 +8,9 @@ import {
   adaptiveKey,
   adaptiveScoreOf,
   CONFUSION_LAST,
-  FUNCTIONAL_KEY,
+  FUNCTIONAL_LEVELS,
   loadFunctional,
+  MAX_DEGREE_REPEATS,
   rightAnswer,
   wrongAnswer,
 } from './test/functional';
@@ -17,22 +19,22 @@ import { en } from './test/i18n';
 import { seedFeatures, seedFunctional, seedSettings } from './test/seed';
 
 const next = () => screen.getByRole('button', { name: new RegExp(`${en['exercise.next']}|${en['exercise.skip']}`) });
+/** The degrees the app asked the generator to bring back for its latest question. */
+const forced = () => functionalQuestions.lastCall().selection?.forced ?? [];
 
-/** Removes the adaptive field from the stored data, as a file saved before the field existed lacks it. */
-function dropStoredAdaptive(): void {
-  const stored = JSON.parse(window.localStorage.getItem(FUNCTIONAL_KEY) as string) as { data: Record<string, unknown> };
-  delete stored.data.adaptive;
-  window.localStorage.setItem(FUNCTIONAL_KEY, JSON.stringify(stored));
-}
+const LEVEL = 2;
+const LEVEL_DEGREES: readonly string[] = FUNCTIONAL_LEVELS[LEVEL].degrees;
 
 describe('Degrees adaptive selection', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(() => {
     seedSettings({});
     seedFeatures({ degrees: true });
   });
 
   it('stores the error score and the confusion of an answer in the functional key', async () => {
-    seedFunctional({ level: 2 });
+    seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
     await user.click(degreesStart());
@@ -45,8 +47,7 @@ describe('Degrees adaptive selection', () => {
   });
 
   it('starts from the recent log when the stored data has no adaptive field', async () => {
-    seedFunctional({ level: 2, answers: [wrongAnswer('3', '5'), wrongAnswer('3', '5')] });
-    dropStoredAdaptive();
+    seedFunctional({ level: LEVEL, answers: [wrongAnswer('3', '5'), wrongAnswer('3', '5')], adaptive: false });
     expect(loadFunctional().adaptive).toBeUndefined();
     functionalQuestions.push(fq('1'));
     const { user } = renderApp();
@@ -58,20 +59,72 @@ describe('Degrees adaptive selection', () => {
     expect(adaptiveScoreOf(adaptive!, 'major', '3')).toBeGreaterThan(ADAPTIVE_PRIOR);
   });
 
-  it('brings back the degree answered and the one asked within a few rounds, inside the level', async () => {
-    seedFunctional({ level: 2 });
+  it.each(Array.from({ length: 15 }, (_, i) => i + 1))('brings back the degree answered, then the one asked, within a few rounds, inside the level (seed %i)', async (seed) => {
+    vi.spyOn(Math, 'random').mockImplementation(seededRng(seed));
+    seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
-    // Skip through the next rounds: the call of round k + 1 carries round k's question as `previous`.
-    for (let i = 0; i < CONFUSION_LAST + 1; i++) await user.click(next());
-    const calls = functionalQuestions.calls;
-    const asked = calls.slice(2, 2 + CONFUSION_LAST).map((call) => call.previous?.degree);
-    expect(asked).toContain('5');
-    expect(asked).toContain('3');
-    for (const call of calls) expect(call.level).toBe(2);
-    for (const degree of asked) expect(['1', '2', '3', '4', '5']).toContain(degree);
+    let backY = 0;
+    let backX = 0;
+    for (let round = 1; round <= CONFUSION_LAST && !backX; round++) {
+      await user.click(next());
+      const [first] = forced();
+      // The generator honours the first forced degree unless it was just asked the most times in a row (that round
+      // is skipped: the entry stays planned, and the degree has just come back by chance); answering it right settles its entry.
+      const lately = functionalQuestions.lastCall().recent.slice(-MAX_DEGREE_REPEATS);
+      if (lately.length === MAX_DEGREE_REPEATS && lately.every((d) => d === first)) {
+        if (first === '3' && backY) backX = round;
+        continue;
+      }
+      if (first === '5' && !backY) {
+        backY = round;
+        await user.click(degreeKey('5'));
+      } else if (first === '3' && backY) {
+        backX = round;
+        await user.click(degreeKey('3'));
+      }
+    }
+    expect(backY).toBeGreaterThan(0);
+    expect(backX).toBeGreaterThan(backY);
+    for (const call of functionalQuestions.calls) {
+      expect(call.level).toBe(LEVEL);
+      for (const degree of call.selection?.forced ?? []) expect(LEVEL_DEGREES).toContain(degree);
+    }
+  });
+
+  it('keeps a scheduled degree when its round is skipped', async () => {
+    seedFunctional({ level: LEVEL });
+    functionalQuestions.push(fq('3'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('5'));
+    for (let round = 1; round <= CONFUSION_LAST && !forced().includes('5'); round++) await user.click(next());
+    expect(forced()[0]).toBe('5');
+    await user.click(next());
+    expect(forced()[0]).toBe('5');
+  });
+
+  it('forgets the planned confusions when the statistics are reset during the exercise', async () => {
+    seedFunctional({ level: LEVEL });
+    functionalQuestions.push(fq('3'));
+    const { user } = renderApp();
+    await user.click(degreesStart());
+    await user.click(degreeKey('5'));
+
+    await user.click(headerButton(en['stats.open']));
+    await user.click(screen.getByRole('button', { name: en['stats.reset'] }));
+    await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));
+    await user.click(screen.getByRole('button', { name: en['stats.close'] }));
+    expect(loadFunctional().adaptive).toBeUndefined();
+
+    const callsBefore = functionalQuestions.calls.length;
+    for (let round = 1; round <= CONFUSION_LAST; round++) {
+      await user.click(next());
+      expect(forced()).toEqual([]);
+    }
+    expect(functionalQuestions.calls.length).toBeGreaterThan(callsBefore);
   });
 
   it('is cleared by the statistics reset, which keeps the level', async () => {

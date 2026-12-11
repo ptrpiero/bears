@@ -12,6 +12,8 @@ import type { Settings } from '../logic/settings';
 export interface FunctionalSeed {
   level?: number;
   answers?: readonly SeedAnswer[];
+  /** `false`: store the answers without the adaptive field, as data saved before it existed. */
+  adaptive?: false;
 }
 
 /** An answer to a degree (`position`: where its question note lay, for the wide register's mastery): major / degree unless said otherwise, at the seed's level unless `level` is given, today unless `date` is given (component tests fix `Date` at `TEST_NOW`). */
@@ -28,13 +30,14 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
 }
 
 /** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [] }: FunctionalSeed = {}): FunctionalData {
+export function functionalData({ level, answers = [], adaptive }: FunctionalSeed = {}): FunctionalData {
   const withLevel = level === undefined ? emptyFunctionalData() : setLevel(emptyFunctionalData(), level);
-  return answers.reduce(
-    (data, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
-      recordAnswer(data, { mode, kind, asked, answered }, date, answerLevel, position),
+  const data = answers.reduce(
+    (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
+      recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
     withLevel,
   );
+  return adaptive === false ? { level: data.level, history: data.history, recent: data.recent } : data;
 }
 
 /**
@@ -67,3 +70,4 @@ export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
 export { resolutionDegrees, resolutionSpoken } from '../functional/logic/resolution';
 export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
 export { ALPHA as ADAPTIVE_ALPHA, CONFUSION_LAST, degreeKey as adaptiveKey, PRIOR as ADAPTIVE_PRIOR, scoreOf as adaptiveScoreOf } from '../functional/logic/adaptive';
+export { MAX_DEGREE_REPEATS } from '../functional/logic/question';

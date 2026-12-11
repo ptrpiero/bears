@@ -15,11 +15,13 @@
  *   level comes up, never the pool; `MAX_DEGREE_REPEATS` of `question.ts` still applies on top.
  * - **Schedule.** After a wrong `x → y` answer (`scheduleConfusion`) `y` is due `CONFUSION_FIRST` rounds later and `x`
  *   after it, no later than round `CONFUSION_LAST`; a due degree of the level is forced into the next question
- *   (`dueDegree`) unless the repeat rule forbids it, and asking it by chance settles it (`afterQuestion`). The queue
+ *   (`dueDegrees`) unless the repeat rule forbids it or it would exceed `MAX_SHARE` of the latest questions. An entry is
+ *   settled only when its round is answered and it was due (`settleAnswered`): a skipped round or an early chance ask
+ *   keeps the plan, and the asked degree waits for the answered one. The queue
  *   lives in memory (it is about the next few rounds); the scores and pairs are stored (`AdaptiveData`, field
  *   `adaptive` of the functional data).
  *
- * `adaptiveFromRecent` starts the data from the recent log when none is stored. `sanitizeAdaptive` validates it field by field.
+ * `adaptiveFromRecent` starts the data from the recent log when none is stored (each answer replayed at its day, decayed to now). `sanitizeAdaptive` validates it field by field.
  */
 import { CHROMATIC_DEGREES, isDegreeId, isMode, type DegreeId, type Mode } from './degrees';
 import { pick, type Rng } from './random';
@@ -122,12 +124,21 @@ export function updateAdaptive(data: AdaptiveData, { mode, asked, answered }: Ad
   return { updatedAt: now.getTime(), scores, confusion };
 }
 
-/** The data a log of answers (oldest first) would have built, with no decay: what starts the data when none is stored. */
-export function adaptiveFromRecent(recent: readonly (AdaptiveAnswer & { kind?: string })[], now: Date): AdaptiveData {
-  return recent.reduce(
-    (data, entry) => (entry.kind === undefined || entry.kind === 'degree' ? updateAdaptive(data, entry, now) : data),
-    emptyAdaptive(now.getTime()),
-  );
+/** An answer of the recent log: `day` (local, when known) and `kind` are optional. */
+export type LoggedAnswer = AdaptiveAnswer & { kind?: string; day?: string };
+
+/**
+ * The data a log of answers (oldest first) would have built: every degree answer replayed at its day (local noon;
+ * `now` when the day is unknown or in the future), then decayed to `now`. What starts the data when none is stored.
+ */
+export function adaptiveFromRecent(recent: readonly LoggedAnswer[], now: Date): AdaptiveData {
+  const data = recent.reduce((acc, entry) => {
+    if (entry.kind !== undefined && entry.kind !== 'degree') return acc;
+    const day = entry.day ? new Date(`${entry.day}T12:00:00`) : now;
+    const at = new Date(Math.min(now.getTime(), Math.max(acc.updatedAt, day.getTime())));
+    return updateAdaptive(acc, entry, at);
+  }, emptyAdaptive(0));
+  return decayAdaptive(data, now);
 }
 
 /** Weight of a degree: its boosted score and its strongest confusion, within `MAX_BOOST`. */
@@ -165,20 +176,27 @@ export function degreeProbabilities(data: AdaptiveData, mode: Mode, degrees: rea
   return probs;
 }
 
-/** A degree to bring back: asked by round `due`. */
+/** A degree to bring back: asked in round `due` or after. */
 export interface DueDegree {
   mode: Mode;
   degree: DegreeId;
   due: number;
+  /** The degree that must be settled before this one comes up (the answered one before the asked one). */
+  after?: DegreeId;
 }
 
-/** The confusion schedule: the rounds asked so far in this exercise and what is due. In memory only. */
+/** The confusion schedule: the questions generated so far in this exercise, the latest asked, and what is due. In memory only. */
 export interface ConfusionQueue {
   round: number;
   entries: readonly DueDegree[];
+  /** The degrees of the latest `SHARE_WINDOW` questions, oldest first. */
+  asked: readonly DegreeId[];
 }
 
-export const EMPTY_QUEUE: ConfusionQueue = { round: 0, entries: [] };
+export const EMPTY_QUEUE: ConfusionQueue = { round: 0, entries: [], asked: [] };
+
+/** Questions looked back on when a scheduled degree would take more than `MAX_SHARE` of them. */
+export const SHARE_WINDOW = 10;
 
 /** After a wrong answer to the question of the current round: `answered` is due soon, then `asked`. Right answers change nothing. */
 export function scheduleConfusion(queue: ConfusionQueue, { mode, asked, answered }: AdaptiveAnswer, rng: Rng): ConfusionQueue {
@@ -193,25 +211,48 @@ export function scheduleConfusion(queue: ConfusionQueue, { mode, asked, answered
   );
   const keep = queue.entries.filter((e) => !(e.mode === mode && (e.degree === asked || e.degree === answered)));
   return {
-    round: queue.round,
-    entries: [...keep, { mode, degree: answered, due: queue.round + first }, { mode, degree: asked, due: queue.round + second }],
+    ...queue,
+    entries: [...keep, { mode, degree: answered, due: queue.round + first }, { mode, degree: asked, due: queue.round + second, after: answered }],
   };
 }
 
-/** The most overdue scheduled degree that is in `degrees` (the level's, in `mode`) and due by the next round, or null. */
-export function dueDegree(queue: ConfusionQueue, mode: Mode, degrees: readonly DegreeId[]): DegreeId | null {
-  const next = queue.round + 1;
-  const due = queue.entries.filter((e) => e.mode === mode && degrees.includes(e.degree) && e.due <= next).sort((a, b) => a.due - b.due);
-  return due[0]?.degree ?? null;
+const isBlocked = (queue: ConfusionQueue, e: DueDegree) => e.after !== undefined && queue.entries.some((o) => o.mode === e.mode && o.degree === e.after);
+
+/** Whether asking `degree` again keeps it within `MAX_SHARE` of the latest questions; no share is checked before a full window was asked. */
+function withinShare(asked: readonly DegreeId[], degree: DegreeId): boolean {
+  if (asked.length < SHARE_WINDOW) return true;
+  return asked.filter((d) => d === degree).length + 1 <= Math.floor(MAX_SHARE * (asked.length + 1));
 }
 
-/** Counts the question just generated: asking a scheduled degree settles it, and entries long overdue are dropped. */
-export function afterQuestion(queue: ConfusionQueue, mode: Mode, degree: DegreeId): ConfusionQueue {
+/**
+ * The scheduled degrees of `degrees` (the level's, in `mode`) that the next question may be forced to, most overdue
+ * first: due, not waiting for the degree before them, and within `MAX_SHARE` of the latest questions.
+ */
+export function dueDegrees(queue: ConfusionQueue, mode: Mode, degrees: readonly DegreeId[]): DegreeId[] {
+  const next = queue.round + 1;
+  const due = queue.entries
+    .filter((e) => e.mode === mode && degrees.includes(e.degree) && e.due <= next && !isBlocked(queue, e) && withinShare(queue.asked, e.degree))
+    .sort((a, b) => a.due - b.due);
+  return [...new Set(due.map((e) => e.degree))];
+}
+
+/** Counts the question just generated (its degree enters the share window) and drops the entries long overdue. */
+export function afterQuestion(queue: ConfusionQueue, degree: DegreeId): ConfusionQueue {
   const round = queue.round + 1;
   return {
     round,
-    entries: queue.entries.filter((e) => !(e.mode === mode && e.degree === degree) && e.due + CONFUSION_LAST > round),
+    entries: queue.entries.filter((e) => e.due + CONFUSION_LAST > round),
+    asked: [...queue.asked, degree].slice(-SHARE_WINDOW),
   };
+}
+
+/**
+ * The question of the current round was answered: a scheduled entry of its degree is settled when it was due and not
+ * waiting for another. Asking a degree early, or skipping its round, settles nothing.
+ */
+export function settleAnswered(queue: ConfusionQueue, mode: Mode, degree: DegreeId): ConfusionQueue {
+  const entries = queue.entries.filter((e) => !(e.mode === mode && e.degree === degree && e.due <= queue.round && !isBlocked(queue, e)));
+  return entries.length === queue.entries.length ? queue : { ...queue, entries };
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

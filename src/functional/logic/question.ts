@@ -80,8 +80,8 @@ export interface FunctionalQuestionOptions {
 export interface DegreeSelection {
   /** Probabilities (summing to 1, in the same order) of the degrees on offer. */
   weigh: (degrees: readonly DegreeId[]) => number[];
-  /** A degree to ask now when possible (a scheduled confusion), or null. */
-  forced: DegreeId | null;
+  /** Degrees to ask now when possible (scheduled confusions), most urgent first; the first one that can be asked is. */
+  forced: readonly DegreeId[];
 }
 
 /** Throws when no note of the level fits `range` in any key. */
@@ -109,7 +109,7 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const allKeys = strictKeys.length > 0 ? strictKeys : keys(false);
   if (allKeys.length === 0) throw new Error(`No question of level ${level} fits ${range.low}–${range.high}`);
   // A forced degree narrows the keys to those that have it (and the choices to it); when none does, it is ignored.
-  const forced = selection?.forced ?? null;
+  const forced = selection?.forced.find((degree) => allKeys.some((key) => key.choices.some((c) => c.degree === degree)));
   const withForced = forced ? allKeys.filter((key) => key.choices.some((c) => c.degree === forced)) : [];
   const pool = withForced.length > 0 ? withForced : allKeys;
   const tonic = pickTonic(

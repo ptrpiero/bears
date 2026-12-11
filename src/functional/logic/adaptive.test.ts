@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dayKey } from '../../logic/days';
 import { seededRng } from '../../test/rng';
 import {
   adaptiveFromRecent,
@@ -12,7 +13,7 @@ import {
   degreeKey,
   degreeProbabilities,
   degreeWeight,
-  dueDegree,
+  dueDegrees,
   EMPTY_QUEUE,
   emptyAdaptive,
   HALF_LIFE_DAYS,
@@ -23,6 +24,8 @@ import {
   sanitizeAdaptive,
   scheduleConfusion,
   scoreOf,
+  settleAnswered,
+  SHARE_WINDOW,
   updateAdaptive,
   type AdaptiveData,
   type ConfusionQueue,
@@ -34,6 +37,8 @@ import { generateFunctionalQuestion, listeningRange, MAX_DEGREE_REPEATS, type Fu
 
 const NOW = new Date(2026, 5, 14, 12);
 const DAY_MS = 86_400_000;
+/** Slack on the share check: the window gate and the sampling of 300 rounds are not exact. */
+const SHARE_MARGIN = 0.05;
 const answer = (asked: DegreeId, answered: DegreeId, mode: 'major' | 'minor' = 'major') => ({ mode, asked, answered });
 
 describe('updateAdaptive', () => {
@@ -152,69 +157,122 @@ describe('confusion schedule', () => {
     expect(scheduleConfusion(EMPTY_QUEUE, answer('4', '4'), seededRng(1))).toBe(EMPTY_QUEUE);
   });
 
-  it('forces a due degree of the level only, and settles it when asked', () => {
-    let queue: ConfusionQueue = { round: 3, entries: [{ mode: 'major', degree: '6', due: 4 }] };
-    expect(dueDegree(queue, 'major', ['1', '3', '5'])).toBeNull();
-    expect(dueDegree(queue, 'minor', ['6'])).toBeNull();
-    expect(dueDegree(queue, 'major', ['5', '6'])).toBe('6');
-    queue = afterQuestion(queue, 'major', '6');
-    expect(queue.round).toBe(4);
-    expect(queue.entries).toEqual([]);
+  it('forces due degrees in order, only those of the level and the mode', () => {
+    const queue: ConfusionQueue = {
+      round: 3,
+      entries: [
+        { mode: 'major', degree: '6', due: 4 },
+        { mode: 'major', degree: '2', due: 3 },
+      ],
+      asked: [],
+    };
+    expect(dueDegrees(queue, 'major', ['1', '3', '5'])).toEqual([]);
+    expect(dueDegrees(queue, 'minor', ['2', '6'])).toEqual([]);
+    expect(dueDegrees(queue, 'major', ['2', '5', '6'])).toEqual(['2', '6']);
+    expect(dueDegrees({ ...queue, round: 2 }, 'major', ['2', '6'])).toEqual(['2']);
   });
 
-  it('drops entries that stayed out of reach for long', () => {
-    let queue: ConfusionQueue = { round: 0, entries: [{ mode: 'major', degree: '6', due: 2 }] };
-    for (let i = 0; i < CONFUSION_LAST + 2; i++) queue = afterQuestion(queue, 'major', '1');
+  it('does not force a degree that would exceed MAX_SHARE of the latest questions, once a full window was asked', () => {
+    const entries = [{ mode: 'major', degree: '6', due: 1 } as const];
+    const lately = (sixes: number) => Array.from({ length: SHARE_WINDOW }, (_, i): DegreeId => (i < sixes ? '6' : '1'));
+    const tooMany = Math.ceil(MAX_SHARE * SHARE_WINDOW) + 1;
+    expect(dueDegrees({ round: 10, entries, asked: lately(tooMany) }, 'major', ['6'])).toEqual([]);
+    expect(dueDegrees({ round: 10, entries, asked: lately(0) }, 'major', ['6'])).toEqual(['6']);
+    expect(dueDegrees({ round: 3, entries, asked: ['6', '6', '6'] }, 'major', ['6'])).toEqual(['6']);
+  });
+
+  it('settles an entry only when its round is answered, it was due and it waits for no other', () => {
+    const y = { mode: 'major', degree: '5', due: 4 } as const;
+    const x = { mode: 'major', degree: '4', due: 5, after: '5' } as const;
+    // x drawn by chance before y: nothing settles, the contrast "y then x" stays planned.
+    const early: ConfusionQueue = { round: 2, entries: [y, x], asked: [] };
+    expect(settleAnswered(early, 'major', '4')).toBe(early);
+    expect(settleAnswered(early, 'major', '5')).toBe(early);
+    const late: ConfusionQueue = { ...early, round: 5 };
+    expect(settleAnswered(late, 'major', '4')).toBe(late);
+    const afterY = settleAnswered(late, 'major', '5');
+    expect(afterY.entries).toEqual([x]);
+    expect(dueDegrees(afterY, 'major', ['4', '5'])).toEqual(['4']);
+    expect(settleAnswered(afterY, 'major', '4').entries).toEqual([]);
+  });
+
+  it('counts the questions, keeps a window of what was asked and drops entries that stayed out of reach', () => {
+    let queue: ConfusionQueue = { round: 0, entries: [{ mode: 'major', degree: '6', due: 2 }], asked: [] };
+    for (let i = 0; i < CONFUSION_LAST + 2; i++) queue = afterQuestion(queue, '1');
     expect(queue.entries).toEqual([]);
+    expect(queue.round).toBe(CONFUSION_LAST + 2);
+    for (let i = 0; i < SHARE_WINDOW; i++) queue = afterQuestion(queue, '3');
+    expect(queue.asked).toEqual(Array(SHARE_WINDOW).fill('3'));
   });
 
   /**
-   * Plays an exercise at `level`: the first answer is wrong (`y` for the degree asked `x`), the next rounds are right.
-   * Returns the degrees asked after the confusion, and the confusion.
+   * An exercise at `level` of `rounds` questions as the app runs it: weights and forced degrees from the adaptive data
+   * and the queue, each question answered with `respond(question, round)`, then the data and the schedule updated.
    */
-  function confusionRun(level: FunctionalLevel, seed: number) {
+  function simulate(level: FunctionalLevel, seed: number, rounds: number, respond: (question: FunctionalQuestion, round: number) => DegreeId) {
     const rng = seededRng(seed);
     const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
     let adaptive = emptyAdaptive(NOW.getTime());
     let queue: ConfusionQueue = EMPTY_QUEUE;
     const asked: FunctionalQuestion[] = [];
-    let confusion: { x: DegreeId; y: DegreeId } | null = null;
-    for (let round = 0; round < 40; round++) {
+    for (let round = 0; round < rounds; round++) {
       const question = generateFunctionalQuestion({
         level,
         previous: asked.at(-1) ?? null,
         recent: asked.map((q) => q.degree),
         range: listeningRange(register),
         rng,
-        selection: { weigh: (offered) => degreeProbabilities(adaptive, mode, offered, NOW), forced: dueDegree(queue, mode, degrees) },
+        selection: { weigh: (offered) => degreeProbabilities(adaptive, mode, offered, NOW), forced: dueDegrees(queue, mode, degrees) },
       });
-      queue = afterQuestion(queue, mode, question.degree);
+      queue = afterQuestion(queue, question.degree);
       asked.push(question);
-      if (round === 0) {
-        const y = degrees.find((d) => d !== question.degree) as DegreeId;
-        confusion = { x: question.degree, y };
-      }
-      const given = round === 0 && confusion ? confusion.y : question.degree;
+      const given = respond(question, round);
       adaptive = updateAdaptive(adaptive, { mode, asked: question.degree, answered: given }, NOW);
-      queue = scheduleConfusion(queue, { mode, asked: question.degree, answered: given }, rng);
+      queue = scheduleConfusion(settleAnswered(queue, mode, question.degree), { mode, asked: question.degree, answered: given }, rng);
     }
-    return { asked, confusion: confusion as { x: DegreeId; y: DegreeId }, degrees };
+    return { asked, degrees };
   }
 
-  // Levels 1-3 (major) and, once they exist, the minor ones: every level is covered.
-  it.each(FUNCTIONAL_LEVEL_IDS)('brings y and x back within CONFUSION_LAST rounds at level %i, in the level, at most twice in a row', (level) => {
+  const longestRun = (asked: readonly FunctionalQuestion[]) =>
+    asked.reduce(
+      ({ best, run }, q, i) => {
+        const next = i > 0 && q.degree === asked[i - 1]?.degree ? run + 1 : 1;
+        return { best: Math.max(best, next), run: next };
+      },
+      { best: 0, run: 0 },
+    ).best;
+
+  // Every level of the domain: the minor ones are covered as soon as `FUNCTIONAL_LEVEL_IDS` lists them.
+  it.each(FUNCTIONAL_LEVEL_IDS)('brings y, then x, back within CONFUSION_LAST rounds at level %i, in the level, at most twice in a row', (level) => {
     for (let seed = 1; seed <= 150; seed++) {
-      const { asked, confusion, degrees } = confusionRun(level, seed);
+      let y = '' as DegreeId;
+      let x = '' as DegreeId;
+      const { asked, degrees } = simulate(level, seed, 40, (question, round) => {
+        if (round > 0) return question.degree;
+        x = question.degree;
+        y = FUNCTIONAL_LEVELS[level].degrees.find((d) => d !== question.degree) as DegreeId;
+        return y;
+      });
       // Round 0 asked x and was answered y; rounds 1..CONFUSION_LAST follow.
       const next = asked.slice(1, 1 + CONFUSION_LAST).map((q) => q.degree);
-      expect(next, `seed ${seed}`).toContain(confusion.y);
-      expect(next, `seed ${seed}`).toContain(confusion.x);
+      const firstY = next.indexOf(y);
+      expect(firstY, `seed ${seed}`).toBeGreaterThanOrEqual(0);
+      expect(next.indexOf(x, firstY + 1), `seed ${seed}: x after y`).toBeGreaterThan(firstY);
       for (const q of asked) expect(degrees).toContain(q.degree);
-      let run = 1;
-      asked.forEach((q, i) => {
-        run = i > 0 && q.degree === asked[i - 1]?.degree ? run + 1 : 1;
-        expect(run).toBeLessThanOrEqual(MAX_DEGREE_REPEATS);
-      });
+      expect(longestRun(asked)).toBeLessThanOrEqual(MAX_DEGREE_REPEATS);
+    }
+  });
+
+  it('keeps every degree within MAX_SHARE (plus a margin) over a long run of alternating confusions', () => {
+    const level: FunctionalLevel = 2;
+    const swap: Partial<Record<DegreeId, DegreeId>> = { '4': '5', '5': '4' };
+    for (let seed = 1; seed <= 20; seed++) {
+      const { asked, degrees } = simulate(level, seed, 300, (question) => swap[question.degree] ?? question.degree);
+      for (const degree of degrees) {
+        const share = asked.filter((q) => q.degree === degree).length / asked.length;
+        expect(share, `seed ${seed}, degree ${degree}`).toBeLessThanOrEqual(MAX_SHARE + SHARE_MARGIN);
+      }
+      expect(longestRun(asked)).toBeLessThanOrEqual(MAX_DEGREE_REPEATS);
     }
   });
 });
@@ -243,7 +301,23 @@ describe('sanitizeAdaptive', () => {
 });
 
 describe('adaptiveFromRecent', () => {
-  it('replays the log oldest first, without decay', () => {
+  it('replays each answer at its day and decays to now: an old miss weighs less than a fresh one', () => {
+    const daysAgo = (n: number) => dayKey(new Date(NOW.getTime() - n * DAY_MS));
+    const miss = (day: string) => ({ ...answer('5', '4'), kind: 'degree', day });
+    const fresh = adaptiveFromRecent([miss(daysAgo(0))], NOW);
+    const old = adaptiveFromRecent([miss(daysAgo(3))], NOW);
+    const future = adaptiveFromRecent([miss(daysAgo(-2))], NOW);
+    expect(scoreOf(old, 'major', '5')).toBeGreaterThan(PRIOR);
+    expect(scoreOf(old, 'major', '5')).toBeLessThan(scoreOf(fresh, 'major', '5'));
+    expect(future).toEqual(fresh);
+    expect(old.updatedAt).toBe(NOW.getTime());
+  });
+
+  it('ignores answers of other kinds', () => {
+    expect(adaptiveFromRecent([{ ...answer('5', '4'), kind: 'melody' }], NOW).scores).toEqual({});
+  });
+
+  it('replays the log oldest first, without decay when the days are unknown', () => {
     const log = [answer('4', '5'), answer('4', '4'), answer('1', '3')].map((a) => ({ ...a, kind: 'degree' }));
     const data = adaptiveFromRecent(log, NOW);
     const manual = log.reduce((d: AdaptiveData, a) => updateAdaptive(d, a, NOW), emptyAdaptive(NOW.getTime()));
@@ -272,6 +346,11 @@ describe('the functional data', () => {
     expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(stored))).adaptive?.scores).toEqual({ [key]: 0.9 });
     expect('adaptive' in sanitizeFunctionalData({ level: 2, adaptive: 'x' })).toBe(false);
     expect('adaptive' in sanitizeFunctionalData(JSON.parse(JSON.stringify(emptyFunctionalData())))).toBe(false);
+  });
+
+  it('updates the adaptive data for degree answers only', () => {
+    const data = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'melody', asked: '5', answered: '3' }, NOW);
+    expect(data.adaptive).toBeUndefined();
   });
 
   it('is cleared by the statistics reset, which keeps the level', () => {
