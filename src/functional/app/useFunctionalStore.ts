@@ -34,7 +34,7 @@ export interface FunctionalStore {
   chord: number | null;
   /** Chooses the chords at a chord level, leaving the melodies. */
   setChord: (chord: number) => void;
-  /** Adds an answer given on `date` at `level` (its question note in `position`; a chord has none) to the history and the recent log. */
+  /** Adds an answer given on `date` at `level` (its question note in `position`) to the history and the recent log; a chord to the history only (D30). */
   recordAnswer: (answer: Answer, date: Date, level: number, position?: Position) => void;
   /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` to the sung results. */
   recordSung: (round: SungResult, date: Date, level: number) => void;

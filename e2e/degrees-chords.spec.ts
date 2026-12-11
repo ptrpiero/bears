@@ -146,9 +146,12 @@ test.describe('Degrees questions sheet, short landscape 568x320 @landscape', () 
     await useWideFont(page);
     await degrees.chordChip(5).click();
     const sheet = page.getByRole('dialog', { name: en['functional.melody.title'] });
-    const checked = sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) });
-    await expect(checked).toBeChecked();
-    await expect(sheet.locator('label').filter({ has: checked })).toBeInViewport({ ratio: 1 });
+    const c5 = { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) };
+    await expect(sheet.getByRole('radio', c5)).toBeChecked();
+    // The whole row (label) of the checked option is on screen, not under the sticky header.
+    const row = sheet.locator('label', { has: page.getByRole('radio', c5) });
+    await expect(row).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(row);
     const close = sheet.getByRole('button', { name: en['common.close'] });
     await expect(close).toBeInViewport({ ratio: 1 });
     await expectNotCovered(close);
