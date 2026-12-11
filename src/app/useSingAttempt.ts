@@ -11,7 +11,6 @@ import {
   type Sample,
 } from '../logic/attempt';
 import type { MicStatus } from '../logic/mic';
-import type { Round } from './round';
 
 /** A frame of the attempt being recorded, with every sample collected so far (this frame's included). */
 export type AttemptFrameHandler = (...args: [...Parameters<FrameHandler>, samples: readonly Sample[]]) => void;
@@ -44,10 +43,12 @@ export interface SingAttempt {
  * ignores the microphone for QUIET_AFTER_START_MS, collects the samples and ends on silence, a second
  * tap or a held hit (`isAttemptOver`); its last stable note is evaluated against the target. An
  * attempt without any note costs nothing, nor does one dropped because the microphone stopped.
- * Samples live in refs: no render per audio frame.
+ * Samples live in refs: no render per audio frame. Neutral: it knows a round only by its id and target
+ * note, so both singing exercises (intervals and degrees) use it.
  */
 export function useSingAttempt({
-  round,
+  roundId,
+  targetMidi,
   tolerance,
   mic,
   onRecordStart,
@@ -55,7 +56,10 @@ export function useSingAttempt({
   onFrame,
   onReset,
 }: {
-  round: Round;
+  /** Identifies the round: an outcome or a recording of another round is not shown. */
+  roundId: number;
+  /** The note to sing (MIDI); attempts are judged octave-folded. */
+  targetMidi: number;
   tolerance: number;
   mic: { status: MicStatus; start: () => Promise<boolean> };
   /** Recording starts: playback must be stopped. */
@@ -67,7 +71,6 @@ export function useSingAttempt({
   /** An attempt started, ended or was dropped: the live meters go back to rest. */
   onReset: () => void;
 }): SingAttempt {
-  const { question } = round;
   const [recordingId, setRecordingId] = useState(-1);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [quietId, setQuietId] = useState(-1);
@@ -79,30 +82,30 @@ export function useSingAttempt({
     reset.current = onReset;
   });
 
-  const recording = recordingId === round.id;
-  const current = outcome?.id === round.id ? outcome : null;
+  const recording = recordingId === roundId;
+  const current = outcome?.id === roundId ? outcome : null;
 
   function finish(items: readonly Sample[]): void {
-    if (recordingRef.current !== round.id) return;
+    if (recordingRef.current !== roundId) return;
     recordingRef.current = -1;
-    const evaluated = evaluateAttempt(items, question.endMidi, tolerance);
+    const evaluated = evaluateAttempt(items, targetMidi, tolerance);
     setRecordingId(-1);
-    setOutcome({ id: round.id, result: evaluated });
+    setOutcome({ id: roundId, result: evaluated });
     onReset();
     // Without a voice there is nothing to evaluate: the attempt does not count.
     if (evaluated) onAttempt(evaluated.hit);
   }
 
   const handleFrame: FrameHandler = (pitch, time, level) => {
-    if (recordingRef.current !== round.id || time < quietUntil.current) return;
+    if (recordingRef.current !== roundId || time < quietUntil.current) return;
     const items = samples.current;
     items.push(frequencyToSample(time, pitch ? pitch.frequency : null));
     onFrame(pitch, time, level, items);
     const first = items[0];
-    if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== round.id && segmentNotes(items).length === 0) {
-      setQuietId(round.id);
+    if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== roundId && segmentNotes(items).length === 0) {
+      setQuietId(roundId);
     }
-    if (isAttemptOver(items, time, question.endMidi, tolerance)) finish(items);
+    if (isAttemptOver(items, time, targetMidi, tolerance)) finish(items);
   };
 
   // The microphone stopped during a recording (app in the background, device lost): no more frames
@@ -125,9 +128,9 @@ export function useSingAttempt({
     onRecordStart();
     samples.current = [];
     quietUntil.current = performance.now() + QUIET_AFTER_START_MS;
-    recordingRef.current = round.id;
+    recordingRef.current = roundId;
     onReset();
-    setRecordingId(round.id);
+    setRecordingId(roundId);
     setQuietId(-1);
     setOutcome(null);
     navigator.vibrate?.(25);
@@ -137,7 +140,7 @@ export function useSingAttempt({
     recording,
     finished: current !== null,
     result: current?.result ?? null,
-    noVoice: recording && quietId === round.id,
+    noVoice: recording && quietId === roundId,
     toggle,
     clearResult: () => setOutcome(null),
     handleFrame,
