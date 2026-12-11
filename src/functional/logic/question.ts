@@ -20,12 +20,17 @@
  * `range` satisfies them: only a degenerate range (a single note, a very narrow singing range) gets there. The
  * generator throws only when no note of the level fits `range` at all.
  *
- * `range` bounds the question notes only: listening passes `listeningRange(register)` (`NARROW_RANGE` or `WIDE_RANGE`:
- * the register of every tonic, so no note is ever excluded); singing (phase 4) passes the voice range. The selection only changes how often a degree of the level comes up, never the pool.
+ * `range` bounds the question notes: listening passes `listeningRange(register)` (`NARROW_RANGE` or `WIDE_RANGE`:
+ * the register of every tonic, so no note is ever excluded). Singing (phase 4, musicologist §1.6) passes the voice range
+ * with `singing`: it then bounds the cadence's upper voices too, so the tonic may lie in any octave (`tonicsForRange`:
+ * a key is possible when one of the level's cadences, in one of its positions, and one of its question notes fit the
+ * voice), drawn by pitch class with the same rule, then by octave (`pickTonicAnyOctave`), and the cadence and its
+ * position are drawn among those whose upper voices fit (`fittingCadences`). The question note is the target the user
+ * sings, judged octave-folded. The selection only changes how often a degree of the level comes up, never the pool.
  */
-import { pickCadence, type CadenceId, type CadencePosition } from './cadences';
+import { fittingCadences, pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
-import { pickTonic, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
+import { pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import { FUNCTIONAL_LEVELS, NARROW_POSITIONS, registerPositions, WIDE_BAND, type FunctionalLevel, type Register } from './levels';
 import { pick, pickWeighted, type Rng } from './random';
 
@@ -54,7 +59,7 @@ export const MAX_DEGREE_REPEATS = 2;
 export interface FunctionalQuestion {
   mode: Mode;
   kind: 'degree';
-  /** MIDI note of the tonic, in `TONIC_MIN … TONIC_MAX`. */
+  /** MIDI note of the tonic, in `TONIC_MIN … TONIC_MAX` (singing: in any octave, `tonicsForRange`). */
   tonic: number;
   cadenceId: CadenceId;
   position: CadencePosition;
@@ -75,6 +80,8 @@ export interface FunctionalQuestionOptions {
   rng: Rng;
   /** Adaptive selection (`adaptive.ts`); without it the degree is uniform. */
   selection?: DegreeSelection;
+  /** Singing: `range` is the voice range and bounds the cadence's upper voices too (tonic in any octave, `tonicsForRange`). */
+  singing?: boolean;
 }
 
 /** How the adaptive layer steers the degree of a question; the pool stays the level's. */
@@ -85,23 +92,44 @@ export interface DegreeSelection {
   forced: readonly DegreeId[];
 }
 
+/** The notes of `degree` in `register` for the key of `tonic`, inside `range`. */
+function notesInRange(degree: DegreeId, register: Register, tonic: number, range: NoteRange): number[] {
+  return registerPositions(degree, register, tonic)
+    .map((offset) => tonic + offset)
+    .filter((midi) => midi >= range.low && midi <= range.high);
+}
+
+/**
+ * Singing: the tonics, in any octave, low to high, whose key fits the voice `range`: at least one cadence of the level's
+ * mode has all its upper voices inside it in one of its positions, and at least one question note of the level lies
+ * inside it. Upper voices span `T-1 … T+14`, so every tonic that can fit is within an octave of the range.
+ */
+export function tonicsForRange(range: NoteRange, level: FunctionalLevel): number[] {
+  const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
+  const tonics: number[] = [];
+  for (let tonic = range.low - 12; tonic <= range.high + 12; tonic++) {
+    if (fittingCadences(mode, tonic, range).length === 0) continue;
+    if (degrees.some((degree) => notesInRange(degree, register, tonic, range).length > 0)) tonics.push(tonic);
+  }
+  return tonics;
+}
+
 /** Throws when no note of the level fits `range` in any key. */
-export function generateFunctionalQuestion({ level, previous, recent, range, rng, selection }: FunctionalQuestionOptions): FunctionalQuestion {
+export function generateFunctionalQuestion({ level, previous, recent, range, rng, selection, singing = false }: FunctionalQuestionOptions): FunctionalQuestion {
   const { mode, degrees, register } = FUNCTIONAL_LEVELS[level];
   const lastDegrees = recent.slice(-MAX_DEGREE_REPEATS);
   const tooMany = lastDegrees.length === MAX_DEGREE_REPEATS && lastDegrees.every((d) => d === lastDegrees[0]) ? lastDegrees[0] : null;
 
   /** The keys with at least one note to ask, each with its degrees and their notes; `strict` applies the repeat rules. */
+  const tonics = singing ? tonicsForRange(range, level) : TONICS;
   const keys = (strict: boolean) =>
-    TONICS.map((tonic) => ({
+    tonics.map((tonic) => ({
       tonic,
       choices: degrees
         .filter((degree) => !strict || degree !== tooMany)
         .map((degree) => ({
           degree,
-          notes: registerPositions(degree, register, tonic)
-            .map((offset) => tonic + offset)
-            .filter((midi) => midi >= range.low && midi <= range.high && (!strict || midi !== previous?.midi)),
+          notes: notesInRange(degree, register, tonic, range).filter((midi) => !strict || midi !== previous?.midi),
         }))
         .filter(({ notes }) => notes.length > 0),
     })).filter(({ choices }) => choices.length > 0);
@@ -113,7 +141,7 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const forced = selection?.forced.find((degree) => allKeys.some((key) => key.choices.some((c) => c.degree === degree)));
   const withForced = forced ? allKeys.filter((key) => key.choices.some((c) => c.degree === forced)) : [];
   const pool = withForced.length > 0 ? withForced : allKeys;
-  const tonic = pickTonic(
+  const tonic = (singing ? pickTonicAnyOctave : pickTonic)(
     previous?.tonic ?? null,
     rng,
     pool.map((key) => key.tonic),
@@ -123,5 +151,6 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const { degree, notes } =
     forcedChoice.length > 0 ? pick(forcedChoice, rng) : selection ? pickWeighted(choices, selection.weigh(choices.map((c) => c.degree)), rng) : pick(choices, rng);
   const midi = pick(notes, rng);
-  return { mode, kind: 'degree', tonic, ...pickCadence(mode, rng), degree, midi };
+  const cadence = singing ? pick(fittingCadences(mode, tonic, range), rng) : pickCadence(mode, rng);
+  return { mode, kind: 'degree', tonic, ...cadence, degree, midi };
 }

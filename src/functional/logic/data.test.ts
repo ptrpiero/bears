@@ -11,7 +11,9 @@ import {
   recordAnswer,
   resetProgress,
   sanitizeFunctionalData,
+  practiceOf,
   setLevel,
+  setPractice,
 } from './data';
 import { bestDay, dayPoints, perDegree, practiceDays, totals, type Answer } from './stats';
 
@@ -183,3 +185,23 @@ describe('sanitizeFunctionalData', () => {
     expect(sanitizeFunctionalData({ recent: many }).recent).toHaveLength(RECENT_CAP);
   });
 });
+
+describe('practice', () => {
+  it('defaults to choose, changes only when it differs, and is kept by the reset', () => {
+    const empty = emptyFunctionalData();
+    expect(practiceOf(empty)).toBe('choose');
+    expect(setPractice(empty, 'choose')).toBe(empty);
+    const sung = setPractice(recordAnswer(empty, right('5'), day1), 'sing');
+    expect(practiceOf(sung)).toBe('sing');
+    expect(resetProgress(sung)).toEqual({ ...emptyFunctionalData(), practice: 'sing' });
+  });
+
+  it('is sanitized: an unknown practice is dropped, the rest kept', () => {
+    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    expect(sanitizeFunctionalData({ ...data, practice: 'sing' }).practice).toBe('sing');
+    const invalid = sanitizeFunctionalData({ ...data, practice: 'hum' });
+    expect(invalid).not.toHaveProperty('practice');
+    expect(invalid.recent).toHaveLength(1);
+  });
+});
+

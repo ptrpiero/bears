@@ -12,12 +12,17 @@
  * - `adaptive` (optional, phase 2, `adaptive.ts`): the per-degree error scores and confusions that steer which degree
  *   comes up. Absent until read: `adaptiveOf` then builds it from `recent`, and the first recorded answer stores it.
  *   Added without a version bump (an optional field changes no existing shape).
+ * - `practice` (optional, phase 4): the practice chosen on the Degrees page, a preference kept by the reset: `choose`
+ *   (name the degree heard) or `sing` (sing the degree asked), the shared `Practice` of the settings, so the page's
+ *   toggle is Training's. Absent means `choose`; stored only once changed, without a version bump. Sung rounds
+ *   are not stored (story #144: session totals only).
  *
  * Everything is validated field by field: an invalid level falls back to the default without touching the
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
  * this module does not depend on the level definitions.
  */
 import { dayKey, isValidDayKey } from '../../logic/days';
+import { isPractice, type Practice } from '../../logic/settings';
 import { adaptiveFromRecent, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { isDegreeId, isMode, isPosition, isQuestionKind, type Position } from './degrees';
 import {
@@ -57,6 +62,8 @@ export interface FunctionalData {
   history: FunctionalHistory;
   recent: RecentAnswer[];
   adaptive?: AdaptiveData;
+  /** The Degrees practice; absent: `choose`. */
+  practice?: Practice;
 }
 
 export function emptyFunctionalData(): FunctionalData {
@@ -92,6 +99,7 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
     history: sanitizeHistory(raw.history),
     recent: sanitizeRecent(raw.recent),
     ...(adaptive && { adaptive }),
+    ...(isPractice(raw.practice) && { practice: raw.practice }),
   };
 }
 
@@ -120,9 +128,19 @@ export function setLevel(data: FunctionalData, level: number): FunctionalData {
   return isFunctionalLevelNumber(level) && level !== data.level ? { ...data, level } : data;
 }
 
-/** The statistics reset: clears the history, the recent log and the adaptive data, keeps the chosen level. */
+/** Changes the Degrees practice; the same practice returns `data` itself (nothing to save). */
+export function setPractice(data: FunctionalData, practice: Practice): FunctionalData {
+  return practice === practiceOf(data) ? data : { ...data, practice };
+}
+
+/** The Degrees practice: the stored one, `choose` by default. */
+export function practiceOf(data: FunctionalData): Practice {
+  return data.practice ?? 'choose';
+}
+
+/** The statistics reset: clears the history, the recent log and the adaptive data, keeps the chosen level and practice. */
 export function resetProgress(data: FunctionalData): FunctionalData {
-  return { level: data.level, history: emptyHistory(), recent: [] };
+  return { level: data.level, history: emptyHistory(), recent: [], ...(data.practice && { practice: data.practice }) };
 }
 
 /** Days with at least one answer (local keys): what the day streak counts. */

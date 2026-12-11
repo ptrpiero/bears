@@ -36,7 +36,10 @@ import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
 import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
 import FunctionalStats from './functional/components/FunctionalStats';
 import FunctionalExercise from './functional/components/FunctionalExercise';
+import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
+import { useFunctionalSing } from './functional/app/useFunctionalSing';
 import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
+import { rangeForVoices } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -49,9 +52,10 @@ import { useSingRound } from './app/useSingRound';
  * level suggestion, day streak and microphone hooks. `features` (`useFeatures`: runtime flags, no UI) is
  * passed down so screens can be gated on it. The pure rules they use live in `logic/*`.
  *
- * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercise
- * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs), its page and its
- * Stats section. The day streak counts the practised days of both domains (a functional answer calls `markDay`),
+ * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercises
+ * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs; in the Sing practice
+ * `useFunctionalSing`, rendered as `FunctionalSingExercise`, which gets the voice range of the settings' voices,
+ * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer calls `markDay`),
  * and the Stats reset clears both. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
  */
 export default function App() {
@@ -105,15 +109,18 @@ function AppContent({
     },
   };
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
+  // The Sing practice of Degrees stores nothing yet (story #144): no streak, no statistics.
+  const degreesSing = useFunctionalSing({ settings, store: functional, singRange: rangeForVoices(settings.voices) });
+  const degreesRunning = degrees.round !== null || degreesSing.round !== null;
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degrees.round !== null);
+  const degreesContext = features.degrees && (activePage === DEGREES_PAGE || degreesRunning);
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay =
     features.degrees && lastDomain === 'degrees' && degrees.hasLast
       ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
       : null;
-  const exerciseActive = round !== null || degrees.round !== null;
+  const exerciseActive = round !== null || degreesRunning;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const recentItems = useRef<Item[]>([]);
   // Totals of the exercise session, in memory only.
@@ -167,9 +174,17 @@ function AppContent({
     if (settings.autoPlay) playback.playOpening(question, settings);
   }
 
-  /** Degrees' Start: Home returns to the page it was started from (Degrees, decision D12). */
+  /**
+   * Degrees' Start: Home returns to the page it was started from (Degrees, decision D12). In Sing the microphone is
+   * asked here, inside the tap; the Piano chip keeps replaying the last listening question.
+   */
   function handleStartDegrees(): void {
     setHomePage(activePage);
+    if (functional.practice === 'sing') {
+      degrees.stopReplay();
+      degreesSing.start();
+      return;
+    }
     setLastDomain('degrees');
     degrees.start();
   }
@@ -253,7 +268,7 @@ function AppContent({
         palette={settings.palette}
         dayStreak={dayStreak}
         flamePops={flamePops}
-        onHome={round ? goHome : degrees.round ? degrees.home : null}
+        onHome={round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null}
         actionsHidden={onboarding}
         onStats={() => setStatsOpenedAt(new Date())}
         onThemes={() => setThemesOpen(true)}
@@ -281,6 +296,26 @@ function AppContent({
             onAcceptSuggestion={degrees.acceptSuggestion}
             onDismissSuggestion={degrees.dismissSuggestion}
             onHome={degrees.home}
+          />
+        ) : degreesSing.round ? (
+          <FunctionalSingExercise
+            round={degreesSing.round}
+            level={degreesSing.level}
+            degrees={degreesSing.degrees}
+            settings={settings}
+            totals={degreesSing.totals}
+            progress={degreesSing.progress}
+            playing={degreesSing.playing}
+            sounding={degreesSing.sounding}
+            audioError={degreesSing.audioError}
+            mic={degreesSing.mic}
+            registerFrameHandler={degreesSing.registerFrameHandler}
+            onCadence={degreesSing.cadence}
+            onResolution={degreesSing.resolution}
+            onRecordStart={degreesSing.recordStart}
+            onAttempt={degreesSing.attempt}
+            onNext={degreesSing.next}
+            onHome={degreesSing.home}
           />
         ) : round && singing ? (
           <SingExercise
@@ -360,6 +395,10 @@ function AppContent({
                           // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
                           level={degrees.level}
                           onLevelChange={functional.setLevel}
+                          practice={functional.practice}
+                          onPracticeChange={functional.setPractice}
+                          voices={settings.voices}
+                          onVoicesChange={(voices) => updateSettings({ voices })}
                           onStart={handleStartDegrees}
                         />
                       ),

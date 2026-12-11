@@ -40,13 +40,14 @@ interface FunctionalExerciseProps {
 }
 
 /** A play button of the question card: a disc with an icon (or the waveform while its part sounds) and a fixed label. */
-function PlayButton({
+export function PlayButton({
   label,
   icon,
   playing,
   large,
   onClick,
   buttonRef,
+  disabled = false,
 }: {
   label: string;
   icon: ReactNode;
@@ -54,6 +55,8 @@ function PlayButton({
   large: boolean;
   onClick: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
+  /** The sing exercise disables it while recording. */
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
   return (
@@ -61,8 +64,9 @@ function PlayButton({
       ref={buttonRef}
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={playing ? t('exercise.playing', { label }) : label}
-      className="group flex shrink-0 flex-col items-center gap-1 rounded-3xl p-1 lg:gap-2"
+      className="group flex shrink-0 flex-col items-center gap-1 rounded-3xl p-1 disabled:opacity-40 lg:gap-2"
     >
       <span
         className={`grid place-items-center rounded-full border-2 transition group-active:scale-95 ${
@@ -81,7 +85,7 @@ function PlayButton({
 }
 
 /** Visible text with a different spoken form: the visible one is hidden from screen readers, which get the other once. */
-function Spoken({ visible, spoken }: { visible: string; spoken: string }) {
+export function Spoken({ visible, spoken }: { visible: string; spoken: string }) {
   if (visible === spoken) return <>{visible}</>;
   return (
     <>
@@ -97,7 +101,7 @@ function Spoken({ visible, spoken }: { visible: string; spoken: string }) {
  * resolution sounds it shows the playing state as the Cadence and Note buttons do (brand fill, waveform, "(playing)").
  * 44 px tall, so the answered card is as tall as the placeholder before it.
  */
-function ResolutionButton({ question, playing, onClick }: { question: FunctionalQuestion; playing: boolean; onClick: () => void }) {
+export function ResolutionButton({ question, playing, onClick }: { question: FunctionalQuestion; playing: boolean; onClick: () => void }) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
   const path = resolutionDegrees(question.mode, question.degree);

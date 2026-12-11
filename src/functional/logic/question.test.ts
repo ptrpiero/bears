@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../test/rng';
-import { CADENCE_POSITIONS, cadencesOf, getCadence } from './cadences';
+import { CADENCE_POSITIONS, cadencesOf, getCadence, voiceCadence } from './cadences';
 import { positionOf, type DegreeId } from './degrees';
 import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, NARROW_POSITIONS, WIDE_BAND, type FunctionalLevel } from './levels';
 import {
   generateFunctionalQuestion,
+  tonicsForRange,
   type DegreeSelection,
   listeningRange,
   MAX_DEGREE_REPEATS,
@@ -238,3 +239,59 @@ describe('adaptive selection', () => {
     expect(counts.get('4')).toBeGreaterThan(200);
   });
 });
+
+describe('singing', () => {
+  /** An 8-semitone voice range, the narrowest span of a cadence: I–V7–I fits it in C (position B, `T-1 … T+7`) and in G (position A, `T+4 … T+12`) only. */
+  const tight = { low: 59, high: 67 };
+  const sing = (level: FunctionalLevel, range: NoteRange, rounds: number, seed: number) => {
+    const rng = seededRng(seed);
+    const out: FunctionalQuestion[] = [];
+    for (let i = 0; i < rounds; i++) {
+      out.push(generateFunctionalQuestion({ level, previous: out.at(-1) ?? null, recent: out.map((q) => q.degree), range, rng, singing: true }));
+    }
+    return out;
+  };
+
+  it('keeps the tonics whose cadence and at least one note fit the voice, in any octave', () => {
+    expect(tonicsForRange(tight, 1)).toEqual([55, 60]);
+    // Two octaves of room: every pitch class, some of them in two octaves, outside the listening tonics too.
+    const wide = tonicsForRange({ low: 48, high: 79 }, 3);
+    expect(new Set(wide.map((t) => t % 12)).size).toBe(12);
+    expect(Math.min(...wide)).toBeLessThan(TONIC_MIN);
+    expect(Math.max(...wide)).toBeGreaterThan(TONIC_MAX);
+    expect(tonicsForRange({ low: 60, high: 67 }, 1)).toEqual([]);
+  });
+
+  it("puts the question note and the cadence's upper voices inside the voice range", () => {
+    const range = { low: 52, high: 71 };
+    for (const level of FUNCTIONAL_LEVEL_IDS) {
+      for (const q of sing(level, range, 300, level)) {
+        expect(q.midi).toBeGreaterThanOrEqual(range.low);
+        expect(q.midi).toBeLessThanOrEqual(range.high);
+        expect(degreeOfMidi(q.midi, q.tonic)).toBe(q.degree);
+        expect(FUNCTIONAL_LEVELS[level].degrees).toContain(q.degree);
+        expect(getCadence(q.cadenceId).mode).toBe(FUNCTIONAL_LEVELS[level].mode);
+        for (const [, ...upper] of voiceCadence(q.cadenceId, q.position, q.tonic)) {
+          for (const midi of upper) {
+            expect(midi).toBeGreaterThanOrEqual(range.low);
+            expect(midi).toBeLessThanOrEqual(range.high);
+          }
+        }
+      }
+    }
+  });
+
+  it('changes key every round by the listening rule', () => {
+    const questions = sing(3, { low: 48, high: 67 }, 400, 7);
+    for (let i = 1; i < questions.length; i++) {
+      expect(pitchClassDistance(questions[i]!.tonic, questions[i - 1]!.tonic)).toBeGreaterThanOrEqual(MIN_KEY_DISTANCE);
+    }
+  });
+
+  it('asks a tight voice in the only keys that fit it, with the only cadence that fits each', () => {
+    const questions = sing(1, tight, 20, 2);
+    for (const q of questions) expect([q.tonic, q.cadenceId, q.position]).toEqual(q.tonic === 60 ? [60, 'M-V7I', 'B'] : [55, 'M-V7I', 'A']);
+    expect(new Set(questions.map((q) => q.tonic)).size).toBe(2);
+  });
+});
+
