@@ -32,6 +32,7 @@ Decise il PO e, per delega ("sul resto decidi tu"), dal PM. Non si riaprono senz
 | D-D | ENG-04: duplicazioni con Gradi | Restano duplicate (il confine D18 è voluto). Rivalutare dopo la Fase 3 | Estrarre ora aumenta il rischio senza beneficio per l'utente |
 | D-E | UX-21: ordine dei passi dell'onboarding | Invariato in questa epica; si rivede dopo la prova con tester | Non ci sono dati |
 | D-F | MUS-02/MUS-13: riordino dei livelli | Sì, **senza migrazione**: l'app è ancora un prototipo (PO). I dati esistenti possono essere azzerati o ignorati | Evita codice di migrazione. La regola di CLAUDE.md «un cambio di versione non azzera i dati» va aggiornata quando si implementa F5/F6 |
+| D-G | F15 (#166): anello di tenuta più corto del timer di chiusura | Il tentativo si chiude dopo `HIT_HOLD_MS` di nota stabile, centrata o no; l'anello neutro si riempie nello stesso tempo | Unica opzione coerente con l'anello neutro di CLAUDE.md; cambia il giudizio del canto, da validare con un tester |
 
 Vincolo trasversale (PO): efficienza dell'app. Nessuna libreria nuova, nessun file audio, nessun peso significativo in più sul bundle (oggi 495 kB, 147,6 kB gzip); ogni fase misura la dimensione del bundle e ENG-24 (caricamento differito) sale in priorità se cresce.
 
