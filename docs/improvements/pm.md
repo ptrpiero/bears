@@ -31,7 +31,7 @@ Decise il PO e, per delega ("sul resto decidi tu"), dal PM. Non si riaprono senz
 | D-C | ENG-21: `AudioContext` finto nei test del motore | Sì, eccezione limitata a `audio/engine.ts`. La modifica alla tabella dei test di CLAUDE.md fa parte del lavoro di ENG-21, non è fatta ora | Senza il finto il motore ha solo E2E |
 | D-D | ENG-04: duplicazioni con Gradi | Restano duplicate (il confine D18 è voluto). Rivalutare dopo la Fase 3 | Estrarre ora aumenta il rischio senza beneficio per l'utente |
 | D-E | UX-21: ordine dei passi dell'onboarding | Invariato in questa epica; si rivede dopo la prova con tester | Non ci sono dati |
-| D-F | MUS-02/MUS-13: riordino dei livelli | Sì, con migrazione versionata che mappa il livello vecchio sul nuovo senza retrocedere nessuno | Regola di CLAUDE.md: una versione non azzera i dati |
+| D-F | MUS-02/MUS-13: riordino dei livelli | Sì, **senza migrazione**: l'app è ancora un prototipo (PO). I dati esistenti possono essere azzerati o ignorati | Evita codice di migrazione. La regola di CLAUDE.md «un cambio di versione non azzera i dati» va aggiornata quando si implementa F5/F6 |
 
 Vincolo trasversale (PO): efficienza dell'app. Nessuna libreria nuova, nessun file audio, nessun peso significativo in più sul bundle (oggi 495 kB, 147,6 kB gzip); ogni fase misura la dimensione del bundle e ENG-24 (caricamento differito) sale in priorità se cresce.
 
@@ -78,7 +78,7 @@ F4, F5, F2 residuo (UX-02, UX-06), UX-05.
 Uscita: confronto e riascolto dopo la risposta, memoria delle confusioni, mastery su finestra di risposte, level-down proporzionato.
 
 **Fase 3, Intervalli: progressione e canto**
-F6 (con migrazione, D-F), F7 (D-A), UX-08, UX-10.
+F6 (senza migrazione, D-F), F7 (D-A), UX-08, UX-10.
 Uscita: livelli riordinati con scaglioni, direzione legata al livello, giudizio del canto rivisto.
 
 **Fase 4, Onboarding e strumenti liberi**
@@ -93,13 +93,13 @@ F14, ENG-23, ENG-24, ENG-26, ENG-04 (rivalutazione).
 - Lint, test e build verdi a ogni fase. Ogni voce di UI porta il suo test di componente; ogni voce di layout o audio porta un E2E (regole di CLAUDE.md).
 - Ogni voce ha il criterio di accettazione già scritto nei documenti degli esperti (UX e ENG). Quelli MUS vanno completati prima di aprire le issue.
 - Parità con Gradi verificata su tre punti: riascolto/confronto dopo la risposta, landscape corto senza scroll sull'azione principale, nomi parlati senza ♯.
-- Nessun utente esistente perde dati o livello (migrazioni testate con dati seed).
+- App prototipo: nessuna migrazione richiesta; il caricamento di dati vecchi non deve far crashare l'app (i guard `is*` scartano ciò che non riconoscono).
 
 ## 7. Rischi e incertezze
 
 | Rischio | Mitigazione |
 |---|---|
-| Riordino dei livelli (F6) rompe progressi o statistiche | Migrazione versionata, nessuna retrocessione, test con dati seed |
+| Riordino dei livelli (F6) azzera progressi o statistiche degli utenti esistenti | Accettato (prototipo, PO); la regola di CLAUDE.md sulle migrazioni va aggiornata con F5/F6 |
 | Le sequenze di livelli sono ipotesi del musicologo ([E]) | Validare con tester prima di implementare |
 | Verifica dell'ottava nel canto (D-A) scoraggia utenti non allenati | Introdurla per livello e misurare con tester |
 | Comportamento audio su iPhone (sospensione, interruzione) non provato | Prova su dispositivo reale per ENG-07/22 prima della chiusura di Fase 1 |
