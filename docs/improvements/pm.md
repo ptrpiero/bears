@@ -54,6 +54,7 @@ Gli item sovrapposti sono unificati in un solo lavoro.
 | F11 Onboarding | UX-19, UX-20, ENG-16, MUS-23, MUS-24, MUS-26, MUS-25, UX-21, UX-22, ENG-15 | P1/P2 | Onboarding |
 | F12 Piano | UX-23, UX-24, UX-25, UX-26, UX-27, ENG-17, ENG-18, MUS-27, MUS-28, MUS-29, ENG-19, ENG-20 | P1/P2 | Piano |
 | F13 Fondamenta tecniche | ENG-02, ENG-03, ENG-06, ENG-09, ENG-21 (D-C), ENG-23, ENG-05 | P1/P2 | Trasversale |
+| F15 Anello di tenuta ≠ timer di chiusura (feedback utente, #166) | `HoldRing` pieno a 250 ms, tentativo chiuso a 2000 ms (`attempt.ts:101,181`); vale anche per Gradi Sing | P1 | Intervalli (canto), Gradi Sing |
 | F14 Debito e processo | ENG-24, ENG-25, ENG-26, MUS-30, UX-11, UX-12, UX-14 | P2 | Trasversale |
 
 Dipendenze principali:
