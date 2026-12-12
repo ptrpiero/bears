@@ -43,11 +43,11 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
         .poll(() => tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width)).then((w) => Math.max(...w) - Math.min(...w)))
         .toBeLessThanOrEqual(1);
       // No safe area in the test browser: the floating bar sits 0.75 rem (12 px) above the bottom of the viewport
-      // and 12 px in from each side (the wrapper's padding).
+      // and 8 px in from each side below 360 px (the wrapper's padding).
       await expect.poll(() => list.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(11);
       await expect.poll(() => list.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(13);
-      await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(11);
-      await expect.poll(() => list.evaluate((el) => window.innerWidth - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(11);
+      await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(7);
+      await expect.poll(() => list.evaluate((el) => window.innerWidth - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(7);
       // Scrolled to the end of the page, the pages end where the bar's wrapper starts (the wrapper is sticky
       // and in flow: at the top the page content scrolls under it).
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

@@ -29,7 +29,7 @@ export const dictionary = {
   'update.reload': 'Reload',
 
   'pager.label': 'Sections',
-  'pager.degrees': 'Scale',
+  'pager.degrees': 'Degrees',
   'functional.title': 'Train degrees in a key',
   'pager.piano': 'Piano',
   'pager.train': 'Intervals',
@@ -121,7 +121,7 @@ export const dictionary = {
   'stats.intervalValue.sing': '{name}: {points} of {max} stars',
   'stats.section': 'Section',
   'stats.section.intervals': 'Intervals',
-  'stats.section.degrees': 'Scale',
+  'stats.section.degrees': 'Degrees',
   'stats.byDegree': 'By degree',
   'stats.degreeValue': '{degree}: {correct} of {n}',
   'stats.degreeValue.sing': '{degree}: {points} of {max} stars',

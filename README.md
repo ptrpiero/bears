@@ -59,8 +59,8 @@ from Settings.
   A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Intervals page; with more than one voice selected the questions use their combined range. Listening does not depend on the
   voice: its questions start between C3 and C5 and never go below A2.
 
-- **Piano**: third page of the home screen (after *Scale*), reachable with a horizontal swipe or from the tab bar at
-  the bottom (*Intervals* / *Scale* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+- **Piano**: third page of the home screen (after *Degrees*), reachable with a horizontal swipe or from the tab bar at
+  the bottom (*Intervals* / *Degrees* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
   chip replays its last question and highlights its keys.

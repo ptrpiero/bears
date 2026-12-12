@@ -127,7 +127,7 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
       </div>
 
       {/* Sticky and in flow: the bar keeps its own height (pages are never covered), it is not part of the a11y tree. */}
-      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-4 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 max-[359px]:px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-4 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
         <div
           role="tablist"
           aria-label={t('pager.label')}
@@ -164,7 +164,7 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
               >
                 {item.icon}
               </span>
-              <span className="block w-full truncate text-center text-xs leading-4 font-semibold max-[339px]:text-[11px] short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-xs">
+              <span className="block w-full truncate text-center text-xs leading-4 font-semibold max-[359px]:text-[11px] max-[339px]:text-[10px] short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-xs">
                 {item.label}
               </span>
             </button>
