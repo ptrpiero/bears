@@ -2,6 +2,8 @@
 
 Indice delle storie dopo il refinement. Il testo di ogni storia, le decisioni del PM e le specifiche definitive di musicologo, designer e engineering stanno nella issue; il dettaglio per esperto è in `refinement/{musicologist,designer,engineering}.md`. Le specifiche definitive prevalgono sui criteri iniziali. 77 storie attive (S-47 e S-60 scartate) e 20 sotto-storie.
 
+**Precedenza in caso di discordanza:** decisioni del PM; poi valori musicali e pedagogici dal musicologo; interfaccia dal designer; struttura del codice, dati e test da engineering. I valori «provvisori» e le richieste RM-*/RD-*/RPO-* di `refinement/engineering.md` sono già risolti dagli altri due documenti e dalle decisioni del PM.
+
 ## Decisioni di refinement del PM
 - **Scartate:** S-47 (diapason regolabile) e S-60 (sostegno).
 - **S-53:** solo range libero, carta «My range»; nessuna nuova voce.
