@@ -20,16 +20,20 @@ Stato misurato dall'engineering: lint, 1027 test e build verdi, nessuna P0 tecni
 Obiettivi: parità di qualità con Gradi su feedback didattico, memoria degli errori, layout/accessibilità, robustezza dei dati e dell'audio.
 Non-obiettivi: nuove pratiche (es. "ascolta e canta", MUS-18), temperamenti non equabili (MUS-30), voci oltre SATB (MUS-25), accordatura storica. Restano nel backlog, fuori dall'epica.
 
-## 3. Decisioni che richiedono il product owner
+## 3. Decisioni del product owner
 
-| # | Decisione | Opzioni | Raccomandazione PM |
+Decise il PO e, per delega ("sul resto decidi tu"), dal PM. Non si riaprono senza nuovi dati.
+
+| # | Decisione | Esito | Motivo |
 |---|---|---|---|
-| D-A | MUS-12: il giudizio del canto piega l'ottava, quindi P8 si supera ricantando la nota e una M2 discendente passa per "m7 ascendente". Il musicologo l'ha messo P0, ma è una scelta di prodotto | (a) verificare direzione/ottava; (b) tenere il piegamento e dirlo nel feedback; (c) verificare solo da un livello in su | (c), dietro una soglia di livello. Gli utenti con voce non allenata rischiano di essere penalizzati dalla tessitura, non dall'orecchio. Da validare con tester |
-| D-B | MUS-03: canzoni-riferimento contro la regola "niente didascalie" | (a) no; (b) ancoraggio di 1-2 parole, sul risultato dopo la risposta, mai nell'interfaccia di default; (c) eccezione in CLAUDE.md | (b), solo dopo l'esito e disattivabile. Esige revisione per lingua e controllo dei diritti (solo titoli, brani di pubblico dominio o riconoscibili) |
-| D-C | ENG-21: test unit del motore con `AudioContext` finto contro «Fakes: none» | (a) mantenere la regola; (b) eccezione limitata al motore, nella tabella dei test di CLAUDE.md | (b), perché senza finto non c'è copertura del motore (E2E soltanto). Richiede di cambiare CLAUDE.md, quindi serve il tuo OK esplicito |
-| D-D | ENG-04: duplicazioni con Gradi (Rng, costanti adattive, mastery) e confine D18 | (a) lasciare duplicato; (b) estrarre un modulo neutro | (a) per ora: il confine è voluto. Rivalutare dopo la Fase 2 |
-| D-E | UX-21: ordine dei passi dell'onboarding e livello chiuso con un tocco | status quo; riordino | Rimandare alla validazione con tester |
-| D-F | MUS-02/MUS-13: riordino dei livelli, che sposta utenti già avanzati | migrazione che mappa livello vecchio → nuovo senza retrocedere nessuno | Obbligatoria la migrazione: "un cambio di versione non resetta mai i dati" (CLAUDE.md) |
+| D-A | MUS-12: verifica di direzione e ottava nel canto | Si verifica da un livello in su (soglia fissata in refinement); ai livelli iniziali resta il giudizio per classe di altezza | Evita di penalizzare la tessitura invece dell'orecchio; da validare con tester |
+| D-B | MUS-03: canzoni-riferimento | **No** (PO): dubbi sul copyright e sul peso per l'app. MUS-03 è scartato | Le canzoni non entrano né nei dati né nelle traduzioni |
+| D-C | ENG-21: `AudioContext` finto nei test del motore | Sì, eccezione limitata a `audio/engine.ts`. La modifica alla tabella dei test di CLAUDE.md fa parte del lavoro di ENG-21, non è fatta ora | Senza il finto il motore ha solo E2E |
+| D-D | ENG-04: duplicazioni con Gradi | Restano duplicate (il confine D18 è voluto). Rivalutare dopo la Fase 3 | Estrarre ora aumenta il rischio senza beneficio per l'utente |
+| D-E | UX-21: ordine dei passi dell'onboarding | Invariato in questa epica; si rivede dopo la prova con tester | Non ci sono dati |
+| D-F | MUS-02/MUS-13: riordino dei livelli | Sì, con migrazione versionata che mappa il livello vecchio sul nuovo senza retrocedere nessuno | Regola di CLAUDE.md: una versione non azzera i dati |
+
+Vincolo trasversale (PO): efficienza dell'app. Nessuna libreria nuova, nessun file audio, nessun peso significativo in più sul bundle (oggi 495 kB, 147,6 kB gzip); ogni fase misura la dimensione del bundle e ENG-24 (caricamento differito) sale in priorità se cresce.
 
 ## 4. Raggruppamento in filoni (dedup tra i tre audit)
 
@@ -66,7 +70,7 @@ ENG-01, UX-01, ENG-17, ENG-18, ENG-14, ENG-08, UX-03, UX-15, UX-16/F8 (chiavi i1
 Uscita: nessun dato sovrascritto, landscape corto usabile, tastiera e focus a posto.
 
 **Fase 1, fondamenta**
-ENG-02 (hook di allenamento), ENG-21 (se D-C approvata), ENG-07 + ENG-22 (politica di interruzione, da provare su iPhone reale).
+ENG-02 (hook di allenamento), ENG-21, ENG-07 + ENG-22 (politica di interruzione, da provare su iPhone reale).
 Uscita: `App.tsx` alleggerito, motore con test unit, comportamento definito su sospensione/interruzione.
 
 **Fase 2, Intervalli: feedback e memoria (Listen)**
@@ -82,7 +86,7 @@ F11, F10, F12, MUS-19/UX-17 (riferimento sonoro: dipende da ENG-22).
 Uscita: lingua al primo avvio, tessitura salvata e usata nel canto, Accordatore con riferimento sonoro, Piano con etichette e controllo ottave.
 
 **Fase 5, debito**
-F14, ENG-23, ENG-24, ENG-26, ENG-04 (se D-D lo riapre).
+F14, ENG-23, ENG-24, ENG-26, ENG-04 (rivalutazione).
 
 ## 6. Criteri di successo
 
@@ -96,7 +100,7 @@ F14, ENG-23, ENG-24, ENG-26, ENG-04 (se D-D lo riapre).
 | Rischio | Mitigazione |
 |---|---|
 | Riordino dei livelli (F6) rompe progressi o statistiche | Migrazione versionata, nessuna retrocessione, test con dati seed |
-| Le sequenze di livelli e le canzoni sono ipotesi del musicologo ([E]) | Validare con tester e revisori per lingua prima di implementare |
+| Le sequenze di livelli sono ipotesi del musicologo ([E]) | Validare con tester prima di implementare |
 | Verifica dell'ottava nel canto (D-A) scoraggia utenti non allenati | Introdurla per livello e misurare con tester |
 | Comportamento audio su iPhone (sospensione, interruzione) non provato | Prova su dispositivo reale per ENG-07/22 prima della chiusura di Fase 1 |
 | Stime di impatto e sforzo non tarate | Dimensionare in refinement, non in questo documento |
@@ -105,6 +109,6 @@ F14, ENG-23, ENG-24, ENG-26, ENG-04 (se D-D lo riapre).
 
 ## 8. Prossimi passi
 
-1. Il PO decide D-A, D-B, D-C (e conferma D-D, D-E, D-F).
+1. Decisioni prese (§3).
 2. Refinement per filone: completare i criteri di accettazione MUS, dimensionare, spezzare in issue.
-3. Creare l'epica e le issue su GitHub (non fatto: richiede l'OK del PO).
+3. Creare l'epica e le issue su GitHub (non fatto: da avviare su richiesta del PO).
