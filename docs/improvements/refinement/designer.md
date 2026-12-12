@@ -456,3 +456,349 @@ Perché `N` anche in ascolto: la storia lo prevede solo nel canto; l'asimmetria 
 - Dato 320 px in tutte le lingue, allora le due opzioni non sono troncate.
 - Test: componente; `translations.test.ts`.
 
+
+---
+
+# Parte C. Accordatore e onboarding
+
+### S-44 Nome, stato e scia a riposo dell'Accordatore
+
+**Decisione.** Tieni, con una correzione al criterio sul contrasto: il testo dello stato "stale" non va solo "portato a 4.5:1", va tolta l'opacità che lo porta a circa 2:1 (`group-data-[status=stale]:opacity-60` su `text-muted`, che da solo è già 5:1 su `bg` in sky). Il testo è `aria-hidden` (il lettore sente la regione `aria-live`), ma resta un testo visibile ed è a norma solo con il contrasto pieno.
+
+**Specifica UI definitiva.**
+- **Nome del pulsante di avvio**: testo visibile invariato (`tuner.start`: "Turn on", it "Avvia", de "Einschalten", fr "Activer", es "Activar", pt "Ligar"); `aria-label` nuovo `tuner.startLabel` che **contiene** il testo visibile (WCAG 2.5.3): en **"Turn on the microphone"**, it "Avvia il microfono", de "Mikrofon einschalten" (il testo visibile "Einschalten" è contenuto senza distinzione di maiuscole), fr "Activer le microphone", es "Activar el micrófono", pt "Ligar o microfone". Il pulsante di arresto resta "Stop" (`tuner.stop`).
+- **Stato "stale"** (la voce è finita, l'ultima nota resta): nome della nota `text-muted`, **opacità 1** (si toglie `opacity-60`); la nota si distingue dallo stato attivo per il colore (`text-muted` invece di `ink`) e per l'assenza della pillola dello stato e dei cent. Lo stato "idle" ("–") resta a `opacity-30`: è un segnaposto non informativo, esente.
+- **Scia di esempio a riposo** (`GHOST_PATH` e punto): con movimento consentito resta l'animazione attuale; con `prefers-reduced-motion: reduce` la scia statica e il punto hanno `opacity-40` (`motion-reduce:opacity-40`) e il punto non ha l'ombra: non devono sembrare un dato. Quando il microfono è acceso la scia di esempio sparisce (già così).
+- Focus e annunci: invariati rispetto a S-05; la regione `aria-live` resta quella attuale.
+
+**Criteri di accettazione (sostituiscono/aggiungono).**
+- Dato il pulsante di avvio, allora il suo nome accessibile contiene il testo visibile e dice "microphone" in tutte le lingue (`getByRole('button', { name })` con la chiave `tuner.startLabel`).
+- Dato lo stato "stale", allora `getComputedStyle(nome).opacity === '1'` e il colore è `--muted` (≥ 4.5:1 su `bg` secondo `palettes.test.ts`).
+- Dato `reducedMotion: 'reduce'`, allora la scia a riposo ha opacità 0.4 e nessuna animazione in corso (`getAnimations().length === 0`).
+- Test: componente; E2E con `reducedMotion: 'reduce'`.
+
+---
+
+### S-45 Nota di riferimento e bordone nell'Accordatore
+
+**Decisione.** Tieni, **modifica**: un solo controllo, il **bordone** (toggle), non "tocco sulla nota vicina o sul readout" più "un'opzione". Una nota di 1–2 s è inutile mentre si canta contro la corsia; un tocco sull'area di lettura, che è `aria-hidden`, non è raggiungibile da tastiera né da lettore. Il toggle ha un nome, uno stato e un focus. Dipende da S-17 (interruzioni) e S-05 (focus).
+
+**Specifica UI definitiva.**
+- Controllo: il pulsante del pattern di `AidButton` (`SingAids.tsx`: cerchio da 44 px con icona sopra l'etichetta `text-xs`), icona `DroneIcon`, accanto al pulsante Stop nella riga dei comandi (`flex min-h-14 items-center gap-3`). Nome accessibile `tuner.reference` en **"Reference note"**; etichetta visibile breve `tuner.referenceShort` en **"Reference"** (contenuta nel nome: it "Nota di riferimento"/"Riferimento", de "Referenzton"/"Referenz", fr "Note de référence"/"Référence", es "Nota de referencia"/"Referencia", pt "Nota de referência"/"Referência"; de ≈ 8, fr ≈ 9 caratteri in `text-xs`, larghezza 52 px del `AidButton` da portare a `w-16`).
+- Compare solo con il microfono acceso (stessa riga di Stop); a microfono spento non c'è. Il pulsante è `aria-disabled="true"` (resta nell'ordine di tabulazione, senza `disabled`) finché non è stata rilevata almeno una nota; il suo stato `aria-pressed` è il bordone attivo.
+- Azione: il primo tocco **suona il bordone sulla nota vicina all'ultima rilevata** (la nota mostrata) in un timbro morbido sostenuto e **la blocca come bersaglio**: la corsia resta centrata su quella nota (banda in-intonazione, linea centrale) e il punto della voce si sposta rispetto a essa, bloccato ai bordi se la voce è a più di un semitono; il readout mostra il nome del bersaglio con una piccola `FlagIcon` (`accent-text`) accanto, e la pillola e i cent sono relativi al bersaglio. Un secondo tocco ferma il bordone e libera la corsia. Stop, uscita dalla pagina e il background fermano il bordone come ogni riproduzione.
+- Colori: il pulsante attivo usa `accent` (azione e riproduzione: `border-accent-strong bg-accent-soft text-accent-text`); il punto della voce resta `secondary`; nessun `success`/`danger` (lo strumento è libero: non si assegna nessun esito; la pillola "In tune" usa già solo `accent`).
+- Il bordone non va nell'annuncio `aria-live` (è un'azione dell'utente); alla pressione e al rilascio non si annuncia altro che lo stato del pulsante ("Reference note, pressed").
+- Reduced motion: nessuna animazione sul pulsante, solo il cambio di colore.
+- Landscape corto: la riga dei comandi è nella colonna sinistra sotto la nota (`short-landscape:row-start-2`): Stop e il pulsante entrano affiancati (≈ 150 + 64 + 12 = 226 px in una colonna di 13 rem = 208 px: **non** entrano). In landscape corto la colonna sinistra passa a `14.5rem` (232 px) oppure Stop riduce a icona + testo `px-4`: si sceglie `14.5rem`; la corsia a destra si restringe di 24 px.
+- **Richiesta all'engineering** (§Z): il microfono può captare il bordone dall'altoparlante e il Tuner lo scambierebbe per la voce. Atteso: provare con cuffie e con altoparlante di telefono e documentare il risultato (storia); se capta, il tuner ignora i frame il cui intonazione è entro 25 cent da quella del bordone mentre questo suona (la voce unisona resterebbe in parte invisibile, ma è il compromesso accettabile) e il bordone parte a volume ridotto.
+
+**Criteri di accettazione (aggiuntivi).**
+- Dato il microfono acceso e almeno una nota rilevata, quando attivo "Reference note", allora suona (`engine`) la nota vicina e il pulsante ha `aria-pressed="true"`; dato nessuna nota rilevata, allora il pulsante ha `aria-disabled="true"`, resta focalizzabile e non suona.
+- Dato il bordone attivo, allora il readout mostra il nome del bersaglio con la bandierina e la corsia non segue più la nota vicina; al secondo tocco sparisce.
+- Dato Stop, il cambio di pagina o il background, allora il bordone si ferma e il focus resta coerente con S-05 (Stop → "Turn on the microphone").
+- Dato 320 px e L1/L2, allora Stop e il pulsante sono dentro il viewport senza sovrapposizioni.
+- Dato il DOM, allora nessuna classe `success`/`danger`/`secondary` sul pulsante.
+- Test: componente (nome, stato, focus); E2E con il motore reale; prova manuale con cuffie e altoparlante (esito scritto nella storia).
+
+---
+
+### S-47 Diapason regolabile
+
+**Decisione.** Tieni (P2) come specificata qui; è comunque **opzionale** e resta subordinata alla conferma del PO prevista dalla storia (se il PO non conferma, nessuna UI cambia). Costo di interfaccia basso: una riga nel fieldset Suono.
+
+**Specifica UI definitiva.**
+- Impostazioni → fieldset **Sound**, dopo "Timbre" e prima di "Test sound". Titoletto/etichetta `settings.pitch` en **"Reference pitch"** (it "Diapason", de "Stimmton", fr "Diapason", es "Diapasón", pt "Afinação"), valore `output` `settings.pitchValue` en **"A4 = {hz} Hz"** (formato numerico via `format.ts`).
+- Controllo: riga `[−] [cursore] [+]`: due pulsanti `size-11` (44 px), `rounded-full border-line`, glifi "−" e "+", e un `input type="range"` 415–466, passo 1, `h-11`, `accent-strong`, `aria-valuetext` "A4 = {hz} Hz"; i due pulsanti cambiano di 1 Hz, tengono premuto con ripetizione (`pointerdown` con timer: prima 400 ms, poi 80 ms; un solo evento con tastiera). Nomi: `settings.pitchLower` "Lower the reference pitch", `settings.pitchRaise` "Raise the reference pitch" (de ≈ 28, fr ≈ 36 caratteri: solo `aria-label`). Ai limiti il pulsante è `aria-disabled`, mai rimosso.
+- Default 440; nessun pulsante "Ripristina" (i due estremi sono lontani, il valore è sempre visibile; evitato per non aggiungere controlli).
+- Cambiare il diapason cambia l'effetto subito (Test sound suona alla frequenza nuova). Nessun testo didattico.
+
+**Criteri di accettazione (aggiuntivi).**
+- Dato Impostazioni, allora c'è "Reference pitch" con l'`output` "A4 = 440 Hz" e i tre controlli, ognuno ≥ 44 px; − porta a 439, + a 441; a 415 e 466 il pulsante è `aria-disabled`.
+- Dato 320 px in de e fr, allora la riga non fa scorrere il pannello in orizzontale.
+- Test: componente (Settings), unit (`midi`).
+
+---
+
+### S-48 Onboarding: nota catturata annunciata e nessuno stallo
+
+**Decisione.** Tieni, con il controllo di uscita che porta al passo Voce e si chiama "Choose a voice" (la chiave `onboarding.back` è un'icona senza testo, non va riusata).
+
+**Specifica UI definitiva.**
+- **Annuncio.** Nel passo Estensione (`RangeCheck`) un `<p role="status" class="sr-only">` **sempre montato dal primo render** (non inserito alla cattura). Alla cattura il testo diventa `onboarding.captured.low` en **"Lowest note: {note}."** o `onboarding.captured.high` **"Highest note: {note}."** con `{note}` il nome parlato (S-07: "C sharp 3"). Alla ripetizione ("Try again") il testo torna vuoto. Lunghezze de ≈ "Tiefster Ton: {note}." (≈ 22), fr ≈ "Note la plus grave : {note}." (≈ 28).
+- **Stallo.** Con `micStatus` negato, non supportato o in errore (qualsiasi `notice?.tone === 'error'`) compare, sotto il messaggio, un pulsante **"Choose a voice"** (`onboarding.chooseVoice`: it "Scegli una voce", de "Stimme wählen", fr "Choisir une voix", es "Elegir una voz", pt "Escolher uma voz"), stesso aspetto di Riprova (`min-h-12 rounded-2xl border border-line bg-surface px-5 font-semibold`), nella riga dei comandi già riservata (`min-h-14`). Porta al passo Voce (`goTo('voice')`), **conserva le voci già toccate** (sono già nello stato) e non azzera la misura se ce n'era una. Salta resta in alto a destra.
+- Il messaggio di errore resta `role="alert"`; il focus non si sposta da solo (il pulsante è raggiungibile subito dopo il messaggio nell'ordine DOM).
+- Con permesso in attesa (`requesting`, tono `info`) il pulsante **non** compare (l'utente sta rispondendo al prompt del browser).
+- Reduced motion, landscape: nessuna differenza (la riga dei comandi esiste già a 667×375).
+
+**Criteri di accettazione (sostituiscono).**
+- Dato il passo Estensione al primo render, allora esiste una regione `status` vuota; quando viene catturata la nota più bassa, allora il suo testo è "Lowest note: C sharp 3." (nome parlato, senza ♯).
+- Dato il permesso negato, allora il messaggio ha `role="alert"` e compare un pulsante "Choose a voice" che porta al passo Voce; dato `requesting`, allora non compare.
+- Dato "Skip" con voci toccate, allora vengono conservate (come oggi).
+- Test: componente (testo della regione, stato `denied`), `translations.test.ts`.
+
+---
+
+### S-51 Prova di collocazione facoltativa (ascolto e canto separati)
+
+**Decisione.** Tieni, specificata come **una prova unica in due parti** (ascolto, poi canto) raggiunta dal passo Livello. Un solo punto d'ingresso evita un secondo bivio e rispetta l'ordine dei passi deciso dal PO (voce → livello): la prova è un percorso laterale del passo Livello, non un passo nuovo. Non mostra mai un esito corretto/sbagliato durante la prova (nessun `success`/`danger`, nessun punteggio: l'utente non sta ancora "sbagliando" nulla), e non scrive statistiche. L'algoritmo di assegnazione dei livelli è dell'engineering/musicologo (§Z); qui il flusso e le schermate.
+
+**Specifica UI definitiva.**
+
+*Ingresso.* Nel passo Livello, sotto le tre carte di autovalutazione (che restano e finiscono subito l'onboarding come oggi) un pulsante testuale con icona (`NoteIcon`, `text-accent-text`, `min-h-11`) **"Take a short test"** (`placement.start`: it "Fai una breve prova", de "Kurzen Test machen" ≈ 18, fr "Faire un court test" ≈ 19, es "Hacer una prueba corta", pt "Fazer um teste rápido"). In landscape corto sta sotto le tre carte in riga (altezza aggiuntiva 44 px + 12 px: a 667×375 il passo resta senza scroll: titolo 32 + 3 carte 56 + test 44 + gap = ≈ 160 px su un'area di 255 px).
+
+*Cornice.* Il passo è un'estensione di 'level': in alto la barra attuale (Indietro, i due punti di avanzamento sul secondo punto, Salta). **Indietro** porta al passo Livello scartando i risultati; **Salta** conserva il significato di oggi (esce dall'onboarding conservando voci e valori di default). Il titolo (`h2`) prende il focus a ogni cambio di parte, come negli altri passi.
+
+*Parte 1, ascolto (4–5 domande).* Titolo `exercise.question` "Which interval did you hear?". Sotto: indicatore `role="img"` con `aria-label` `placement.ear.progress` en **"Question {n} of {total}"** (it "Domanda {n} di {total}", de "Frage {n} von {total}", fr "Question {n} sur {total}"), disegnato come 4–5 puntini (stile dei puntini di avanzamento, `bg-accent` per i fatti, `bg-line` per i mancanti). Cerchio Riascolta `size-20` (landscape `size-16`) come in `Exercise.tsx`, poi `AnswerButtons` con le sole risposte del livello della domanda (3, 5, 8, 12: la griglia cresce, e dà un'idea di difficoltà), senza stato di esito. Dopo il tocco: il pulsante scelto prende `border-accent-strong bg-accent-soft text-accent-text` (selezione = `accent`), gli altri sono disabilitati, **dopo 700 ms** si passa alla domanda successiva (nessun "Avanti"); il focus va al cerchio Riascolta della nuova domanda; una regione `status` sr-only annuncia il nuovo "Question 3 of 5". Con reduced motion identico (il ritardo non è animazione). Con `autoPlay` spento la domanda aspetta il tocco su Riproduci, come l'esercizio.
+  Landscape corto: due colonne (titolo, puntini e cerchio a sinistra; risposte a destra, ≤ 12 → 4 colonne, 3 righe da 44 px).
+
+*Parte 2, canto (2–3 note).* Si salta da sola se il microfono non è supportato o il permesso è negato (la schermata di errore di S-48 non serve: il risultato mostra solo l'ascolto). Titolo: il nome dell'intervallo con l'icona di direzione (come `SingExercise`); sotto i puntini `placement.voice.progress` **"Note {n} of {total}"** (it "Nota {n} di {total}", de "Ton {n} von {total}", fr "Note {n} sur {total}"). Pulsante "Hear the note" (`size-16`), pulsante di registrazione `RecordBar` (`size-20`, landscape `size-16`) con l'anello di tenuta neutro. Nessuna stella, nessun suggerimento, nessun Confronta, nessuna scheda risultato: a tentativo chiuso compare per 700 ms una `CheckIcon` in `accent-text` con `placement.noted` en **"Noted"** (it "Registrata", de "Notiert", fr "Notée", es "Anotada", pt "Anotada") e si passa alla nota successiva. Se non si sente nulla: `sing.noVoice` e due pulsanti, "Try again" (`sing.retry`) e **"Skip singing"** (`placement.skipVoice`: it "Salta il canto", de "Gesang überspringen" ≈ 19, fr "Passer le chant" ≈ 15) che porta al risultato con il solo ascolto. Il microfono parte dentro un gesto (primo tocco su Registra) e si ferma lasciando la parte (regola esistente di `goTo`).
+
+*Risultato.* Titolo `placement.result` en **"Where to start"** (it "Da dove partire", de "Dein Startpunkt", fr "Par où commencer", es "Por dónde empezar", pt "Por onde começar"). Una scheda (`rounded-3xl border-line bg-surface p-4`) con una o due righe: icona `SpeakerIcon` + "Listening" (`practice.choose`) + `levelLabel` e le abbreviazioni degli intervalli del livello (come nel foglio di S-36); icona `MicIcon` + "Singing" (`practice.sing`) + livello. Nessun voto, percentuale, stella o parola di giudizio. Pulsanti: primario "Start here" (`placement.use`: it "Parti da qui", de "Hier starten", fr "Commencer ici", es "Empezar aquí", pt "Começar aqui"; `min-h-14`, stile del pulsante primario dell'onboarding) che chiude l'onboarding con `level`, `singLevel` e tolleranza assegnati; secondario testuale "I’ll choose myself" (`placement.pick`: it "Scelgo io", de "Ich wähle selbst", fr "Je choisis", es "Elijo yo", pt "Eu escolho") che torna al passo Livello senza applicare nulla. Se la parte canto è stata saltata la riga "Singing" non c'è e `singLevel` resta quello dell'autovalutazione di oggi.
+
+*Dopo l'onboarding.* La tolleranza assegnata è un valore di Impostazioni (si vede lì); nessuna spiegazione. Il focus va su Start come oggi.
+
+**Criteri di accettazione (sostituiscono/aggiungono).**
+- Dato il passo Livello, allora oltre alle tre carte c'è "Take a short test"; toccare una carta continua a chiudere l'onboarding subito come oggi.
+- Dato "Take a short test", allora compare la domanda 1 di N con N puntini, il focus è sul cerchio Riascolta; dopo ogni tocco passano 700 ms e compare la successiva; nessun elemento mostra `success`/`danger`; le statistiche e i punteggi adattivi non cambiano (verifica con `storage`).
+- Dato un microfono non disponibile o negato, allora la parte canto non compare e il risultato mostra solo "Listening".
+- Dato il risultato, allora "Start here" applica `level` e `singLevel` e finisce l'onboarding; "I'll choose myself" torna al passo Livello e non cambia nulla; "Back" in qualunque punto della prova scarta tutto.
+- Dato L2 (667×375), allora ogni schermata della prova (domanda con 12 risposte, nota, risultato) è nel viewport senza scroll.
+- Dato "Skip" durante la prova, allora esce dall'onboarding con le voci già toccate e i livelli di default (invariato).
+- Test: unit (assegnazione, dell'engineering), componente (flusso, focus, `status`), E2E `onboarding` (con `voice` fixture per la parte canto).
+
+---
+
+### S-53 Range libero e altri tipi di voce
+
+**Decisione.** **Modifica.** Non aggiungo voci (mezzo, baritono) alle carte: la griglia a 4 carte (2×2, 4 in riga in landscape) è già il massimo che sta in 667×375 e ogni carta in più peggiora il primo passo ("Simplicity first"). L'esigenza dell'utente non corale si risolve con l'**estensione misurata** di S-49, resa visibile come carta propria, più un modo di fissarne gli estremi a mano. Il blocco "nuovo tipo di voce" della storia passa a backlog (nessuna modifica a `VOICES` in questa epica).
+
+**Specifica UI definitiva.**
+- **Carta "My range".** Nel passo Voce, quando esiste un'estensione misurata, compare una quinta carta a tutta larghezza (`col-span-2`; in landscape `col-span-4`), `role="checkbox"` come le altre, con `MicIcon` (`text-secondary-text`, lo stesso segno delle carte misurate) e il titolo `voice.mine` en **"My range"** (it "La mia estensione", de "Mein Umfang", fr "Mon étendue", es "Mi rango", pt "Minha extensão") e l'etichetta `RangeLabel` "C3–G5". È **esclusiva** rispetto alle quattro voci: selezionarla le deseleziona; toccare una voce deseleziona "My range". Dopo la misura è selezionata (la misura la fa scegliere, come oggi seleziona le voci adatte). Il canto usa l'intervallo misurato solo se la carta è selezionata, altrimenti il nominale delle voci (S-49).
+- **Estremi a mano.** Nel passo Estensione, sotto la riga dei comandi, un pulsante testuale **"Set by hand"** (`onboarding.setRange`: it "Imposta a mano", de "Von Hand einstellen", fr "Régler à la main", es "Ajustar a mano", pt "Ajustar à mão"; `min-h-11`) apre un `Modal` `sheet` titolo "My range" con due righe: "Lowest note" e "Highest note" (`onboarding.low`/`onboarding.high` esistono), ognuna `[−] C3 [+]` con pulsanti da 44 px, il nome della nota (`font-display text-2xl tabular-nums`, `aria-live="polite"`) al centro; passo di 1 semitono, limiti `FIRST_KEY`…`LAST_KEY`; la distanza minima tra estremi è 7 semitoni (S-52): il pulsante che violerebbe il minimo è `aria-disabled`. Chiude "Done" (`common.done`, primario `min-h-12`) che salva l'estensione e porta al passo Voce con "My range" selezionata. Il foglio è raggiungibile anche dal passo Estensione prima di cantare, quindi "il range per primo" della storia è soddisfatto.
+- **Impostazioni.** Nel fieldset Singing (solo in Sing) una riga "My range" con l'intervallo salvato (`RangeLabel`) e il pulsante **"Measure again"** (`settings.measure`: it "Misura di nuovo", de "Neu messen", fr "Mesurer à nouveau", es "Medir de nuevo", pt "Medir de novo"; `min-h-11`) che chiude le Impostazioni e apre l'onboarding **direttamente sul passo Estensione**, e al termine rientra nell'app (non ripassa da Voce e Livello). Se l'estensione non esiste, la riga non c'è.
+- Reduced motion e landscape: nessuna differenza; in landscape a 667×375 la carta occupa una quinta riga di 56 px nel passo Voce (titolo 32 + carte 56 + carta 56 + comandi 48: ≈ 200 px su 255).
+
+**Criteri di accettazione (sostituiscono).**
+- Dato un'estensione misurata, allora il passo Voce ha una quinta carta "My range" selezionata e le quattro voci deselezionate; toccare "Soprano" deseleziona "My range".
+- Dato il passo Estensione, quando tocco "Set by hand", allora compare il foglio con due selettori ognuno ≥ 44 px; il minimo di 7 semitoni è rispettato; "Done" salva e torna al passo Voce.
+- Dato Impostazioni in Sing con estensione salvata, allora c'è "Measure again" che porta direttamente al passo Estensione e, completata la misura, rientra nell'app.
+- Dato L2, allora il passo Voce con la quinta carta è nel viewport senza scroll.
+- La modifica di `VOICES`/`isVoice` della storia non è in questa epica.
+- Test: componente (esclusività, foglio, Impostazioni).
+
+
+---
+
+# Parte D. Piano
+
+Misure di partenza (390 px, build di produzione): tasto bianco 44 px di passo (2.75 rem, 43 px di bottone con 1 px di separatore), tasto nero 26.4 px (0.6 × il bianco) × 268 px (3/5 dell'altezza), tastiera di 143 rem che scorre in orizzontale; a 390 px si vedono ≈ 8 tasti bianchi; un'ottava occupa 308 px, quindi in ogni posizione di scorrimento è visibile almeno un Do **intero** solo se il viewport della tastiera è ≥ 352 px (vero a 390 px: 358; falso a 360 px: 328; a 320 px: 288).
+
+### S-54 Etichette di ottava su ogni Do
+
+**Decisione.** Tieni, **modifica del colore**: il criterio dice `muted`, ma i tasti restano bianchi in ogni tema e `muted` in tema scuro (`#9aa9b6`) su bianco vale circa 2.4:1, sotto 4.5:1. Il testo sul tasto usa quindi un colore fisso, come i tasti stessi (`palettes.test.ts` li tratta come pseudo-token). Il Do centrale non si distingue più con `accent`, ma con un bordo sul **Do di riferimento** (quello da cui partono i tasti del computer; all'apertura è il Do centrale e si sposta con S-55).
+
+**Specifica UI definitiva.**
+- Etichetta in ogni tasto Do: il nome della nota con l'ottava (`noteName`: "C3", "C4"… in en; "Do3"… in it/fr/es/pt; "C3" in de), `text-xs font-semibold leading-none text-zinc-600` (circa 7.6:1 su bianco), centrata in basso (`absolute inset-x-0 bottom-1.5 text-center`), `aria-hidden="true"` (il nome è già sul pulsante, S-07).
+- Do di riferimento: etichetta `font-bold text-zinc-900` e bordo `ring-2 ring-inset ring-zinc-900` sul tasto (contrasto ≥ 3:1 con il bianco e con il separatore `line`; nessun uso di `accent`). Il tasto premuto resta tinto con `accent` come oggi; quando è attiva la replica di una domanda (`marked`), il tasto di partenza/arrivo usa il proprio stile e il bordo del Do di riferimento sparisce (come oggi il Do centrale perde il colore).
+- Il focus (`focus-visible:outline-zinc-900 -outline-offset-4`) è 4 px dentro il bordo: i due non si sovrappongono.
+- Nessuna etichetta sui tasti neri né sugli altri bianchi.
+- Reduced motion, landscape: nessuna differenza; in landscape corto l'etichetta resta (i tasti sono alti ≥ 144 px).
+
+**Criteri di accettazione (sostituiscono).**
+- Dato la tastiera, allora ogni Do (da C1 a C8) ha un'etichetta nominale nella lingua scelta, `aria-hidden`, di colore `rgb(82, 82, 91)`; il Do di riferimento ha `ring` e `font-bold`.
+- Dato 390×844, allora in ogni posizione di scorrimento (0, 25, 50, 75, 100%) almeno un'etichetta è interamente dentro il viewport della tastiera; a 360 px almeno una è almeno a metà visibile (eccezione dichiarata, corretta dai comandi di S-55).
+- Dato il tema scuro, allora il contrasto etichetta/tasto resta quello del bianco (nessun `muted`).
+- Dato "Custom" `marked`, allora il bordo del Do di riferimento non compare sul tasto della replica.
+- Test: componente (etichette, `aria-hidden`), E2E (posizioni di scorrimento; contrasto sul computed style).
+
+---
+
+### S-55 Comandi per cambiare ottava
+
+**Decisione.** Tieni nella forma più piccola: **due pulsanti freccia** più i tasti fisici `Z`/`X`. Scarto la mini-mappa di 88 tasti (audit, voce (b)): un secondo disegno della tastiera, con una zona visibile trascinabile, ruberebbe ≥ 40 px di altezza (S-79) e un altro bersaglio di tocco a 320 px, per un caso (saltare dal basso all'alto) coperto da due tocchi sul pulsante.
+
+**Specifica UI definitiva.**
+- Dove: nella riga della lettura (la riga `min-h-12` sopra la tastiera, oggi lettura a sinistra e chip di replica a destra), a destra del chip: due pulsanti `size-11` (44 px), `rounded-full border border-line bg-surface`, `ArrowLeftIcon` e `ArrowRightIcon` (`text-accent-text`), a distanza `gap-1`. Nomi `piano.octaveDown` en **"Octave down"** e `piano.octaveUp` **"Octave up"** (it "Ottava giù"/"Ottava su", de "Oktave tiefer"/"Oktave höher" ≈ 13, fr "Octave plus grave"/"Octave plus aiguë" ≈ 17, es "Octava abajo"/"Octava arriba", pt "Oitava abaixo"/"Oitava acima"), `aria-keyshortcuts="Z"` e `"X"`. Nessuna etichetta visibile (frecce e posizione sono evidenti: sono i comandi del Piano reale; nessuna frase).
+- Stato: il "Do di riferimento" (`baseC`, MIDI 24…96, default 60) cambia di 12 semitoni per tocco; ai limiti il pulsante è `aria-disabled` (non rimosso, non nascosto) e non fa nulla.
+- Effetto: (1) la finestra visibile scorre in modo che il nuovo Do di riferimento sia a un quarto della larghezza della tastiera (smooth; con reduced motion `behavior: 'instant'`); (2) i tasti del computer (`COMPUTER_KEYS`) partono dal nuovo Do; (3) il bordo del Do di riferimento (S-54) si sposta. Una regione `status` sr-only annuncia "Keys start at C5." (`piano.base`; de ≈ "Tasten beginnen bei C5.", fr ≈ "Les touches commencent à C5.").
+- Scorciatoie: `Z` = ottava giù, `X` = ottava su, per **posizione fisica** (`event.code` `KeyZ`/`KeyX`, come S-10 per le lettere), solo con la pagina Piano attiva, mai con Ctrl/Meta/Alt, in un campo o in un dialogo (regole di `midiFor`). `Z` e `X` non sono tra le lettere dei tasti (`a w s e d f t g y h u j k`).
+- Larghezza della riga a 320 px: lettura (`flex-1 min-w-0`, tronca l'intervallo), chip di replica (≤ 80 px), 2 × 44 + 4 = 92 px. Con il chip a 320 px restano ≈ 100 px alla lettura: sta "C♯4 – E4" ma non il nome lungo dell'intervallo, che tronca (`truncate`): accettato; senza chip tutto sta.
+- Gesto sul bordo: il contenitore `overscroll-x-contain` (esiste) impedisce che uno swipe oltre il bordo della tastiera cambi pagina del pager; i pulsanti stanno fuori dalla tastiera, nessun problema di gesto.
+- Landscape corto: la riga resta una sola (`min-h-12`): c'è larghezza.
+
+**Criteri di accettazione (sostituiscono/aggiungono).**
+- Dato la pagina Piano, allora ci sono "Octave down" e "Octave up" da ≥ 44 px, con `aria-keyshortcuts`; dato 390 px, dopo 2 tocchi su "Octave up" il Do 6 (C6) è interamente nel viewport della tastiera; ai limiti il pulsante è `aria-disabled`.
+- Dato un tocco su "Octave up" e poi il tasto `A`, allora suona C5 (MIDI 72); dato `Z`, allora la base scende di un'ottava.
+- Dato un trascinamento dal bordo della tastiera verso il bordo del pager (Chromium con touch; WebKit in CI), allora la pagina del pager non cambia.
+- Dato `reducedMotion`, allora lo scorrimento è istantaneo.
+- Dato il DOM, allora nessun paragrafo di istruzioni e la regione `status` annuncia la base.
+- Test: E2E `piano` (`@layout`; un caso `@engines` senza microfono), componente.
+
+---
+
+### S-56 Tasti neri a misura di tocco
+
+**Decisione.** **Scarto la misura 32×44 px e documento l'eccezione** (la storia ammette entrambe le uscite). Il vincolo è geometrico: con bianchi da 44 px di passo, un nero largo W copre W/2 per lato dei bianchi vicini; a W = 32 px il bianco tra due neri (Re, Sol, La) ha solo 12 px liberi in alto e il suo bersaglio si riduce sotto i 24 px; a W = 26.4 px (0.6) ne ha 17.6. Allargare i bianchi (3 rem) scambia un bersaglio con un altro e dimezza i tasti visibili. Un nero da 26.4 × 268 px: soddisfa WCAG 2.5.8 (almeno 24×24 CSS px, livello AA) e l'eccezione "essenziale" (la forma è quella di una tastiera reale); l'altezza (268 px) supera ampiamente i 44.
+
+**Specifica UI definitiva.**
+- Nessun cambio di misura: nero `0.6 × passo bianco` (≈ 26 px) × `3/5` dell'altezza della tastiera. Il componente riceve un commento di intestazione (e CLAUDE.md una riga nelle regole di UI) che dichiara l'eccezione ai 44 px e la ragione: "tasti neri 26×≥ 120 px (WCAG 2.5.8 ≥ 24 px): la tastiera è un disegno di uno strumento reale; i bianchi sono 44 px".
+- Aiuto al tocco senza cambiare il disegno: il bottone del nero ha `z-10` (ha già) e nessun margine; niente area invisibile estesa (sovrapporrebbe i bianchi).
+
+**Criteri di accettazione (sostituiscono).**
+- Dato `@layout` a 320, 390 e 1280 px, allora ogni tasto nero ha bounding box ≥ 24 px di larghezza e ≥ 44 px di altezza; ogni tasto bianco ≥ 43 px di larghezza e ≥ 44 px di altezza (44 px di passo con un separatore da 1 px).
+- Dato il componente, allora l'intestazione contiene la dichiarazione dell'eccezione e CLAUDE.md la cita.
+
+---
+
+### S-57 Lettura live e intervallo con un dito
+
+**Decisione.** Tieni con la regola della sequenza qui definita. Nessuna riproduzione automatica dell'intervallo (la storia non la chiede; il suono delle due note c'è già stato).
+
+**Specifica UI definitiva.**
+- La lettura (la riga sopra la tastiera) diventa `role="status"` (`aria-live="polite"`, `aria-atomic="true"`), con **una sola frase** nel contenuto accessibile: il testo visibile ("C4 – E4 · Major third") è `aria-hidden` e una versione `sr-only` con i nomi parlati (S-07) dice `piano.reading` en **"{low} and {high}: {interval}."** (de ≈ "{low} und {high}: {interval}.", fr "{low} et {high} : {interval}.") oppure, per una nota sola, solo il nome parlato ("C sharp 4"). Nessun annuncio quando la lettura si svuota.
+- **Regola della sequenza.** Si tiene l'ultima nota premuta con il suo istante. Quando si preme un tasto diverso entro 1000 ms dalla pressione precedente (da pressione a pressione, non dal rilascio) e le note tenute sono meno di due, la lettura mostra le due note in ordine di altezza e l'intervallo tra loro. Con due note tenute insieme (multi-touch) la regola resta quella di oggi. Una terza nota sostituisce la coppia con la nuova nota sola.
+- **Rilascio.** La lettura resta 1500 ms dopo il rilascio dell'ultima nota (o dopo la fine della replica di una domanda: durata della replica + 1500 ms) e poi si svuota (testo vuoto, nessun annuncio); una nuova pressione la sostituisce subito. L'altezza della riga è riservata (`min-h-12`), nessun salto.
+- La nota "mostrata" non resta più a tempo indeterminato dopo il rilascio (oggi `shown` si tiene finché si preme un altro tasto).
+- Colori: nomi `font-display text-xl font-bold`, intervallo `text-sm font-semibold text-accent-text` (invariati).
+- Reduced motion, landscape: nessuna differenza.
+
+**Criteri di accettazione (sostituiscono).**
+- Dato due tasti C4 ed E4 premuti in sequenza entro 1000 ms (il primo già rilasciato), allora la lettura visibile mostra "C4 – E4 · Major third" e la regione `status` contiene la frase "C 4 and E 4: Major third." senza ♯/♭ né glifi; con 1200 ms di distanza mostra solo la nota nuova.
+- Dato il rilascio, allora dopo 1500 ms la lettura è vuota senza annuncio; la regione non cambia testo più di una volta per pressione.
+- Dato il DOM, allora un solo elemento `status` nella pagina Piano.
+- Test: componente (con `Date`/timer controllati dalle utilità di test; non si falsifica `setTimeout`: si usa l'orologio esplicito passato al componente o le attese reali brevi di Testing Library se l'engineering le espone).
+
+---
+
+### S-58 Nome accessibile e semantica dei tasti del Piano
+
+**Decisione.** Tieni. Tolgo il nome dalla `section` (il suo ruolo diventa generico; il tabpanel del pager già si chiama "Piano") e lascio solo il gruppo dei tasti con il nome `piano.keyboard`. `aria-pressed` si toglie: i tasti sono azioni momentanee, non interruttori; lo stato visivo "premuto" è effimero. **Non verificato con VoiceOver/NVDA**: va fatta la prova manuale prima di chiudere (nella storia c'è già).
+
+**Specifica UI definitiva.**
+- `<section>` senza `aria-label`. `<div role="group" aria-label="Piano keyboard">` resta.
+- Il pulsante tasto: nome = nome parlato (S-07), **nessun** `aria-pressed`.
+- Nessuna altra modifica visiva.
+
+**Criteri di accettazione (aggiuntivi).**
+- Dato la pagina Piano, allora `getByRole('group', { name: 'Piano keyboard' })` restituisce un solo elemento e `getByRole('region', { name: 'Piano keyboard' })` nessuno.
+- Dato un tasto, allora `aria-pressed` è assente.
+- Dato `Piano.test.tsx`, allora i test su tasti e focus passano.
+
+---
+
+### S-60 Interruttore di sostegno
+
+**Decisione.** **Scarto** (backlog, fuori da questa epica). Motivi: (1) duplica lo scopo di S-57 (vedere l'intervallo tra due note suonate in sequenza con un dito); (2) la riga dei comandi del Piano a 320 px è già piena con lettura, chip e i due pulsanti di S-55; (3) ogni controllo in più su uno strumento libero va contro "Simplicity first"; (4) il costo è tutto nel motore (durata, budget dei parziali), non nell'interfaccia. Se il PO la vuole comunque: sta nelle Impostazioni, fieldset Sound, come `Segmented` "Piano sustain: Off / On" (default Off), **mai** nella pagina Piano.
+
+**Specifica UI definitiva.** Nessuna in questa epica.
+
+**Criteri di accettazione (sostituiscono).** La storia si chiude come "non realizzata"; S-57 copre la lettura dell'intervallo in sequenza.
+
+---
+
+# Parte E. Fogli, statistiche, annunci, modali, home
+
+### S-72 Foglio degli intervalli personalizzati: stato bloccato leggibile
+
+**Decisione.** Tieni.
+
+**Specifica UI definitiva.**
+- Nell'`IntervalSheet`, con esattamente `MIN_CUSTOM_INTERVALS` (2) intervalli selezionati, le due caselle selezionate usano `aria-disabled="true"` al posto di `disabled`: restano nell'ordine di tabulazione e il lettore dice "non disponibile". Un tocco o uno Spazio su di esse non cambia nulla (`toggleCustomInterval` già restituisce l'elenco invariato; l'`onChange` non scrive).
+- Aspetto: bordo **tratteggiato** `border-dashed border-accent-strong` (≥ 3:1 su `surface`, `palettes.test.ts`) invece del solido, sfondo `bg-accent-soft`, `CheckIcon` come oggi, `cursor-not-allowed`. Nessuna icona nuova, nessuna opacità (il testo resta `accent-text` su `accent-soft`, ≥ 4.5:1).
+- Titolo: `intervals.title` ("Included intervals (2)") invariato.
+- Annuncio: un `p role="status" class="sr-only"` sempre montato nel foglio; quando si tenta di togliere un intervallo al minimo il testo diventa `intervals.min` en **"At least {n} intervals."** (it "Almeno {n} intervalli.", de "Mindestens {n} Intervalle.", fr "Au moins {n} intervalles.", es "Al menos {n} intervalos.", pt "Pelo menos {n} intervalos.") e si svuota alla successiva modifica. Nessun testo visibile.
+- Focus: il focus visibile (`has-[:focus-visible]:outline-3 outline-accent-strong`) resta.
+
+**Criteri di accettazione (sostituiscono).**
+- Dato 2 intervalli selezionati, allora le due caselle selezionate hanno `aria-disabled="true"`, non `disabled`, sono raggiungibili con Tab, hanno il bordo tratteggiato e un tocco non cambia lo stato né il titolo.
+- Dato un tentativo di togliere un intervallo al minimo, allora la regione `status` dice "At least 2 intervals."
+- Dato il tema scuro e le altre palette, allora il contrasto del bordo vs `surface` è ≥ 3:1 (verificato dalla coppia `accent-strong`/`surface` di `palettes.test.ts`).
+- Test: componente.
+
+---
+
+### S-73 Statistiche per direzione e grafico scorrevole al tocco
+
+**Decisione.** Tieni, con la forma decisa: un **filtro per direzione a icone** dentro la scheda "By interval". Alternative scartate: due barre sottili per riga (raddoppia l'altezza della lista e la densità a 320 px), un'altra scheda per direzione (ripete la lista fino a tre volte). Il filtro riusa `Segmented` e l'icona `ModeIcon` già esistenti, appare solo se i dati hanno più di una direzione e non aggiunge testo.
+
+**Specifica UI definitiva.**
+- Dentro la `Card` "By interval", prima della lista: `Segmented` (radiogroup, nome `start.direction` "Direction") con le opzioni: **"All"** (`stats.direction.all`: it "Tutte", de "Alle", fr "Toutes", es "Todas", pt "Todas"; testo visibile) e una per ogni direzione che ha tentativi nella pratica scelta: `ModeIcon` (ascending, descending, harmonic; icona sola, `aria-label` = `mode.*`). `min-h-11`, 2–4 segmenti. Compare solo con almeno 2 direzioni con dati; con una sola, o con dati di un'unica direzione (compresa `UNKNOWN_DIRECTION` dei dati vecchi), non c'è.
+- La scelta riguarda solo la lista; i tre riquadri in alto e il grafico dei 30 giorni restano sul totale. Default "All"; si azzera alla chiusura del foglio (stato locale come la pratica scelta). Con una direzione scelta la lista mostra solo gli intervalli con tentativi in quella direzione; stessa riga, stessi colori (`accent-strong` per la barra).
+- **Grafico** (`GrowthChart`): `touch-none` diventa `touch-pan-y`: un trascinamento orizzontale sposta il valore mostrato (eventi di puntatore), uno verticale scorre il foglio. Il `pointercancel` esistente azzera il valore mostrato. La stessa classe vale per il grafico di Gradi (componente condiviso).
+- Reduced motion: nessuna differenza. Landscape corto: il foglio scorre già (modale `panel`).
+
+**Criteri di accettazione (sostituiscono).**
+- Dato dati in due direzioni per un intervallo, allora compare il filtro con "All" e le due icone; scegliere "Descending" mostra solo gli intervalli con tentativi discendenti e le loro percentuali di quella direzione (unit sui totali per direzione).
+- Dato dati in una sola direzione, allora il filtro non c'è.
+- Dato il grafico, allora ha `touch-action: pan-y` e un trascinamento che parte lì in verticale (touch) fa scorrere il foglio (`scrollTop` cambia), in orizzontale sposta il valore mostrato.
+- Dato 320 px, allora i quattro segmenti entrano senza scorrimento orizzontale (45–80 px ciascuno).
+- Test: unit (`stats`), componente, E2E (trascinamento verticale partendo dal grafico).
+
+---
+
+### S-74 Annunci di stato del canto in una live region persistente
+
+**Decisione.** Tieni; una sola regione, non due, e i messaggi visivi diventano `aria-hidden` per non essere letti due volte. **Non verificato con VoiceOver/TalkBack** (storia: prova manuale).
+
+**Specifica UI definitiva.**
+- In `SingExercise` e `FunctionalSingExercise` la regione `aria-live="polite"` `sr-only` già presente (sempre montata dal primo render) diventa l'unica portatrice dello stato. Priorità del testo: (1) messaggio del microfono (`micMessage`: richiesta, negato, non supportato, errore) se presente; (2) "I can't hear you" (`sing.quiet`) quando `noVoice`; (3) "Listening" (`sing.listening`) in registrazione; (4) a tentativo chiuso, titolo del risultato seguito dalla riga "You sang…" se c'è (S-40); (5) vuoto.
+- `RecordBar`: il `<p role="status">` visibile resta come testo, ma `aria-hidden="true"` (niente doppio annuncio); l'errore del microfono è anche `role="alert"` **solo** per `denied`/`unsupported` (come il Tuner) e la regione persistente non lo ripete: per questo il testo (1) della regione si limita a `requesting` e `error`.
+- `GuideLane`: l'opacità `opacity-70` a riposo si sposta dal contenitore con `role="img"` e nome (che resta pieno) a un figlio che contiene il disegno (`absolute inset-0`).
+- Reduced motion: nessuna differenza.
+
+**Criteri di accettazione (sostituiscono).**
+- Dato il canto, allora esiste dal primo render un elemento `aria-live="polite"` e il suo testo cambia con "Requesting microphone access…", "I can't hear you", "Listening" e il titolo del risultato nell'ordine di priorità.
+- Dato il messaggio visivo del microfono, allora ha `aria-hidden="true"` e il suo testo coincide con quello della regione (tranne gli errori `alert`).
+- Dato `GuideLane`, allora il nodo con `role="img"` ha opacità 1 e il disegno interno 0.7 a riposo.
+- Test: componente; prova manuale con VoiceOver/TalkBack prima di chiudere.
+
+---
+
+### S-78 Una modale non si chiude toccando il suo padding
+
+**Decisione.** Tieni; il difetto è reale solo per i dialoghi che hanno padding proprio sul `<dialog>` (`ConfirmDialog`: `p-5`; da verificare `Privacy`). `OptionSheet`, `IntervalSheet` e i pannelli hanno `p-0`: il padding sta nei figli e il click cade su un figlio, non sul dialogo. La regola va comunque nel componente base `Modal`, non nei singoli dialoghi.
+
+**Specifica UI definitiva (comportamento).**
+- Il click chiude solo se il **punto di pressione** e il **punto di rilascio** sono entrambi fuori dal rettangolo del dialogo (`getBoundingClientRect()` con le coordinate del puntatore). Si registra l'esito del `pointerdown` e lo si legge nel `click`: un trascinamento che parte dentro (selezione di testo) e finisce sullo sfondo non chiude.
+- Un click senza coordinate (`clientX === 0 && clientY === 0 && detail === 0`, sintetico da tastiera o assistive) non chiude.
+- Il padding di sicurezza di iPhone (`pb-[env(safe-area-inset-bottom)]` del `sheet`) sta **dentro** il rettangolo del dialogo: toccarlo non chiude. Escape e il pulsante di chiusura restano come oggi.
+- Il focus e l'evento `close` annidato (Privacy dentro Settings) restano invariati.
+
+**Criteri di accettazione (sostituiscono).**
+- Dato un `ConfirmDialog`, quando faccio un click sul suo padding (coordinate dentro il rettangolo, bersaglio il dialogo), allora non si chiude; un click sul fondo (coordinate fuori) lo chiude.
+- Dato un `OptionSheet`/`IntervalSheet`, un click fuori dal rettangolo lo chiude, uno dentro (anche tra i pulsanti) no.
+- Dato `pointerdown` dentro e rilascio fuori, allora non si chiude.
+- Dato il click con `detail: 0` e coordinate 0, allora non si chiude.
+- Test: componente (regressione di #119), con coordinate simulate; happy-dom non ha layout: il rettangolo si imposta nel test (`getBoundingClientRect` stubbato) o il caso si sposta in E2E.
+
+---
+
+### S-79 Verificare lo scroll verticale della home
+
+**Decisione.** **Riproducibile: la storia diventa correzione.** Prova (build di produzione, Chromium, Playwright, touch emulato, wheel e API di scroll):
+
+| Viewport | Altezza del documento / viewport | Scroll verticale del documento |
+|---|---|---|
+| 390×844 | 844 / 844 | no |
+| 1280×800 | 800 / 800 | no |
+| 844×390, 667×375 | 390 / 390, 375 / 375 | no (le pagine scorrono dentro il pannello) |
+| **390×664** | **684 / 664** | **sì, 20 px** |
+| **375×667** (iPhone SE) | **684 / 667** | **sì, 17 px** (per calcolo; misurato 390×664 e 320×568) |
+| **320×568** | **684 / 568** | **sì, 116 px** |
+
+Causa: il contenuto intrinseco più alto tra le quattro pagine è l'**Accordatore** (520 px: pulsante o lettura 144, corsia `h-56` 224, comandi `min-h-14` 56, `gap-6` ×2, `py-6` ×2); con header 64 px e barra delle schede 88 px il documento minimo è **684 px**; sotto quella altezza il documento scorre (iPhone in Safari con le barre visibili ha spesso 664–700 px). Seguono Piano (420–475) e Intervalli in Sing (452). La riga della storia ("la tastiera e le pagine scorrono solo in orizzontale") non si è mai violata: il pager scorre in orizzontale; è il documento che scorre in verticale. Va chiusa #10 con la correzione qui sotto (non "non riproducibile").
+
+**Specifica UI definitiva (correzione).**
+- Nuova variante `short-portrait` in `index.css`: `@custom-variant short-portrait (@media (orientation: portrait) and (max-height: 43rem));` (688 px: appena sopra la soglia di 684).
+- Con `short-portrait`: **Accordatore** `py-3 gap-4`, il blocco in alto (cerchio o lettura) alto `8.5rem` (136 px: lettura 96 + 8 + pillola 32) in entrambi gli stati, corsia `h-[clamp(8rem,26dvh,14rem)]` (148 px a 568, 186 a 664), comandi `min-h-12`: totale a 568 ≈ 24 + 136 + 16 + 148 + 16 + 48 = 388 px (budget 568 − 152 = 416). **Piano**: tastiera `h-[clamp(11rem,45dvh,28rem)]`, `py-3` (a 568: 256 + 48 + 12 + 24 = 340). **Intervalli (Sing)** e **Gradi (Sing)**: `gap-4`, `py-3` (≈ 396 a 568). La Start di Listen (396) già entra.
+- Rete di sicurezza: se una pagina eccede comunque (lingue lunghe, font scalato), scorre **dentro** il pannello (`overflow-y-auto overscroll-y-contain`, `max-h-[calc(100dvh-9.5rem)]` = header 4 rem + barra 5.5 rem) e mai il documento, come già fa il landscape corto con `7.625rem`. L'intestazione e la barra restano ferme.
+- Nessuna nuova altezza fissa in px sopra i 43 rem di altezza: il layout normale non cambia.
+
+**Criteri di accettazione (sostituiscono).**
+- Dato 320×568, 360×640, 375×667, 390×664 e 390×844 (portrait) e 844×390, 667×375 (landscape), su ognuna delle quattro pagine (Intervalli in Listen e Sing, Gradi in Listen e Sing, Piano, Accordatore), allora `document.documentElement.scrollHeight <= innerHeight` e una rotellina verticale sulla pagina non sposta `scrollY`.
+- Dato 320×568, allora il pulsante Start (Intervalli, Gradi) e quello dell'Accordatore sono interamente nel viewport.
+- Dato un'eccedenza forzata, allora lo scorrimento avviene nel pannello e non nel documento.
+- Test: E2E `@layout` con le tre altezze critiche (568, 640, 664); regressione di #10.
+- **Non verificato**: il comportamento su iPhone reale con `dvh` (la barra degli indirizzi cambia l'altezza durante lo scorrimento): da provare a mano.
+

@@ -495,3 +495,354 @@ Nessun `setTimeout` finto, nessun `data-testid`.
 **Criteri di accettazione.** S-31.1: `points.ts` coperto per tutte le fasce e i suggerimenti (aiuti, confronto, tentativi), `usePlayback` per token, timer `total*1000 + startsInMs` e arresto, `useSingRound` per le sessioni. S-31.2: offerta, rifiuto, «Resta qui» e priorità del livello inferiore.
 
 **Rischi.** Se un test rivela un bug, correggerlo nella stessa PR con test di regressione (regola CLAUDE.md).
+
+### S-32 Deriva sistematica dell'intonazione per intervallo
+
+**Decisione.** Tieni, dopo S-26 e S-38.1 (cent con segno). UI del designer (**RD-3**: una riga in Statistiche «Tendi a cantare più basso/alto di N cent»).
+
+**Piano tecnico.** `DayRecord.drift?: Record<interval, [n, sum, sumSq]>` (cent piegati all'ottava, con segno). `useSingAttempt.onAttempt(hit, result)` passa già `result`: `recordResult` accumula `errorCents` quando `result.note` esiste. `logic/stats.ts`: `driftOf(history, id)` → `{ mean, sd, n } | null` (null con `n < 8`). La riga compare solo con `|mean| ≥ 10` cent e `n ≥ 8`.
+
+**Criteri di accettazione.** Con 8 tentativi a +20 cent la media è +20, `sd` 0; sotto 8 nulla; i tentativi senza nota (silenzio) non contano.
+
+**Test da scrivere.** Unit `stats.test.ts`; componente `Stats.test.tsx` per la riga.
+
+**Rischi.** Voci vecchie senza `drift`: opzionale, nessuna migrazione.
+
+### S-33 / S-39 Otto livelli (modello, tabelle, passaggio del canto)
+
+**Decisione.** Tieni, divise: **S-33.1** (modello, `sanitize`, generalizzazione di `mastery`/`pool`/`poolKey`, test unit), **S-33.2** (interfaccia dei nove elementi, onboarding, migrazione dei test), **S-34** (cablaggio di `directions` nel pool e nel chip Start, assorbito da S-33.1 dove possibile), poi **S-39** (rimozione dello sblocco discendente e di `SingSession.descendingUnlocked`, dopo S-38).
+
+**Piano tecnico.**
+1. `logic/levels.ts`: `LevelNumber = 1|2|3|4|5|6|7|8`, `LEVEL_NUMBERS`, `MAX_LEVEL = 8`, `LevelSpec = { adds: readonly IntervalId[]; directions: readonly Direction[] }`, tabelle `LISTEN_LEVELS` e `SING_LEVELS` (la scelta degli intervalli per livello è della issue #156: **RM-3 al musicologo** per la conferma; provvisorio: L1–L4 come gli attuali quattro livelli, ascendente; L5 discendente; L6 asc+disc; L7 asc+disc+armonico; L8 come L7 più gli intervalli composti dopo S-35/S-59). `isLevelNumber` = intero 1..8; un livello salvato fuori scala è portato a 8 (`sanitizeSettings` con `Math.min`); il vecchio L4 (12 intervalli) coincide con la nuova unione di L4.
+2. `levelsForExperience` (onboarding): valori attuali 1/2/3 restano finché **RM-4 al musicologo** non decide.
+3. `pool.ts`: `questionPool` unisce `adds` fino al livello; `poolKey` comprende `directions`; con livello numerico la direzione è decisa dal livello (chip nascosto) in entrambe le pratiche; con `custom` vale la direzione dell'utente.
+4. `mastery.ts` (S-29) usa `MAX_LEVEL`; `Start.tsx` `LEVEL_IDS = [...LEVEL_NUMBERS, 'custom']` con 9 elementi (**RD-4 al designer**: foglio dei livelli con 9 opzioni e hint; lo spazio nel foglio è già scorrevole).
+5. S-39: via `DESCENDING_UNLOCK_RUN`, `unlockedFor`, `SingSession.descendingUnlocked`; i livelli di canto decidono la direzione.
+6. Test da aggiornare (da `grep`): `levels/mastery/pool/session/score` unit; `App.listening/sing`, `Start/Settings/Onboarding/Stats` componente; E2E `layout`, `level-offer`, `listening`, `onboarding`, `singing`, `smoke`.
+7. CLAUDE.md: C-6.
+
+**Criteri di accettazione.** Gli 8 livelli hanno tabella unica nelle due pratiche (test sulla tabella); `sanitizeSettings({ level: 9 })` → 8; i vecchi dati con livello 4 restano al 4; ogni livello ha almeno un intervallo e una direzione; il pool del livello 7 include l'armonico; `poolKey` cambia con le direzioni.
+
+**Test da scrivere.** Unit `levels.test.ts`, `pool.test.ts`, `settings.test.ts`; componente `Start.test.tsx` (9 elementi), E2E `level-offer.spec.ts`.
+
+**Rischi.** (1) Ondata di test: consigliato fare S-33.1 con la tabella sulle quattro righe attuali + 4 nuove, e S-33.2 per UI e test. (2) Le tabelle sono provvisorie (RM-3): sono una costante.
+
+### S-34 Direzione decisa dal livello nel pool
+
+**Decisione.** Tieni; unita a S-33.1 (stesso modello). Solo cablaggio: `Start.tsx` nasconde il chip direzione con livello numerico (come per il canto oggi), `poolKey` e `startCandidates` lo seguono.
+
+**Criteri di accettazione.** Livello 5 in ascolto produce solo discendenti; il chip direzione è nascosto con livello numerico e visibile con Personalizzato; il cambio di livello azzera la deduplicazione (`poolKey`).
+
+**Test da scrivere.** Componente `Start.test.tsx`, `App.listening.test.tsx`; unit `pool.test.ts`.
+
+**Rischi.** L'utente con direzione salvata `descending` e livello 1: la direzione salvata resta ma non incide fino a Personalizzato.
+
+### S-35 Intervalli composti nel modello
+
+**Decisione.** Tieni (prima di S-59). Estende `IntervalId` con `m9`, `M9`, `m10`, `M10` (13..16 semitoni).
+
+**Piano tecnico.** `logic/intervals.ts`: quattro voci in `INTERVALS` e `COMPOUND_IDS`; `scale.ts` `STEPS` (record esaustivo: compilazione fallisce se manca); `labels.ts`: 4 id × (`name`, `short`) × 6 lingue = 48 stringhe; `question.ts`: tetto `END_MAX = 84` per la nota di arrivo (partenza scelta in modo che arrivi `≤ 84`); il canto esclude i composti (`isIntervalId` e `SING_INTERVAL_IDS` già filtrano); `piano.ts` `intervalBetween` nomina 13..16 e oltre mantiene «+N ottave». `CHOOSE_INTERVAL_IDS` include i composti (ascolto).
+
+**Criteri di accettazione.** `intervalBetween(60, 74)` = `M9`; nessuna domanda supera `END_MAX`; il canto non genera composti; `translations.test.ts` verde con le 48 chiavi.
+
+**Test da scrivere.** Unit `intervals.test.ts`, `question.test.ts`, `piano.test.ts`; componente `AnswerButtons` (ordine per semitoni).
+
+**Rischi.** Pulsanti di risposta più numerosi a livello 8: **RD-5 al designer** (griglia a 17 pulsanti in 320 px: verificare in `layout.spec.ts`).
+
+### S-38 Ottava esatta nei livelli alti del canto
+
+**Decisione.** Tieni, divisa in tre: **S-38.1** (puro), **S-38.2** (integrazione, UI, i18n), **S-38.3** (E2E). Prima S-06.
+
+**Piano tecnico (S-38.1).** `evaluateAttempt(samples, target, tolerance, options?: { judge: 'class' | 'exact'; startMidi?: number; range?: { low; high } })`. `AttemptResult` guadagna `classCents`, `octaveOffset`, `placement: 'ok' | 'octave' | 'direction'`, `displayMidi`. In `exact` l'errore non è piegato; `placement = 'direction'` se il segno di (cantata − partenza) differisce da (bersaglio − partenza); `'octave'` se differisce di ottave. Se il bersaglio è fuori dall'estensione vocale è accettato ±1 ottava. `guidePosition(sung, target, range, fold = true)`. Soglia `OCTAVE_VERIFIED_FROM_LEVEL` e `singJudge(level)` in `logic/singing.ts` (**RM-5 al musicologo**, provvisorio: dal livello 5). `points.ts` invariato (conta solo l'esito).
+**S-38.2.** `useSingAttempt` passa `options`; `useVoiceMeters` guadagna `octaveExact` (default `false`, Gradi invariato); `KeyStrip` e Confronta usano `displayMidi`; chiavi neutre `sing.octaveOff`, `sing.directionOff` (6 lingue; testo gentile, non punitivo).
+**S-38.3.** E2E: cantare la nota giusta un'ottava sopra a livello alto non è una centratura e mostra `sing.octaveOff`.
+
+**Criteri di accettazione.** `exact` rifiuta l'ottava sbagliata; `class` la accetta come oggi; fuori estensione accettata; Gradi invariato (`App.degreesSing` verde senza modifiche).
+
+**Test da scrivere.** Unit `attempt.test.ts`, `singing.test.ts`; componente `App.sing.test.tsx`; E2E `singing.spec.ts`.
+
+**Rischi.** Il tono: il testo non deve punire; revisione di **RM-5**.
+
+### S-43 Preferenza ♯/♭ per le note
+
+**Decisione.** Tieni (dopo S-07). Impostazione `accidentals: 'sharp' | 'flat'` (default `sharp`, `sanitizeSettings`, `DEFAULT_SETTINGS`).
+
+**Piano tecnico.** `Locale` guadagna `flatNoteNames` e `spokenFlatNoteNames`; valori: visibili `C D♭ D E♭ E F G♭ G A♭ A B♭ B` (de: `B` per si bemolle e `H` per si; es/it/pt/fr con i nomi romanzi); parlati: en «D flat», it «Re bemolle», es «Re bemol», pt «Ré bemol», fr «Ré bémol», de `Des Es Ges As B`. `noteName(midi, language, accidentals)`; `I18nProvider` riceve `accidentals` ed espone `noteName` e `spokenNoteName`; i chiamanti passano da `useI18n`. Impostazioni: sezione «Suono» o «Esercizio» (**RD-6 al designer**: posizione e controllo, un interruttore a due scelte).
+
+**Criteri di accettazione.** Con `flat` il Piano, l'Accordatore e le strisce mostrano bemolli; i nomi parlati non contengono glifi; nessuna stringa fissa.
+
+**Test da scrivere.** Unit `format.test.ts` (12 nomi × 6 lingue × 2 preferenze), `translations.test.ts`; componente Piano/Tuner con `seedSettings({ accidentals: 'flat' })`.
+
+**Rischi.** Revisione di lingua dei nomi parlati.
+
+### S-46 Tolleranza dell'Accordatore
+
+**Decisione.** Tieni, ma dopo S-41 (la tolleranza di canto è automatica per livello; quella dell'Accordatore è separata). Impostazione `tunerTolerance` (default 10, 5..25).
+
+**Piano tecnico.** `logic/settings.ts` (campo, guardia, `DEFAULT_SETTINGS`), `logic/tuner.ts` (limiti), `Tuner` riceve la prop dal settings; controllo in Impostazioni con `RangeSlider` esistente o pulsanti (**RD-6**).
+
+**Criteri di accettazione.** Con 5 cent un +8 è «alto», con 25 «giusto»; il valore persiste; valore fuori scala corretto da `sanitizeSettings`.
+
+**Test da scrivere.** Unit `settings.test.ts`; componente `Tuner.test.tsx` (S-09 caso tolleranza).
+
+**Rischi.** Nessuno.
+
+### S-47 Diapason A4 regolabile
+
+**Decisione.** Tieni come opzionale (**RPO-2**: conferma del PO; se non confermata, rinviare). Impostazione `a4` (415..466, default 440).
+
+**Piano tecnico.** Punti di contatto: `audio/midi.ts` `midiToFrequency(midi, a4 = 440)`; `logic/singing.ts` `frequencyToMidi(freq, a4)`; `logic/attempt.ts` `frequencyToSample`; `useSingAttempt.handleFrame`; `useVoiceMeters.moveDot`; `Tuner`; `Onboarding.RangeCheck`; `engine.ts` `PlayOptions.a4` (`buildSources`, voce del pianoforte); `usePlayback.playOptions`; `Piano.startHeldNote`; `Settings.playNote`; riproduzione di Gradi (`playSchedule` con `options`). Il parametro è sempre esplicito, mai globale.
+
+**Criteri di accettazione.** Con `a4 = 442` La4 suona a 442 Hz e un canto a 442 Hz è «giusto»; con 440 nulla cambia; il valore persiste.
+
+**Test da scrivere.** Unit `midi.test.ts`, `singing.test.ts`, `attempt.test.ts`; componente (nota catturata); E2E `tuner.spec.ts` con `voice.sing(442)`.
+
+**Rischi.** Dimenticare un punto di contatto: ricerca con `grep midiToFrequency\|frequencyToMidi` e un test per ognuno.
+
+### S-49 Estensione misurata nelle impostazioni
+
+**Decisione.** Tieni.
+
+**Piano tecnico.** `Settings.measuredRange: { low: number; high: number } | null`; `sanitizeSettings` accetta solo interi in 21..108 con ampiezza ≥ 7 semitoni, altrimenti `null`. `logic/voices.ts`: `singingRange(s)` = `measuredRange ?? rangeForVoices(s.voices)`; usata da `pool.ts`, `poolKey` (stringa dell'estensione), `App` (`singRange`) e Gradi (il ponte passa `{low, high}`). Toccare un chip voce azzera `measuredRange`. Onboarding passa sempre `{ voices, measuredRange? }`; il salto mantiene le voci toccate.
+
+**Criteri di accettazione.** Con estensione misurata 52..70 nessuna domanda di canto fuori; toccare un chip la azzera; valori incoerenti ignorati.
+
+**Test da scrivere.** Unit `settings.test.ts`, `voices.test.ts`, `pool.test.ts`; componente `Onboarding.test.tsx`, `Start.test.tsx`.
+
+**Rischi.** Gradi usa `rangeForVoices` direttamente in alcuni punti: verificare con `grep` e passare per `singingRange`.
+
+### S-50 Margine delle note di partenza
+
+**Decisione.** Tieni.
+
+**Piano tecnico.** `question.ts`: `startCandidates` con livello numerico rimpicciolisce l'estensione di 2–3 semitoni per lato; se l'intervallo non entra, ripiega sull'estensione intera; Personalizzato invariato. `poolKey` riflette l'estensione ridotta.
+
+**Criteri di accettazione.** Mai note estreme (entro 2 semitoni dal bordo) a livello numerico quando esistono alternative; sempre una domanda; Personalizzato come prima.
+
+**Test da scrivere.** Unit `question.test.ts` (`seededRng`, estensione stretta, ripiego).
+
+**Rischi.** Estensioni molto strette: il ripiego garantisce una domanda.
+
+### S-51 Test di collocazione
+
+**Decisione.** Tieni, divisa: **S-51.1** (`logic/placement.ts` puro: livelli stimati da una sequenza di esiti), **S-51.2** (passo di ascolto), **S-51.3** (passo di canto). Nessuna chiamata a `recordResult`: la collocazione non scrive statistiche. Assegna solo `level` e `singLevel` (F-11).
+
+**Piano tecnico.** Riusa `generateQuestion` con `seededRng` e `evaluateAttempt`; stato in `Onboarding` (reducer in `logic/onboarding.ts`, S-64).
+
+**Criteri di accettazione.** Esiti tutti giusti → livello alto, tutti sbagliati → livello 1; nessuna chiave di statistiche scritta; saltare in ogni momento.
+
+**Test da scrivere.** Unit `placement.test.ts`; componente `Onboarding.test.tsx`; E2E `onboarding.spec.ts`.
+
+**Rischi.** Lunghezza dell'onboarding: massimo 6 domande per pratica (valore provvisorio, **RM-6**).
+
+### S-59 Intervalli composti nel livello 8
+
+**Decisione.** Tieni, dopo S-35 (F-8). **RM-7 al musicologo**: quali composti entrano (provvisorio: `m9`, `M9`, `m10`, `M10`). Il livello 8 li aggiunge ad ascendente e discendente.
+
+**Piano tecnico.** `LISTEN_LEVELS[8].adds` e `question.ts` `END_MAX`; il canto non ha composti (`SING_LEVELS[8]` = livello 7).
+
+**Criteri di accettazione.** Livello 8 genera composti e nessuna nota sopra `END_MAX`; il canto no.
+
+**Test da scrivere.** Unit `pool.test.ts`, `question.test.ts`; componente `App.listening.test.tsx`.
+
+**Rischi.** Pulsanti numerosi (vedi S-35).
+
+### S-60 Sostegno della nota nel Piano
+
+**Decisione.** Tieni, nel solo Piano, senza toccare il motore.
+
+**Piano tecnico.** `Piano.tsx`: interruttore «Sostieni» (stato locale, **RD-7 al designer**: icona ed etichetta breve; stringa `piano.sustain`) che ritarda `note.release()` di `SUSTAIN_MS = 3000` (costante in `logic/piano.ts`), rilasciando subito su blur, uscita dalla pagina e nuovo tocco dello stesso tasto.
+
+**Criteri di accettazione.** Con sostegno acceso, rilasciando il tasto la nota non si ferma prima di `SUSTAIN_MS` (un test reale di circa 3 s, già consentito); con sostegno spento come oggi; uscire dalla pagina ferma subito.
+
+**Test da scrivere.** Componente `Piano.test.tsx` (un test con attesa reale breve: `SUSTAIN_MS` esportato e sostituibile via prop nei test; altrimenti un test lungo); E2E `piano.spec.ts` solo se serve audio reale.
+
+**Rischi.** Il test lungo; si evita iniettando la durata come prop con default.
+
+### S-62 Numeri con segno e separatori localizzati
+
+**Decisione.** Tieni; viaggia con S-07 (F-15).
+
+**Piano tecnico.** `i18n/format.ts`: `formatSignedCents(language, cents)` con `Intl.NumberFormat(tag, { signDisplay: 'exceptZero', maximumFractionDigits: 0 })`; l'Accordatore (`Tuner.tsx`) e `CentsGauge` lo usano al posto di `+ − ±` letterali. I separatori del Piano (` – `, ` · `) diventano chiavi di dizionario `piano.rangeSep`, `piano.listSep` (non `Intl.ListFormat`, per non cambiare il testo letto dalle prove).
+
+**Criteri di accettazione.** `formatSignedCents('de', -12)` contiene il segno meno Unicode di `Intl`; zero → «0»; nessun `+`/`−`/`±` letterale nei componenti toccati (`grep`).
+
+**Test da scrivere.** Unit `format.test.ts` (6 lingue, −12, 0, +7); componente `Tuner.test.tsx`; `piano.spec.ts` aggiornato al separatore da dizionario.
+
+**Rischi.** Un test con `±0` o `+8` letterale: sostituire con `formatSignedCents`.
+
+### S-63 Accordatore: disegno efficiente
+
+**Decisione.** Tieni, dopo S-67.
+
+**Piano tecnico.** `components/tunerCanvas.ts`: nessun ridisegno se la scia è vuota e la tela già pulita; la dimensione si legge da `ResizeObserver` (aggiorna `width`/`height` e `dpr`), non da `clientWidth` a ogni frame; un solo `requestAnimationFrame` attivo, annullato fuori vista.
+
+**Criteri di accettazione.** Con scia vuota e tela pulita nessuna chiamata a `clearRect`/`stroke` per frame (conteggio con un contesto 2D finto in un test del modulo di disegno); `ResizeObserver` disconnesso allo smontaggio; E2E invariati.
+
+**Test da scrivere.** Unit del modulo di disegno con un `CanvasRenderingContext2D` minimale passato come argomento (nessun fake globale); componente `Tuner.test.tsx` esistente.
+
+**Rischi.** `ResizeObserver` assente in happy-dom: il codice lo guarda (`typeof ResizeObserver`), ripiego a una sola misura.
+
+### S-64 Onboarding: macchina a stati e componenti
+
+**Decisione.** Tieni.
+
+**Piano tecnico.** Reducer puro `src/app/onboardingFlow.ts` (passi `voice|range|level`, azioni `next|back|skip|setVoices|setRange|setLevel`; regola del salto: conserva le voci solo se `step === 'level'`); `components/RangeCheck.tsx` estratto; `Onboarding.tsx` < 250 righe.
+
+**Criteri di accettazione.** Comportamento identico (tutti i test di Onboarding verdi, senza modifiche tranne gli import); il reducer ha tabella di transizioni testata; `Onboarding.tsx` < 250 righe.
+
+**Test da scrivere.** Unit `onboardingFlow.test.ts`; componente esistente.
+
+**Rischi.** Si fa dopo S-08 e S-13 (stessi file); ordine nella Fase 5 lo garantisce.
+
+### S-65 Piano: tasti memoizzati
+
+**Decisione.** Tieni.
+
+**Piano tecnico.** `PianoKey` con `React.memo`; i gestori sono stabili (`useCallback` con `midi` passato come argomento, non chiusure per tasto); la lettura e la striscia non rendono i tasti.
+
+**Criteri di accettazione.** Premere un tasto non ricalcola `noteName` per gli altri 87 (conteggio chiamate con `vi.spyOn` sul modulo `i18n/format`); la nota suona; l'accessibilità è invariata.
+
+**Test da scrivere.** Componente `Piano.test.tsx`; nota nella PR di una misura con il profiler di React (non automatica).
+
+**Rischi.** Un gestore non stabile annulla `memo`: il test di conteggio lo coglie.
+
+### S-66 Piano: descrittore del replay
+
+**Decisione.** Tieni, dopo S-11 e S-15. `Piano` perde `lastQuestion`, `playInterval` e `Question`: riceve `replay?: { label: string; icon: ReactNode; onReplay: () => void; onStop: () => void; keys?: ReadonlySet<number> }`. `App` costruisce il descrittore dall'ultimo dominio (`lastDomain`).
+
+**Criteri di accettazione.** Il Piano non importa nulla da `functional/` né `logic/question`; i test `App.pianoChip.test.tsx` passano; `Piano.test.tsx` rende `<Piano replay={...}/>`.
+
+**Test da scrivere.** Componente `Piano.test.tsx` (descrittore finto con `vi.fn`), `App.pianoChip.test.tsx`.
+
+**Rischi.** Cambia le props: aggiornare tutti i render diretti.
+
+### S-67 Accordatore: moduli separati
+
+**Decisione.** Tieni, prima di S-63.
+
+**Piano tecnico.** `logic/tuner.ts` si divide in `logic/announce.ts` (`ANNOUNCE_MS`, regola degli annunci) e `logic/hold.ts` (`TUNER_HOLD_MS`, tenuta) più il resto; i test si dividono per modulo importato; `components/tunerCanvas.ts` e un componente `TunerGhost`. Nessun cambio di ESLint (Gradi non li importa).
+
+**Criteri di accettazione.** Nessuna riga di comportamento cambia; `Tuner.tsx` ≤ 250 righe; re-export dal vecchio modulo non necessari (si aggiornano gli import).
+
+**Test da scrivere.** Unit esistenti spostati.
+
+**Rischi.** Nessuno rilevante.
+
+### S-68 Un solo percorso di programmazione nel motore
+
+**Decisione.** Tieni, **anticipato prima di S-24** (F-9), dopo S-16.2.
+
+**Piano tecnico.** `playInterval`, `playSequence`, `playNote` passano per il percorso di `playSchedule` e restituiscono `ScheduleResult { total, startsInMs }`; il gain armonico è `1 / HARMONIC_HEADROOM`; le differenze note (anticipo di +4 ms, budget di parziali diverso) sono documentate nel JSDoc. `usePlayback` usa `total * 1000 + startsInMs`; aggiornare `src/test/audio.ts` (i mock restituiscono `{ total, startsInMs: 0 }`).
+
+**Criteri di accettazione.** I test golden di S-16.2 (programmazione di intervallo e sequenza) passano con le sole differenze documentate; l'ascolto di verifica su un dispositivo reale (nota nella PR) non rivela salti di volume.
+
+**Test da scrivere.** `engine.test.ts` esteso; componente `usePlayback`.
+
+**Rischi.** Cambio sonoro involontario: i golden lo coprono solo in parte, perciò la verifica all'orecchio è un criterio della PR.
+
+### S-69 Caricamento differito
+
+**Decisione.** Tieni, ridefinita (F-12). Misura: Stats, Impostazioni (con Temi e Privacy), Onboarding, Piano, Accordatore e i componenti di Gradi sono ≈ 107 kB grezzi (21,6%) e ≈ 34,5 kB gzip (23,4%); gli hook e la logica di Gradi restano nel chunk iniziale.
+
+**Piano tecnico.** Divisa: **S-69a** `React.lazy` + `Suspense` (fallback vuoto, nessun nuovo testo) per quei componenti; le finestre si montano alla prima apertura; pre-caricamento nel tempo libero (`requestIdleCallback` con ripiego a `setTimeout`) dopo il primo render; **S-69b (opzionale, RPO-3)** lingue diverse dall'inglese caricate su richiesta (porta il totale oltre il 25%). CSP invariata (chunk dello stesso dominio), `globPatterns` della PWA includono già i `js` (precache offline). Test: componente con i chunk differiti (`await screen.findBy…`); E2E offline in `pwa.spec.ts` esistente.
+
+**Criteri di accettazione.** Il chunk d'ingresso scende ≥ 20% in gzip rispetto a 147,6 kB (obiettivo ≤ 118 kB; 25% solo con S-69b); l'app funziona offline dopo la prima visita; nessuna violazione CSP.
+
+**Rischi.** Un fallback visibile al primo apertura di una scheda: nessuno se il pre-caricamento ha finito; altrimenti un frame vuoto.
+
+### S-70 Controlli in CI
+
+**Decisione.** Tieni, divisa: **S-70.1** (CI e script), **S-70.2** (E2E aggiuntivi).
+
+**Piano tecnico.** `scripts/check-bundle-size.mjs` (gzip del chunk d'ingresso letto da `dist/index.html`, confronto con un file di budget `bundle-budget.json`), job `audit` (`npm ci` e `npm audit --omit=dev`) e job `bundle-size` (dopo `typecheck-build`, scarica l'artefatto `dist` con `actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0`, esegue lo script). Azioni fissate allo SHA come nel resto del workflow. E2E: caso Piano `@engines`; Accordatore e Onboarding `@layout`.
+
+**Criteri di accettazione.** Il job `bundle-size` fallisce se l'ingresso supera il budget del 3%; `audit` verde oggi; i nuovi E2E passano con `--repeat-each=3`.
+
+**Rischi.** Il budget va aggiornato a mano quando serve (script con messaggio chiaro).
+
+### S-71 Intestazioni dei moduli verificate
+
+**Decisione.** Tieni, ultima della Fase 5. Controllo scritto, non manuale: test unit `src/test/moduleHeaders.test.ts` che legge i file di `src/logic`, `src/audio`, `src/app` e controlla che ognuno abbia un commento JSDoc iniziale (prima del primo `export`), con elenco di eccezioni esplicite (file di soli tipi). Breve nota in `docs/`.
+
+**Criteri di accettazione.** Il test passa; un file senza intestazione lo fa fallire con il nome.
+
+**Rischi.** L'euristica «prime 2 righe» è imprecisa (molti moduli hanno la documentazione dopo gli import): il test cerca il primo blocco `/** */` prima del primo `export`.
+
+### S-72 Campo bloccato raggiungibile da tastiera
+
+**Decisione.** Tieni. `IntervalSheet.tsx`: l'input bloccato usa `aria-disabled="true"` al posto di `disabled`, con guardia in `onChange` (`toggleCustomInterval` già rifiuta sotto il minimo).
+
+**Criteri di accettazione.** L'input è raggiungibile con Tab e annuncia «non disponibile»; l'attivazione non cambia nulla; sopra il minimo funziona.
+
+**Test da scrivere.** Componente `IntervalSheet.test.tsx` (focus con `userEvent.tab()`, nessun cambio).
+
+**Rischi.** Nessuno.
+
+### S-73 Scorrimento del grafico senza blocchi
+
+**Decisione.** Tieni: `touch-action: pan-y` sul grafico dei 30 giorni, totali per direzione con una funzione pura.
+
+**Criteri di accettazione.** `perDirectionTotals(day)` somma correttamente le direzioni (anche `UNKNOWN_DIRECTION`); il grafico non intercetta lo scorrimento verticale (E2E `layout.spec.ts`, pagina scorrevole su una Statistiche lunga).
+
+**Test da scrivere.** Unit `stats.test.ts`; E2E breve.
+
+**Rischi.** Nessuno.
+
+### S-74 Regione live del canto sempre montata
+
+**Decisione.** Tieni: in `SingExercise.tsx` il `p aria-live` è montato sempre e cambia solo il testo.
+
+**Criteri di accettazione.** La regione live esiste dal primo render dell'esercizio; il messaggio dell'esito vi compare senza rimontare l'elemento.
+
+**Test da scrivere.** Componente `App.sing.test.tsx` (identità del nodo prima/dopo l'esito).
+
+**Rischi.** Annunci doppi con la regione dei titoli: il risultato resta con `aria-live` separato come oggi.
+
+### S-75 Timbro per le note gravi
+
+**Decisione.** Tieni, ridotta: la regola seno → triangolo sotto `SINE_MIN_MIDI = 55` (Sol3) va in `audio/envelope.ts` come `timbreFor(midi)`, non in `question.ts`. Il timbro «Misto» è scartato. **RM-8 al musicologo**: conferma della soglia e del pavimento delle armoniche.
+
+**Criteri di accettazione.** `timbreFor(54)` = triangolo, `timbreFor(55)` = seno; il motore lo usa (`engine.test.ts`).
+
+**Test da scrivere.** Unit `envelope.test.ts`, `engine.test.ts`.
+
+**Rischi.** Cambio sonoro: ascolto di verifica nella PR.
+
+### S-76 Documentazione dei moduli audio
+
+**Decisione.** Tieni: README (sezione audio) e intestazione di `audio/midi.ts` aggiornati. Nessun codice.
+
+**Criteri di accettazione.** Il README descrive `engine`, `envelope`, `context`, `useMicPitch`; `midi.ts` ha un'intestazione.
+
+**Rischi.** Nessuno.
+
+### S-77 Decisione scritta sulla tolleranza del microfono
+
+**Decisione.** Tieni: testo di decisione con i dati (nessun codice) in `docs/improvements/`.
+
+**Criteri di accettazione.** Il documento riporta i valori delle soglie in uso (tolleranza 10..50, default 25) e il motivo.
+
+**Rischi.** Nessuno.
+
+### S-78 Il foglio non si chiude cliccando il padding
+
+**Decisione.** Tieni; anticipata in Fase 0. `Modal.tsx`: il click chiude solo se cade fuori da `dialog.getBoundingClientRect()` (test su coordinate), non quando `e.target === e.currentTarget` (il padding del dialog fa da target).
+
+**Criteri di accettazione.** Clic sul padding interno non chiude; clic sul backdrop (fuori dal rettangolo) chiude; Esc chiude come oggi.
+
+**Test da scrivere.** Componente `Modal.test.tsx` con `getBoundingClientRect` simulato (`vi.spyOn`) e `fireEvent.click(dialog, { clientX, clientY })`.
+
+**Rischi.** happy-dom non ha layout: si simula il rettangolo; verificare nell'E2E `layout.spec.ts` un clic reale sul padding.
+
+### S-79 Verifica del designer
+
+**Decisione.** Lasciata al designer: nessuna parte tecnica.
+
+## 4. Richieste esplicite
+
+**Al musicologo.** RM-1 valori di padronanza (scelta 8 / 0,75 / 20; canto 6 / 2/3 / 12); RM-2 soglia «errata» in canto; RM-3 tabelle dei livelli 1–8 e direzioni; RM-4 livelli iniziali per esperienza (oggi 1/2/3); RM-5 `OCTAVE_VERIFIED_FROM_LEVEL` (provv. 5) e testi; RM-6 numero di domande della collocazione (max 6); RM-7 elenco dei composti; RM-8 soglia del timbro e pavimento delle armoniche; soglia dei 24 semitoni di S-52; revisione dei nomi parlati delle note.
+
+**Al designer.** RD-1 segno a `MIN_NOTE_MS` nell'anello (non previsto); RD-2 riga confusioni; RD-3 riga deriva; RD-4 foglio dei livelli a 9 opzioni; RD-5 griglia dei pulsanti con i composti; RD-6 posizione di ♯/♭ e della tolleranza dell'Accordatore; RD-7 icona ed etichetta di «Sostieni»; verifica di S-79; viewport 844×390 e 667×375 (F-18).
+
+**Al PO.** RPO-1 voci oltre SATB scartate (S-53); RPO-2 diapason regolabile (S-47) da confermare o rinviare; RPO-3 lingue differite (S-69b) per superare il 25%.
