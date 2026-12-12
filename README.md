@@ -59,13 +59,13 @@ from Settings.
   A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Intervals page; with more than one voice selected the questions use their combined range. Listening does not depend on the
   voice: its questions start between C3 and C5 and never go below A2.
 
-- **Piano**: third page of the home screen (after *Degrees*), reachable with a horizontal swipe or from the tabs at
-  the top (*Intervals* / *Degrees* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+- **Piano**: third page of the home screen (after *Degrees*), reachable with a horizontal swipe or from the tab bar at
+  the bottom (*Intervals* / *Degrees* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
   chip replays its last question and highlights its keys.
   On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
-  laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tabs are hidden during exercises.
+  laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tab bar is hidden during exercises.
 
 - **Adaptive questions**: intervals you get wrong come back more often, tracked separately for each practice and
   direction (a descending minor third can be weak while the ascending one is not). The boost is bounded (at most 3×,

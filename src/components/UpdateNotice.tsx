@@ -13,9 +13,10 @@ function checkOnForeground(_url: string, registration: ServiceWorkerRegistration
 /**
  * Registers the service worker and, once a new version is installed and waiting, offers to reload.
  * The new version takes over only on that tap, so a running exercise is never interrupted; while
- * `hidden` (during an exercise) the notice waits.
+ * `hidden` (during an exercise) the notice waits. `aboveBar` lifts it over the home tab bar (bottom
+ * of the screen, 4.5 rem tall on a phone, 3.5 rem in short landscape where the bar is compact).
  */
-export default function UpdateNotice({ hidden }: { hidden: boolean }) {
+export default function UpdateNotice({ hidden, aboveBar = false }: { hidden: boolean; aboveBar?: boolean }) {
   const { t } = useI18n();
   const {
     needRefresh: [needRefresh, setNeedRefresh],
@@ -23,8 +24,11 @@ export default function UpdateNotice({ hidden }: { hidden: boolean }) {
   } = useRegisterSW({ onRegisteredSW: checkOnForeground });
   if (!needRefresh || hidden) return null;
 
+  const offset = aboveBar
+    ? 'bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] short-landscape:bottom-[calc(env(safe-area-inset-bottom)+3.5rem)]'
+    : 'bottom-[max(env(safe-area-inset-bottom),1rem)]';
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),1rem)] z-40 flex justify-center px-4">
+    <div className={`pointer-events-none fixed inset-x-0 ${offset} z-40 flex justify-center px-4`}>
       <div
         role="status"
         className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-4 shadow-lg motion-safe:animate-rise"

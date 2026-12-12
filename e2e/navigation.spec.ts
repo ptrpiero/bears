@@ -55,18 +55,22 @@ test.describe('home pager @layout', () => {
     await page.goto('/');
     const h = home(page);
     const scroller = h.training.locator('..');
-    // The indicator is measured (the tabs differ in width): it covers the selected tab. It has no role, so
-    // it is the one structural query: the tablist's direct `aria-hidden` span.
+    // The indicator has no role: it is the tablist's `aria-hidden` span that holds the pill (the separator
+    // has no child). Its centre must sit over the selected tab's centre, whatever the scroll position.
     const expectIndicatorUnder = async (label: string) => {
       await expect
         .poll(() =>
-          h.tab(label).evaluate((el) => {
-            const tab = el as HTMLElement;
-            const bar = tab.parentElement?.querySelector<HTMLElement>(':scope > span[aria-hidden]');
-            return Math.abs((bar?.offsetLeft ?? -99) - tab.offsetLeft) + Math.abs((bar?.offsetWidth ?? -99) - tab.offsetWidth);
+          h.tab(label).evaluate((tab) => {
+            const indicator = tab.parentElement?.querySelector<HTMLElement>(':scope > span[aria-hidden]:has(> span)');
+            if (!indicator) return Number.NaN;
+            const centre = (el: Element) => {
+              const box = el.getBoundingClientRect();
+              return box.left + box.width / 2;
+            };
+            return Math.abs(centre(indicator) - centre(tab));
           }),
         )
-        .toBeLessThanOrEqual(1);
+        .toBeLessThanOrEqual(2);
     };
     await h.tab(en['pager.degrees']).click();
     await expect(h.tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
