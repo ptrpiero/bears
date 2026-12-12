@@ -33,6 +33,7 @@ Decise il PO e, per delega ("sul resto decidi tu"), dal PM. Non si riaprono senz
 | D-E | UX-21: ordine dei passi dell'onboarding | Invariato in questa epica; si rivede dopo la prova con tester | Non ci sono dati |
 | D-F | MUS-02/MUS-13: riordino dei livelli | Sì, **senza migrazione**: l'app è ancora un prototipo (PO). I dati esistenti possono essere azzerati o ignorati | Evita codice di migrazione. La regola di CLAUDE.md «un cambio di versione non azzera i dati» va aggiornata quando si implementa F5/F6 |
 | D-G | F15 (#166): anello di tenuta più corto del timer di chiusura | Il tentativo si chiude dopo `HIT_HOLD_MS` di nota stabile, centrata o no; l'anello neutro si riempie nello stesso tempo | Unica opzione coerente con l'anello neutro di CLAUDE.md; cambia il giudizio del canto, da validare con un tester |
+| D-H | UX-19: scelta della lingua al primo avvio | **No** (PO): confligge con la lingua automatica dal browser (`system`, `resolveLanguage`). UX-19 è scartato | La lingua si cambia in Impostazioni |
 
 Vincolo trasversale (PO): efficienza dell'app. Nessuna libreria nuova, nessun file audio, nessun peso significativo in più sul bundle (oggi 495 kB, 147,6 kB gzip); ogni fase misura la dimensione del bundle e ENG-24 (caricamento differito) sale in priorità se cresce.
 
@@ -52,7 +53,7 @@ Gli item sovrapposti sono unificati in un solo lavoro.
 | F8 Nomi di nota parlati e ♯/♭ | UX-16, MUS-22, ENG-12, UX-18 | P1 | Accordatore, Piano, Canto |
 | F9 Interruzioni audio e mic | ENG-07, ENG-22, ENG-14, ENG-10 | P1 | Accordatore, Onboarding, motore |
 | F10 Accordatore: riferimento e soglie | MUS-19, UX-17, MUS-20, MUS-21, ENG-13, ENG-08, ENG-11 | P1/P2 | Accordatore |
-| F11 Onboarding | UX-19, UX-20, ENG-16, MUS-23, MUS-24, MUS-26, MUS-25, UX-21, UX-22, ENG-15 | P1/P2 | Onboarding |
+| F11 Onboarding | UX-20, ENG-16, MUS-23, MUS-24, MUS-26, MUS-25, UX-21, UX-22, ENG-15 | P1/P2 | Onboarding |
 | F12 Piano | UX-23, UX-24, UX-25, UX-26, UX-27, ENG-17, ENG-18, MUS-27, MUS-28, MUS-29, ENG-19, ENG-20 | P1/P2 | Piano |
 | F13 Fondamenta tecniche | ENG-02, ENG-03, ENG-06, ENG-09, ENG-21 (D-C), ENG-23, ENG-05 | P1/P2 | Trasversale |
 | F15 Anello di tenuta ≠ timer di chiusura (feedback utente, #166) | `HoldRing` pieno a 250 ms, tentativo chiuso a 2000 ms (`attempt.ts:101,181`); vale anche per Gradi Sing | P1 | Intervalli (canto), Gradi Sing |
