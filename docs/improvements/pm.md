@@ -47,7 +47,7 @@ Gli item sovrapposti sono unificati in un solo lavoro.
 | F3 Focus e scorciatoie | UX-03, UX-15, UX-05 | P1/P2 | Intervalli, Accordatore |
 | F4 Confronto sonoro dopo la risposta | MUS-04, UX-04, UX-07, UX-10 | P1 | Intervalli |
 | F5 Memoria degli errori e mastery | MUS-05, MUS-06, MUS-07, MUS-08, MUS-16 | P1 | Intervalli |
-| F6 Progressione e contenuto dei livelli | MUS-01 (P0), MUS-02, MUS-10, MUS-11, MUS-13, UX-13 | P0/P1 | Intervalli |
+| F6 Livelli di Intervalli allineati a Gradi (#156, struttura e progressione) | MUS-01 (P0), MUS-02, MUS-10, MUS-11, MUS-13, UX-13 | P0/P1 | Intervalli |
 | F7 Giudizio del canto | MUS-12, MUS-14, MUS-15, MUS-17, UX-08 | P0 (D-A)/P1 | Intervalli (canto) |
 | F8 Nomi di nota parlati e ♯/♭ | UX-16, MUS-22, ENG-12, UX-18 | P1 | Accordatore, Piano, Canto |
 | F9 Interruzioni audio e mic | ENG-07, ENG-22, ENG-14, ENG-10 | P1 | Accordatore, Onboarding, motore |
@@ -64,6 +64,10 @@ Dipendenze principali:
 - F8 precede F10 e F12 (nomi delle note).
 - F9 precede F13 (ENG-22 dipende da ENG-07 e ENG-21).
 - F13/ENG-02 (hook `useIntervalTraining`) è la base per F4, F5, F6.
+
+## 4.1 F6: livelli di Intervalli allineati a Gradi
+
+Decisione del PO. Intervalli adotta la forma di Gradi: 8 livelli cumulativi; i primi 4 allargano l'insieme (3 → 5 → 8 → 12 intervalli), gli altri quattro lo mantengono e cambiano un asse alla volta (direzione, armonico, composti), come i livelli 4, 7 e 8 di Gradi. Con un livello numerato il livello decide la direzione, in ascolto come già in canto. Ascolto e canto restano progressioni separate, con le stesse regole di mastery (F5). Le tabelle proposte, la sequenza e le regole sono nell'issue #156 e sono ipotesi [E] da validare con musicologo e tester. Nessuna migrazione (D-F).
 
 ## 5. Fasi
 
