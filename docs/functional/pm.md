@@ -120,7 +120,7 @@ layout or the PWA are touched. Bug fixes get a regression test.
 
 **FE1-01 · Fourth page in the home pager** (M)
 As a user of Bears, I want a new page next to Piano, so that I can practise degrees without losing the pages I already use.
-- Given the app opens, then the pager shows Training, and four tabs are visible: Tuner, Training, Piano, then the new page (label content agreed with the designer, see Q1).
+- Given the app opens, then the pager shows Intervals (Training), and four tabs are visible: Intervals, Degrees, Piano, then Tuner (label content agreed with the designer, see Q1).
 - When I swipe left from Piano, or tap the new tab, or use the arrow keys on the tab list, then the new page becomes active and its tab is `aria-selected`.
 - Pages out of view are `inert`. Content of the new page never widens the document (the panel is `relative`). On a 320 px wide phone the four tabs fit without clipping or truncation in all 6 languages.
 - In short landscape the page's main action (Start) is visible without scrolling.

@@ -2,7 +2,7 @@ import { test, expect } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';
 
-const PAGES = [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']];
+const PAGES = [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']];
 
 test.describe('home pager @layout', () => {
   test('coming back from an exercise opens the Training page', async ({ page, seed }) => {
@@ -21,7 +21,7 @@ test.describe('home pager @layout', () => {
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('opens on Training; arrows, Home and End reach the fourth page', async ({ page, seed }) => {
+  test('opens on Intervals; arrows, Home and End reach the last page', async ({ page, seed }) => {
     await seed();
     await page.goto('/');
     const h = home(page);
@@ -34,15 +34,17 @@ test.describe('home pager @layout', () => {
       await expect(h.panel(label)).toBeInViewport({ ratio: 0.9 });
     };
     await page.keyboard.press('ArrowRight');
+    await expectOn(en['pager.degrees']);
+    await page.keyboard.press('ArrowRight');
     await expectOn(en['pager.piano']);
     await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.degrees']);
-    await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.degrees']);
-    await page.keyboard.press('Home');
     await expectOn(en['pager.tuner']);
+    await page.keyboard.press('ArrowRight');
+    await expectOn(en['pager.tuner']);
+    await page.keyboard.press('Home');
+    await expectOn(en['pager.train']);
     await page.keyboard.press('End');
-    await expectOn(en['pager.degrees']);
+    await expectOn(en['pager.tuner']);
   });
 
   test('tab tap and swipe select the page; pages out of view are inert; the indicator follows the tab', async ({

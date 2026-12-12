@@ -41,7 +41,7 @@ const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.day
 /** Renders the app with the Degrees page in view. */
 function openDegrees(): UserEvent {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   return user;
 }
 

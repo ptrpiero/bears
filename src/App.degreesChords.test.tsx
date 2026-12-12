@@ -37,7 +37,7 @@ const typeChip = (name: string) => within(degreesPage()).getByRole('button', { n
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   await user.click(degreesStart());
   return user;
 }
@@ -52,7 +52,7 @@ describe('Degrees chord functions (#143)', () => {
   it('picks a chord level in the melody chip, hiding the level chip, and goes back to single degrees', async () => {
     seedFunctional({ level: 3, melody: 2 });
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(typeChip(t('functional.melody.n', { n: 2 })));
     const sheet = within(dialog(en['functional.melody.title']));
     // Roman numerals on screen, the roots as degrees for screen readers; one word for C4 and C5.
@@ -165,7 +165,7 @@ describe('Degrees chord functions (#143)', () => {
       ],
     });
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(headerButton(en['stats.open']));
     const stats = within(dialog(en['stats.title']));
     expect(stats.getByText(en['stats.byDegree'])).toBeInTheDocument();

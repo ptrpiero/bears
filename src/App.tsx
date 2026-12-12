@@ -67,9 +67,9 @@ export default function App() {
   );
 }
 
-/** Pager pages by index; the app opens on Training, and Degrees last. */
-const TRAINING_PAGE = 1;
-const DEGREES_PAGE = 3;
+/** Pager pages by index: the app opens on Intervals (Training), then Degrees, then the free tools Piano and Tuner. */
+const TRAINING_PAGE = 0;
+const DEGREES_PAGE = 1;
 
 function AppContent({
   store,
@@ -89,7 +89,7 @@ function AppContent({
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
-  // itself opens on Training). A functional exercise started from Degrees therefore returns there.
+  // itself opens on Intervals). A functional exercise started from Degrees therefore returns there.
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const [homePage, setHomePage] = useState(TRAINING_PAGE);
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
@@ -365,16 +365,11 @@ function AppContent({
           <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
         ) : (
           <HomePager
-            // Tuner, Training, Piano and Degrees: it opens on Training, and back from an
+            // Intervals, Degrees, Piano and Tuner: it opens on Intervals, and back from an
             // exercise on the page the exercise started from.
             initialPage={homePage}
             onPageChange={setActivePage}
             pages={[
-              {
-                label: t('pager.tuner'),
-                icon: <TunerIcon />,
-                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
-              },
               {
                 label: t('pager.train'),
                 icon: <WaveIcon />,
@@ -385,11 +380,6 @@ function AppContent({
                     onChange={updateSettings}
                   />
                 ),
-              },
-              {
-                label: t('pager.piano'),
-                icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
               },
               {
                 label: t('pager.degrees'),
@@ -412,6 +402,16 @@ function AppContent({
                     onStart={handleStartDegrees}
                   />
                 ),
+              },
+              {
+                label: t('pager.piano'),
+                icon: <PianoIcon />,
+                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
+              },
+              {
+                label: t('pager.tuner'),
+                icon: <TunerIcon />,
+                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
               },
             ]}
           />

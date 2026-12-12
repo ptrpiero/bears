@@ -26,7 +26,7 @@ function swipeTo(index: number): void {
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   await user.click(degreesStart());
   return user;
 }
