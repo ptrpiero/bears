@@ -53,14 +53,14 @@ from Settings.
   sets the key, then a note plays and you name its scale degree (the tonic is always 1; levels go from the first
   degrees to the whole major scale, then minor and the chromatic degrees, with a wide register and melodies and
   chords too, or a custom set of degrees), or sing it. After every answer the note's path home is available, and the
-  degree keys let you compare. It has its own statistics section (the *Intervals / Degrees* switch in the statistics
+  degree keys let you compare. It has its own statistics section (the *Intervals / Scale* switch in the statistics
   sheet) and shares the day streak. Details and decisions: `docs/functional/README.md`.
 - **Voice** (S/A/T/B): restricts both notes of every singing question to the range of the voice (S C4–G5,
   A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Intervals page; with more than one voice selected the questions use their combined range. Listening does not depend on the
   voice: its questions start between C3 and C5 and never go below A2.
 
-- **Piano**: third page of the home screen (after *Degrees*), reachable with a horizontal swipe or from the tab bar at
-  the bottom (*Intervals* / *Degrees* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+- **Piano**: third page of the home screen (after *Scale*), reachable with a horizontal swipe or from the tab bar at
+  the bottom (*Intervals* / *Scale* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
   chip replays its last question and highlights its keys.

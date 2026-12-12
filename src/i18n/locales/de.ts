@@ -29,7 +29,7 @@ const dictionary: Dictionary = {
   'update.reload': 'Neu laden',
 
   'pager.label': 'Bereiche',
-  'pager.degrees': 'Stufen',
+  'pager.degrees': 'Tonleiter',
   'functional.title': 'Trainiere Stufen in einer Tonart',
   'pager.piano': 'Klavier',
   'pager.train': 'Intervalle',
@@ -121,7 +121,7 @@ const dictionary: Dictionary = {
   'stats.intervalValue.sing': '{name}: {points} von {max} Sternen',
   'stats.section': 'Bereich',
   'stats.section.intervals': 'Intervalle',
-  'stats.section.degrees': 'Stufen',
+  'stats.section.degrees': 'Tonleiter',
   'stats.byDegree': 'Nach Stufe',
   'stats.degreeValue': '{degree}: {correct} von {n}',
   'stats.degreeValue.sing': '{degree}: {points} von {max} Sternen',

@@ -30,7 +30,7 @@ const dictionary: Dictionary = {
   'update.reload': 'Recharger',
 
   'pager.label': 'Rubriques',
-  'pager.degrees': 'Degrés',
+  'pager.degrees': 'Gamme',
   'functional.title': 'Entraîne les degrés dans une tonalité',
   'pager.piano': 'Piano',
   'pager.train': 'Intervalles',
@@ -122,7 +122,7 @@ const dictionary: Dictionary = {
   'stats.intervalValue.sing': '{name}\u202f: {points} sur {max} étoiles',
   'stats.section': 'Section',
   'stats.section.intervals': 'Intervalles',
-  'stats.section.degrees': 'Degrés',
+  'stats.section.degrees': 'Gamme',
   'stats.byDegree': 'Par degré',
   'stats.degreeValue': '{degree}\u202f: {correct} sur {n}',
   'stats.degreeValue.sing': '{degree}\u202f: {points} sur {max} étoiles',

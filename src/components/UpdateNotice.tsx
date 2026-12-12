@@ -14,7 +14,7 @@ function checkOnForeground(_url: string, registration: ServiceWorkerRegistration
  * Registers the service worker and, once a new version is installed and waiting, offers to reload.
  * The new version takes over only on that tap, so a running exercise is never interrupted; while
  * `hidden` (during an exercise) the notice waits. `aboveBar` lifts it over the home tab bar (bottom
- * of the screen, 4.5 rem tall on a phone, 3.5 rem in short landscape where the bar is compact).
+ * of the screen: the floating bar's inset and height, 5.5 rem on a phone, 3.75 rem in short landscape).
  */
 export default function UpdateNotice({ hidden, aboveBar = false }: { hidden: boolean; aboveBar?: boolean }) {
   const { t } = useI18n();
@@ -25,7 +25,7 @@ export default function UpdateNotice({ hidden, aboveBar = false }: { hidden: boo
   if (!needRefresh || hidden) return null;
 
   const offset = aboveBar
-    ? 'bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] short-landscape:bottom-[calc(env(safe-area-inset-bottom)+3.5rem)]'
+    ? 'bottom-[calc(max(env(safe-area-inset-bottom),0.75rem)+5.5rem)] short-landscape:bottom-[calc(max(env(safe-area-inset-bottom),0.25rem)+3.75rem)]'
     : 'bottom-[max(env(safe-area-inset-bottom),1rem)]';
   return (
     <div className={`pointer-events-none fixed inset-x-0 ${offset} z-40 flex justify-center px-4`}>

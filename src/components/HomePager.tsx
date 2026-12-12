@@ -28,7 +28,9 @@ function prefersReducedMotion(): boolean {
  * The tab bar has four equal columns (every label fits at 320 px in every language: `truncate` is the
  * last resort). Its indicator is one element a quarter of the bar wide, moved with `translateX` in
  * `onScroll` through a ref (CSSOM, no React state per frame); a thin separator between the second and
- * third column groups the exercises (Intervals, Degrees) apart from the tools (Piano, Tuner).
+ * third column groups the exercises (Intervals, Degrees) apart from the tools (Piano, Tuner). The bar is a
+ * floating rounded card inset from the screen edges (64 px tall, 28 px radius, a soft shadow), compact in
+ * short landscape (icon and label in a row).
  *
  * Four pages: the separator sits at the middle of the bar.
  */
@@ -102,11 +104,11 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* Short landscape: the pages' height is what the header (4.25 rem with its top padding) and the compact bar (2.875 rem) leave. */}
+      {/* Short landscape: the pages' height is what the header (4.25 rem with its top padding) and the compact bar with its padding (2.875 + 0.5 rem) leave. */}
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.125rem)] short-landscape:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.625rem)] short-landscape:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
           <div
@@ -124,41 +126,50 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
         ))}
       </div>
 
-      <div
-        role="tablist"
-        aria-label={t('pager.label')}
-        onKeyDown={onTabKeyDown}
-        className="sticky bottom-0 z-30 -mx-4 grid grid-cols-4 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:mx-0 lg:rounded-2xl lg:border short-landscape:mx-0 short-landscape:rounded-2xl short-landscape:border"
-      >
-        <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 h-6 w-px -translate-y-1/2 bg-line" />
-        <span
-          ref={indicator}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 left-0 flex h-7 w-1/4 justify-center short-landscape:top-1 short-landscape:h-9"
+      {/* Sticky and in flow: the bar keeps its own height (pages are never covered), it is not part of the a11y tree. */}
+      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-4 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+        <div
+          role="tablist"
+          aria-label={t('pager.label')}
+          onKeyDown={onTabKeyDown}
+          className="relative mx-auto grid max-w-lg grid-cols-4 rounded-[28px] border border-line bg-surface shadow-[0_6px_20px_color-mix(in_oklab,var(--ink)_14%,transparent)] short-landscape:max-w-none short-landscape:rounded-2xl"
         >
-          <span className="h-full w-14 rounded-full bg-accent-soft short-landscape:w-full" />
-        </span>
-        {pages.map((item, i) => (
-          <button
-            key={i}
-            ref={(el) => {
-              tabs.current[i] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`pager-tab-${i}`}
-            aria-selected={page === i}
-            aria-controls={`pager-panel-${i}`}
-            tabIndex={page === i ? 0 : -1}
-            onClick={() => goTo(i)}
-            className={`relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-1.5 transition-colors duration-150 short-landscape:min-h-11 short-landscape:flex-row short-landscape:gap-2 short-landscape:py-0 ${
-              page === i ? 'text-ink' : 'text-muted hover:text-ink'
-            }`}
+          <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 h-7 w-px -translate-y-1/2 bg-line short-landscape:h-6" />
+          <span
+            ref={indicator}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-2 left-0 flex h-8 w-1/4 justify-center short-landscape:top-1 short-landscape:h-9"
           >
-            <span className={`shrink-0 text-base ${page === i ? 'motion-safe:animate-tab-pop' : ''}`}>{item.icon}</span>
-            <span className="block w-full truncate text-center text-[11px] leading-none font-semibold short-landscape:w-auto short-landscape:min-w-0">{item.label}</span>
-          </button>
-        ))}
+            <span className="h-full w-14 rounded-full bg-accent-soft short-landscape:w-full" />
+          </span>
+          {pages.map((item, i) => (
+            <button
+              key={i}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`pager-tab-${i}`}
+              aria-selected={page === i}
+              aria-controls={`pager-panel-${i}`}
+              tabIndex={page === i ? 0 : -1}
+              onClick={() => goTo(i)}
+              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-start gap-1 rounded-3xl px-0 pt-2 pb-1.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-2 short-landscape:rounded-2xl short-landscape:py-0 ${
+                page === i ? 'text-ink' : 'text-muted hover:text-ink'
+              }`}
+            >
+              <span
+                className={`flex h-8 w-14 shrink-0 items-center justify-center text-[22px] short-landscape:h-auto short-landscape:w-auto short-landscape:text-base ${page === i ? 'motion-safe:animate-tab-pop' : ''}`}
+              >
+                {item.icon}
+              </span>
+              <span className="block w-full truncate text-center text-xs leading-4 font-semibold max-[339px]:text-[11px] short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-xs">
+                {item.label}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

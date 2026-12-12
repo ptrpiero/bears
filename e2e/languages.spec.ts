@@ -29,7 +29,7 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await expect.poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     });
 
-    test(`${language}: four equal tab columns, the bar at the bottom of the screen and below the page`, async ({
+    test(`${language}: four equal tab columns, the bar floats above the bottom of the screen and below the page`, async ({
       page,
       seed,
     }) => {
@@ -42,16 +42,21 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await expect
         .poll(() => tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width)).then((w) => Math.max(...w) - Math.min(...w)))
         .toBeLessThanOrEqual(1);
-      // No safe area in the test browser: the bar's bottom edge is the bottom of the viewport.
-      await expect.poll(() => list.evaluate((el) => Math.abs(el.getBoundingClientRect().bottom - window.innerHeight))).toBeLessThanOrEqual(1);
-      // Scrolled to the end of the page, the pages end where the bar starts (the bar is sticky: at the top the
-      // page content scrolls under it).
+      // No safe area in the test browser: the floating bar sits 0.75 rem (12 px) above the bottom of the viewport
+      // and 12 px in from each side (the wrapper's padding).
+      await expect.poll(() => list.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(11);
+      await expect.poll(() => list.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(13);
+      await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(11);
+      await expect.poll(() => list.evaluate((el) => window.innerWidth - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(11);
+      // Scrolled to the end of the page, the pages end where the bar's wrapper starts (the wrapper is sticky
+      // and in flow: at the top the page content scrolls under it).
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect
         .poll(() =>
           list.evaluate((el) => {
-            const scroller = el.previousElementSibling as HTMLElement;
-            return scroller.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+            const wrapper = el.parentElement as HTMLElement;
+            const scroller = wrapper.previousElementSibling as HTMLElement;
+            return scroller.getBoundingClientRect().bottom - wrapper.getBoundingClientRect().top;
           }),
         )
         .toBeLessThanOrEqual(1);

@@ -26,7 +26,7 @@ const dictionary: Dictionary = {
   'update.reload': 'Ricarica',
 
   'pager.label': 'Sezioni',
-  'pager.degrees': 'Gradi',
+  'pager.degrees': 'Scala',
   'functional.title': 'Allena i gradi in una tonalità',
   'pager.piano': 'Piano',
   'pager.train': 'Intervalli',
@@ -118,7 +118,7 @@ const dictionary: Dictionary = {
   'stats.intervalValue.sing': '{name}: {points} stelle su {max}',
   'stats.section': 'Sezione',
   'stats.section.intervals': 'Intervalli',
-  'stats.section.degrees': 'Gradi',
+  'stats.section.degrees': 'Scala',
   'stats.byDegree': 'Per grado',
   'stats.degreeValue': '{degree}: {correct} su {n}',
   'stats.degreeValue.sing': '{degree}: {points} stelle su {max}',
