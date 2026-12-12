@@ -34,6 +34,7 @@ Decise il PO e, per delega ("sul resto decidi tu"), dal PM. Non si riaprono senz
 | D-F | MUS-02/MUS-13: riordino dei livelli | Sì, **senza migrazione**: l'app è ancora un prototipo (PO). I dati esistenti possono essere azzerati o ignorati | Evita codice di migrazione. La regola di CLAUDE.md «un cambio di versione non azzera i dati» va aggiornata quando si implementa F5/F6 |
 | D-G | F15 (#166): anello di tenuta più corto del timer di chiusura | Il tentativo si chiude dopo `HIT_HOLD_MS` di nota stabile, centrata o no; l'anello neutro si riempie nello stesso tempo | Unica opzione coerente con l'anello neutro di CLAUDE.md; cambia il giudizio del canto, da validare con un tester |
 | D-H | UX-19: scelta della lingua al primo avvio | **No** (PO): confligge con la lingua automatica dal browser (`system`, `resolveLanguage`). UX-19 è scartato | La lingua si cambia in Impostazioni |
+| D-I | Refinement delle storie | S-47 e S-60 scartate; S-53 solo range libero; S-45 senza bordone; S-38 giudizio esatto dal livello 2; S-69 con obiettivo ≥ 20%; S-79 diventa correzione di #10 | Dettaglio in `stories.md` e in `refinement/*.md` |
 
 Vincolo trasversale (PO): efficienza dell'app. Nessuna libreria nuova, nessun file audio, nessun peso significativo in più sul bundle (oggi 495 kB, 147,6 kB gzip); ogni fase misura la dimensione del bundle e ENG-24 (caricamento differito) sale in priorità se cresce.
 
@@ -84,7 +85,7 @@ Fuori dall'epica: #8 (portrait: in conflitto con il manifest senza `orientation`
 
 ## 4.3 Storie
 
-Le 79 storie (S-01…S-79, issue #167–#245) sono in `stories.md`, ordinate per dipendenza e fase. Ogni filone elenca le sue. Le tabelle di livelli e le soglie sono ipotesi da fissare in refinement.
+77 storie attive (S-01…S-79; S-47 e S-60 scartate, issue #167–#245) e 20 sotto-storie (#246–#265), con specifiche definitive di musicologo, designer e engineering in `refinement/`. Indice in `stories.md`.
 
 ## 5. Fasi
 

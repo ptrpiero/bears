@@ -402,7 +402,7 @@ Perché `N` anche in ascolto: la storia lo prevede solo nel canto; l'asimmetria 
 **Decisione.** Tieni con una regola unica, non per livello: la riga dei semitoni si mostra **solo se le risposte sono al massimo 8**. Coincide con i livelli 1–3 della tabella di S-33 (3, 5, 8 intervalli) e con ogni set "Custom" piccolo; da 9 risposte il pulsante mostra solo l'abbreviazione (già la soglia a cui `AnswerButtons` riduce l'altezza a `min-h-13`). Il beneficio resta da verificare con i tester, ma la regola è senza costo (si toglie una riga) e semplifica il layout di S-02.
 
 **Specifica UI definitiva.**
-- `AnswerButtons`: `ids.length <= 8` → seconda riga `text-xs text-muted` con `semitoneLabel`; altrimenti niente riga (il nome accessibile non cambia: i semitoni non sono nel nome del pulsante tra i due, restano visibili e quindi letti solo finché presenti; con più di 8 risposte il lettore legge abbreviazione e nome completo).
+- `AnswerButtons`: `ids.length <= 8` → seconda riga `text-xs text-muted` con `semitoneLabel`; altrimenti niente riga. Il nome accessibile è il testo del pulsante: con la riga "M3 4 semitones, Major third", senza "M3, Major third" (l'abbreviazione visibile resta contenuta nel nome, WCAG 2.5.3).
 - Con la riga assente il pulsante è alto `min-h-13` (52 px) in portrait, `min-h-11` in landscape (S-02).
 - La soglia 8 è una costante in `logic/levels.ts` (richiesta all'engineering) accanto alle soglie delle colonne.
 
@@ -667,7 +667,7 @@ Misure di partenza (390 px, build di produzione): tasto bianco 44 px di passo (2
 - Dato due tasti C4 ed E4 premuti in sequenza entro 1000 ms (il primo già rilasciato), allora la lettura visibile mostra "C4 – E4 · Major third" e la regione `status` contiene la frase "C 4 and E 4: Major third." senza ♯/♭ né glifi; con 1200 ms di distanza mostra solo la nota nuova.
 - Dato il rilascio, allora dopo 1500 ms la lettura è vuota senza annuncio; la regione non cambia testo più di una volta per pressione.
 - Dato il DOM, allora un solo elemento `status` nella pagina Piano.
-- Test: componente (con `Date`/timer controllati dalle utilità di test; non si falsifica `setTimeout`: si usa l'orologio esplicito passato al componente o le attese reali brevi di Testing Library se l'engineering le espone).
+- Richiesta all'engineering: la regola è una funzione pura in `logic/piano.ts` che riceve l'istante (`now`) come argomento, con le costanti `SEQUENCE_MS = 1000` e `READOUT_HOLD_MS = 1500`. Test: unit sulla funzione con tempi espliciti (sequenza entro/oltre 1000 ms, svuotamento dopo 1500 ms); componente solo per il cablaggio (due pressioni consecutive danno la coppia e un solo `status`); niente `setTimeout` finto.
 
 ---
 
@@ -784,7 +784,7 @@ Misure di partenza (390 px, build di produzione): tasto bianco 44 px di passo (2
 | 1280×800 | 800 / 800 | no |
 | 844×390, 667×375 | 390 / 390, 375 / 375 | no (le pagine scorrono dentro il pannello) |
 | **390×664** | **684 / 664** | **sì, 20 px** |
-| **375×667** (iPhone SE) | **684 / 667** | **sì, 17 px** (per calcolo; misurato 390×664 e 320×568) |
+| **375×667** (iPhone SE) | **684 / 667** | **sì, 17 px** (altezza del documento misurata; lo scroll è la differenza) |
 | **320×568** | **684 / 568** | **sì, 116 px** |
 
 Causa: il contenuto intrinseco più alto tra le quattro pagine è l'**Accordatore** (520 px: pulsante o lettura 144, corsia `h-56` 224, comandi `min-h-14` 56, `gap-6` ×2, `py-6` ×2); con header 64 px e barra delle schede 88 px il documento minimo è **684 px**; sotto quella altezza il documento scorre (iPhone in Safari con le barre visibili ha spesso 664–700 px). Seguono Piano (420–475) e Intervalli in Sing (452). La riga della storia ("la tastiera e le pagine scorrono solo in orizzontale") non si è mai violata: il pager scorre in orizzontale; è il documento che scorre in verticale. Va chiusa #10 con la correzione qui sotto (non "non riproducibile").
@@ -802,3 +802,65 @@ Causa: il contenuto intrinseco più alto tra le quattro pagine è l'**Accordator
 - Test: E2E `@layout` con le tre altezze critiche (568, 640, 664); regressione di #10.
 - **Non verificato**: il comportamento su iPhone reale con `dvh` (la barra degli indirizzi cambia l'altezza durante lo scorrimento): da provare a mano.
 
+
+---
+
+# §Z. Richieste esplicite agli altri ruoli, conflitti, chiavi i18n
+
+## Z.1 Richieste al musicologo (con la scelta attesa)
+
+| # | Storia | Richiesta | Scelta attesa dal designer |
+|---|---|---|---|
+| M1 | S-02, S-35 | Numero massimo di risposte dopo S-35 | 15 (12 + M9, m10, M10). Oltre 15: 6 colonne in landscape (3 righe) |
+| M2 | S-28 | Soglia di "Mixed up with": numero di scambi della stessa coppia | 2 scambi |
+| M3 | S-32 | Minimo di tentativi per mostrare la tendenza; soglia di "centrata"; misura di stabilità | 5 tentativi; ±5 cent; deviazione standard mostrata come banda ±SD |
+| M4 | S-36 | Nome dell'asse del livello con intervalli composti nelle sei lingue (`level.axis.compound`) | "Beyond the octave" e traduzioni brevi (≤ 22 caratteri) |
+| M5 | S-40, S-38 | Funzione pura che dà `{ intervalId, direction } \| null` per l'intervallo cantato, con la direzione solo dal livello di soglia | restituisce `null` se non riconducibile; la direzione compare nella frase solo se differisce da quella chiesta |
+| M6 | S-21 | Conferma che la forma con i due punti, senza articoli, è accettabile nelle sei lingue ("Era: Terza maggiore, discendente.") | sì; in alternativa chiavi di articolo per intervallo (13 × 6) che il designer sconsiglia |
+| M7 | S-43 | Termini brevi per ♯/♭ nelle sei lingue; per de "Kreuz"/"Be" | come in S-43 |
+| M8 | S-51 | Algoritmo di assegnazione dei livelli e delle note (4–5 domande d'ascolto crescenti, 2–3 note) | un'unica passata, una domanda per livello 1–4 (+ una per L5–L8 se serve), senza ritorno; esito = livello più alto superato |
+
+## Z.2 Richieste all'engineering (con la scelta attesa)
+
+| # | Storia | Richiesta | Scelta attesa |
+|---|---|---|---|
+| E1 | S-22 | Compare fuori dai limiti di `logic/question.ts` | trasporre la coppia di un'ottava dentro i limiti |
+| E2 | S-24 | Accensione dei tasti con lo stesso modello `highlightPlan`/`sounding` di Gradi | timer per cambio di piano, mai per frame; `KeyStrip` spostato in modulo neutro con prop `lit` |
+| E3 | S-37, S-02 | Soglie di layout (8 risposte per i semitoni, 12 per le 4 colonne) come costanti in `logic/levels.ts` | sì |
+| E4 | S-45 | Prova dell'ascolto del bordone da parte del microfono (cuffie, altoparlante di telefono); filtro per frequenza | filtro ±25 cent mentre suona e volume ridotto; esito documentato |
+| E5 | S-47 | Diapason passato come parametro, mai stato globale | sì (già nella storia) |
+| E6 | S-51, S-53 | Flusso di onboarding dal passo Estensione direttamente all'app ("Measure again" dalle Impostazioni) | stato `startStep: 'range'` e ritorno all'app al termine |
+| E7 | S-55 | Le lettere dei tasti del computer per posizione fisica (S-10, `event.code`) prima di S-55 | sì (`Z`/`X` per `KeyZ`/`KeyX`) |
+| E8 | S-57 | Regola della sequenza come funzione pura con `now` esplicito, costanti `SEQUENCE_MS`, `READOUT_HOLD_MS` | sì |
+| E9 | S-78 | Hook di pressione nel `Modal` (esito del `pointerdown` letto nel `click`) | sì |
+| E10 | S-79 | Variante `short-portrait` in `index.css` e `max-h-[calc(100dvh-9.5rem)]` come rete di sicurezza del pager | sì |
+
+## Z.3 Conflitti con `stories.md` e decisioni da registrare
+
+1. **S-02** "13 risposte → 4 colonne": sostituito da 4 colonne fino a 12 e **5** da 13 a 15 (3 righe al massimo). Con 4 colonne e 4 righe il banner a 375 px lascia 171 px a una griglia che ne richiede 188.
+2. **S-02** "feedback a destra": il feedback va a sinistra in landscape (stessa DOM order, posizionamento in griglia).
+3. **S-21** "Era una terza maggiore, discendente.": sostituita dalla forma con i due punti ("It was: Major third, descending."): evita tabelle di articoli (M6).
+4. **S-25** "etichetta visibile di una o due parole": diventa l'etichetta intera `sing.retry` su due righe se serve (WCAG 2.5.3); il cambio di `RecordBar` vale anche per il canto di Gradi.
+5. **S-54** "in `muted`": sostituito da `zinc-600` fisso, perché i tasti sono bianchi in ogni tema.
+6. **S-56**: scelta l'uscita "eccezione documentata" (nero ≥ 24×44, WCAG 2.5.8), non 32×44.
+7. **S-60**: scartata (backlog). Se il PO la tiene, in Impostazioni e mai nella pagina Piano.
+8. **S-53**: niente nuove voci (mezzo, baritono); il "range libero" è la carta "My range" + estremi a mano. Il secondo punto della storia esce dall'epica.
+9. **S-45**: un solo controllo (bordone, toggle) al posto di "tocco sulla nota o sul readout" e "opzione".
+10. **S-79** cambia natura: da "verificare" a "correggere" (riproducibile sotto 684 px di altezza); vanno aggiornati stima e fase (la correzione tocca Accordatore, Piano, Start in Sing).
+11. **S-24**: i due tasti si riempiono "mentre suonano" e a riposo hanno entrambi il contorno; la storia diceva "contorno per la partenza, `accent-key` per l'arrivo": si perde la distinzione statica tra i due, ma si guadagna la coerenza con "solo mentre suonano".
+12. **S-34**/**S-36**: il badge dell'esercizio non nomina più la direzione con un livello numerato; il suggerimento del foglio nomina l'asse (non c'è un'altra via per distinguere L5–L8).
+13. **S-26/S-27**: nessuna UI (chiuse per il designer).
+
+## Z.4 Nuove chiavi i18n (en esatto; il resto nei dizionari come indicato nelle storie)
+
+`answers.compare` "Listen to the intervals"; `exercise.was` "It was: {name}, {direction}."; `exercise.chosen` "You chose: {name}."; `sing.sung` "You sang: {name}."; `sing.sungDirection` "You sang: {name}, {direction}."; `stats.confused` "Mixed up with {name}"; `stats.tend.flat` "Tends flat · {n} cents"; `stats.tend.sharp` "Tends sharp · {n} cents"; `stats.tend.centred` "Close to the note"; `stats.direction.all` "All"; `level.axis.compound` "Beyond the octave"; `settings.noteNames` "Note names"; `settings.sharps` "♯ Sharps"; `settings.flats` "♭ Flats"; `tuner.startLabel` "Turn on the microphone"; `tuner.reference` "Reference note"; `tuner.referenceShort` "Reference"; `settings.pitch` "Reference pitch"; `settings.pitchValue` "A4 = {hz} Hz"; `settings.pitchLower` "Lower the reference pitch"; `settings.pitchRaise` "Raise the reference pitch"; `onboarding.captured.low` "Lowest note: {note}."; `onboarding.captured.high` "Highest note: {note}."; `onboarding.chooseVoice` "Choose a voice"; `onboarding.setRange` "Set by hand"; `voice.mine` "My range"; `settings.measure` "Measure again"; `common.done` "Done"; `placement.start` "Take a short test"; `placement.ear.progress` "Question {n} of {total}"; `placement.voice.progress` "Note {n} of {total}"; `placement.noted` "Noted"; `placement.skipVoice` "Skip singing"; `placement.result` "Where to start"; `placement.use` "Start here"; `placement.pick` "I’ll choose myself"; `piano.octaveDown` "Octave down"; `piano.octaveUp` "Octave up"; `piano.base` "Keys start at {note}."; `piano.reading` "{low} and {high}: {interval}."; `intervals.min` "At least {n} intervals."
+
+Ogni chiave nuova richiede le sei lingue e il test `translations.test.ts` (chiavi e segnaposto); le etichette visibili che sono anche il nome di un controllo contengono lo stesso testo (WCAG 2.5.3).
+
+## Z.5 Incertezze finali
+
+- Lettori di schermo (VoiceOver, TalkBack, NVDA): nessuna prova. Le regioni `status`/`alert` di S-48, S-57, S-72, S-74 e le assenze di `aria-pressed` di S-58 sono scelte di buona pratica non verificate sul campo.
+- iPhone/WebKit/Firefox: non provati. In particolare il gesto sul bordo della tastiera (S-55), `dvh` con barre dinamiche (S-79), il bordone e il microfono (S-45).
+- Tema scuro e altre palette: solo i test dei token (`palettes.test.ts`); nessuno screenshot. L'unica scelta che dipende da un contrasto non coperto è S-54 (risolta con colori fissi).
+- Altezze dei layout di landscape (S-02, S-03): calcolate dalle parti misurate; l'E2E è l'arbitro. I casi L3 con il banner sono eccezioni dichiarate.
+- Lunghezze di de/fr/pt/es: stimate, non misurate; ogni criterio "non troncato a 320 px" richiede la prova nelle sei lingue (`languages.spec`).
