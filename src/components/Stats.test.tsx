@@ -401,7 +401,7 @@ describe('statistics: Degrees section', () => {
     seedSettings({ practice: 'choose' });
     seedFunctional({ practice: 'sing', sung: [{ degree: '1', points: 3 }] });
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(headerButton(en['stats.open']));
     const sheet = within(dialog(en['stats.title']));
     expect(sheet.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();

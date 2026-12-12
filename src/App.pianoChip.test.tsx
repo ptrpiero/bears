@@ -45,7 +45,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const asked = fq('5', { tonic: 62 });
     functionalQuestions.push(asked);
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     await home(user);
     engine.playSchedule.mockClear();
@@ -68,7 +68,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await openPiano(user);
     expect(degreesChip()).toBeNull();
     expect(chips()).toHaveLength(1);
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
@@ -76,7 +76,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     expect(chips()).toHaveLength(1);
     // And the other way round: an interval exercise after a Degrees one takes the chip back.
     questions.push(question('M3', 60, 'ascending'));
-    swipeTo(1);
+    swipeTo(0);
     await user.click(trainingStart());
     await home(user);
     await openPiano(user);
@@ -87,14 +87,14 @@ describe('Piano chip replaying the last Degrees question', () => {
   it('stops when the Piano page leaves the view', async () => {
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
     swipeTo(2);
     await user.click(degreesChip()!);
     engine.stopAll.mockClear();
-    swipeTo(1);
+    swipeTo(0);
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
@@ -102,7 +102,7 @@ describe('Piano chip replaying the last Degrees question', () => {
   async function replayFromPiano(asked = fq('5')): Promise<User> {
     functionalQuestions.push(asked);
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
@@ -120,7 +120,7 @@ describe('Piano chip replaying the last Degrees question', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     engine.stopAll.mockClear();
-    swipeTo(1);
+    swipeTo(0);
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
@@ -150,7 +150,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     // Leaving the Piano page stops the replay; the next exercise's resolution then plays untouched.
     const asked = fq('3');
     functionalQuestions.push(asked);
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     await user.click(degreeKey('3'));
     expect(engine.playSchedule.mock.calls.at(-1)?.[0]).toEqual(scheduledNotes.resolution(asked));
@@ -170,7 +170,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const user = await replayFromPiano();
     engine.playSchedule.mockRejectedValueOnce(new Error('no audio'));
     await user.click(degreesChip()!);
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     expect(screen.queryByRole('alert')).toBeNull();
   });
