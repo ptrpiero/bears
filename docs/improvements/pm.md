@@ -78,7 +78,7 @@ Decisione del PO. Intervalli adotta la forma di Gradi: 8 livelli cumulativi; i p
 - #120 `useFrameHandler` in layout effect → F13 (#163)
 - #119 Modal chiusa dal padding → F14 (#164)
 - #10 scroll verticale nella home (da verificare) → F14 (#164)
-- #108 livelli dinamici → F5/F6 (#155, #156), da chiudere o riformulare
+- #108 livelli dinamici: chiusa, assorbita da F5/F6 (#155, #156)
 
 Fuori dall'epica: #8 (portrait: in conflitto con il manifest senza `orientation`, WCAG 1.3.4), #9 e #17 (statistiche, epica a parte).
 
