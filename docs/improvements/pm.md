@@ -70,6 +70,19 @@ Dipendenze principali:
 
 Decisione del PO. Intervalli adotta la forma di Gradi: 8 livelli cumulativi; i primi 4 allargano l'insieme (3 → 5 → 8 → 12 intervalli), gli altri quattro lo mantengono e cambiano un asse alla volta (direzione, armonico, composti), come i livelli 4, 7 e 8 di Gradi. Con un livello numerato il livello decide la direzione, in ascolto come già in canto. Ascolto e canto restano progressioni separate, con le stesse regole di mastery (F5). Le tabelle proposte, la sequenza e le regole sono nell'issue #156 e sono ipotesi [E] da validare con musicologo e tester. Nessuna migrazione (D-F).
 
+## 4.2 Issue esistenti assorbite
+
+## Issue esistenti assorbite
+- #146 bug landscape corto → F2 (#152)
+- #118 «Salta» durante il permesso del microfono → F9 (#159)
+- #120 `useFrameHandler` in layout effect → F13 (#163)
+- #119 Modal chiusa dal padding → F14 (#164)
+- #10 scroll verticale nella home (da verificare) → F14 (#164)
+- #108 livelli dinamici → F5/F6 (#155, #156), da chiudere o riformulare
+- #37 avanzamento automatico del canto → F7 (#157), insieme a F15
+
+Fuori dall'epica: #8 (portrait: in conflitto con il manifest senza `orientation`, WCAG 1.3.4), #9 e #17 (statistiche, epica a parte).
+
 ## 5. Fasi
 
 **Fase 0, rischi e correzioni piccole (indipendenti, quick win)**
