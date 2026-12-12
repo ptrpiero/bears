@@ -82,6 +82,10 @@ Decisione del PO. Intervalli adotta la forma di Gradi: 8 livelli cumulativi; i p
 
 Fuori dall'epica: #8 (portrait: in conflitto con il manifest senza `orientation`, WCAG 1.3.4), #9 e #17 (statistiche, epica a parte).
 
+## 4.3 Storie
+
+Le 79 storie (S-01…S-79, issue #167–#245) sono in `stories.md`, ordinate per dipendenza e fase. Ogni filone elenca le sue. Le tabelle di livelli e le soglie sono ipotesi da fissare in refinement.
+
 ## 5. Fasi
 
 **Fase 0, rischi e correzioni piccole (indipendenti, quick win)**
