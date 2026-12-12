@@ -79,7 +79,6 @@ Decisione del PO. Intervalli adotta la forma di Gradi: 8 livelli cumulativi; i p
 - #119 Modal chiusa dal padding → F14 (#164)
 - #10 scroll verticale nella home (da verificare) → F14 (#164)
 - #108 livelli dinamici → F5/F6 (#155, #156), da chiudere o riformulare
-- #37 avanzamento automatico del canto → F7 (#157), insieme a F15
 
 Fuori dall'epica: #8 (portrait: in conflitto con il manifest senza `orientation`, WCAG 1.3.4), #9 e #17 (statistiche, epica a parte).
 
