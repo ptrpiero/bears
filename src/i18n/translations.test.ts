@@ -58,6 +58,11 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe('dictionaries', () => {
+  it.each(LANGUAGES)('uses complete sentences for listening feedback in %s', (language) => {
+    expect(DICTIONARIES[language]['exercise.was']).toMatch(/^[^()]+: \{name\}, \{direction\}\.$/);
+    expect(DICTIONARIES[language]['exercise.chosen']).toMatch(/^[^()]+: \{name\}\.$/);
+  });
+
   it('every language has the keys of the reference (English), plus optional plural categories only', () => {
     for (const language of LANGUAGES) {
       const keys = Object.keys(DICTIONARIES[language]);

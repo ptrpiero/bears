@@ -49,7 +49,8 @@ interface SingExerciseProps {
 
 /**
  * A singing round: the interval and its start note, the hints, the live guide or voice ring while
- * recording, the outcome of the last attempt and the record bar. The attempt logic is
+ * recording, the outcome of the last attempt and the record bar. In short landscape the right
+ * column shares its height between the meter or result and the controls. The attempt logic is
  * `useSingAttempt`, the per-frame meters `useVoiceMeters` (refs only, no render per audio frame).
  */
 export default function SingExercise({
@@ -121,11 +122,12 @@ export default function SingExercise({
   const showLane = guide && (recording || !finished);
 
   return (
-    <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
+    <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6 short-landscape:gap-2 short-landscape:py-2">
       <SessionBar stats={stats} stars onHome={onHome} />
 
       {suggestion !== null && (
         <SuggestionBanner
+          beside
           key={`${suggestion.kind}${suggestion.level}`}
           suggestion={suggestion}
           message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
@@ -134,12 +136,12 @@ export default function SingExercise({
         />
       )}
 
-      <div className="flex flex-1 flex-col gap-3 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:grid short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-4">
-        <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:sticky lg:top-6 lg:min-h-[26rem] lg:items-center lg:justify-center lg:gap-8 lg:py-10 lg:text-center">
-          <div className="flex items-center justify-between gap-4 lg:flex-col lg:gap-8">
+      <div className="flex flex-1 flex-col gap-3 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-4">
+        <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:sticky lg:top-6 lg:min-h-[26rem] lg:items-center lg:justify-center lg:gap-8 lg:py-10 lg:text-center short-landscape:self-start short-landscape:gap-2 short-landscape:px-3 short-landscape:py-3">
+          <div className="flex items-center justify-between gap-4 short-landscape:gap-1 lg:flex-col lg:gap-8">
             <h2
               id="sing-title"
-              className="flex min-w-0 items-center gap-3 font-display text-2xl leading-tight font-bold text-balance max-[360px]:text-xl lg:flex-col lg:gap-4 lg:text-4xl"
+              className="flex min-w-0 items-center gap-3 font-display text-2xl leading-tight font-bold text-balance max-[360px]:text-xl short-landscape:text-xl short-landscape:gap-1 lg:flex-col lg:gap-4 lg:text-4xl"
             >
               <span
                 role="img"
@@ -160,7 +162,7 @@ export default function SingExercise({
               className="group flex shrink-0 rounded-full p-1 disabled:opacity-40"
             >
               <span
-                className={`grid size-16 place-items-center rounded-full border-2 transition group-active:scale-95 max-[360px]:size-14 lg:size-28 ${
+                className={`grid size-16 place-items-center rounded-full border-2 transition group-active:scale-95 max-[360px]:size-14 short-landscape:size-14 lg:size-28 ${
                   playing
                     ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
                     : 'border-accent/50 bg-accent-soft text-accent-text group-hover:border-accent'
@@ -171,7 +173,7 @@ export default function SingExercise({
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-line pt-3 lg:w-full lg:max-w-xs lg:flex-col lg:gap-5 lg:border-t-0 lg:pt-0">
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-3 short-landscape:pt-2 short-landscape:gap-1 lg:w-full lg:max-w-xs lg:flex-col lg:gap-5 lg:border-t-0 lg:pt-0">
             <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
             <SingAids offerGuide={!settings.singGuide} guide={guide} disabled={recording} onAid={takeAid} />
           </div>
@@ -183,9 +185,9 @@ export default function SingExercise({
           )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 lg:gap-4">
+        <div className="flex flex-1 flex-col gap-3 lg:gap-4 short-landscape:gap-2">
           {showLane && (
-            <div className="flex max-h-96 flex-1 justify-center py-1 lg:h-80 lg:flex-none">
+            <div className="flex max-h-96 flex-1 justify-center py-1 short-landscape:py-0 lg:h-80 lg:flex-none">
               <GuideLane tolerance={tolerance} dotRef={dotRef} active={recording} />
             </div>
           )}
@@ -198,6 +200,7 @@ export default function SingExercise({
 
           {!recording && finished && (
             <SingResult
+              hasOffer={suggestion !== null}
               result={result}
               title={resultTitle}
               startMidi={question.startMidi}

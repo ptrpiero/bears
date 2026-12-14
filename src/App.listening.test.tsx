@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getInterval, type IntervalId } from './logic/intervals';
+import { createT, LANGUAGES } from './i18n/translations';
 import { intervalName, intervalShort, semitoneLabel } from './i18n/labels';
 import { dayKey, practiceTotals, type Attempt } from './logic/stats';
 import { intervalsForLevel, type LevelNumber } from './logic/levels';
@@ -48,6 +49,29 @@ function masteredStats(level: LevelNumber): Attempt[] {
 }
 
 describe('listening flow', () => {
+  it.each(LANGUAGES)('announces complete feedback sentences in %s', async (language) => {
+    const translate = createT(language);
+    seedSettings({ language, practice: 'choose', level: 1 });
+    questions.push(question('M3', 60, 'descending'));
+    const { user, container } = renderApp();
+    const page = within(screen.getByRole('tabpanel', { name: translate('pager.train') }));
+    await user.click(page.getByRole('button', { name: translate('start.begin') }));
+    const group = screen.getByRole('group', { name: translate('answers.group') });
+    expect(group).toHaveClass('short-landscape:grid-cols-4');
+    const live = container.querySelector('section [aria-live="polite"][aria-atomic="true"]');
+    expect(live?.parentElement).toHaveClass('min-h-24', 'max-[360px]:min-h-34', 'short-landscape:min-h-[5.5rem]');
+    expect(live).toBeEmptyDOMElement();
+    await user.click(within(group).getByRole('button', { name: new RegExp(translate('interval.P8.name')) }));
+    const was = translate('exercise.was', {
+      name: translate('interval.M3.name'),
+      direction: translate('direction.descending'),
+    });
+    const chosen = translate('exercise.chosen', { name: translate('interval.P8.name') });
+    for (const sentence of [was, chosen]) {
+      expect(live).toHaveTextContent(sentence.replace(/\s/g, ' '));
+    }
+  });
+
   it('plays the queued interval and records a right answer', async () => {
     seedSettings({ practice: 'choose', level: 1 });
     questions.push(question('P5', 60, 'ascending'));

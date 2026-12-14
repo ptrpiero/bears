@@ -33,7 +33,7 @@ export function AidButton({
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
-      className="group flex w-13 flex-col items-center gap-1 text-xs leading-none font-semibold text-muted disabled:opacity-40"
+      className="group flex w-13 flex-col items-center text-xs leading-4 font-semibold text-muted disabled:opacity-40"
     >
       <span
         className={`grid size-11 place-items-center rounded-full border text-xl transition-colors ${

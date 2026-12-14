@@ -64,6 +64,12 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Pixel 7'] }, grepInvert: /@landscape/ },
     { name: 'phone-landscape', use: phoneLandscape, grep: /@layout|@landscape/ },
     { name: 'desktop', use: { ...devices['Desktop Chrome'] }, grep: /@layout/, grepInvert: /@landscape/ },
+    ...[{ width: 844, height: 390 }, { width: 667, height: 375 }].map((viewport) => ({
+      name: `interval-landscape-${viewport.width}`,
+      use: { ...phoneLandscape, viewport },
+      testMatch: /(?:interval-landscape|level-offer)\.spec\.ts$/,
+      grep: /@landscape/,
+    })),
     ...engines,
   ],
   webServer: {
