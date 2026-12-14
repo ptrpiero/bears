@@ -1,7 +1,7 @@
 import type { Settings } from './settings';
 import type { IntervalId } from './intervals';
-import { resolveIntervals, singPool } from './levels';
-import { modeForPractice, poolDirections, type Direction, type Mode } from './modes';
+import { LISTEN_LEVELS, resolveIntervals, singPool } from './levels';
+import { poolDirections, type Direction, type Mode } from './modes';
 import type { SingSession } from './score';
 import { rangeForVoices, type NoteRange } from './voices';
 
@@ -23,7 +23,7 @@ export function unlockedFor(session: SingSession, s: Settings): boolean {
 }
 
 /**
- * The pool of the current practice (listening: level and mode; singing: `singPool` and the range of
+ * The pool of the current practice (listening: numbered directions or custom mode; singing: `singPool` and the range of
  * the voices). The voices never affect listening: their chips are shown only in singing.
  */
 export function questionPool(s: Settings, session: SingSession): QuestionPool {
@@ -31,7 +31,10 @@ export function questionPool(s: Settings, session: SingSession): QuestionPool {
     const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
     return { ...pool, range: rangeForVoices(s.voices) };
   }
-  return { intervals: resolveIntervals(s.level, s.customIntervals), mode: modeForPractice(s.mode, false) };
+  const intervals = resolveIntervals(s.level, s.customIntervals);
+  if (s.level === 'custom') return { intervals, mode: s.mode };
+  const { directions } = LISTEN_LEVELS[s.level];
+  return { intervals, mode: directions.length === 1 ? directions[0]! : 'mixed', directions };
 }
 
 /** The directions the current pool asks (mastery needs each of them). */
@@ -46,9 +49,8 @@ export function questionDirections(s: Settings, session: SingSession): readonly 
  * the range of the notes).
  */
 export function poolKey(s: Settings, session: SingSession): string {
-  if (s.practice === 'sing') {
-    const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
-    return `sing|${pool.mode}|${pool.directions.join(',')}|${s.voices.join('')}|${pool.intervals.join(',')}`;
-  }
-  return `choose|${modeForPractice(s.mode, false)}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
+  const pool = questionPool(s, session);
+  const directions = poolDirections(pool.mode, pool.directions);
+  const voices = s.practice === 'sing' ? s.voices.join('') : '';
+  return [s.practice, directions.join(','), voices, pool.intervals.join(',')].join('|');
 }

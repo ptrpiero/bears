@@ -75,9 +75,9 @@ export function stripRange(notes: readonly number[], pad = 2, minWhites = 8): [f
 }
 
 export interface HeldInterval {
-  /** Interval within one octave (an octave is P8, never folded to the unison). */
+  /** Named interval, including the four listening compounds. */
   intervalId: IntervalId;
-  /** Extra octaves for compound intervals (a tenth = M3 + 1). */
+  /** Extra octaves for unnamed compounds. */
   octaves: number;
 }
 
@@ -85,6 +85,8 @@ export interface HeldInterval {
 export function intervalBetween(a: number, b: number): HeldInterval | null {
   const semitones = Math.abs(Math.round(b) - Math.round(a));
   if (semitones === 0) return null;
+  const named = INTERVALS.find(i => i.semitones === semitones);
+  if (named) return { intervalId: named.id, octaves: 0 };
   const octaves = Math.floor((semitones - 1) / 12);
   const simple = semitones - 12 * octaves;
   const interval = INTERVALS.find((i) => i.semitones === simple);

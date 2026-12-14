@@ -1,6 +1,7 @@
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort, semitoneLabel } from '../i18n/labels';
 import { getInterval, type IntervalId } from '../logic/intervals';
+import { SEMITONE_LABEL_LIMIT } from '../logic/levels';
 import { ANSWER_KEYS } from '../logic/shortcuts';
 import { CheckIcon, CrossIcon } from './icons';
 
@@ -24,6 +25,7 @@ const STYLES: Record<State, string> = {
 /** Columns based on the number of answers, to avoid orphan buttons. */
 function gridColumns(count: number): string {
   const spanOddLast = '[&>*:last-child:nth-child(odd)]:col-span-2';
+  if (count === 16) return 'grid-cols-4';
   if (count <= 3) return 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-1';
   if (count <= 8) return `grid-cols-2 ${spanOddLast}`;
   return `grid-cols-2 sm:grid-cols-3 ${spanOddLast} sm:[&>*:last-child:nth-child(odd)]:col-span-1`;
@@ -31,9 +33,10 @@ function gridColumns(count: number): string {
 
 export default function AnswerButtons({ intervals: ids, correct, answer, comparing, onAnswer }: AnswerButtonsProps) {
   const { t } = useI18n();
+  const showSemitones = ids.length <= SEMITONE_LABEL_LIMIT;
   const answered = answer !== null;
 
-  // Three rows at most, including the planned compound intervals. Span the full right column
+  // Three rows at most, including compound intervals. Span the full right column
   // and reserve 52 px plus an 8 px gap for the action, independent of the taller feedback row.
   const landscapeColumns = ids.length <= 12 ? 'short-landscape:grid-cols-4'
     : ids.length <= 15 ? 'short-landscape:grid-cols-5' : 'short-landscape:grid-cols-6';
@@ -67,16 +70,14 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
               if (answered && answer === id && event.detail > 1) return;
               onAnswer(id);
             }}
-            className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 short-landscape:min-h-11 short-landscape:px-1 short-landscape:py-0 motion-safe:transition ${style}`}
+            className={`relative flex ${!showSemitones ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 ${ids.length > 12 ? 'px-1' : 'px-3'} short-landscape:min-h-11 short-landscape:px-1 short-landscape:py-0 motion-safe:transition ${style}`}
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-success" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-danger" />}
             {/* The name is the visible text (WCAG 2.5.3: voice control users say what they see), then the
                 full interval name for screen readers when the short one is an abbreviation. */}
-            <span className={`font-display text-lg leading-tight font-bold ${ids.length > 12 ? 'short-landscape:text-sm' : ''}`}>{short}</span>
-            <span className={`text-xs ${ids.length > 8 ? 'short-landscape:hidden' : ''} text-muted`}>
-              {semitoneLabel(t, interval.semitones)}
-            </span>
+            <span className={`font-display leading-tight font-bold ${ids.length > 12 ? 'text-sm sm:text-base short-landscape:text-sm' : 'text-lg'}`}>{short}</span>
+            {showSemitones && <span className="text-xs text-muted">{semitoneLabel(t, interval.semitones)}</span>}
             {name !== short && <span className="sr-only">, {name}</span>}
             {suffix && <span className="sr-only">{suffix}</span>}
           </button>

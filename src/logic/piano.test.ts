@@ -63,7 +63,10 @@ describe('intervalBetween', () => {
 
   it('an octave is an octave; compound intervals keep their extra octaves', () => {
     expect(intervalBetween(60, 72)).toEqual({ intervalId: 'P8', octaves: 0 });
-    expect(intervalBetween(60, 76)).toEqual({ intervalId: 'M3', octaves: 1 });
+    expect(intervalBetween(60, 74)).toEqual({ intervalId: 'M9', octaves: 0 });
+    expect(intervalBetween(60, 76)).toEqual({ intervalId: 'M10', octaves: 0 });
+    expect(intervalBetween(79, 60)).toEqual({ intervalId: 'P12', octaves: 0 });
+    expect(intervalBetween(60, 73)).toEqual({ intervalId: 'm2', octaves: 1 });
     expect(intervalBetween(48, 72)).toEqual({ intervalId: 'P8', octaves: 1 });
   });
 

@@ -1,4 +1,5 @@
 import { midiToFrequency } from '../src/audio/midi';
+import { levelsForExperience } from '../src/logic/levels';
 import { noteName } from '../src/i18n/format';
 import { voicesForRange, VOICES, type Voice } from '../src/logic/voices';
 import { STORAGE_KEY } from '../src/storage';
@@ -23,7 +24,7 @@ test.describe('onboarding', () => {
     await expect(voiceCard(page, 'S')).toHaveAttribute('aria-checked', 'false');
     await page.getByRole('button', { name: en['onboarding.next'] }).click();
     await expect(page.getByRole('heading', { name: en['onboarding.level'] })).toBeFocused();
-    await page.getByRole('button', { name: en['experience.intermediate'] }).click();
+    await page.getByRole('button', { name: en['experience.advanced'] }).click();
 
     const h = home(page);
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
@@ -33,7 +34,7 @@ test.describe('onboarding', () => {
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toHaveCount(0);
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
-    expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], level: 2, singLevel: 2 });
+    expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], ...levelsForExperience('advanced') });
   });
 
   test('range check: a held low and high note choose every voice that fits', async ({ page, seed, voice }) => {

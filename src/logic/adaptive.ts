@@ -1,4 +1,4 @@
-import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
+import { INTERVAL_IDS, isChooseIntervalId, isSingIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import type { Rng } from './question';
@@ -214,12 +214,12 @@ export function pickItem(
   return candidates[candidates.length - 1] as Item;
 }
 
-/** Item keys are `practice:interval:direction`; listening never has the unison. */
+/** Item keys are `practice:interval:direction`; Unison is singing-only, compounds are listening-only. */
 function isValidKey(key: string): boolean {
   const [practice, intervalId, direction, ...rest] = key.split(':');
   if (rest.length > 0 || !DIRECTIONS.some((d) => d === direction)) return false;
   if (practice === 'choose') return isChooseIntervalId(intervalId);
-  if (practice === 'sing') return isIntervalId(intervalId);
+  if (practice === 'sing') return isSingIntervalId(intervalId);
   return false;
 }
 

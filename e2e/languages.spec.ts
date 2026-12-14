@@ -1,6 +1,7 @@
-import { DICTIONARIES, LANGUAGES } from '../src/i18n/translations';
+import { createT, DICTIONARIES, LANGUAGES } from '../src/i18n/translations';
+import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/logic/levels';
 import { test, expect } from './fixtures';
-import { waitForAppFont } from './helpers';
+import { escapeRegExp, waitForAppFont } from './helpers';
 
 test.describe('home tabs in every language on a narrow phone (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });
@@ -60,6 +61,43 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
           }),
         )
         .toBeLessThanOrEqual(1);
+    });
+  }
+});
+
+test.describe('listening levels at 320 px @layout', () => {
+  test.use({ viewport: { width: 320, height: 720 }, reducedMotion: 'reduce' });
+
+  for (const language of LANGUAGES) {
+    test(`${language}: level hints fit and the four-column grid stays tappable`, async ({ page, seed }) => {
+      const t = createT(language);
+      await seed({ settings: { language, autoPlay: false } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const start = page.getByRole('tabpanel', { name: t('pager.train') });
+      await start.getByRole('button', { name: t('level.n', { n: 1 }) }).click();
+      const sheet = page.getByRole('dialog', { name: t('start.level') });
+      const options = sheet.getByRole('radio');
+      await expect(options).toHaveCount(LEVEL_NUMBERS.length + 1);
+      expect(await options.evaluateAll(els => els.flatMap(el =>
+        [...el.closest('label')!.querySelectorAll('span:not(.sr-only)')]
+          .filter(span => span.clientWidth > 0 && span.scrollWidth > span.clientWidth)
+          .map(span => span.textContent),
+      ))).toEqual([]);
+
+      const last = sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('level.n', { n: MAX_LEVEL }))}\\s*,`) });
+      await expect(last).toHaveAccessibleName(new RegExp(escapeRegExp(t('interval.P12.name'))));
+      await sheet.getByText(t('level.n', { n: MAX_LEVEL }), { exact: true }).click();
+      await start.getByRole('button', { name: t('start.begin') }).click();
+      const answers = page.getByRole('group', { name: t('answers.group') }).getByRole('button');
+      await expect(answers).toHaveCount(intervalsForLevel(MAX_LEVEL).length);
+      const boxes = await answers.evaluateAll(buttons => buttons.map(button => button.getBoundingClientRect().toJSON()));
+      expect(new Set(boxes.map(box => box.x)).size).toBe(4);
+      expect(new Set(boxes.map(box => box.y)).size).toBe(4);
+      for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+      await answers.last().click();
+      await expect(page.getByRole('button', { name: t('exercise.next') })).toBeFocused();
     });
   }
 });

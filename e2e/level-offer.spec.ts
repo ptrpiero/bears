@@ -1,7 +1,6 @@
 import { midiToFrequency } from '../src/audio/midi';
 import { createT, type Language } from '../src/i18n/translations';
 import { intervalsForLevel, intervalsForSingLevel } from '../src/logic/levels';
-import { DIRECTIONS } from '../src/logic/modes';
 import { masteryWindow } from '../src/logic/mastery';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
@@ -43,7 +42,7 @@ for (const language of LANGUAGES) {
     test('listening: Next stays in view and the offer and answers are reachable', async ({ page, seed }) => {
       const ids = intervalsForLevel(1);
       const stats = Array.from({ length: masteryWindow('choose', ids.length) }, (_, i): Attempt => ({
-        practice: 'choose', level: 1, intervalId: ids[i % ids.length]!, direction: DIRECTIONS[i % DIRECTIONS.length]!,
+        practice: 'choose', level: 1, intervalId: ids[i % ids.length]!, direction: 'ascending',
         correct: true, date: new Date(),
       }));
       await seed({ settings: { practice: 'choose', level: 1, mode: 'mixed', language }, stats });

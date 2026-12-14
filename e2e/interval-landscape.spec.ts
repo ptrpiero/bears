@@ -1,4 +1,4 @@
-import { intervalsForLevel } from '../src/logic/levels';
+import { intervalsForLevel, MAX_LEVEL } from '../src/logic/levels';
 import { levelDownWindow } from '../src/logic/mastery';
 import { test, expect, type Page } from './fixtures';
 import { en, expectNotCovered, OFF_PITCH } from './helpers';
@@ -12,7 +12,7 @@ async function fits(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
 
-for (const level of [1, 3, 4] as const) {
+for (const level of [1, 3, 4, MAX_LEVEL] as const) {
   test(`listening level ${level} keeps every control in view @landscape`, async ({ page, seed }) => {
     await seed({ settings: { practice: 'choose', level } });
     await page.goto('/');
@@ -30,7 +30,7 @@ for (const level of [1, 3, 4] as const) {
       await expect(feedback).toBeInViewport({ ratio: 1 });
       await expect(answers).toHaveCount(intervalsForLevel(level).length);
       const boxes = await answers.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()));
-      expect(new Set(boxes.map((b) => b.x)).size).toBe(Math.min(4, boxes.length));
+      expect(new Set(boxes.map((b) => b.x)).size).toBe(Math.min(level === MAX_LEVEL ? 6 : 4, boxes.length));
       expect(new Set(boxes.map((b) => b.y)).size).toBeLessThanOrEqual(3);
       for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       for (const button of await answers.all()) {
@@ -58,10 +58,10 @@ for (const level of [1, 3, 4] as const) {
 }
 
 test('the largest listening grid stays tappable with autoplay off and a level offer @landscape', async ({ page, seed }) => {
-  const stats = Array.from({ length: levelDownWindow(intervalsForLevel(4).length) - 1 }, () => ({
-    practice: 'choose', level: 4, intervalId: 'M3', direction: 'ascending', correct: false, date: new Date(),
+  const stats = Array.from({ length: levelDownWindow(intervalsForLevel(MAX_LEVEL).length) - 1 }, () => ({
+    practice: 'choose', level: MAX_LEVEL, intervalId: 'M3', direction: 'ascending', correct: false, date: new Date(),
   } as const));
-  await seed({ settings: { practice: 'choose', level: 4, autoPlay: false }, stats });
+  await seed({ settings: { practice: 'choose', level: MAX_LEVEL, autoPlay: false }, stats });
   await page.goto('/');
   await home(page).start();
   const answers = page.getByRole('group', { name: en['answers.group'] })

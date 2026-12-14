@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CHOOSE_INTERVAL_IDS, getInterval, INTERVAL_IDS } from './intervals';
-import { intervalsForLevel } from './levels';
+import { CHOOSE_INTERVAL_IDS, COMPOUND_IDS, getInterval, SING_INTERVAL_IDS } from './intervals';
+import { intervalsForLevel, LISTEN_LEVELS, MAX_LEVEL } from './levels';
 import { DIRECTIONS, modeForPractice, SING_DIRECTIONS } from './modes';
 import { VOICE_RANGES, VOICES } from './voices';
-import { comparisonQuestion, generateQuestion, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
+import { comparisonQuestion, generateQuestion, HARMONIC_MIN, LISTEN_HIGHEST, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
 
 /** Deterministic RNG (mulberry32). */
 function seeded(seed: number): Rng {
@@ -91,6 +91,43 @@ describe('generateQuestion', () => {
   });
 });
 
+describe('compound listening intervals', () => {
+  it('asks every compound in every level 8 direction with both notes in range', () => {
+    const rng = seeded(42);
+    const seen = new Set<string>();
+    const intervals = intervalsForLevel(MAX_LEVEL);
+    for (let i = 0; i < 1000; i++) {
+      const q = generateQuestion({ intervals, mode: 'mixed', directions: LISTEN_LEVELS[MAX_LEVEL].directions, rng });
+      for (const note of [q.startMidi, q.endMidi]) {
+        expect(note).toBeGreaterThanOrEqual(LOWEST_NOTE);
+        expect(note).toBeLessThanOrEqual(LISTEN_HIGHEST);
+      }
+      if (q.direction === 'harmonic') expect(q.startMidi).toBeGreaterThanOrEqual(HARMONIC_MIN);
+      seen.add(`${q.intervalId}:${q.direction}`);
+    }
+    for (const id of COMPOUND_IDS) {
+      for (const direction of DIRECTIONS) expect(seen).toContain(`${id}:${direction}`);
+    }
+  });
+
+  it('caps the roots of wide intervals in each direction', () => {
+    expect(startCandidates('ascending', getInterval('P12').semitones)).toEqual(
+      Array.from({ length: 65 - START_MIN + 1 }, (_, i) => START_MIN + i),
+    );
+    expect(startCandidates('descending', getInterval('M9').semitones)[0]).toBe(59);
+    const harmonic = startCandidates('harmonic', getInterval('P12').semitones);
+    expect(harmonic[0]).toBe(HARMONIC_MIN);
+    expect(harmonic.at(-1)).toBe(65);
+  });
+
+  it('transposes comparisons by octaves only when necessary to stay in the listening register', () => {
+    const upper = comparisonQuestion({ intervalId: 'M3', direction: 'harmonic', startMidi: START_MAX, endMidi: START_MAX + 4 }, 'P12');
+    const lower = comparisonQuestion({ intervalId: 'm2', direction: 'descending', startMidi: START_MIN, endMidi: START_MIN - 1 }, 'P12');
+    expect(upper).toMatchObject({ intervalId: 'P12', startMidi: START_MAX - 12, endMidi: START_MAX - 12 + 19 });
+    expect(lower).toMatchObject({ intervalId: 'P12', startMidi: START_MIN + 24, endMidi: START_MIN + 24 - 19 });
+  });
+});
+
 describe('startCandidates', () => {
   it('excludes start notes that are too low for descending', () => {
     const c = startCandidates('descending', 12);
@@ -102,7 +139,7 @@ describe('startCandidates', () => {
 describe('generateQuestion with a vocal range', () => {
   it('keeps both notes within the range of every voice', () => {
     const rng = seeded(11);
-    const intervals = [...INTERVAL_IDS];
+    const intervals = [...SING_INTERVAL_IDS];
     for (const voice of VOICES) {
       const range = VOICE_RANGES[voice];
       for (let i = 0; i < 1500; i++) {
@@ -117,7 +154,7 @@ describe('generateQuestion with a vocal range', () => {
 
   it('every voice has candidates for every interval and direction', () => {
     for (const voice of VOICES) {
-      for (const id of INTERVAL_IDS) {
+      for (const id of SING_INTERVAL_IDS) {
         for (const direction of DIRECTIONS) {
           const { semitones } = getInterval(id);
           expect(startCandidates(direction, semitones, VOICE_RANGES[voice]).length, `${voice} ${id} ${direction}`).toBeGreaterThan(0);

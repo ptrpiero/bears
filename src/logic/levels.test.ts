@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, sortIntervalIds } from './intervals';
+import { CHOOSE_INTERVAL_IDS, SING_INTERVAL_IDS, type IntervalId, sortIntervalIds } from './intervals';
 import {
+  cumulative,
   intervalsForLevel,
+  isLevelNumber,
+  LEVEL_NUMBERS,
+  LISTEN_LEVELS,
+  MAX_LEVEL,
+  playableLevel,
+  SING_LEVELS,
+  SING_LEVEL_NUMBERS,
   EXPERIENCES,
   intervalsForSingLevel,
   levelsForExperience,
@@ -12,29 +20,49 @@ import {
   toggleCustomInterval,
 } from './levels';
 
-const sorted = (level: 1 | 2 | 3 | 4) => sortIntervalIds(intervalsForLevel(level));
+const listenAdds: readonly (readonly IntervalId[])[] = [
+  ['M3', 'P5', 'P8'], ['m3', 'P4'], ['M2', 'M6', 'm6'], ['m2', 'm7', 'M7', 'TT'],
+  [], [], [], ['M9', 'm10', 'M10', 'P12'],
+];
+const singAdds: readonly (readonly IntervalId[])[] = [
+  ['M2', 'm3', 'M3'], ['P4', 'P5', 'P8'], ['m2', 'm6', 'M6'], ['m7', 'M7', 'TT'],
+  [], [], [], [],
+];
 
 describe('levels', () => {
-  it('level 1: major 3rd, perfect 5th, octave', () => {
-    expect(sorted(1)).toEqual(['M3', 'P5', 'P8']);
+  it.each(LEVEL_NUMBERS)('listening level %i has exactly the cumulative intervals and directions', (level) => {
+    const ids = intervalsForLevel(level);
+    expect(ids).toEqual(listenAdds.slice(0, level).flat());
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(LISTEN_LEVELS[level].directions).toEqual(level <= 4 ? ['ascending'] : level === 5 ? ['descending']
+      : level === 6 ? ['ascending', 'descending'] : ['ascending', 'descending', 'harmonic']);
   });
 
-  it('level 2 adds major 2nd, perfect 4th, major 6th', () => {
-    expect(sorted(2)).toEqual(['M2', 'M3', 'P4', 'P5', 'M6', 'P8']);
+  it('includes every listening interval at the top level', () => {
+    expect(sortIntervalIds(intervalsForLevel(MAX_LEVEL))).toEqual(CHOOSE_INTERVAL_IDS);
   });
 
-  it('level 3 adds the minor intervals and the major 7th', () => {
-    expect(sorted(3)).toEqual(['m2', 'M2', 'm3', 'M3', 'P4', 'P5', 'm6', 'M6', 'm7', 'M7', 'P8']);
+  it('reads saved levels in the playable range without migrating', () => {
+    for (const n of LEVEL_NUMBERS) {
+      expect(isLevelNumber(n)).toBe(true);
+      expect(playableLevel(n)).toBe(n);
+    }
+    expect(isLevelNumber(MAX_LEVEL + 1)).toBe(false);
+    expect(playableLevel(MAX_LEVEL + 1)).toBe(MAX_LEVEL);
+    expect(playableLevel(MAX_LEVEL + 1, SING_LEVEL_NUMBERS)).toBe(4);
+    expect(playableLevel('custom')).toBe('custom');
+    for (const invalid of [0, '2', 'x', 1.5, NaN, Infinity, undefined]) {
+      expect(isLevelNumber(invalid)).toBe(false);
+      expect(playableLevel(invalid)).toBe(1);
+    }
   });
 
-  it('level 4 holds all 12 intervals, without unison', () => {
-    expect(sorted(4)).toEqual([...CHOOSE_INTERVAL_IDS]);
-    expect(sorted(4)).not.toContain('P1');
-  });
-
-  it('no duplicates', () => {
-    const l4 = intervalsForLevel(4);
-    expect(new Set(l4).size).toBe(l4.length);
+  it.each(LEVEL_NUMBERS)('stages the definitive singing table at level %i for F7', (level) => {
+    const ids = cumulative(SING_LEVELS, level);
+    expect(ids).toEqual(singAdds.slice(0, level).flat());
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(SING_LEVELS[level].directions).toEqual(level <= 4 ? ['ascending'] : level === 5 ? ['descending']
+      : ['ascending', 'descending']);
   });
 
   it('resolveIntervals uses the manual selection in custom mode', () => {
@@ -50,7 +78,7 @@ describe('singing levels', () => {
     expect(sortedSing(1)).toEqual(['P1', 'M2']);
     expect(sortedSing(2)).toEqual(['P1', 'm2', 'M2', 'm3', 'M3']);
     expect(sortedSing(3)).toEqual(['P1', 'm2', 'M2', 'm3', 'M3', 'P4', 'P5', 'P8']);
-    expect(sortedSing(4)).toEqual([...INTERVAL_IDS]);
+    expect(sortedSing(4)).toEqual([...SING_INTERVAL_IDS]);
     const l4 = intervalsForSingLevel(4);
     expect(new Set(l4).size).toBe(l4.length);
   });
@@ -81,11 +109,11 @@ describe('singing levels', () => {
 });
 
 describe('levelsForExperience', () => {
-  it('maps every experience to the same starting level for listening and singing', () => {
+  it('caps the starting singing level at 2', () => {
     expect(EXPERIENCES.map(levelsForExperience)).toEqual([
       { level: 1, singLevel: 1 },
       { level: 2, singLevel: 2 },
-      { level: 3, singLevel: 3 },
+      { level: 3, singLevel: 2 },
     ]);
   });
 });

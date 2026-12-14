@@ -216,16 +216,21 @@ describe('exercise settings', () => {
   const directionGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['start.direction'] });
   const directionOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
 
-  it('the direction is offered for listening, and for singing only at the custom level', async () => {
+  it('offers direction only for custom levels in either practice', async () => {
     seedSettings({ practice: 'choose' });
-    const { user, unmount } = renderApp();
-    let group = directionGroup(await openSettings(user));
+    let view = renderApp();
+    expect(directionGroup(await openSettings(view.user))).toBeNull();
+    view.unmount();
+
+    seedSettings({ practice: 'choose', level: 'custom' });
+    view = renderApp();
+    let group = directionGroup(await openSettings(view.user));
     expect(group).not.toBeNull();
     expect(directionOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
-    unmount();
+    view.unmount();
 
     seedSettings({ practice: 'sing', singLevel: 2 });
-    let view = renderApp();
+    view = renderApp();
     expect(directionGroup(await openSettings(view.user))).toBeNull();
     view.unmount();
 

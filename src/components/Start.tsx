@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useI18n } from '../i18n';
-import { levelLabel, modeLabel } from '../i18n/labels';
-import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
+import { useI18n, type TFunction } from '../i18n';
+import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
+import type { IntervalId } from '../logic/intervals';
+import { intervalsForSingLevel, LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import type { Settings } from '../logic/settings';
 import IntervalSheet from './IntervalSheet';
@@ -17,7 +18,16 @@ interface StartProps {
   onChange: (patch: Partial<Settings>) => void;
 }
 
-const LEVEL_IDS: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
+/** Speak full names in place of abbreviations. Numbered listening hints show new intervals. */
+function levelHint(t: TFunction, ids: readonly IntervalId[], axis?: string, prefix = '') {
+  if (!ids.length) return { hint: axis };
+  const suffix = axis ? ` · ${axis}` : '';
+  if (ids.length > LEVEL_HINT_LIMIT) return { hint: t('start.intervalCount', { n: ids.length }) + suffix };
+  return {
+    hint: prefix + ids.map(id => intervalShort(t, id)).join(' ') + suffix,
+    hintSpoken: ids.map(id => intervalName(t, id)).join(', ') + suffix,
+  };
+}
 
 export default function Start({ settings, onStart, onChange }: StartProps) {
   const { t } = useI18n();
@@ -26,12 +36,19 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
   const closeSheet = (which: 'mode' | 'level' | 'intervals') => setSheet((s) => (s === which ? null : s));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
-  // Singing has its own progression and, with the numbered levels, it also decides the direction.
   const level = sing ? settings.singLevel : settings.level;
-  const showMode = !sing || level === 'custom';
-  const intervalCount = (l: LevelSetting): number => {
-    if (l === 'custom') return (sing ? settings.singCustomIntervals : settings.customIntervals).length;
-    return (sing ? intervalsForSingLevel(l) : intervalsForLevel(l)).length;
+  const showMode = level === 'custom';
+  const levels: readonly LevelSetting[] = [...(sing ? SING_LEVEL_NUMBERS : LEVEL_NUMBERS), 'custom'];
+  const hintFor = (l: LevelSetting) => {
+    if (l === 'custom') return levelHint(t, sing ? settings.singCustomIntervals : settings.customIntervals);
+    if (sing) return levelHint(t, intervalsForSingLevel(l));
+    const axis: Partial<Record<LevelSetting, string>> = {
+      5: t('mode.descending'),
+      6: t('level.hint.updown'),
+      7: '+ ' + t('mode.harmonic'),
+      8: t('level.axis.compound'),
+    };
+    return levelHint(t, LISTEN_LEVELS[l].adds, axis[l], l === 1 ? '' : '+ ');
   };
   return (
     <section
@@ -77,10 +94,10 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
         open={sheet === 'level'}
         title={t('start.level')}
         value={String(level)}
-        options={LEVEL_IDS.map((l) => ({
+        options={levels.map((l) => ({
           value: String(l),
           label: levelLabel(t, l),
-          hint: t('start.intervalCount', { n: intervalCount(l) }),
+          ...hintFor(l),
         }))}
         onSelect={(v) => {
           const next: LevelSetting = v === 'custom' ? 'custom' : (Number(v) as LevelSetting);

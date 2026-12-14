@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
-import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, type IntervalId } from '../logic/intervals';
+import { CHOOSE_INTERVAL_IDS, SING_INTERVAL_IDS, type IntervalId } from '../logic/intervals';
 import { MIN_CUSTOM_INTERVALS, toggleCustomInterval } from '../logic/levels';
 import { CheckIcon } from './icons';
 import Modal from './Modal';
@@ -22,7 +22,7 @@ interface IntervalSheetProps {
 export default function IntervalSheet({ open, singing, selected, onChange, onClose }: IntervalSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
-  const intervalIds = singing ? INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
+  const intervalIds = singing ? SING_INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
 
   return (
     <Modal
