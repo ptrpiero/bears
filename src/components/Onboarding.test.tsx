@@ -3,7 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from '../audio/midi';
 import { levelsForExperience, EXPERIENCES } from '../logic/levels';
 import { HOLD_GAP_MS, HOLD_MS } from '../logic/tuner';
-import { noteName } from '../i18n/format';
+import { noteName, spokenNoteName } from '../i18n/format';
 import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { DEFAULT_SETTINGS } from '../logic/settings';
 import { loadSettings } from '../storage';
@@ -99,6 +99,15 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     expect(onboardingTitle('onboarding.voice')).toBeInTheDocument();
   }
+
+  it('shows an altered capture with the selected spelling and exposes its spoken form', async () => {
+    seedSettings({ onboarded: false, accidentals: 'flat' });
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    mic.hold(midiToFrequency(61), HOLD_MS + FRAME_MS);
+    expect(screen.getByText(noteName(61, 'en', 'flat'))).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(spokenNoteName(61, 'en', 'flat'))).toHaveClass('sr-only');
+  });
 
   it('the range check maps a held low and high note to the voice that contains them', async () => {
     const { user } = firstRun();

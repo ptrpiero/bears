@@ -12,7 +12,7 @@ test.describe('smoke @layout @engines', () => {
 
     await h.tab(en['pager.tuner']).click();
     await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeInViewport();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeInViewport();
 
     await h.tab(en['pager.piano']).click();
     await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
@@ -43,7 +43,7 @@ test.describe('short landscape @landscape', () => {
     await page.goto('/');
     const h = home(page);
     await h.tab(en['pager.tuner']).click();
-    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeInViewport();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeInViewport();
   });
 
   test('listening round: answers and replay are visible without scrolling', async ({ page, seed }) => {

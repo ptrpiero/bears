@@ -29,29 +29,32 @@ const PLURAL_BASES = KEYS.filter((k) => k.endsWith('.other')).map((k) => k.slice
  */
 const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   it: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
+    'settings.accidentalsAuto',
+    'piano.rangeSep', 'piano.listSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
     'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
   es: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'piano.rangeSep', 'piano.listSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'sing.cents', 'stats.total',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime',
   ],
   fr: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
+    'settings.accidentalsAuto',
+    'piano.rangeSep', 'piano.listSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
     'voice.S.name', 'voice.A.name', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
     'functional.cadence', 'functional.note', 'functional.melody.notes.one', 'functional.melody.notes.other', 'functional.melody.title',
   ],
   pt: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'piano.rangeSep', 'piano.listSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'settings.guide',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
   ],
   de: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
+    'settings.accidentalsAuto',
+    'piano.rangeSep', 'piano.listSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
     'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'palette.lime',
   ],
 };
@@ -59,6 +62,20 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe('dictionaries', () => {
+  it.each(LOCALES)('has distinct visible and spoken note names for both spellings in $id', locale => {
+    const tuples = [locale.noteNames, locale.noteNamesFlat, locale.spokenNoteNames, locale.spokenNoteNamesFlat];
+    for (const tuple of tuples) expect(new Set(tuple).size).toBe(12);
+    for (const pc of [0, 2, 4, 5, 7, 9, 11]) {
+      for (const tuple of tuples) expect(tuple[pc]).toBe(locale.noteNames[pc]);
+    }
+    for (const pc of [1, 3, 6, 8, 10]) {
+      expect(locale.spokenNoteNames[pc]).not.toBe(locale.spokenNoteNamesFlat[pc]);
+      expect(locale.spokenNoteNames[pc]).not.toMatch(/[♯♭#]/);
+      expect(locale.spokenNoteNamesFlat[pc]).not.toMatch(/[♯♭#]/);
+    }
+    expect(locale.dictionary['tuner.startLabel'].toLowerCase()).toContain(locale.dictionary['tuner.start'].toLowerCase());
+  });
+
   it.each(LANGUAGES)('has a name and abbreviation for each compound in %s', language => {
     for (const id of COMPOUND_IDS) {
       expect(DICTIONARIES[language][`interval.${id}.name`]).toBeTruthy();

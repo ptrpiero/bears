@@ -6,14 +6,14 @@ import { FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
 import { noteName } from '../i18n/format';
 import { answerButton, homePage, renderApp } from '../test/app';
 import { engine } from '../test/audio';
-import { en, t } from '../test/i18n';
+import { en, spokenNoteName, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
 import { sanitizeSettings } from '../logic/settings';
 import Piano from './Piano';
 
 const keyboard = () => within(within(homePage(en['pager.piano'])).getByRole('group', { name: en['piano.keyboard'] }));
-const key = (midi: number) => keyboard().getByRole('button', { name: noteName(midi, 'en') });
+const key = (midi: number) => keyboard().getByRole('button', { name: spokenNoteName(midi) });
 
 /** Holds two keys at once, as two fingers would. */
 function pressTogether(a: number, b: number): void {
@@ -36,7 +36,7 @@ describe('piano', () => {
     pressTogether(60, 64);
     expect(engine.startHeldNote).toHaveBeenCalledTimes(2);
     const page = within(homePage(en['pager.piano']));
-    expect(page.getByText(`${noteName(60, 'en')} – ${noteName(64, 'en')}`)).toBeInTheDocument();
+    expect(page.getByText(`${noteName(60, 'en')}${en['piano.rangeSep']}${noteName(64, 'en')}`)).toBeInTheDocument();
     expect(page.getByText(readout(60, 64))).toBeInTheDocument();
     expect(key(60)).toHaveAttribute('aria-pressed', 'true');
   });
@@ -67,7 +67,7 @@ describe('piano', () => {
     expect(engine.playInterval).toHaveBeenCalledTimes(plays + 1);
     expect(engine.playInterval).toHaveBeenLastCalledWith(57, 53, 'descending', expect.anything());
     expect(
-      within(homePage(en['pager.piano'])).getByText(`${noteName(53, 'en')} – ${noteName(57, 'en')}`),
+      within(homePage(en['pager.piano'])).getByText(`${noteName(53, 'en')}${en['piano.rangeSep']}${noteName(57, 'en')}`),
     ).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe('piano', () => {
     const keys = keyboard().getAllByRole('button');
     expect(keys).toHaveLength(LAST_KEY - FIRST_KEY + 1);
     expect(keys.map((k) => k.getAttribute('aria-label'))).toEqual(
-      Array.from({ length: keys.length }, (_, i) => noteName(FIRST_KEY + i, 'en')),
+      Array.from({ length: keys.length }, (_, i) => spokenNoteName(FIRST_KEY + i)),
     );
     expect(keys.filter((k) => k.tabIndex === 0)).toEqual([key(MIDDLE_C)]);
   });
@@ -137,7 +137,7 @@ describe('piano keyboard navigation', () => {
     return {
       user,
       keys: () => group.getAllByRole('button'),
-      key: (midi: number) => group.getByRole('button', { name: noteName(midi, 'en') }),
+      key: (midi: number) => group.getByRole('button', { name: spokenNoteName(midi) }),
     };
   }
 

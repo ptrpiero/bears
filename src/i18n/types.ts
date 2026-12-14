@@ -42,6 +42,10 @@ export interface Locale<Id extends string = string> {
   browserTags: readonly string[];
   /** The 12 pitch-class names from C, sharps written with ♯ (octave numbers are added by `noteName`). */
   noteNames: NoteNames;
+  /** Visible flat spellings and the two sets of names intended for assistive technology. */
+  noteNamesFlat: NoteNames;
+  spokenNoteNames: NoteNames;
+  spokenNoteNamesFlat: NoteNames;
   /**
    * Plurals of 0 use `.other` even where `Intl.PluralRules` says `one` (Brazilian Portuguese:
    * "0 estrelas", where CLDR gives the singular).

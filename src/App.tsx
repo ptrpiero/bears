@@ -62,7 +62,7 @@ export default function App() {
   // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
   const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
-    <I18nProvider preference={store.settings.language}>
+    <I18nProvider preference={store.settings.language} accidentals={store.settings.accidentals}>
       <AppContent store={store} saveNotice={saveNotice} functional={functional} />
     </I18nProvider>
   );

@@ -101,3 +101,26 @@ test.describe('listening levels at 320 px @layout', () => {
     });
   }
 });
+
+test.describe('note spelling in Settings at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const language of LANGUAGES) {
+    test(`${language}: Auto, sharps and flats fit without clipping`, async ({ page, seed }) => {
+      const t = createT(language);
+      await seed({ settings: { language } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      await page.getByRole('button', { name: t('app.settings'), exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: t('settings.title') });
+      const group = sheet.getByRole('radiogroup', { name: t('settings.noteNames') });
+      await expect(group.getByRole('radio')).toHaveCount(3);
+      await expect(group.getByRole('radio', { name: t('settings.accidentalsAuto') })).toBeChecked();
+      await expect(group).toBeVisible();
+      const overflow = await group.evaluate(el => [...el.querySelectorAll('label')].map(label => label.scrollWidth - label.clientWidth));
+      expect(overflow).toEqual([0, 0, 0]);
+      await group.getByText(t('settings.flats'), { exact: true }).click();
+      await expect(group.getByRole('radio', { name: t('settings.flats') })).toBeChecked();
+    });
+  }
+});

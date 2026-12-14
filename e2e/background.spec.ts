@@ -9,13 +9,13 @@ test('tuner: going to the background turns the microphone off', async ({ page, s
   await page.goto('/');
   const h = home(page);
   await h.tab(en['pager.tuner']).click();
-  await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+  await h.tuner.getByRole('button', { name: en['tuner.startLabel'] }).click();
   await voice.sing(440);
   await expect(page.getByRole('region', { name: en['pager.tuner'] })).toHaveAttribute('data-status', 'in');
 
   await sendToBackground(page);
   await expect.poll(() => voice.trackState()).toBe('ended');
-  await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeVisible();
+  await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeVisible();
   await expect(page.getByRole('region', { name: en['pager.tuner'] })).toHaveAttribute('data-status', 'idle');
 });
 

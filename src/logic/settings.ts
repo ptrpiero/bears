@@ -3,6 +3,7 @@
  * stored (or seeded) field by field. Pure: `storage.ts` only adds the `localStorage` key, the version
  * and the migrations around it.
  */
+import { DEFAULT_ACCIDENTALS, isAccidentalPreference, type AccidentalPreference } from '../i18n/format';
 import { isLanguagePreference, type LanguagePreference } from '../i18n/translations';
 import { isChooseIntervalId, isSingIntervalId, sortIntervalIds, type IntervalId } from './intervals';
 import { playableLevel, MIN_CUSTOM_INTERVALS, type LevelSetting } from './levels';
@@ -35,6 +36,8 @@ export interface Settings {
   /** Colour palette ("theme" in the UI), independent of light/dark. */
   palette: Palette;
   language: LanguagePreference;
+  /** Enharmonic spelling of note names, independent of the language. */
+  accidentals: AccidentalPreference;
   practice: Practice;
   /** Vocal range used to generate the questions. */
   voices: Voice[];
@@ -66,6 +69,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   theme: 'system',
   palette: DEFAULT_PALETTE,
   language: 'system',
+  accidentals: DEFAULT_ACCIDENTALS,
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
   tolerance: 'auto',
@@ -124,6 +128,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     theme: isTheme(r.theme) ? r.theme : d.theme,
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
+    accidentals: isAccidentalPreference(r.accidentals) ? r.accidentals : d.accidentals,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],

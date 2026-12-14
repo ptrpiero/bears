@@ -14,6 +14,13 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('storage', () => {
+  it('defaults to automatic spelling for unknown or absent preferences', () => {
+    for (const value of ['none', null, undefined, true]) {
+      expect(sanitizeSettings({ accidentals: value }).accidentals).toBe('auto');
+    }
+    expect(sanitizeSettings({ accidentals: 'sharp' }).accidentals).toBe('sharp');
+  });
+
   it('reads levels above the listening scale at its maximum and keeps compounds only in listening custom sets', () => {
     const settings = sanitizeSettings({
       level: MAX_LEVEL + 1, customIntervals: ['M9', 'P12'], singCustomIntervals: ['P1', 'P4', 'M9', 'P12'],
@@ -43,6 +50,7 @@ describe('storage', () => {
       voices: ['A', 'T'],
       tolerance: 35,
       measuredRange: { low: 52, high: 70 },
+      accidentals: 'flat',
       singLevel: 'custom',
       singCustomIntervals: ['P1', 'm3', 'P5'],
       singGuide: false,

@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { playOptions } from '../app/usePlayback';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
-import { formatDecimal, formatPercent } from '../i18n/format';
+import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../i18n/format';
 import { modeLabel } from '../i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
@@ -92,6 +92,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           {/* Auto first, then each language by its own name, in its own language (lang). */}
           <Segmented
             name={`${nameBase}-language`}
+            label={t('settings.language')}
             value={settings.language}
             layout="grid"
             options={LANGUAGE_CHOICES.map((id) =>
@@ -100,6 +101,17 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                 : { id, label: LANGUAGE_NAMES[id], lang: localeOf(id).tag },
             )}
             onChange={(next) => onChange({ language: next })}
+          />
+          <p className="pt-1 text-sm font-medium">{t('settings.noteNames')}</p>
+          <Segmented
+            name={`${nameBase}-accidentals`}
+            label={t('settings.noteNames')}
+            value={settings.accidentals}
+            options={ACCIDENTAL_PREFERENCES.map((id) => ({
+              id,
+              label: t(id === 'auto' ? 'settings.accidentalsAuto' : id === 'sharp' ? 'settings.sharps' : 'settings.flats'),
+            }))}
+            onChange={(next) => onChange({ accidentals: next })}
           />
         </Fieldset>
 

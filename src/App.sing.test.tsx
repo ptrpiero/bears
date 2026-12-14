@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { formatSignedCents, spokenNoteName } from './i18n/format';
 import { midiToFrequency } from './audio/midi';
 import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { intervalsForSingLevel, singPool } from './logic/levels';
@@ -228,7 +229,7 @@ describe('singing flow', () => {
     expect(cents).toBeLessThanOrEqual(tolerance);
     await attempt(user, 62 + 2 + cents / 100);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: t('sing.centsLabel', { value: `+${Math.round(cents)}`, n: tolerance }) })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: t('sing.centsLabel', { value: formatSignedCents('en', cents), n: tolerance }) })).toBeInTheDocument();
   });
 
   it('offers the next singing level only once the round is won', async () => {
@@ -314,6 +315,16 @@ describe('singing flow', () => {
     expect(singStats()).toBeUndefined();
     await user.click(screen.getByRole('button', { name: en['sing.compare'] }));
     expect(engine.playSequence).toHaveBeenLastCalledWith([sung, q.endMidi], expect.anything());
+  });
+
+  it('speaks all three note names in the result using the selected spelling', async () => {
+    const { user } = await startSinging({ accidentals: 'flat' }, question('M2', 61));
+    await attempt(user, 66);
+    const name = t('sing.keys', {
+      start: spokenNoteName(61, 'en', 'flat'), target: spokenNoteName(63, 'en', 'flat'), sung: spokenNoteName(66, 'en', 'flat'),
+    });
+    expect(screen.getByRole('img', { name })).toBeInTheDocument();
+    expect(name).not.toMatch(/[♯♭]/);
   });
 
   it('names an identifiable interval and direction after a miss', async () => {

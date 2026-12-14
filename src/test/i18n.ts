@@ -1,5 +1,6 @@
 import { chordQuality } from '../functional/logic/chords';
 import { degreeAccidental, type DegreeId, type Mode } from '../functional/logic/degrees';
+import { spokenNoteName as formatSpokenNoteName, type AccidentalPreference } from '../i18n/format';
 import { createT, DICTIONARIES } from '../i18n/translations';
 
 /** English dictionary: tests read the UI strings from here instead of hard-coding them. */
@@ -7,6 +8,10 @@ export const en = DICTIONARIES.en;
 
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
+
+export function spokenNoteName(midi: number, accidentals?: AccidentalPreference): string {
+  return formatSpokenNoteName(midi, 'en', accidentals);
+}
 
 /** How a screen reader says a degree: "5", "flat 3" for `b3`, "sharp 4" for `#4`; the ♭ and ♯ glyphs are for the eyes only. */
 export function spokenDegree(degree: string): string {
