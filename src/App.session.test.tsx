@@ -76,6 +76,12 @@ describe('save failures', () => {
     seedSettings();
     const setItem = breakStorage();
     const { user } = renderApp();
+    expect(setItem).not.toHaveBeenCalled();
+    expect(notice()).not.toBeInTheDocument();
+
+    await user.click(headerButton(en['themes.open']));
+    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.pink'] }));
+    await user.click(within(dialog(en['themes.title'])).getByRole('button', { name: en['themes.close'] }));
     expect(setItem).toHaveBeenCalled();
     expect(await screen.findByRole('status')).toHaveTextContent(en['app.saveFailed']);
 
