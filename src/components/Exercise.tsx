@@ -87,7 +87,7 @@ export default function Exercise({
       )}
 
       <div className="flex flex-1 flex-col gap-4 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:contents">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:sticky lg:top-6 lg:min-h-[26rem] lg:flex-col lg:flex-nowrap lg:justify-center lg:gap-5 lg:py-10 lg:text-center short-landscape:col-start-1 short-landscape:-row-start-3 short-landscape:justify-center short-landscape:gap-1 short-landscape:px-2 short-landscape:py-2 short-landscape:max-[36rem]:py-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-3xl border border-line bg-surface px-5 py-4 max-[360px]:px-3 max-[360px]:py-2 lg:sticky lg:top-6 lg:min-h-[26rem] lg:flex-col lg:flex-nowrap lg:justify-center lg:gap-5 lg:py-10 lg:text-center short-landscape:col-start-1 short-landscape:-row-start-3 short-landscape:justify-center short-landscape:gap-1 short-landscape:px-2 short-landscape:py-2 short-landscape:max-[36rem]:py-1">
           <div className={`flex min-w-0 flex-1 flex-col items-start gap-2 lg:flex-none lg:items-center lg:gap-4 short-landscape:max-[36rem]:sr-only ${suggestion ? 'short-landscape:sr-only' : ''}`}>
             <p className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">
               <ModeIcon mode={settings.mode} />
