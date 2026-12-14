@@ -38,6 +38,7 @@ const dictionary: Dictionary = {
   'pager.train': 'Intervalos',
   'pager.tuner': 'Afinador',
 
+  'tuner.startLabel': 'Ligar o microfone',
   'tuner.start': 'Ligar',
   'tuner.stop': 'Desligar',
   'tuner.flat': 'Baixo',
@@ -58,6 +59,8 @@ const dictionary: Dictionary = {
   'onboarding.back': 'Voltar',
   'onboarding.next': 'Avançar',
 
+  'piano.rangeSep': ' – ',
+  'piano.listSep': ' · ',
   'piano.keyboard': 'Teclado do piano',
   'piano.plusOctaves': '+ {n} oit.',
   'piano.replayLast': 'Repetir a última pergunta: {name}',
@@ -210,6 +213,10 @@ const dictionary: Dictionary = {
   'palette.lemon': 'Limonada',
   'palette.pink': 'Chiclete',
   'settings.install': 'Instalar app',
+  'settings.noteNames': 'Nomes das notas',
+  'settings.accidentalsAuto': 'Automático',
+  'settings.sharps': '♯ Sustenidos',
+  'settings.flats': '♭ Bemóis',
   'settings.language': 'Idioma',
   'settings.setup': 'Refazer a configuração inicial',
   'privacy.open': 'Privacidade',
@@ -347,6 +354,9 @@ const pt: Locale<'pt'> = {
   browserTags: ['pt'],
   zeroIsOther: true,
   noteNames: ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Lá♯', 'Si'],
+  noteNamesFlat: ['Dó', 'Ré♭', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Sol♭', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'],
+  spokenNoteNames: ['Dó', 'Dó sustenido', 'Ré', 'Ré sustenido', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Lá sustenido', 'Si'],
+  spokenNoteNamesFlat: ['Dó', 'Ré bemol', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Sol bemol', 'Sol', 'Lá bemol', 'Lá', 'Si bemol', 'Si'],
   dictionary,
 };
 

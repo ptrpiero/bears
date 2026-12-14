@@ -1,11 +1,11 @@
 import { COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../src/logic/piano';
-import { noteName } from '../src/i18n/format';
+import { noteName, spokenNoteName } from '../src/i18n/format';
 import { test, expect, type Page } from './fixtures';
 import { en, t, templatePattern } from './helpers';
 import { home } from './pages/home';
 
 const key = (page: Page, midi: number) =>
-  home(page).piano.getByRole('group', { name: en['piano.keyboard'] }).getByRole('button', { name: noteName(midi, 'en'), exact: true });
+  home(page).piano.getByRole('group', { name: en['piano.keyboard'] }).getByRole('button', { name: spokenNoteName(midi, 'en'), exact: true });
 
 /** Two fingers down at once (Playwright's touchscreen taps one point at a time). */
 async function holdTogether(page: Page, a: number, b: number): Promise<void> {
@@ -20,7 +20,7 @@ test('piano: two keys name both notes and the interval', async ({ page, seed }) 
   await home(page).tab(en['pager.piano']).click();
   await holdTogether(page, 60, 67);
   const held = intervalBetween(60, 67);
-  await expect(home(page).piano.getByText(`${noteName(60, 'en')} – ${noteName(67, 'en')}`)).toBeVisible();
+  await expect(home(page).piano.getByText(`${noteName(60, 'en')}${en['piano.rangeSep']}${noteName(67, 'en')}`)).toBeVisible();
   await expect(home(page).piano.getByText(t(`interval.${held?.intervalId ?? 'P5'}.name`), { exact: true })).toBeVisible();
 });
 
@@ -58,7 +58,7 @@ test('piano: the computer keyboard plays the keys while the page is in view @lay
   await page.keyboard.down(computerKey(high));
   await expect(key(page, low)).toHaveAttribute('aria-pressed', 'true');
   await expect(key(page, high)).toHaveAttribute('aria-pressed', 'true');
-  await expect(h.piano.getByText(`${noteName(low, 'en')} – ${noteName(high, 'en')}`)).toBeVisible();
+  await expect(h.piano.getByText(`${noteName(low, 'en')}${en['piano.rangeSep']}${noteName(high, 'en')}`)).toBeVisible();
   await expect(h.piano.getByText(t('interval.M3.name'), { exact: true })).toBeVisible();
 
   await page.keyboard.up(computerKey(low));
@@ -96,4 +96,23 @@ test('piano: the keyboard is one tab stop and the arrows scroll to the key they 
   await expect(board.locator(':focus')).toHaveCount(0);
   await page.keyboard.press('Shift+Tab');
   await expect(key(page, FIRST_KEY + 1)).toBeFocused();
+});
+
+test('piano: choosing flats in Settings relabels the same keys and their readout', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  const h = home(page);
+  await h.headerButton(en['app.settings']).click();
+  const settings = page.getByRole('dialog', { name: en['settings.title'] });
+  await settings.getByRole('radiogroup', { name: en['settings.noteNames'] }).getByText(en['settings.flats'], { exact: true }).click();
+  await settings.getByRole('button', { name: en['settings.close'] }).click();
+
+  await h.tab(en['pager.piano']).click();
+  await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+  const sounded = h.piano.getByRole('button', { name: spokenNoteName(61, 'en', 'flat'), exact: true });
+  await sounded.focus();
+  await page.keyboard.press('Enter');
+  await expect(h.piano.getByText(noteName(61, 'en', 'flat'), { exact: true })).toBeVisible();
+  await expect(h.piano.getByText(spokenNoteName(61, 'en', 'flat'), { exact: true })).toHaveClass('sr-only');
+  await expect(h.piano.getByRole('button', { name: spokenNoteName(61, 'en', 'sharp'), exact: true })).toHaveCount(0);
 });

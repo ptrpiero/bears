@@ -35,19 +35,21 @@ export function foldCents(cents: number): number {
 }
 
 /**
- * The 12 pitch-class names of a language, from C, sharps written with ♯ (e.g. `Do`, `Do♯`… or
- * `C`, `C♯`…). Each UI language supplies its own (`src/i18n/locales/*`).
+ * The 12 pitch-class names of a language, from C. Each locale supplies visible and spoken
+ * spellings for sharps and flats.
  */
 export type NoteNames = readonly [string, string, string, string, string, string, string, string, string, string, string, string];
 
-/**
- * Note name with octave in scientific numbering (middle C = MIDI 60 = 4, in every language), e.g.
- * `C4`, `Do♯4`. The UI calls it through `noteName(midi, language)` in `src/i18n/format.ts`.
- */
-export function formatNote(midi: number, names: NoteNames): string {
+/** Pitch class of the nearest MIDI note, from C. */
+export function pitchClass(midi: number): number {
+  return ((Math.round(midi) % 12) + 12) % 12;
+}
+
+/** Adds the scientific octave number, with an optional separator for spoken names. */
+export function formatNote(midi: number, names: NoteNames, separator = ''): string {
   const rounded = Math.round(midi);
-  const name = names[((rounded % 12) + 12) % 12] as string;
-  return `${name}${Math.floor(rounded / 12) - 1}`;
+  const name = names[pitchClass(rounded)]!;
+  return `${name}${separator}${Math.floor(rounded / 12) - 1}`;
 }
 
 /** Splits a name from `formatNote` into pitch class and octave: `"La♯4"` → `["La♯", "4"]`, `"C-1"` → `["C", "-1"]`. */

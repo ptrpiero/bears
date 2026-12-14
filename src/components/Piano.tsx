@@ -5,7 +5,6 @@ import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
 import { buildLayout, COMPUTER_KEYS, FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C, navigateKey } from '../logic/piano';
 import type { Question } from '../logic/question';
-import { noteName } from '../i18n/format';
 import type { Settings } from '../logic/settings';
 import { PlayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -52,7 +51,7 @@ function keyCenter(midi: number): number {
 }
 
 export default function Piano({ settings, active, lastQuestion, replay = null }: PianoProps) {
-  const { t, language } = useI18n();
+  const { t, noteName, spokenNoteName } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const centered = useRef(false);
   const layout = LAYOUT;
@@ -190,7 +189,7 @@ export default function Piano({ settings, active, lastQuestion, replay = null }:
     }
   }
 
-  const names = shown.map((m) => noteName(m, language));
+  const separator = t(shown.length === 2 ? 'piano.rangeSep' : 'piano.listSep');
   const heldInterval = shown.length === 2 ? intervalBetween(shown[0]!, shown[1]!) : null;
 
   /**
@@ -241,8 +240,11 @@ export default function Piano({ settings, active, lastQuestion, replay = null }:
     <section aria-label={t('piano.keyboard')} className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-3 py-6 short-landscape:max-w-none short-landscape:gap-1 short-landscape:py-1">
       <div className="flex min-h-12 items-center justify-between gap-3 px-1">
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 tabular-nums">
-          {names.length > 0 && (
-            <span className="font-display text-xl font-bold">{names.join(names.length === 2 ? ' – ' : ' · ')}</span>
+          {shown.length > 0 && (
+            <>
+              <span aria-hidden="true" className="font-display text-xl font-bold">{shown.map(noteName).join(separator)}</span>
+              <span className="sr-only">{shown.map(spokenNoteName).join(separator)}</span>
+            </>
           )}
           {heldInterval && (
             <span className="truncate text-sm font-semibold text-accent-text">
@@ -296,7 +298,7 @@ export default function Piano({ settings, active, lastQuestion, replay = null }:
                 }}
                 type="button"
                 tabIndex={k.midi === focusKey ? 0 : -1}
-                aria-label={noteName(k.midi, language)}
+                aria-label={spokenNoteName(k.midi)}
                 aria-pressed={on}
                 {...keyHandlers(k.midi)}
                 style={

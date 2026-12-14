@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { useI18n } from '../i18n';
 import type { AttemptResult } from '../logic/attempt';
 import { CheckIcon, MicIcon, PlayIcon } from './icons';
-import { noteName } from '../i18n/format';
 import PianoStrip from './PianoStrip';
 import { CentsGauge } from './SingFeedback';
 
@@ -33,7 +32,7 @@ export default function SingResult({
   /** Plays the displayed sung note followed by the target. */
   onCompare: (sungMidi: number) => void;
 }) {
-  const { t, language } = useI18n();
+  const { t, spokenNoteName } = useI18n();
   const compareHint = useId();
   return (
     <div
@@ -57,9 +56,9 @@ export default function SingResult({
               sung={result.displayMidi}
               lit={lit}
               label={t('sing.keys', {
-                start: noteName(startMidi, language),
-                target: noteName(targetMidi, language),
-                sung: noteName(Math.round(result.displayMidi), language),
+                start: spokenNoteName(startMidi),
+                target: spokenNoteName(targetMidi),
+                sung: spokenNoteName(result.displayMidi),
               })}
               className={`relative h-24 max-w-xs short-landscape:h-16 short-landscape:[@media(height<22rem)]:hidden ${hasOffer ? 'short-landscape:hidden' : ''}`}
             />

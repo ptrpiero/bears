@@ -37,6 +37,7 @@ const dictionary: Dictionary = {
   'pager.train': 'Intervalle',
   'pager.tuner': 'Stimmgerät',
 
+  'tuner.startLabel': 'Mikrofon einschalten',
   'tuner.start': 'Einschalten',
   'tuner.stop': 'Ausschalten',
   'tuner.flat': 'Zu tief',
@@ -57,6 +58,8 @@ const dictionary: Dictionary = {
   'onboarding.back': 'Zurück',
   'onboarding.next': 'Weiter',
 
+  'piano.rangeSep': ' – ',
+  'piano.listSep': ' · ',
   'piano.keyboard': 'Klaviertastatur',
   'piano.plusOctaves': '+ {n} Okt.',
   'piano.replayLast': 'Letzte Frage noch mal hören: {name}',
@@ -209,6 +212,10 @@ const dictionary: Dictionary = {
   'palette.lemon': 'Limonade',
   'palette.pink': 'Kaugummi',
   'settings.install': 'App installieren',
+  'settings.noteNames': 'Notennamen',
+  'settings.accidentalsAuto': 'Auto',
+  'settings.sharps': '♯ Kreuz',
+  'settings.flats': '♭ Be',
   'settings.language': 'Sprache',
   'settings.setup': 'Ersteinrichtung wiederholen',
   'privacy.open': 'Datenschutz',
@@ -344,6 +351,9 @@ const de: Locale<'de'> = {
   tag: 'de',
   browserTags: ['de'],
   noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'],
+  noteNamesFlat: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B', 'H'],
+  spokenNoteNames: ['C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'Ais', 'H'],
+  spokenNoteNamesFlat: ['C', 'Des', 'D', 'Es', 'E', 'F', 'Ges', 'G', 'As', 'A', 'B', 'H'],
   dictionary,
 };
 

@@ -17,7 +17,7 @@ test('without microphone support singing and the tuner say so and the rest works
 
   await h.tab(en['pager.tuner']).click();
   await expect(h.tuner.getByRole('alert')).toHaveText(en['sing.micUnsupported']);
-  await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeDisabled();
+  await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeDisabled();
 
   await h.tab(en['pager.train']).click();
   await h.training.getByRole('button', { name: en['practice.choose'] }).click();

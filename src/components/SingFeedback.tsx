@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useI18n } from '../i18n';
+import { formatSignedCents } from '../i18n/format';
 import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/attempt';
 import { MAX_POINTS } from '../logic/points';
 import { HOLD_RING_LENGTH } from './holdRing';
@@ -86,9 +87,8 @@ export function GuideLane({
 
 /** Error of the sung note against the tolerance: a bar with the in-tune zone and the voice's dot. */
 export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tolerance: number }) {
-  const { t, locale } = useI18n();
-  const rounded = Math.round(errorCents);
-  const value = `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}`;
+  const { t, language, locale } = useI18n();
+  const value = formatSignedCents(language, errorCents);
   const zone = (1 / GAUGE_TOLERANCES) * 100;
   return (
     <div className="flex w-full max-w-xs items-center gap-3">

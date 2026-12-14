@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
-import { noteName } from '../i18n/format';
+import { formatSignedCents } from '../i18n/format';
 import { micMessage } from '../logic/mic';
 import { frequencyToMidi, splitNoteName } from '../logic/singing';
 import {
@@ -61,7 +61,7 @@ function withAlpha(color: string, alpha: number): string {
  * on or off; the display is updated through refs and a canvas, never through React state.
  */
 export default function Tuner({ tolerance, active }: TunerProps) {
-  const { t, language } = useI18n();
+  const { t, language, noteName, spokenNoteName } = useI18n();
   const state = useRef<TunerState>({ ...EMPTY_TUNER });
   const trail = useRef<TrailSample[]>([]);
   const lastNote = useRef<number | null>(null);
@@ -100,13 +100,13 @@ export default function Tuner({ tolerance, active }: TunerProps) {
       dotNode.style.opacity = '0';
       return;
     }
-    const [name, octave] = splitNoteName(noteName(shown, language));
+    const [name, octave] = splitNoteName(noteName(shown));
     setText(nameEl, name);
     setText(octaveEl, octave);
-    aboveNode.textContent = splitNoteName(noteName(shown + 1, language))[0];
-    belowNode.textContent = splitNoteName(noteName(shown - 1, language))[0];
+    aboveNode.textContent = splitNoteName(noteName(shown + 1))[0];
+    belowNode.textContent = splitNoteName(noteName(shown - 1))[0];
     if (midi === null) {
-      // The voice stopped: the last note stays, dimmed, until the next one.
+      // The voice stopped: keep the last note at full opacity in the muted text colour.
       box.dataset.status = 'stale';
       setText(centsEl, ' ');
       dotNode.style.opacity = '0';
@@ -115,21 +115,20 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     lastNote.current = shown;
     const { cents } = nearestNote(midi);
     const status = tuneStatus(cents, tolerance);
-    const rounded = Math.round(cents);
     box.dataset.status = status;
     setText(centsEl, t('sing.cents', {
-      value: `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}`,
+      value: formatSignedCents(language, cents),
     }));
     dotNode.style.top = `${(1 - tunerPosition(cents, TUNER_RANGE_CENTS)) * 100}%`;
     dotNode.style.opacity = '1';
     // Screen readers: on a change of note or status, and not more often than ANNOUNCE_MS.
-    const label = `${name} ${octave}, ${t(`tuner.${status}`)}`;
+    const label = `${spokenNoteName(shown)}, ${t(`tuner.${status}`)}`;
     const next = nextAnnouncement(announced.current, label, performance.now());
     if (live.current && next) {
       announced.current = next;
       live.current.textContent = label;
     }
-  }, [language, t, tolerance]);
+  }, [language, noteName, spokenNoteName, t, tolerance]);
 
   const mic = useMicPitch((pitch, time) => {
     const midi = pitch ? frequencyToMidi(pitch.frequency) : null;
@@ -246,7 +245,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
           aria-hidden="true"
           className="flex flex-col items-center gap-2 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:self-end"
         >
-          <p className="flex h-24 items-start font-display leading-none font-bold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted group-data-[status=stale]:opacity-60 short-landscape:h-20">
+          <p className="flex h-24 items-start font-display leading-none font-bold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted short-landscape:h-20">
             <span ref={nameEl} className="text-8xl tracking-tight short-landscape:text-7xl">
               –
             </span>
@@ -276,6 +275,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
             void mic.start();
           }}
           disabled={!micSupported || mic.status === 'requesting'}
+          aria-label={t('tuner.startLabel')}
           className="group/start relative grid size-36 shrink-0 place-items-center rounded-full outline-offset-8 disabled:opacity-60 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:size-32 short-landscape:self-end"
         >
           <span
@@ -316,7 +316,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
               aria-hidden="true"
               viewBox="0 0 100 100"
               preserveAspectRatio="none"
-              className="absolute inset-0 size-full overflow-visible motion-safe:animate-ghost-trail"
+              className="absolute inset-0 size-full overflow-visible motion-safe:animate-ghost-trail motion-reduce:opacity-40"
             >
               <defs>
                 <linearGradient id="tuner-ghost" x1="0" x2="1" y1="0" y2="0">
@@ -336,7 +336,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
             </svg>
             <span
               aria-hidden="true"
-              className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary shadow-md shadow-secondary/40 motion-safe:animate-ghost-dot"
+              className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary motion-safe:shadow-md motion-safe:shadow-secondary/40 motion-safe:animate-ghost-dot motion-reduce:opacity-40"
               style={{ left: `${GHOST_END.x}%`, top: `${GHOST_END.y}%` }}
             />
           </>

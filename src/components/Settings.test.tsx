@@ -18,7 +18,7 @@ describe('settings', () => {
     seedSettings();
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
-    const group = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
+    const group = within(dialog(en['settings.title'])).getByRole('radiogroup', { name: en['settings.language'] });
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(
       LANGUAGE_CHOICES.map((id) => (id === 'system' ? en['language.system'] : LANGUAGE_NAMES[id])),
@@ -27,6 +27,20 @@ describe('settings', () => {
       LANGUAGE_CHOICES.map((id) => (id === 'system' ? null : localeOf(id).tag)),
     );
     expect(within(group).getByRole('radio', { name: LANGUAGE_NAMES.en })).toBeChecked();
+  });
+
+  it('offers and persists all three note spellings inside Language', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const language = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
+    const choices = within(within(language).getByRole('radiogroup', { name: en['settings.noteNames'] }));
+    expect(choices.getAllByRole('radio')).toHaveLength(3);
+    expect(choices.getByRole('radio', { name: en['settings.accidentalsAuto'] })).toBeChecked();
+    await user.click(choices.getByRole('radio', { name: en['settings.flats'] }));
+    expect(loadSettings().accidentals).toBe('flat');
+    await user.click(choices.getByRole('radio', { name: en['settings.sharps'] }));
+    expect(loadSettings().accidentals).toBe('sharp');
   });
 
   it('numbers follow the language: the note length with a decimal comma in Italian', async () => {
@@ -58,11 +72,13 @@ describe('settings', () => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
     const { user } = renderApp();
     await user.click(headerButton(it_['app.settings']));
-    await user.click(within(dialog(it_['settings.title'])).getByRole('radio', { name: it_['language.system'] }));
+    await user.click(within(within(dialog(it_['settings.title'])).getByRole('radiogroup', { name: it_['settings.language'] }))
+      .getByRole('radio', { name: it_['language.system'] }));
 
     expect(document.documentElement.lang).toBe('en');
     expect(loadSettings().language).toBe('system');
-    expect(within(dialog(en['settings.title'])).getByRole('radio', { name: en['language.system'] })).toBeChecked();
+    expect(within(within(dialog(en['settings.title'])).getByRole('radiogroup', { name: en['settings.language'] }))
+      .getByRole('radio', { name: en['language.system'] })).toBeChecked();
 
     languages.mockReturnValue(['it-IT', 'en']);
     act(() => {

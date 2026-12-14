@@ -14,7 +14,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await voice.holdPermission();
     await h.tab(en['pager.tuner']).click();
     await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+    await h.tuner.getByRole('button', { name: en['tuner.startLabel'] }).click();
     await expect.poll(() => voice.pendingRequests()).toBe(1);
 
     await h.tab(en['pager.train']).click();
@@ -24,7 +24,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     expect(await voice.liveTracks()).toBe(0);
 
     await h.tab(en['pager.tuner']).click();
-    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeVisible();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeVisible();
     await expect(h.tuner.getByRole('button', { name: en['tuner.stop'] })).toHaveCount(0);
   });
 

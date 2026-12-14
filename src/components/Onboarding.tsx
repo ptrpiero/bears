@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { useFrameHandler, useMicFrames, type RegisterFrameHandler } from '../app/useMicFrames';
 import { isMicSupported, type FrameHandler } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
-import { noteName } from '../i18n/format';
+import NoteText from './NoteText';
 import { micMessage, type MicStatus } from '../logic/mic';
 import { frequencyToMidi } from '../logic/singing';
 import {
@@ -236,11 +236,16 @@ function Panel({
 }
 
 function RangeLabel({ low, high }: { low: number; high: number }) {
-  const { t, language } = useI18n();
+  const { t, noteName, spokenNoteName } = useI18n();
   return (
-    <span className="text-xs font-medium text-muted">
-      {t('settings.voiceRange', { low: noteName(low, language), high: noteName(high, language) })}
-    </span>
+    <>
+      <span aria-hidden="true" className="text-xs font-medium text-muted">
+        {t('settings.voiceRange', { low: noteName(low), high: noteName(high) })}
+      </span>
+      <span className="sr-only">
+        {t('settings.voiceRange', { low: spokenNoteName(low), high: spokenNoteName(high) })}
+      </span>
+    </>
   );
 }
 
@@ -260,7 +265,7 @@ function RangeCheck({
   registerFrameHandler: RegisterFrameHandler;
   onMeasured: (low: number, high: number) => void;
 }) {
-  const { t, language } = useI18n();
+  const { t, noteName } = useI18n();
   const [edge, setEdge] = useState<Edge>('low');
   const [notes, setNotes] = useState<Partial<Record<Edge, number>>>({});
   const captured = notes[edge];
@@ -276,7 +281,7 @@ function RangeCheck({
     const midi = pitch ? frequencyToMidi(pitch.frequency) : null;
     tuner.current = updateTuner(tuner.current, midi, time);
     if (liveEl.current) {
-      liveEl.current.textContent = tuner.current.midi === null ? '–' : noteName(tuner.current.midi, language);
+      liveEl.current.textContent = tuner.current.midi === null ? '–' : noteName(tuner.current.midi);
     }
     const result = updateHold(hold.current, midi, time);
     hold.current = result.state;
@@ -320,7 +325,7 @@ function RangeCheck({
           {captured !== undefined ? (
             <span className="flex flex-col items-center gap-1">
               <CheckIcon className="text-2xl text-accent-text" />
-              <span className="font-display text-5xl font-bold tabular-nums">{noteName(captured, language)}</span>
+              <NoteText midi={captured} className="font-display text-5xl font-bold tabular-nums" />
             </span>
           ) : (
             <span ref={liveEl} aria-hidden="true" className="font-display text-5xl font-bold tabular-nums text-secondary-text">
