@@ -53,6 +53,35 @@ async function startSinging(patch: Partial<Settings> = {}, q = question('M2', 62
 }
 
 describe('singing flow', () => {
+  it.each([true, false])('R records, stops and retries, N returns focus to the reference (autoPlay %s)', async (autoPlay) => {
+    const { user, q } = await startSinging({ autoPlay });
+    const reference = screen.getByRole('button', { name: new RegExp(en['sing.listen']) });
+    expect(reference).toHaveFocus();
+    expect(recordButton()).toHaveAttribute('aria-keyshortcuts', 'R');
+    await user.keyboard('1r');
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toHaveFocus();
+    await user.keyboard('r');
+    expect(recordButton()).toBeEnabled();
+    await attempt(user, q.endMidi);
+    expect(nextButton()).toHaveFocus();
+    expect(nextButton()).toHaveAttribute('aria-keyshortcuts', 'N');
+    await user.keyboard('R');
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toHaveFocus();
+    await user.keyboard('r');
+    expect(nextButton()).toHaveFocus();
+    await user.keyboard('n');
+    expect(reference).toHaveFocus();
+    expect(questions.calls).toHaveLength(2);
+  });
+
+  it.each(['requesting', 'unsupported'] as const)('leaves R alone when the microphone is %s', async (status) => {
+    mic.blocked = status;
+    await startSinging();
+    expect(recordButton()).toBeDisabled();
+    expect(fireEvent.keyDown(screen.getByRole('button', { name: new RegExp(en['sing.listen']) }), { key: 'r' })).toBe(true);
+    expect(mic.starts).toBe(1);
+  });
+
   it('asks for the microphone on Start and plays only the start note', async () => {
     await startSinging();
     expect(mic.starts).toBe(1);

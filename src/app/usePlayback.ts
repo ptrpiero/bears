@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { playInterval, playNote, playSequence, stopAll, type PlayOptions } from '../audio/engine';
+import type { IntervalId } from '../logic/intervals';
 import type { Question } from '../logic/question';
 import { passingScale } from '../logic/scale';
 import type { Settings } from '../logic/settings';
 
 /**
  * What to play of a question: the whole interval, only the start note (to be sung), only the target
- * note (hint) or the passing scale between the two (hint).
+ * note (hint), the passing scale between the two (hint), or a post-answer comparison.
  */
-export type PlayPart = 'interval' | 'reference' | 'target' | 'scale';
+export type PlayPart = 'interval' | 'reference' | 'target' | 'scale' | 'comparison';
 
 export interface Playback {
   /** Something is playing (the play buttons show it). */
   playing: boolean;
+  /** Only explicitly compared intervals light a button, never a new question. */
+  comparing: IntervalId | null;
   /** The last playback failed (e.g. the audio context could not start). */
   audioError: boolean;
   /** Stops every sound and any pending end of playback. */
@@ -31,19 +34,28 @@ export function playOptions(s: Pick<Settings, 'volume' | 'noteDuration' | 'timbr
 
 /** Playback of the questions, with `playing` kept up to date until each playback ends. */
 export function usePlayback(): Playback {
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState<boolean | IntervalId>(false);
   const [audioError, setAudioError] = useState(false);
   // Every playback gets a token: only the latest one may end `playing`.
   const playToken = useRef(0);
   const playTimer = useRef<number | undefined>(undefined);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // The engine silences the audio in the background. Clear the playback indicators too.
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') {
+        playToken.current += 1;
+        window.clearTimeout(playTimer.current);
+        setPlaying(false);
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       stopAll();
       window.clearTimeout(playTimer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   function stop(): void {
     stopAll();
@@ -53,21 +65,22 @@ export function usePlayback(): Playback {
   }
 
   /** Starts a playback and keeps `playing` true until it ends. */
-  function start(begin: () => Promise<number>): void {
+  function start(begin: () => Promise<number>, comparison?: IntervalId): void {
     const token = ++playToken.current;
     window.clearTimeout(playTimer.current);
-    setPlaying(true);
+    setPlaying(comparison ?? true);
     begin().then(
       (seconds) => {
-        setAudioError(false);
         if (token !== playToken.current) return;
+        setAudioError(false);
         playTimer.current = window.setTimeout(() => {
           if (token === playToken.current) setPlaying(false);
         }, seconds * 1000);
       },
       () => {
+        if (token !== playToken.current) return;
         setAudioError(true);
-        if (token === playToken.current) setPlaying(false);
+        setPlaying(false);
       },
     );
   }
@@ -85,7 +98,7 @@ export function usePlayback(): Playback {
         return playSequence(notes, { ...options, duration: Math.max(0.3, s.noteDuration * 0.6) });
       }
       return playInterval(question.startMidi, question.endMidi, question.direction, options);
-    });
+    }, part === 'comparison' ? question.intervalId : undefined);
   }
 
   function playOpening(question: Question, s: Settings): void {
@@ -96,5 +109,6 @@ export function usePlayback(): Playback {
     start(() => playSequence([sungMidi, question.endMidi], playOptions(s)));
   }
 
-  return { playing, audioError, stop, play, playOpening, playCompare };
+  const comparing = typeof playing === 'string' ? playing : null;
+  return { playing: playing !== false, comparing, audioError, stop, play, playOpening, playCompare };
 }

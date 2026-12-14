@@ -76,6 +76,7 @@ const dictionary: Dictionary = {
   'exercise.next': 'Avanti',
   'exercise.skip': 'Salta questo quesito',
 
+  'answers.compare': 'Ascolta gli intervalli',
   'answers.group': 'Scegli l’intervallo',
   'answers.correctSuffix': ' — risposta corretta',
   'answers.wrongSuffix': ' — la tua risposta, errata',

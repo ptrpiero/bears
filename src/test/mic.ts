@@ -28,6 +28,8 @@ export const mic = {
   starts: 0,
   /** When true, `start()` resolves false with status `denied`. */
   deny: false,
+  /** Simulate a permission prompt still open or a browser without capture. */
+  blocked: null as 'requesting' | 'unsupported' | null,
   /** When true, `start()` resolves false with status `error` (e.g. no input device). */
   fail: false,
   listening: new Set<RefObject<OnFrame>>(),
@@ -36,6 +38,7 @@ export const mic = {
     mic.now = 1000;
     mic.starts = 0;
     mic.deny = false;
+    mic.blocked = null;
     mic.fail = false;
     mic.listening.clear();
   },
@@ -81,6 +84,10 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
 
   const start = useCallback((): Promise<boolean> => {
     mic.starts += 1;
+    if (mic.blocked) {
+      setStatus(mic.blocked);
+      return Promise.resolve(false);
+    }
     if (mic.deny || mic.fail) {
       setStatus(mic.deny ? 'denied' : 'error');
       return Promise.resolve(false);

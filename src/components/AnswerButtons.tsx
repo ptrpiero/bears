@@ -1,10 +1,12 @@
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort, semitoneLabel } from '../i18n/labels';
-import { getInterval, sortIntervalIds, type IntervalId } from '../logic/intervals';
+import { getInterval, type IntervalId } from '../logic/intervals';
+import { ANSWER_KEYS } from '../logic/shortcuts';
 import { CheckIcon, CrossIcon } from './icons';
 
 interface AnswerButtonsProps {
   intervals: readonly IntervalId[];
+  comparing: IntervalId | null;
   correct: IntervalId;
   answer: IntervalId | null;
   onAnswer: (id: IntervalId) => void;
@@ -16,7 +18,7 @@ const STYLES: Record<State, string> = {
   idle: 'border-line bg-surface hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
   correct: 'border-success bg-surface animate-pop motion-reduce:animate-none',
   wrong: 'border-danger bg-surface animate-shake motion-reduce:animate-none',
-  muted: 'border-line bg-surface opacity-45',
+  muted: 'border-line bg-surface text-muted hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
 };
 
 /** Columns based on the number of answers, to avoid orphan buttons. */
@@ -27,10 +29,9 @@ function gridColumns(count: number): string {
   return `grid-cols-2 sm:grid-cols-3 ${spanOddLast} sm:[&>*:last-child:nth-child(odd)]:col-span-1`;
 }
 
-export default function AnswerButtons({ intervals, correct, answer, onAnswer }: AnswerButtonsProps) {
+export default function AnswerButtons({ intervals: ids, correct, answer, comparing, onAnswer }: AnswerButtonsProps) {
   const { t } = useI18n();
   const answered = answer !== null;
-  const ids = sortIntervalIds(intervals);
 
   // Three rows at most, including the planned compound intervals. Span the full right column
   // and reserve 52 px plus an 8 px gap for the action, independent of the taller feedback row.
@@ -38,8 +39,8 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
     : ids.length <= 15 ? 'short-landscape:grid-cols-5' : 'short-landscape:grid-cols-6';
 
   return (
-    <div role="group" aria-label={t('answers.group')} className={`grid gap-2 ${gridColumns(ids.length)} ${landscapeColumns} short-landscape:col-start-2 short-landscape:-row-start-4 short-landscape:-row-end-1 short-landscape:mb-15 short-landscape:auto-rows-fr short-landscape:gap-1.5 short-landscape:[&>*:last-child:nth-child(odd)]:col-span-1`}>
-      {ids.map((id) => {
+    <div role="group" aria-label={t(answered ? 'answers.compare' : 'answers.group')} className={`grid gap-2 ${gridColumns(ids.length)} ${landscapeColumns} short-landscape:col-start-2 short-landscape:-row-start-4 short-landscape:-row-end-1 short-landscape:mb-15 short-landscape:auto-rows-fr short-landscape:gap-1.5 short-landscape:[&>*:last-child:nth-child(odd)]:col-span-1`}>
+      {ids.map((id, index) => {
         const interval = getInterval(id);
         let state: State = 'idle';
         if (answered) {
@@ -47,6 +48,10 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
           else if (id === answer) state = 'wrong';
           else state = 'muted';
         }
+        const lit = comparing === id;
+        const style = lit && state === 'muted'
+          ? 'border-accent-strong bg-accent-soft text-accent-text'
+          : STYLES[state] + (lit ? ' ring-2 ring-accent-strong ring-inset' : '');
         const suffix =
           state === 'correct' ? t('answers.correctSuffix') : state === 'wrong' ? t('answers.wrongSuffix') : '';
         const short = intervalShort(t, id);
@@ -56,16 +61,20 @@ export default function AnswerButtons({ intervals, correct, answer, onAnswer }: 
           <button
             key={id}
             type="button"
-            disabled={answered}
-            onClick={() => onAnswer(id)}
-            className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 short-landscape:min-h-11 short-landscape:px-1 short-landscape:py-0 transition ${STYLES[state]}`}
+            aria-keyshortcuts={ANSWER_KEYS[index]}
+            aria-current={lit || undefined}
+            onClick={(event) => {
+              if (answered && answer === id && event.detail > 1) return;
+              onAnswer(id);
+            }}
+            className={`relative flex ${ids.length > 8 ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 px-3 short-landscape:min-h-11 short-landscape:px-1 short-landscape:py-0 motion-safe:transition ${style}`}
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-success" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-danger" />}
             {/* The name is the visible text (WCAG 2.5.3: voice control users say what they see), then the
                 full interval name for screen readers when the short one is an abbreviation. */}
             <span className={`font-display text-lg leading-tight font-bold ${ids.length > 12 ? 'short-landscape:text-sm' : ''}`}>{short}</span>
-            <span className={`text-xs ${ids.length > 8 ? 'short-landscape:hidden' : ''} ${state === 'idle' || state === 'correct' || state === 'wrong' ? 'text-muted' : 'opacity-80'}`}>
+            <span className={`text-xs ${ids.length > 8 ? 'short-landscape:hidden' : ''} text-muted`}>
               {semitoneLabel(t, interval.semitones)}
             </span>
             {name !== short && <span className="sr-only">, {name}</span>}

@@ -57,7 +57,8 @@ for (const language of LANGUAGES) {
       await seed({ settings: { practice: 'choose', level: 1, mode: 'mixed', language }, stats });
       await page.goto('/');
       await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin') }).click();
-      const answers = page.getByRole('group', { name: tl('answers.group') }).getByRole('button');
+      const answers = page.getByRole('group', { name: tl('answers.group') })
+        .or(page.getByRole('group', { name: tl('answers.compare') })).getByRole('button');
       await answers.first().click();
       await expect(offer(page)).toBeVisible();
       await expectInView(page, [next(page), accept(page), stay(page), ...(await answers.all())]);

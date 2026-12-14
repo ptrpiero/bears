@@ -53,6 +53,7 @@ function withAlpha(color: string, alpha: number): string {
 }
 
 /**
+ * Keep focus on the microphone control after an explicit Start or Stop.
  * Vocal tuner: a free tool, nothing is graded. The nearest note is shown large; below it a chart
  * with the note as a line in the middle (in-tune band around it, the neighbouring notes at the top
  * and bottom edge) where the voice draws its trail over the last seconds, so both the error and
@@ -138,6 +139,14 @@ export default function Tuner({ tolerance, active }: TunerProps) {
   });
   const { stop } = mic;
   const listening = mic.status === 'listening';
+
+  const controlRef = useRef<HTMLButtonElement>(null);
+  const requestedFocus = useRef(false);
+  useEffect(() => {
+    if (mic.status === 'requesting') return;
+    if (active && requestedFocus.current) controlRef.current?.focus();
+    requestedFocus.current = false;
+  }, [active, mic.status]);
 
   // Out of view: the microphone stops (it also stops when the app goes to the background).
   useEffect(() => {
@@ -261,7 +270,11 @@ export default function Tuner({ tolerance, active }: TunerProps) {
       ) : (
         <button
           type="button"
-          onClick={() => void mic.start()}
+          ref={controlRef}
+          onClick={() => {
+            requestedFocus.current = true;
+            void mic.start();
+          }}
           disabled={!micSupported || mic.status === 'requesting'}
           className="group/start relative grid size-36 shrink-0 place-items-center rounded-full outline-offset-8 disabled:opacity-60 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:size-32 short-landscape:self-end"
         >
@@ -341,7 +354,11 @@ export default function Tuner({ tolerance, active }: TunerProps) {
         {listening && (
           <button
             type="button"
-            onClick={stop}
+            ref={controlRef}
+            onClick={() => {
+              requestedFocus.current = true;
+              stop();
+            }}
             className="inline-flex min-h-14 items-center gap-2 rounded-full border border-line bg-surface px-7 font-display text-lg font-bold text-ink transition hover:border-accent active:scale-95"
           >
             <StopIcon className="text-xl" />

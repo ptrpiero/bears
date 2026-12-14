@@ -10,6 +10,7 @@ import { HoldRing } from './SingFeedback';
  * Next, which gets the focus.
  */
 export default function RecordBar({
+  shortcuts = false,
   notice,
   noVoice,
   resolved,
@@ -20,6 +21,8 @@ export default function RecordBar({
   onToggle,
   onNext,
 }: {
+  /** Only the interval exercise handles R and N. */
+  shortcuts?: boolean;
   /** The microphone's status message (`micMessage`), or null. */
   notice: MicMessage | null;
   /** Recording for a while without hearing a note. */
@@ -37,11 +40,14 @@ export default function RecordBar({
   onNext: () => void;
 }) {
   const { t } = useI18n();
+  const recordRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
+  // Recording disables the reference button and replaces Retry. Keep R reachable for Done.
   useEffect(() => {
-    if (resolved) nextRef.current?.focus();
-  }, [resolved]);
+    if (shortcuts && recording) recordRef.current?.focus();
+    else if (resolved) nextRef.current?.focus();
+  }, [shortcuts, recording, resolved]);
 
   return (
     <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0 short-landscape:static short-landscape:m-0 short-landscape:mt-auto short-landscape:bg-none short-landscape:p-0">
@@ -62,6 +68,7 @@ export default function RecordBar({
           <button
             type="button"
             onClick={onToggle}
+            aria-keyshortcuts={shortcuts ? 'R' : undefined}
             aria-label={t('sing.retry')}
             title={t('sing.retry')}
             className="grid size-16 short-landscape:size-13 shrink-0 place-items-center rounded-2xl border border-line text-2xl text-accent-text transition-colors hover:border-accent"
@@ -72,6 +79,7 @@ export default function RecordBar({
             ref={nextRef}
             type="button"
             onClick={onNext}
+            aria-keyshortcuts={shortcuts ? 'N' : undefined}
             className="inline-flex min-h-16 short-landscape:min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
           >
             {t('exercise.next')} <ArrowRightIcon />
@@ -84,6 +92,8 @@ export default function RecordBar({
             <button
               type="button"
               onClick={onToggle}
+              ref={recordRef}
+              aria-keyshortcuts={shortcuts ? 'R' : undefined}
               disabled={!canRecord}
               aria-label={recording ? t('sing.stop') : t('sing.record')}
               className="group relative grid size-20 short-landscape:size-16 place-items-center rounded-full disabled:opacity-50"
@@ -110,6 +120,7 @@ export default function RecordBar({
           <button
             type="button"
             onClick={onNext}
+            aria-keyshortcuts={shortcuts ? 'N' : undefined}
             className="inline-flex min-h-12 items-center justify-center gap-1 justify-self-end rounded-2xl px-3 font-semibold text-muted transition-colors hover:text-ink"
           >
             {t('sing.skip')} <ArrowRightIcon />
