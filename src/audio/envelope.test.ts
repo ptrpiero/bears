@@ -4,15 +4,14 @@ import {
   cadenceTimbre,
   ENVELOPES,
   GAP_BETWEEN_NOTES,
-  intervalTiming,
+  intervalNotes,
   noteRelease,
   noteSchedule,
-  noteTotal,
   overlapBudget,
   partialBudget,
   playableNotes,
   scheduleTotal,
-  sequenceTiming,
+  sequenceNotes,
   type PlacedNote,
 } from './envelope';
 import type { Timbre } from '../logic/settings';
@@ -55,28 +54,35 @@ describe('durations', () => {
     expect(noteRelease('triangle', 80)).toBe(ENVELOPES.triangle.release);
     expect(noteRelease('piano', 40)).toBe(releaseTime(40));
     expect(noteRelease('piano', 40)).toBeGreaterThan(noteRelease('piano', 80));
-    expect(noteTotal('sine', 60, 1.44)).toBeCloseTo(1.56, 9);
-    expect(noteTotal('piano', 60, 0.9)).toBeCloseTo(0.9 + releaseTime(60), 9);
+    expect(scheduleTotal(sequenceNotes([60], 1.44), () => 'sine')).toBeCloseTo(1.56, 9);
+    expect(scheduleTotal(sequenceNotes([60], 0.9), () => 'piano')).toBeCloseTo(0.9 + releaseTime(60), 9);
   });
+
+  function timing(notes: PlacedNote[], timbre: Timbre) {
+    return {
+      offsets: notes.map((n) => n.at),
+      lengths: notes.map((n) => n.duration),
+      total: scheduleTotal(notes, () => timbre),
+    };
+  }
 
   it('a melodic interval: the second note after the first and a gap', () => {
     expect(GAP_BETWEEN_NOTES).toBe(0.12);
-    expectClose(intervalTiming('sine', 60, 67, false, 0.9), { offsets: [0, 1.02], length: 0.9, total: 2.04 });
+    expectClose(timing(intervalNotes(60, 67, false, 0.9), 'sine'), { offsets: [0, 1.02], lengths: [0.9, 0.9], total: 2.04 });
   });
 
   it('a harmonic interval: both notes together, longer', () => {
-    expectClose(intervalTiming('sine', 60, 67, true, 0.9), { offsets: [0, 0], length: 1.44, total: 1.56 });
+    expectClose(timing(intervalNotes(60, 67, true, 0.9), 'sine'), { offsets: [0, 0], lengths: [1.44, 1.44], total: 1.56 });
   });
 
-  it('an interval rings out with the longer release of its two notes', () => {
-    const release = releaseTime(48);
-    expectClose(intervalTiming('piano', 72, 48, false, 1), { offsets: [0, 1.12], length: 1, total: 2.12 + release });
+  it('an interval rings out until the last release ends', () => {
+    expectClose(timing(intervalNotes(72, 48, false, 1), 'piano'), { offsets: [0, 1.12], lengths: [1, 1], total: 2.12 + releaseTime(48) });
   });
 
   it('a sequence: one note after the other, ringing out with the last note', () => {
-    expectClose(sequenceTiming('sine', [60, 62, 64], 0.5), { offsets: [0, 0.62, 1.24], total: 1.86 });
-    expectClose(sequenceTiming('piano', [72, 48], 0.5), { offsets: [0, 0.62], total: 1.12 + releaseTime(48) });
-    expect(sequenceTiming('sine', [], 0.5)).toEqual({ offsets: [], total: 0 });
+    expectClose(timing(sequenceNotes([60, 62, 64], 0.5), 'sine'), { offsets: [0, 0.62, 1.24], lengths: [0.5, 0.5, 0.5], total: 1.86 });
+    expectClose(timing(sequenceNotes([72, 48], 0.5), 'piano'), { offsets: [0, 0.62], lengths: [0.5, 0.5], total: 1.12 + releaseTime(48) });
+    expect(sequenceNotes([], 0.5)).toEqual([]);
   });
 });
 

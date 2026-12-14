@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useI18n } from '../i18n';
 import type { MicMessage } from '../logic/mic';
-import { ArrowRightIcon, MicIcon, StopIcon } from './icons';
+import { ArrowRightIcon, MicIcon, ReplayIcon, StopIcon } from './icons';
 import { HoldRing } from './SingFeedback';
 
 /**
@@ -69,11 +69,10 @@ export default function RecordBar({
             type="button"
             onClick={onToggle}
             aria-keyshortcuts={shortcuts ? 'R' : undefined}
-            aria-label={t('sing.retry')}
-            title={t('sing.retry')}
-            className="grid size-16 short-landscape:size-13 shrink-0 place-items-center rounded-2xl border border-line text-2xl text-accent-text transition-colors hover:border-accent"
+            className="inline-flex min-h-16 min-w-16 max-w-[45%] items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-3 text-sm leading-tight font-semibold text-balance hover:border-accent short-landscape:min-h-13"
           >
-            <MicIcon />
+            <ReplayIcon className="shrink-0 text-2xl text-accent-text" />
+            <span>{t('sing.retry')}</span>
           </button>
           <button
             ref={nextRef}

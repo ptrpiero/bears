@@ -1,3 +1,5 @@
+import { comparisonQuestion } from '../logic/question';
+import PianoStrip from './PianoStrip';
 import { useEffect, useRef } from 'react';
 import type { Round } from '../app/round';
 import { useI18n } from '../i18n';
@@ -21,6 +23,7 @@ interface ExerciseProps {
   suggestion: LevelSuggestion | null;
   audioError: boolean;
   playing: boolean;
+  lit: readonly number[];
   comparing: IntervalId | null;
   stats: SessionTotals;
   onAnswer: (id: IntervalId) => void;
@@ -43,6 +46,7 @@ export default function Exercise({
   suggestion,
   audioError,
   playing,
+  lit,
   comparing,
   stats,
   onAnswer,
@@ -58,7 +62,10 @@ export default function Exercise({
   const playRef = useRef<HTMLButtonElement>(null);
   const ids = sortIntervalIds(intervals);
   const answered = answer !== null;
+  const pair = comparing ? comparisonQuestion(question, comparing) : question;
   const correct = answer === question.intervalId;
+  const hiddenByStrip = answered ? 'invisible [@media(max-height:26rem)]:visible' : '';
+  const titleStyle = 'font-display text-xl leading-tight font-bold text-balance lg:text-3xl';
   const replayLabel = played ? t('exercise.replay') : t('exercise.play');
 
   // Leave the user ready to advance once the verdict is shown.
@@ -97,14 +104,26 @@ export default function Exercise({
 
       <div className="flex flex-1 flex-col gap-4 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:contents">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-3xl border border-line bg-surface px-5 py-4 max-[360px]:px-3 max-[360px]:py-2 lg:sticky lg:top-6 lg:min-h-[26rem] lg:flex-col lg:flex-nowrap lg:justify-center lg:gap-5 lg:py-10 lg:text-center short-landscape:col-start-1 short-landscape:-row-start-3 short-landscape:justify-center short-landscape:gap-1 short-landscape:px-2 short-landscape:py-2 short-landscape:max-[36rem]:py-1">
-          <div className={`flex min-w-0 flex-1 flex-col items-start gap-2 lg:flex-none lg:items-center lg:gap-4 short-landscape:max-[36rem]:sr-only ${suggestion ? 'short-landscape:sr-only' : ''}`}>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">
+          <div className={`relative flex min-w-0 flex-1 flex-col items-start gap-2 lg:w-full lg:flex-none lg:items-center lg:gap-4 short-landscape:max-[36rem]:sr-only ${suggestion ? 'short-landscape:sr-only' : ''}`}>
+            <p className={`${hiddenByStrip} inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm`}>
               <ModeIcon mode={settings.mode} />
               {modeLabel(t, settings.mode)} · {levelLabel(t, settings.level)}
             </p>
-            <h2 id="exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
+            <h2 id="exercise-title" className={answered ? 'sr-only' : titleStyle}>
               {t('exercise.question')}
             </h2>
+            {answered && (
+              <>
+                {/* Preserve the exact height even when the translated heading wraps. */}
+                <span aria-hidden="true" className={`${hiddenByStrip} ${titleStyle}`}>{t('exercise.question')}</span>
+                <PianoStrip
+                  start={pair.startMidi}
+                  target={pair.endMidi}
+                  lit={lit}
+                  className="absolute inset-x-0 top-1/2 h-14 -translate-y-1/2 [@media(max-height:26rem)]:hidden"
+                />
+              </>
+            )}
           </div>
 
           <button

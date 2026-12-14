@@ -1,3 +1,5 @@
+import { intervalNotes, scheduleTotal } from './audio/envelope';
+import { NOTE_DURATION_MIN } from './logic/settings';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -377,5 +379,66 @@ describe('Training without audio support', () => {
     renderApp();
     expect(within(homePage(en['pager.train'])).getByRole('alert')).toHaveTextContent(en['start.unsupported']);
     expect(within(homePage(en['pager.train'])).queryByRole('button', { name: en['start.begin'] })).toBeNull();
+  });
+});
+
+describe('post-answer keyboard', () => {
+  it('autoplays only the correct pair on a miss, then replay replaces a comparison', async () => {
+    seedSettings({ level: 1, autoPlay: true });
+    questions.push(question('P5', 60));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    const correct = answerButton('P5');
+    const chosen = answerButton('M3');
+    const sound = { total: 1, startsInMs: 0 };
+    engine.playInterval.mockResolvedValueOnce(sound).mockResolvedValueOnce(sound);
+    await user.click(chosen);
+    expect(engine.playInterval).toHaveBeenCalledTimes(2);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 67, 'ascending', expect.anything());
+    expect(correct).toHaveAttribute('aria-current', 'true');
+    expect(chosen).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('button', { name: en['exercise.next'] })).toHaveFocus();
+    await user.click(chosen);
+    expect(chosen).toHaveAttribute('aria-current', 'true');
+    await user.keyboard('R');
+    expect(chosen).not.toHaveAttribute('aria-current');
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 67, 'ascending', expect.anything());
+  });
+
+  it.each(['ascending', 'harmonic'] as const)('follows the speaker clock for %s comparisons', async (direction) => {
+    seedSettings({ level: 1, autoPlay: false, noteDuration: NOTE_DURATION_MIN, timbre: 'sine' });
+    questions.push(question('P5', 60, direction));
+    const { user, container } = renderApp();
+    await user.click(trainingStart());
+    const card = screen.getByRole('heading', { name: en['exercise.question'] }).parentElement!;
+    const filled = () => [...card.querySelectorAll('.bg-accent-key')];
+    expect(card.querySelector('.ring-accent-key')).toBeNull();
+    const other = answerButton('M3');
+    await answer(user, 'P5');
+    expect(engine.playInterval).not.toHaveBeenCalled();
+    expect(card.querySelectorAll('.ring-accent-key')).toHaveLength(2);
+    expect(card.querySelector('[class*="success"], [class*="danger"], [class*="secondary"]')).toBeNull();
+    const saved = [loadStats(), loadAdaptive()];
+    const total = scheduleTotal(intervalNotes(60, 64, direction === 'harmonic', NOTE_DURATION_MIN), () => 'sine');
+    const startsInMs = 80;
+    engine.playInterval.mockResolvedValueOnce({ total, startsInMs });
+    const before = process.hrtime.bigint();
+    await user.click(other);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, direction, expect.anything());
+    expect(other).toHaveAttribute('aria-current', 'true');
+    expect(filled()).toHaveLength(0);
+    await waitFor(() => expect(filled()).toHaveLength(direction === 'harmonic' ? 2 : 1));
+    expect(Number(process.hrtime.bigint() - before) / 1e6).toBeGreaterThanOrEqual(startsInMs);
+    if (direction === 'ascending') {
+      const first = filled()[0];
+      await waitFor(() => {
+        expect(filled()).toHaveLength(1);
+        expect(filled()[0]).not.toBe(first);
+      });
+    }
+    await waitFor(() => expect(other).not.toHaveAttribute('aria-current'));
+    expect(filled()).toHaveLength(0);
+    expect([loadStats(), loadAdaptive()]).toEqual(saved);
+    expect(container.querySelector('#exercise-title')).toHaveClass('sr-only');
   });
 });

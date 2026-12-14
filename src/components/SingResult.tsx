@@ -2,7 +2,9 @@ import { useId } from 'react';
 import { useI18n } from '../i18n';
 import type { AttemptResult } from '../logic/attempt';
 import { CheckIcon, MicIcon, PlayIcon } from './icons';
-import { CentsGauge, KeyStrip } from './SingFeedback';
+import { noteName } from '../i18n/format';
+import PianoStrip from './PianoStrip';
+import { CentsGauge } from './SingFeedback';
 
 /**
  * The outcome card of the last attempt: its grade, the error against the tolerance, the three notes
@@ -10,6 +12,7 @@ import { CentsGauge, KeyStrip } from './SingFeedback';
  */
 export default function SingResult({
   hasOffer,
+  lit,
   result,
   title,
   startMidi,
@@ -18,6 +21,7 @@ export default function SingResult({
   onCompare,
 }: {
   hasOffer: boolean;
+  lit: readonly number[];
   /** null: no note detected. */
   result: AttemptResult | null;
   title: string;
@@ -27,7 +31,7 @@ export default function SingResult({
   /** Plays the sung note (in the target note's octave) and right after it the right one. */
   onCompare: (sungMidi: number) => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const compareHint = useId();
   return (
     <div
@@ -44,7 +48,18 @@ export default function SingResult({
           </p>
           <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-1">
             <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
-            <KeyStrip hasOffer={hasOffer} start={startMidi} target={targetMidi} sung={result.foldedMidi} />
+            <PianoStrip
+              start={startMidi}
+              target={targetMidi}
+              sung={result.foldedMidi}
+              lit={lit}
+              label={t('sing.keys', {
+                start: noteName(startMidi, language),
+                target: noteName(targetMidi, language),
+                sung: noteName(Math.round(result.foldedMidi), language),
+              })}
+              className={`relative h-24 max-w-xs short-landscape:h-16 short-landscape:[@media(height<22rem)]:hidden ${hasOffer ? 'short-landscape:hidden' : ''}`}
+            />
           </div>
           <button
             type="button"

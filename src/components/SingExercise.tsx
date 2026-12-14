@@ -1,3 +1,4 @@
+import PianoStrip from './PianoStrip';
 import { useEffect, useRef, useState } from 'react';
 import type { Round } from '../app/round';
 import { useFrameHandler, type RegisterFrameHandler } from '../app/useMicFrames';
@@ -24,6 +25,7 @@ interface SingExerciseProps {
   round: Round;
   settings: Settings;
   playing: boolean;
+  lit: readonly number[];
   audioError: boolean;
   stats: SessionTotals;
   /** Attempts, hints and points of the current round. */
@@ -59,6 +61,7 @@ export default function SingExercise({
   round,
   settings,
   playing,
+  lit,
   audioError,
   stats,
   progress,
@@ -189,7 +192,14 @@ export default function SingExercise({
           )}
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 lg:gap-4 short-landscape:gap-2">
+        <div className="relative flex flex-1 flex-col gap-3 lg:gap-4 short-landscape:gap-2">
+          {!finished && lit.length > 0 && (
+            <PianoStrip
+              start={question.startMidi}
+              lit={lit}
+              className="absolute inset-x-0 top-1/4 z-10 mx-auto h-14 max-w-xs [@media(max-height:26rem)]:hidden"
+            />
+          )}
           {showLane && (
             <div className="flex max-h-96 flex-1 justify-center py-1 short-landscape:py-0 lg:h-80 lg:flex-none">
               <GuideLane tolerance={tolerance} dotRef={dotRef} active={recording} />
@@ -204,6 +214,7 @@ export default function SingExercise({
 
           {!recording && finished && (
             <SingResult
+              lit={lit}
               hasOffer={suggestion !== null}
               result={result}
               title={resultTitle}
