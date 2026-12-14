@@ -11,6 +11,7 @@ import { HoldRing } from './SingFeedback';
  */
 export default function RecordBar({
   shortcuts = false,
+  compactResult = false,
   notice,
   noVoice,
   resolved,
@@ -23,6 +24,8 @@ export default function RecordBar({
 }: {
   /** Only the interval exercise handles R and N. */
   shortcuts?: boolean;
+  /** Make room for the sung-interval detail on the shortest landscape screens. */
+  compactResult?: boolean;
   /** The microphone's status message (`micMessage`), or null. */
   notice: MicMessage | null;
   /** Recording for a while without hearing a note. */
@@ -85,7 +88,7 @@ export default function RecordBar({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 short-landscape:py-2">
+        <div className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 short-landscape:py-2 ${compactResult ? 'short-landscape:[@media(height<22rem)]:py-0' : ''}`}>
           <span aria-hidden="true" />
           <div className="relative">
             <button

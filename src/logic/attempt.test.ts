@@ -272,3 +272,47 @@ describe('isAttemptOver', () => {
     expect(over(hold(0, 500, null), MAX_ATTEMPT_MS + 1)).toBe(true);
   });
 });
+
+describe('exact interval placement', () => {
+  const judge = { judge: 'exact', startMidi: 60 } as const;
+  const evaluate = (midi: number, target: number, tolerance = 30) =>
+    evaluateAttempt(hold(0, 600, midi), target, tolerance, judge);
+
+  it('does not center the complementary direction or a correct pitch class in the wrong octave', () => {
+    expect(evaluate(55, 67)).toMatchObject({
+      grade: 'close', hit: false, placement: 'otherDirection', octaveOffset: -1, errorCents: 0, displayMidi: 55,
+    });
+    expect(evaluate(60, 72)).toMatchObject({ grade: 'close', placement: 'octaveBelow', octaveOffset: -1 });
+    expect(evaluate(60, 48)).toMatchObject({ grade: 'close', placement: 'octaveAbove', octaveOffset: 1 });
+    expect(evaluate(72, 60)).toMatchObject({ grade: 'close', placement: 'octaveAbove', octaveOffset: 1 });
+    expect(evaluate(72.1, 72)).toMatchObject({ grade: 'hit', placement: 'ok' });
+  });
+
+  it('uses the pitch tolerance in the target octave and rejects failed placement beyond one octave', () => {
+    expect(evaluate(67.4, 67)).toMatchObject({ grade: 'close', placement: 'ok' });
+    expect(evaluate(67.7, 67)).toMatchObject({ grade: 'miss', placement: 'ok' });
+    expect(evaluate(55.4, 67)).toMatchObject({ grade: 'miss', placement: 'ok' });
+    expect(evaluate(91, 67)).toMatchObject({ grade: 'miss', placement: 'ok', octaveOffset: 2 });
+  });
+
+  it('uses exact judgment for the held-hit shortcut and the live guide', () => {
+    const notes = hold(0, HIT_HOLD_MS + STEP, 55);
+    expect(isAttemptOver(notes, HIT_HOLD_MS, 67, 30, judge)).toBe(false);
+    expect(isAttemptOver(notes, HIT_HOLD_MS, 67, 30)).toBe(true);
+    expect(guidePosition(79, 67, GUIDE_RANGE_CENTS, 'exact')).toBe(1);
+    expect(guidePosition(55, 67, GUIDE_RANGE_CENTS, 'exact')).toBe(0);
+    expect(guidePosition(79, 67)).toBe(0.5);
+  });
+});
+
+it('keeps a normal vibrato together and splits a wide vibrato', () => {
+  const vibrato = (amplitude: number): Sample[] => Array.from({ length: 201 }, (_, i) => ({
+    time: i * 10,
+    midi: TARGET + amplitude / 100 * Math.sin(2 * Math.PI * 5.5 * i / 100),
+  }));
+  const notes = segmentNotes(vibrato(60));
+  expect(notes).toHaveLength(1);
+  expect(Math.abs(notes[0]!.midi - TARGET) * 100).toBeLessThan(8);
+  // It breaks frequently enough that no stretch survives the minimum stable-note duration.
+  expect(segmentNotes(vibrato(80))).toHaveLength(0);
+});

@@ -14,7 +14,7 @@ import {
   type HoldState,
   type TunerState,
 } from '../logic/tuner';
-import { toggleVoice, voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
+import { sanitizeNoteRange, toggleVoice, voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { EXPERIENCES, levelsForExperience } from '../logic/levels';
 import type { Settings } from '../logic/settings';
 import { ArrowLeftIcon, CheckIcon, MicIcon } from './icons';
@@ -55,6 +55,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
   const { t } = useI18n();
   const [step, setStep] = useState<Step>('voice');
   const [voices, setVoices] = useState<Voice[]>(settings.voices);
+  const [measuredRange, setMeasuredRange] = useState(settings.measuredRange);
   const [measured, setMeasured] = useState<readonly Voice[]>([]);
   // The microphone lives here so it can be started inside the tap on "Measure" (user gesture).
   const { mic, registerFrameHandler } = useMicFrames();
@@ -81,7 +82,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
   }
 
   // The voices count as chosen once confirmed with "Next": skipping later keeps them.
-  const confirmed: Partial<Settings> = step === 'level' ? { voices } : {};
+  const confirmed: Partial<Settings> = step === 'level' ? { voices, measuredRange } : {};
   const progress = PROGRESS.indexOf(step === 'range' ? 'voice' : step);
 
   return (
@@ -135,7 +136,11 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
                   type="button"
                   role="checkbox"
                   aria-checked={active}
-                  onClick={() => setVoices((current) => toggleVoice(current, v))}
+                  onClick={() => {
+                    setMeasuredRange(null);
+                    setMeasured([]);
+                    setVoices((current) => toggleVoice(current, v));
+                  }}
                   className={`${cardClass(active)} relative`}
                 >
                   {measured.includes(v) && (
@@ -180,6 +185,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
           onMeasured={(low, high) => {
             const fitting = voicesForRange(low, high);
             setMeasured(fitting);
+            setMeasuredRange(sanitizeNoteRange({ low, high }));
             setVoices(fitting);
             goTo('voice');
           }}
@@ -193,7 +199,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
               <button
                 key={e}
                 type="button"
-                onClick={() => finish({ voices, ...levelsForExperience(e) })}
+                onClick={() => finish({ voices, measuredRange, ...levelsForExperience(e) })}
                 className="min-h-14 rounded-2xl border-2 border-line bg-surface px-4 py-2 text-base leading-snug font-semibold text-balance text-ink transition-colors hover:border-accent/60"
               >
                 {t(`experience.${e}`)}

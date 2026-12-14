@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHOOSE_INTERVAL_IDS, SING_INTERVAL_IDS, type IntervalId, sortIntervalIds } from './intervals';
+import { CHOOSE_INTERVAL_IDS, type IntervalId, sortIntervalIds } from './intervals';
 import {
-  cumulative,
   intervalsForLevel,
   isLevelNumber,
   LEVEL_NUMBERS,
@@ -9,13 +8,11 @@ import {
   MAX_LEVEL,
   playableLevel,
   SING_LEVELS,
-  SING_LEVEL_NUMBERS,
   EXPERIENCES,
   intervalsForSingLevel,
   levelsForExperience,
   resolveIntervals,
   resolveSingIntervals,
-  singDirections,
   singPool,
   toggleCustomInterval,
 } from './levels';
@@ -49,7 +46,6 @@ describe('levels', () => {
     }
     expect(isLevelNumber(MAX_LEVEL + 1)).toBe(false);
     expect(playableLevel(MAX_LEVEL + 1)).toBe(MAX_LEVEL);
-    expect(playableLevel(MAX_LEVEL + 1, SING_LEVEL_NUMBERS)).toBe(4);
     expect(playableLevel('custom')).toBe('custom');
     for (const invalid of [0, '2', 'x', 1.5, NaN, Infinity, undefined]) {
       expect(isLevelNumber(invalid)).toBe(false);
@@ -57,8 +53,8 @@ describe('levels', () => {
     }
   });
 
-  it.each(LEVEL_NUMBERS)('stages the definitive singing table at level %i for F7', (level) => {
-    const ids = cumulative(SING_LEVELS, level);
+  it.each(LEVEL_NUMBERS)('uses the definitive singing table at level %i', (level) => {
+    const ids = intervalsForSingLevel(level);
     expect(ids).toEqual(singAdds.slice(0, level).flat());
     expect(new Set(ids).size).toBe(ids.length);
     expect(SING_LEVELS[level].directions).toEqual(level <= 4 ? ['ascending'] : level === 5 ? ['descending']
@@ -72,39 +68,19 @@ describe('levels', () => {
 });
 
 describe('singing levels', () => {
-  const sortedSing = (level: 1 | 2 | 3 | 4) => sortIntervalIds(intervalsForSingLevel(level));
-
-  it('from near notes to leaps', () => {
-    expect(sortedSing(1)).toEqual(['P1', 'M2']);
-    expect(sortedSing(2)).toEqual(['P1', 'm2', 'M2', 'm3', 'M3']);
-    expect(sortedSing(3)).toEqual(['P1', 'm2', 'M2', 'm3', 'M3', 'P4', 'P5', 'P8']);
-    expect(sortedSing(4)).toEqual([...SING_INTERVAL_IDS]);
-    const l4 = intervalsForSingLevel(4);
-    expect(new Set(l4).size).toBe(l4.length);
-  });
-
   it('custom: the manual selection, unison included', () => {
     expect(resolveSingIntervals('custom', ['P1', 'P5'])).toEqual(['P1', 'P5']);
-    expect(resolveSingIntervals(1, ['P5'])).toEqual(['P1', 'M2']);
-  });
-
-  it('directions: first only ascending, then descending too', () => {
-    expect(singDirections(1, false)).toEqual(['ascending']);
-    expect(singDirections(1, true)).toEqual(['ascending']);
-    expect(singDirections(2, false)).toEqual(['ascending']);
-    expect(singDirections(2, true)).toEqual(['ascending', 'descending']);
-    expect(singDirections(3, false)).toEqual(['ascending', 'descending']);
-    expect(singDirections(4, false)).toEqual(['ascending', 'descending']);
+    expect(resolveSingIntervals(1, ['P5'])).toEqual(singAdds[0]);
   });
 
   it('with levels the level decides, with custom the chosen direction', () => {
-    expect(singPool(1, [], 'descending', false)).toMatchObject({ mode: 'ascending', intervals: ['P1', 'M2'] });
-    expect(singPool(3, [], 'ascending', false).mode).toBe('mixed');
-    expect(singPool('custom', ['m3', 'P5'], 'descending', false)).toMatchObject({
+    expect(singPool(1, [], 'descending')).toMatchObject({ mode: 'ascending', intervals: singAdds[0] });
+    expect(singPool(6, [], 'ascending').mode).toBe('mixed');
+    expect(singPool('custom', ['m3', 'P5'], 'descending')).toMatchObject({
       mode: 'descending',
       intervals: ['m3', 'P5'],
     });
-    expect(singPool('custom', ['m3', 'P5'], 'harmonic', false).mode).toBe('ascending');
+    expect(singPool('custom', ['m3', 'P5'], 'harmonic').mode).toBe('ascending');
   });
 });
 

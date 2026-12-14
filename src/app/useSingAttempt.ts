@@ -8,6 +8,7 @@ import {
   QUIET_AFTER_START_MS,
   segmentNotes,
   type AttemptResult,
+  type JudgeOptions,
   type Sample,
 } from '../logic/attempt';
 import type { MicStatus } from '../logic/mic';
@@ -50,6 +51,7 @@ export function useSingAttempt({
   roundId,
   targetMidi,
   tolerance,
+  judgeOptions,
   mic,
   onRecordStart,
   onAttempt,
@@ -58,9 +60,10 @@ export function useSingAttempt({
 }: {
   /** Identifies the round: an outcome or a recording of another round is not shown. */
   roundId: number;
-  /** The note to sing (MIDI); attempts are judged octave-folded. */
+  /** The note to sing (MIDI). */
   targetMidi: number;
   tolerance: number;
+  judgeOptions?: JudgeOptions;
   mic: { status: MicStatus; start: () => Promise<boolean> };
   /** Recording starts: playback must be stopped. */
   onRecordStart: () => void;
@@ -88,7 +91,7 @@ export function useSingAttempt({
   function finish(items: readonly Sample[]): void {
     if (recordingRef.current !== roundId) return;
     recordingRef.current = -1;
-    const evaluated = evaluateAttempt(items, targetMidi, tolerance);
+    const evaluated = evaluateAttempt(items, targetMidi, tolerance, judgeOptions);
     setRecordingId(-1);
     setOutcome({ id: roundId, result: evaluated });
     onReset();
@@ -105,7 +108,7 @@ export function useSingAttempt({
     if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== roundId && segmentNotes(items).length === 0) {
       setQuietId(roundId);
     }
-    if (isAttemptOver(items, time, targetMidi, tolerance)) finish(items);
+    if (isAttemptOver(items, time, targetMidi, tolerance, judgeOptions)) finish(items);
   };
 
   // The microphone stopped during a recording (app in the background, device lost): no more frames

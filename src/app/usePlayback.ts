@@ -100,7 +100,7 @@ export function usePlayback(): Playback {
       start(playNote(midi, long), part === 'reference' ? [{ midi, at: 0, duration: long.duration }] : []);
     } else if (part === 'scale') {
       const notes = passingScale(intervalId, startMidi, endMidi);
-      start(playSequence(notes, { ...options, duration: Math.max(0.3, s.noteDuration * 0.6) }));
+      if (notes) start(playSequence(notes, { ...options, duration: Math.max(0.3, s.noteDuration * 0.6) }));
     } else {
       start(
         playInterval(startMidi, endMidi, direction, options),

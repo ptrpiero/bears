@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS, SING_LEVEL_NUMBERS } from '../logic/levels';
+import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../logic/levels';
 import { MODES, SING_MODES } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import { loadSettings } from '../storage';
@@ -139,12 +139,12 @@ describe('numbered interval levels', () => {
     expect(loadSettings()).toMatchObject({ level: MAX_LEVEL, mode: 'descending' });
   });
 
-  it('offers only the currently playable singing levels and excludes compounds from custom singing', async () => {
+  it('offers all eight singing levels and excludes compounds from custom singing', async () => {
     seedSettings({ practice: 'sing', singLevel: 1 });
     const { user } = renderApp();
     await user.click(training().getByRole('button', { name: t('level.n', { n: 1 }) }));
     const sheet = within(dialog(en['start.level']));
-    expect(sheet.getAllByRole('radio')).toHaveLength(SING_LEVEL_NUMBERS.length + 1);
+    expect(sheet.getAllByRole('radio')).toHaveLength(LEVEL_NUMBERS.length + 1);
     await user.click(sheet.getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) }));
     const intervals = within(dialog(intervalsTitle(loadSettings().singCustomIntervals.length)));
     expect(intervals.queryByRole('checkbox', { name: en['interval.P12.name'] })).not.toBeInTheDocument();

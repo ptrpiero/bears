@@ -4,13 +4,16 @@ import type { Round } from '../app/round';
 import { useFrameHandler, type RegisterFrameHandler } from '../app/useMicFrames';
 import { useSingAttempt } from '../app/useSingAttempt';
 import { useI18n } from '../i18n';
-import { intervalName } from '../i18n/labels';
+import { directionLabel as nameDirection, intervalName } from '../i18n/labels';
 import type { AttemptResult } from '../logic/attempt';
 import type { LevelSuggestion } from '../logic/mastery';
 import { micMessage, type MicStatus } from '../logic/mic';
 import { availablePoints, type RoundProgress } from '../logic/score';
 import type { SessionTotals } from '../logic/session';
 import type { Settings } from '../logic/settings';
+import { passingScale } from '../logic/scale';
+import { effectiveTolerance, singJudge } from '../logic/singing';
+import { sungInterval } from '../logic/sungInterval';
 import { ArrowDownIcon, ArrowUpIcon, SpeakerIcon, StackIcon } from './icons';
 import { exerciseShortcuts } from './exerciseShortcuts';
 import RecordBar from './RecordBar';
@@ -39,7 +42,7 @@ interface SingExerciseProps {
   onPlayReference: () => void;
   /** Hint used: passing scale, live guide or target note. */
   onAid: (aid: Aid) => void;
-  /** Plays the sung note (in the target note's octave) and right after it the right one. */
+  /** Plays the displayed sung note followed by the target. */
   onCompare: (sungMidi: number) => void;
   /** Starts recording an attempt: playback must be stopped. */
   onRecordStart: () => void;
@@ -81,7 +84,9 @@ export default function SingExercise({
 }: SingExerciseProps) {
   const { t } = useI18n();
   const { question } = round;
-  const { tolerance } = settings;
+  const tolerance = effectiveTolerance(settings.tolerance, settings.singLevel);
+  const judge = singJudge(settings.singLevel);
+  const offerScale = passingScale(question.intervalId, question.startMidi, question.endMidi) !== null;
   const [guideId, setGuideId] = useState(-1);
   const referenceRef = useRef<HTMLButtonElement>(null);
   const canRecord = mic.status !== 'requesting' && mic.status !== 'unsupported';
@@ -92,11 +97,13 @@ export default function SingExercise({
     targetMidi: question.endMidi,
     tolerance,
     guide,
+    judge,
   });
   const attempt = useSingAttempt({
     roundId: round.id,
     targetMidi: question.endMidi,
     tolerance,
+    judgeOptions: judge === 'exact' ? { judge, startMidi: question.startMidi } : { judge },
     mic,
     onRecordStart,
     onAttempt,
@@ -127,6 +134,21 @@ export default function SingExercise({
   const directionLabel = t(unison ? 'sing.same' : up ? 'sing.up' : 'sing.down');
   const referenceLabel = t('sing.listen');
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
+  let resultDetail = '';
+  if (result && !result.hit) {
+    if (result.placement !== 'ok') {
+      resultDetail = t(`sing.${result.placement}`);
+    } else {
+      const sung = sungInterval(result.note.midi, question.startMidi, tolerance);
+      if (sung) {
+        const name = intervalName(t, sung.intervalId);
+        const direction = sung.direction;
+        resultDetail = judge === 'exact' && !unison && direction && direction !== question.direction
+          ? t('sing.sungDirection', { name, direction: nameDirection(t, direction) })
+          : t('sing.sung', { name });
+      }
+    }
+  }
   const showLane = guide && (recording || !finished);
 
   return (
@@ -183,7 +205,7 @@ export default function SingExercise({
 
           <div className="flex items-center justify-between gap-3 border-t border-line pt-3 short-landscape:pt-2 short-landscape:gap-1 lg:w-full lg:max-w-xs lg:flex-col lg:gap-5 lg:border-t-0 lg:pt-0">
             <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
-            <SingAids offerGuide={!settings.singGuide} guide={guide} disabled={recording} onAid={takeAid} />
+            <SingAids offerScale={offerScale} offerGuide={!settings.singGuide} guide={guide} disabled={recording} onAid={takeAid} />
           </div>
 
           {audioError && (
@@ -219,6 +241,7 @@ export default function SingExercise({
               hasOffer={suggestion !== null}
               result={result}
               title={resultTitle}
+              detail={resultDetail}
               startMidi={question.startMidi}
               targetMidi={question.endMidi}
               tolerance={tolerance}
@@ -227,8 +250,8 @@ export default function SingExercise({
           )}
 
           {/* Screen readers: state and result, without values that change all the time. */}
-          <p aria-live="polite" className="sr-only">
-            {recording ? t('sing.listening') : finished ? resultTitle : ''}
+          <p role={result && result.placement !== 'ok' ? 'status' : undefined} aria-live="polite" className="sr-only">
+            {recording ? t('sing.listening') : finished ? [resultTitle, resultDetail].filter(Boolean).join(' ') : ''}
           </p>
           {/* Screen readers, guided recording: the voice against the band (written by useVoiceMeters). */}
           <p ref={liveRef} aria-live="polite" className="sr-only" />
@@ -240,6 +263,7 @@ export default function SingExercise({
             recording={recording}
             canRecord={canRecord}
             shortcuts
+            compactResult={Boolean(resultDetail)}
             ringRef={ringRef}
             holdRingRef={holdRingRef}
             onToggle={toggle}

@@ -15,6 +15,7 @@ export default function SingResult({
   lit,
   result,
   title,
+  detail,
   startMidi,
   targetMidi,
   tolerance,
@@ -25,10 +26,11 @@ export default function SingResult({
   /** null: no note detected. */
   result: AttemptResult | null;
   title: string;
+  detail: string;
   startMidi: number;
   targetMidi: number;
   tolerance: number;
-  /** Plays the sung note (in the target note's octave) and right after it the right one. */
+  /** Plays the displayed sung note followed by the target. */
   onCompare: (sungMidi: number) => void;
 }) {
   const { t, language } = useI18n();
@@ -38,7 +40,7 @@ export default function SingResult({
       className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-1 short-landscape:px-2 short-landscape:py-1.5 ${
         // Short landscape: Compare beside the title, leaving space for the recording controls.
         result ? 'short-landscape:grid short-landscape:grid-cols-[1fr_auto] short-landscape:content-center' : ''
-      }`}
+      } ${detail ? 'short-landscape:[@media(height<22rem)]:gap-0.5 short-landscape:[@media(height<22rem)]:py-0.5' : ''}`}
     >
       {result ? (
         <>
@@ -46,24 +48,25 @@ export default function SingResult({
             {result.hit && <CheckIcon aria-hidden="true" />}
             {title}
           </p>
+          {detail && <p className="text-center text-base font-medium text-ink short-landscape:col-span-2 short-landscape:text-sm short-landscape:leading-tight">{detail}</p>}
           <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-1">
             <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
             <PianoStrip
               start={startMidi}
               target={targetMidi}
-              sung={result.foldedMidi}
+              sung={result.displayMidi}
               lit={lit}
               label={t('sing.keys', {
                 start: noteName(startMidi, language),
                 target: noteName(targetMidi, language),
-                sung: noteName(Math.round(result.foldedMidi), language),
+                sung: noteName(Math.round(result.displayMidi), language),
               })}
               className={`relative h-24 max-w-xs short-landscape:h-16 short-landscape:[@media(height<22rem)]:hidden ${hasOffer ? 'short-landscape:hidden' : ''}`}
             />
           </div>
           <button
             type="button"
-            onClick={() => onCompare(result.foldedMidi)}
+            onClick={() => onCompare(result.displayMidi)}
             aria-describedby={compareHint}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20 short-landscape:col-start-2 short-landscape:row-start-1"
           >

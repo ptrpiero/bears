@@ -21,7 +21,6 @@ import { resolveIntervals } from './logic/levels';
 import { comparisonQuestion, generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
-import type { SingSession } from './logic/score';
 import { afterQuestion, dueIntervals, scheduleConfusion, type Review } from './logic/confusion';
 import { SHARE_WINDOW, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './logic/settings';
@@ -38,6 +37,7 @@ import FunctionalExercise from './functional/components/FunctionalExercise';
 import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
 import { useFunctionalSing } from './functional/app/useFunctionalSing';
 import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
+import { effectiveTolerance } from './logic/singing';
 import { rangeForVoices } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
@@ -142,20 +142,19 @@ function AppContent({
   const { suggestion, dismiss: dismissSuggestion } = useLevelSuggestion({
     settings,
     history,
-    session: sing.session,
     roundDone,
   });
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
-  function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = sing.session): Question {
-    const key = poolKey(s, session) + '|' + (s.practice === 'sing' ? s.singLevel : s.level);
+  function newQuestion(s: SettingsT, previousStart: number | null): Question {
+    const key = poolKey(s) + '|' + (s.practice === 'sing' ? s.singLevel : s.level);
     const changedPool = key !== draws.current.key;
     if (previousStart === null || changedPool) draws.current = { key, recent: [], queue: [], round: 0 };
     const draw = draws.current;
     draw.round++;
     const question = generateQuestion({
       due: dueIntervals(draw.queue, draw.round),
-      ...questionPool(s, session),
+      ...questionPool(s),
       previousStart: changedPool ? null : previousStart,
       adaptive: { practice: s.practice, scores: store.adaptive, recent: draw.recent },
     });
@@ -171,8 +170,7 @@ function AppContent({
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (settings.practice === 'sing') void mic.start();
-    const session = sing.restart();
-    const question = newQuestion(settings, null, session);
+    const question = newQuestion(settings, null);
     setStats(EMPTY_SESSION);
     dispatch({ type: 'new', question, played: settings.autoPlay });
     if (settings.autoPlay) playback.playOpening(question, settings);
@@ -213,8 +211,8 @@ function AppContent({
   }
 
   function handleNext(s: SettingsT = settings): void {
-    const session = sing.leave();
-    const question = newQuestion(s, round?.question.startMidi ?? null, session);
+    sing.leave();
+    const question = newQuestion(s, round?.question.startMidi ?? null);
     // With autoPlay off the question waits for the play button (no audio over the screen reader's speech).
     dispatch({ type: 'new', question, played: s.autoPlay });
     if (s.autoPlay) {
@@ -241,14 +239,14 @@ function AppContent({
   }
 
   function updateSettings(patch: Partial<SettingsT>): void {
-    const next = { ...settings, ...patch };
+    const next = { ...settings, ...(patch.voices ? { measuredRange: null } : {}), ...patch };
     setSettings(next);
     if (next.practice !== 'sing') mic.stop();
-    if (round && poolKey(next, sing.session) !== poolKey(settings, sing.session)) {
+    if (round && poolKey(next) !== poolKey(settings)) {
       // A new question from the new pool; it does not play while the sheet is open.
-      const session = sing.leave();
+      sing.leave();
       playback.stop();
-      dispatch({ type: 'new', question: newQuestion(next, round.question.startMidi, session), played: false });
+      dispatch({ type: 'new', question: newQuestion(next, round.question.startMidi), played: false });
     }
   }
 
@@ -433,7 +431,7 @@ function AppContent({
               {
                 label: t('pager.tuner'),
                 icon: <TunerIcon />,
-                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
+                render: (active) => <Tuner tolerance={effectiveTolerance(settings.tolerance)} active={active} />,
               },
             ]}
           />

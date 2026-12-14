@@ -1,3 +1,4 @@
+import { effectiveTolerance } from './logic/singing';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -203,7 +204,7 @@ describe('Degrees: Sing', () => {
   it('a miss by less than a semitone does not name the degree asked as the one sung', async () => {
     const { user, q } = await startSinging();
     // Sharper than the tolerance, nearer to the target than to the next semitone: graded, but not another degree.
-    await singAttempt(user, q.midi + (settings.tolerance + 10) / 100);
+    await singAttempt(user, q.midi + (effectiveTolerance(settings.tolerance) + 10) / 100);
     expect(screen.queryByText(en['sing.hit'], { selector: ':not([aria-live])' })).not.toBeInTheDocument();
     const sung = t('functional.sung', { degree: degreeSymbol('5') });
     expect(screen.queryByText(sung, { selector: ':not([aria-live]):not(.sr-only)' })).not.toBeInTheDocument();

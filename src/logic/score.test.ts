@@ -5,10 +5,7 @@ import {
   availablePoints,
   EMPTY_PROGRESS,
   finalPoints,
-  newSingSession,
   pointsFor,
-  recordSingRound,
-  type Points,
   type RoundProgress,
 } from './score';
 
@@ -58,25 +55,5 @@ describe('round score', () => {
     afterAttempt(EMPTY_PROGRESS, true);
     afterHelp(EMPTY_PROGRESS);
     expect(EMPTY_PROGRESS).toEqual({ attempts: 0, helped: false, points: null });
-  });
-});
-
-describe('singing session', () => {
-  const rounds = (level: 1 | 2, points: Points[]) =>
-    points.reduce((s, p) => recordSingRound(s, level, p, 3), newSingSession(level));
-
-  it('unlocks descending after three rounds in a row with at least 2 points', () => {
-    expect(rounds(2, [3, 2]).descendingUnlocked).toBe(false);
-    expect(rounds(2, [3, 1, 2, 3]).descendingUnlocked).toBe(false);
-    expect(rounds(2, [3, 2, 3]).descendingUnlocked).toBe(true);
-    // once unlocked they stay unlocked for the session
-    expect(rounds(2, [3, 2, 3, 0, 0]).descendingUnlocked).toBe(true);
-  });
-
-  it('changing level starts again from zero', () => {
-    const s = recordSingRound(rounds(2, [3, 3, 3]), 1, 3, 3);
-    expect(s.level).toBe(1);
-    expect(s.run).toBe(1);
-    expect(s.descendingUnlocked).toBe(false);
   });
 });
