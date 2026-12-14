@@ -5,7 +5,7 @@ import { ArrowRightIcon, MicIcon, StopIcon } from './icons';
 import { HoldRing } from './SingFeedback';
 
 /**
- * The sticky bar at the bottom of a singing round: the microphone message (or "it hears nothing"),
+ * Singing controls (in flow in short landscape, sticky on portrait phones): the microphone message (or "it hears nothing"),
  * then the record button (with its volume ring and, while recording, the hold ring) and Skip; once the round is resolved, Retry and
  * Next, which gets the focus.
  */
@@ -44,11 +44,11 @@ export default function RecordBar({
   }, [resolved]);
 
   return (
-    <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0">
+    <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0 short-landscape:static short-landscape:m-0 short-landscape:mt-auto short-landscape:bg-none short-landscape:p-0">
       {(notice || noVoice) && (
         <p
           role="status"
-          className={`flex items-center justify-center gap-2 text-center text-sm ${
+          className={`flex items-center justify-center gap-2 text-center text-sm short-landscape:text-xs ${
             notice?.tone === 'error' ? 'text-danger' : 'text-muted'
           }`}
         >
@@ -64,7 +64,7 @@ export default function RecordBar({
             onClick={onToggle}
             aria-label={t('sing.retry')}
             title={t('sing.retry')}
-            className="grid size-16 shrink-0 place-items-center rounded-2xl border border-line text-2xl text-accent-text transition-colors hover:border-accent"
+            className="grid size-16 short-landscape:size-13 shrink-0 place-items-center rounded-2xl border border-line text-2xl text-accent-text transition-colors hover:border-accent"
           >
             <MicIcon />
           </button>
@@ -72,13 +72,13 @@ export default function RecordBar({
             ref={nextRef}
             type="button"
             onClick={onNext}
-            className="inline-flex min-h-16 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex min-h-16 short-landscape:min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
           >
             {t('exercise.next')} <ArrowRightIcon />
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 short-landscape:py-2">
           <span aria-hidden="true" />
           <div className="relative">
             <button
@@ -86,7 +86,7 @@ export default function RecordBar({
               onClick={onToggle}
               disabled={!canRecord}
               aria-label={recording ? t('sing.stop') : t('sing.record')}
-              className="group relative grid size-20 place-items-center rounded-full disabled:opacity-50"
+              className="group relative grid size-20 short-landscape:size-16 place-items-center rounded-full disabled:opacity-50"
             >
               <span
                 ref={ringRef}

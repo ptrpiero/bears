@@ -74,8 +74,8 @@ export const dictionary = {
   'exercise.audioError': 'Unable to play audio. Tap “{label}” to try again.',
   'exercise.correct': 'Correct!',
   'exercise.wrong': 'Not quite.',
-  'exercise.was': 'It was {name} ({direction})',
-  'exercise.chosen': 'You chose: {name}',
+  'exercise.was': 'It was: {name}, {direction}.',
+  'exercise.chosen': 'You chose: {name}.',
   'exercise.next': 'Next',
   'exercise.skip': 'Skip this question',
 

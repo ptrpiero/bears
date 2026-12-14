@@ -9,6 +9,7 @@ import { CentsGauge, KeyStrip } from './SingFeedback';
  * (start, target, sung) and "Compare"; or, when no note was heard, a note saying so.
  */
 export default function SingResult({
+  hasOffer,
   result,
   title,
   startMidi,
@@ -16,6 +17,7 @@ export default function SingResult({
   tolerance,
   onCompare,
 }: {
+  hasOffer: boolean;
   /** null: no note detected. */
   result: AttemptResult | null;
   title: string;
@@ -29,20 +31,20 @@ export default function SingResult({
   const compareHint = useId();
   return (
     <div
-      className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3 ${
-        // Short landscape: Compare beside the title, so the card clears the sticky record bar.
+      className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-1 short-landscape:px-2 short-landscape:py-1.5 ${
+        // Short landscape: Compare beside the title, leaving space for the recording controls.
         result ? 'short-landscape:grid short-landscape:grid-cols-[1fr_auto] short-landscape:content-center' : ''
       }`}
     >
       {result ? (
         <>
-          <p className={`flex items-center gap-2 font-display text-2xl font-bold ${result.hit ? 'text-success-text' : ''}`}>
+          <p className={`flex items-center gap-2 font-display text-2xl short-landscape:text-lg font-bold ${result.hit ? 'text-success-text' : ''}`}>
             {result.hit && <CheckIcon aria-hidden="true" />}
             {title}
           </p>
-          <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-2">
+          <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-1">
             <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
-            <KeyStrip start={startMidi} target={targetMidi} sung={result.foldedMidi} />
+            <KeyStrip hasOffer={hasOffer} start={startMidi} target={targetMidi} sung={result.foldedMidi} />
           </div>
           <button
             type="button"

@@ -59,6 +59,7 @@ describe('singing flow', () => {
     expect(engine.playNote).toHaveBeenCalledTimes(1);
     expect(engine.playNote).toHaveBeenCalledWith(62, expect.anything());
     expect(engine.playInterval).not.toHaveBeenCalled();
+    expect(recordButton()).toHaveClass('short-landscape:size-16');
     expect(stars(3)).toBeInTheDocument();
   });
 
@@ -69,6 +70,8 @@ describe('singing flow', () => {
     expect(stars(3, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
     expect(nextButton()).toHaveFocus();
+    expect(nextButton()).toHaveClass('short-landscape:min-h-13');
+    expect(screen.getByRole('button', { name: en['sing.retry'] })).toHaveClass('short-landscape:size-13');
     expect(mic.starts).toBe(1);
   });
 

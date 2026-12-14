@@ -75,8 +75,8 @@ const dictionary: Dictionary = {
   'exercise.audioError': 'No se puede reproducir el audio. Toca «{label}» para intentarlo de nuevo.',
   'exercise.correct': '¡Correcto!',
   'exercise.wrong': 'No del todo.',
-  'exercise.was': 'Intervalo: {name} ({direction})',
-  'exercise.chosen': 'Tu respuesta: {name}',
+  'exercise.was': 'Era: {name}, {direction}.',
+  'exercise.chosen': 'Tu respuesta: {name}.',
   'exercise.next': 'Siguiente',
   'exercise.skip': 'Omitir esta pregunta',
 

@@ -152,6 +152,7 @@ describe('Degrees: Sing', () => {
 
   it('the tonic drone is a hint: the tonic nearest the note to sing, one star at most, disabled while recording', async () => {
     const { user, q } = await startSinging(fq('6', { tonic: 60 }));
+    expect(droneButton()).toHaveClass('leading-4');
     await user.click(droneButton());
     expect(lastSchedule()).toEqual(scheduledNotes.drone(q));
     const tonic = lastSchedule()?.[0]?.midi ?? NaN;

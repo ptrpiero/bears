@@ -75,8 +75,8 @@ const dictionary: Dictionary = {
   'exercise.audioError': 'Impossible de lire le son. Appuie sur «\u202f{label}\u202f» pour réessayer.',
   'exercise.correct': 'Bonne réponse\u202f!',
   'exercise.wrong': 'Pas tout à fait.',
-  'exercise.was': 'C’était\u202f: {name} ({direction})',
-  'exercise.chosen': 'Tu as choisi\u202f: {name}',
+  'exercise.was': 'C’était\u202f: {name}, {direction}.',
+  'exercise.chosen': 'Tu as choisi\u202f: {name}.',
   'exercise.next': 'Suivant',
   'exercise.skip': 'Passer cette question',
 

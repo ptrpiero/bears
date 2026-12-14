@@ -64,7 +64,7 @@ export function GuideLane({
     <div
       role="img"
       aria-label={t('sing.guide')}
-      className={`relative min-h-40 w-20 shrink-0 short-landscape:min-h-36 overflow-hidden rounded-2xl border border-line bg-surface-2 transition-opacity ${
+      className={`relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-2xl border border-line bg-surface-2 transition-opacity ${
         active ? '' : 'opacity-70'
       }`}
     >
@@ -122,7 +122,7 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
  * Keyboard strip of the result: start note (outline), target note (filled, in the colour of
  * actions and playback) and sung note (a dot in the voice's colour).
  */
-export function KeyStrip({ start, target, sung }: { start: number; target: number; sung: number }) {
+export function KeyStrip({ hasOffer, start, target, sung }: { hasOffer: boolean; start: number; target: number; sung: number }) {
   const { t, language } = useI18n();
   const sungKey = Math.round(sung);
   const [first, last] = stripRange([start, target, sungKey]);
@@ -156,7 +156,7 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
         target: noteName(target, language),
         sung: noteName(sungKey, language),
       })}
-      className="relative h-24 w-full max-w-xs overflow-hidden rounded-b-xl rounded-t-md border border-line bg-line short-landscape:h-16"
+      className={`relative h-24 w-full max-w-xs overflow-hidden rounded-b-xl rounded-t-md border border-line bg-line short-landscape:h-16 short-landscape:[@media(height<22rem)]:hidden ${hasOffer ? 'short-landscape:hidden' : ''}`}
     >
       <div className="flex h-full gap-px">
         {whites.map((k) => (
@@ -182,13 +182,13 @@ export function KeyStrip({ start, target, sung }: { start: number; target: numbe
 export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | null> }) {
   const { t } = useI18n();
   return (
-    <div role="img" aria-label={t('sing.listening')} className="relative grid size-32 place-items-center">
+    <div role="img" aria-label={t('sing.listening')} className="relative grid size-32 place-items-center short-landscape:size-16">
       <span
         ref={ringRef}
         aria-hidden="true"
         className="absolute inset-0 rounded-full bg-secondary/25 transition-transform duration-100"
       />
-      <span className="relative grid size-24 place-items-center rounded-full border-2 border-secondary/60 bg-surface text-4xl text-secondary-text">
+      <span className="relative grid size-24 short-landscape:size-12 short-landscape:text-xl place-items-center rounded-full border-2 border-secondary/60 bg-surface text-4xl text-secondary-text">
         <MicIcon />
       </span>
     </div>
