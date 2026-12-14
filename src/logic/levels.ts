@@ -42,8 +42,7 @@ export const LISTEN_LEVELS: Record<LevelNumber, LevelSpec> = {
 };
 
 /**
- * Singing progression for #205. Requires exact octave judgement from level 2 (#204)
- * and the margin and tolerance changes at levels 7 and 8 (#216, #207).
+ * Singing progression. Tolerance and range margins are defined in singing.ts and pool.ts.
  *
  * Level | Adds       | Total | Presentation
  * 1     | M2 m3 M3   |  3    | ascending
@@ -64,15 +63,6 @@ export const SING_LEVELS: Record<LevelNumber, LevelSpec> = {
   6: { adds: [], directions: MELODIC },
   7: { adds: [], directions: MELODIC },
   8: { adds: [], directions: MELODIC },
-};
-
-// Retain the existing four playable singing levels until the judge can check octaves.
-export const SING_LEVEL_NUMBERS = [1, 2, 3, 4] as const;
-const SING_LEVEL_ADDITIONS: Record<typeof SING_LEVEL_NUMBERS[number], readonly IntervalId[]> = {
-  1: ['P1', 'M2'],
-  2: ['m2', 'm3', 'M3'],
-  3: ['P4', 'P5', 'P8'],
-  4: ['m6', 'M6', 'm7', 'M7', 'TT'],
 };
 
 export const MIN_CUSTOM_INTERVALS = 2;
@@ -96,7 +86,7 @@ export function intervalsForLevel(level: LevelNumber): IntervalId[] {
 }
 
 export function intervalsForSingLevel(level: LevelNumber): IntervalId[] {
-  return SING_LEVEL_NUMBERS.filter(n => n <= level).flatMap(n => SING_LEVEL_ADDITIONS[n]);
+  return cumulative(SING_LEVELS, level);
 }
 
 export function isLevelNumber(value: unknown): value is LevelNumber {
@@ -118,18 +108,6 @@ export function resolveSingIntervals(level: LevelSetting, custom: readonly Inter
   return level === 'custom' ? [...custom] : intervalsForSingLevel(level);
 }
 
-/** Successful rounds in a row (with at least 2 points) that add descending at singing level 2. */
-export const DESCENDING_UNLOCK_RUN = 3;
-
-/**
- * Singing directions for a numbered level: level 1 only goes up; level 2 goes up and, after a run
- * of successful rounds in the session, also down; from 3 on, both.
- */
-export function singDirections(level: LevelNumber, descendingUnlocked: boolean): Direction[] {
-  if (level === 1 || (level === 2 && !descendingUnlocked)) return ['ascending'];
-  return ['ascending', 'descending'];
-}
-
 export interface SingPool {
   intervals: IntervalId[];
   mode: Mode;
@@ -144,11 +122,10 @@ export function singPool(
   level: LevelSetting,
   custom: readonly IntervalId[],
   mode: Mode,
-  descendingUnlocked: boolean,
 ): SingPool {
   const intervals = resolveSingIntervals(level, custom);
   if (level === 'custom') return { intervals, mode: modeForPractice(mode, true), directions: SING_DIRECTIONS };
-  const directions = singDirections(level, descendingUnlocked);
+  const { directions } = SING_LEVELS[level];
   return { intervals, mode: directions.length === 1 ? (directions[0] as Direction) : 'mixed', directions };
 }
 

@@ -76,5 +76,6 @@ test.describe('onboarding', () => {
     await expect(home(page).tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
     expect(stored.settings.voices).toEqual(expected);
+    expect(stored.settings.measuredRange).toEqual({ low, high });
   });
 });

@@ -52,12 +52,15 @@ export function AidButton({
 /** The hint buttons of a singing round, disabled while recording. */
 export default function SingAids({
   offerGuide,
+  offerScale,
   guide,
   disabled,
   onAid,
 }: {
   /** The live guide is a hint (it is not always on in the settings). */
   offerGuide: boolean;
+  /** The interval has at least one passing note. */
+  offerScale: boolean;
   /** The live guide is on for this round. */
   guide: boolean;
   disabled: boolean;
@@ -66,7 +69,7 @@ export default function SingAids({
   const { t } = useI18n();
   return (
     <div role="group" aria-label={t('sing.aids')} className="flex gap-1">
-      <AidButton label={t('sing.aidScale')} short={t('sing.aidScaleShort')} icon={<StairsIcon />} disabled={disabled} onClick={() => onAid('scale')} />
+      {offerScale && <AidButton label={t('sing.aidScale')} short={t('sing.aidScaleShort')} icon={<StairsIcon />} disabled={disabled} onClick={() => onAid('scale')} />}
       {offerGuide && (
         <AidButton
           label={t('sing.aidGuide')}

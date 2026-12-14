@@ -1,4 +1,4 @@
-import { foldCents, frequencyToMidi } from './singing';
+import { foldCents, frequencyToMidi, type SingJudge } from './singing';
 
 /** A microphone reading: pitch as fractional MIDI, or null when there is no voice. */
 export interface Sample {
@@ -19,7 +19,10 @@ export interface SungNote {
 export const QUIET_AFTER_START_MS = 250;
 /** Minimum duration for a note to count (glides between two notes are left out). */
 export const MIN_NOTE_MS = 250;
-/** Beyond this distance from the current note (cents) a new note is considered started. */
+/**
+ * Beyond this distance from the median pitch (cents) a new note starts. A typical vibrato
+ * of ±60 cents stays in one note. Wide vibrato beyond ±80 cents may split the note.
+ */
 export const SPLIT_CENTS = 70;
 /** Gaps (breath, consonants) tolerated within a note. */
 export const MAX_GAP_MS = 150;
@@ -50,26 +53,62 @@ interface Run {
   start: number;
   end: number;
   midis: number[];
+  vibratoCenter: number | null;
 }
 
 function toNote(run: Run): SungNote {
   return { start: run.start, end: run.end, midi: median(run.midis) };
 }
 
+/** Approximately one vibrato cycle. A partial cycle would bias the reference toward one extreme. */
+const VIBRATO_WINDOW_MS = 200;
+
+/**
+ * Recognize smooth oscillation at the start of a note. The midpoint of two observed extremes
+ * is a better starting pitch reference than the median of an incomplete cycle. A sharp jump,
+ * monotone glide, or an excursion broader than the split threshold on each side cannot qualify.
+ */
+function vibratoCenter(samples: readonly Sample[], first: number, start: number, initial: number): number | null {
+  let high = initial;
+  let low = initial;
+  let previous = initial;
+  let time = start;
+  let trend = 0;
+  let turns = 0;
+  for (let i = first + 1; i < samples.length; i++) {
+    const { time: nextTime, midi } = samples[i]!;
+    if (nextTime - start > VIBRATO_WINDOW_MS) break;
+    if (midi === null) continue;
+    if (nextTime - time > MAX_GAP_MS || Math.abs(midi - previous) * 100 > SPLIT_CENTS) return null;
+    const direction = Math.sign(midi - previous);
+    if (direction) {
+      if (trend && trend !== direction) turns++;
+      trend = direction;
+    }
+    previous = midi;
+    time = nextTime;
+    high = Math.max(high, midi);
+    low = Math.min(low, midi);
+  }
+  const extent = (high - low) * 100;
+  return turns >= 2 && extent > SPLIT_CENTS && extent <= 2 * SPLIT_CENTS ? (low + high) / 2 : null;
+}
+
 /**
  * Groups the voiced samples into runs of stable voice: a run goes on while the voice stays within
- * SPLIT_CENTS of its median pitch and gaps last at most MAX_GAP_MS. Short runs are kept.
+ * SPLIT_CENTS of its reference pitch and gaps last at most MAX_GAP_MS. Short runs are kept.
  */
 function stableRuns(samples: readonly Sample[]): Run[] {
   const runs: Run[] = [];
   let run: Run | null = null;
-  for (const { time, midi } of samples) {
+  for (let i = 0; i < samples.length; i++) {
+    const { time, midi } = samples[i]!;
     if (midi === null) continue;
-    if (run && time - run.end <= MAX_GAP_MS && Math.abs(midi - median(run.midis)) * 100 <= SPLIT_CENTS) {
+    if (run && time - run.end <= MAX_GAP_MS && Math.abs(midi - (run.vibratoCenter ?? median(run.midis))) * 100 <= SPLIT_CENTS) {
       run.end = time;
       run.midis.push(midi);
     } else {
-      run = { start: time, end: time, midis: [midi] };
+      run = { start: time, end: time, midis: [midi], vibratoCenter: vibratoCenter(samples, i, time, midi) };
       runs.push(run);
     }
   }
@@ -111,6 +150,10 @@ export function lastVoicedTime(samples: readonly Sample[]): number | null {
   return null;
 }
 
+export type Placement = 'ok' | 'octaveBelow' | 'octaveAbove' | 'otherDirection';
+
+export type JudgeOptions = { judge: 'class' } | { judge: 'exact'; startMidi: number };
+
 export interface AttemptResult {
   /** Hit: error within the tolerance. */
   hit: boolean;
@@ -122,6 +165,11 @@ export interface AttemptResult {
   note: SungNote;
   /** The sung note moved into the target note's octave (fractional MIDI). */
   foldedMidi: number;
+  /** Octaves between the target and the sung note after removing the folded error. */
+  octaveOffset: number;
+  placement: Placement;
+  /** The pitch used in the result and comparison. Exact judgment keeps the octave actually sung. */
+  displayMidi: number;
 }
 
 /** Grade from the pitch error alone: the chosen tolerance is what really counts. */
@@ -140,25 +188,43 @@ export function voiceLevel(rmsValue: number): number {
   return clamp01(rmsValue / VOICE_LEVEL_MAX);
 }
 
-function evaluateNote(note: SungNote, targetMidi: number, tolerance: number): AttemptResult {
-  const errorCents = foldCents((note.midi - targetMidi) * 100);
-  const grade = gradeForError(errorCents, tolerance);
-  return { hit: grade === 'hit', grade, errorCents, note, foldedMidi: targetMidi + errorCents / 100 };
+function evaluateNote(note: SungNote, targetMidi: number, tolerance: number, options?: JudgeOptions): AttemptResult {
+  const difference = (note.midi - targetMidi) * 100;
+  const errorCents = foldCents(difference);
+  const octaveOffset = Math.round((difference - errorCents) / 1200);
+  const foldedMidi = targetMidi + errorCents / 100;
+  let grade = gradeForError(errorCents, tolerance);
+  let placement: Placement = 'ok';
+  if (options?.judge === 'exact' && octaveOffset !== 0) {
+    if (Math.abs(octaveOffset) === 1 && grade === 'hit') {
+      grade = 'close';
+      const asked = Math.sign(targetMidi - options.startMidi);
+      const sung = Math.sign(Math.round(note.midi) - options.startMidi);
+      placement = asked * sung === -1 ? 'otherDirection' : octaveOffset > 0 ? 'octaveAbove' : 'octaveBelow';
+    } else {
+      grade = 'miss';
+    }
+  }
+  return {
+    hit: grade === 'hit', grade, errorCents, note, foldedMidi, octaveOffset, placement,
+    displayMidi: options?.judge === 'exact' ? note.midi : foldedMidi,
+  };
 }
 
 /**
  * Evaluates an attempt: only the target note is sung. The last stable note is compared with
- * the target note regardless of octave; any earlier notes (for example the start note,
+ * the target note by pitch class or exact octave, as requested. Any earlier notes (for example the start note,
  * sung to find one's bearings) are ignored. Returns null if there is no note.
  */
 export function evaluateAttempt(
   samples: readonly Sample[],
   targetMidi: number,
   tolerance: number,
+  options?: JudgeOptions,
 ): AttemptResult | null {
   const notes = segmentNotes(samples);
   const note = notes[notes.length - 1];
-  return note ? evaluateNote(note, targetMidi, tolerance) : null;
+  return note ? evaluateNote(note, targetMidi, tolerance, options) : null;
 }
 
 /**
@@ -171,6 +237,7 @@ export function isAttemptOver(
   now: number,
   targetMidi: number,
   tolerance: number,
+  options?: JudgeOptions,
 ): boolean {
   const first = samples[0];
   if (!first) return false;
@@ -178,7 +245,7 @@ export function isAttemptOver(
   const notes = segmentNotes(samples);
   const last = notes[notes.length - 1];
   if (!last) return false;
-  if (last.end - last.start >= HIT_HOLD_MS && evaluateNote(last, targetMidi, tolerance).hit) return true;
+  if (last.end - last.start >= HIT_HOLD_MS && evaluateNote(last, targetMidi, tolerance, options).hit) return true;
   const lastVoice = lastVoicedTime(samples);
   return lastVoice !== null && now - lastVoice >= END_SILENCE_MS;
 }
@@ -188,16 +255,17 @@ export const GUIDE_RANGE_CENTS = 300;
 
 /**
  * Vertical position in the guide lane, from 0 (bottom) to 1 (top), with the target note
- * in the middle. The band follows the octave being sung: only the octave-folded error counts.
+ * in the middle. Class judgment follows the octave being sung. Exact judgment uses the full difference.
  * Beyond GUIDE_RANGE_CENTS the dot stays at the edge.
  */
-export function guidePosition(sungMidi: number, targetMidi: number, range = GUIDE_RANGE_CENTS): number {
-  const cents = foldCents((sungMidi - targetMidi) * 100);
+export function guidePosition(sungMidi: number, targetMidi: number, range = GUIDE_RANGE_CENTS, judge: SingJudge = 'class'): number {
+  const difference = (sungMidi - targetMidi) * 100;
+  const cents = judge === 'class' ? foldCents(difference) : difference;
   return clamp01(0.5 + cents / (2 * range));
 }
 
 /**
- * Inverse of `guidePosition`: the octave-folded error (cents) a position in the guide lane stands
+ * Inverse of `guidePosition`: the error (cents) a position in the guide lane stands
  * for, clamped to ±range at the edges. Used to describe the guide dot without sight.
  */
 export function guideCents(position: number, range = GUIDE_RANGE_CENTS): number {

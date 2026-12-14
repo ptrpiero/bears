@@ -258,7 +258,7 @@ describe('exercise settings', () => {
     questions.push(question('M2', 62));
     const { user } = renderApp();
     await user.click(trainingStart());
-    expect(screen.getByRole('button', { name: en['sing.aidScale'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['sing.aidScale'] })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['sing.aidGuide'] })).not.toBeInTheDocument();
   });
 });

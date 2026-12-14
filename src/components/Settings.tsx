@@ -6,7 +6,7 @@ import { formatDecimal, formatPercent } from '../i18n/format';
 import { modeLabel } from '../i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
+import { effectiveTolerance, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
 import { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
@@ -48,6 +48,8 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
 
   const durationText = formatDecimal(language, settings.noteDuration, 1);
   const singing = settings.practice === 'sing';
+  const tolerance = effectiveTolerance(settings.tolerance, settings.singLevel);
+  const automaticTolerance = settings.tolerance === 'auto';
   const modes = singing ? SING_MODES : MODES;
   const activeMode = modeForPractice(settings.mode, singing);
   const showMode = (singing ? settings.singLevel : settings.level) === 'custom';
@@ -125,7 +127,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                 <label htmlFor={toleranceId} className="font-medium">
                   {t('settings.tolerance')}
                 </label>
-                <output htmlFor={toleranceId}>{t('settings.toleranceValue', { n: settings.tolerance })}</output>
+                <output htmlFor={toleranceId}>{t('settings.toleranceValue', { n: tolerance })}</output>
               </div>
               <input
                 id={toleranceId}
@@ -133,11 +135,21 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
                 min={TOLERANCE_MIN}
                 max={TOLERANCE_MAX}
                 step={5}
-                value={settings.tolerance}
-                aria-valuetext={t('settings.toleranceValue', { n: settings.tolerance })}
+                value={tolerance}
+                disabled={automaticTolerance}
+                aria-valuetext={t('settings.toleranceValue', { n: tolerance })}
                 onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
-                className="h-11 w-full accent-accent-strong"
+                className="h-11 w-full accent-accent-strong disabled:opacity-50"
               />
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={automaticTolerance}
+                  onChange={(e) => onChange({ tolerance: e.target.checked ? 'auto' : tolerance })}
+                  className="size-5 accent-accent-strong"
+                />
+                {t('settings.toleranceAuto')}
+              </label>
             </div>
             <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>
             <Segmented

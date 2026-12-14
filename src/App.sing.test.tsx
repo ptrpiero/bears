@@ -3,10 +3,10 @@ import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from './audio/midi';
 import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS, QUIET_AFTER_START_MS } from './logic/attempt';
-import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel, singPool } from './logic/levels';
+import { intervalsForSingLevel, singPool } from './logic/levels';
 import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
-import { TOLERANCE_DEFAULT } from './logic/singing';
+import { effectiveTolerance, TOLERANCE_DEFAULT } from './logic/singing';
 import { ANNOUNCE_MS } from './logic/tuner';
 import { rangeForVoices } from './logic/voices';
 import { masteryWindow, levelDownWindow } from './logic/mastery';
@@ -153,17 +153,17 @@ describe('singing flow', () => {
     ['passing scale', en['sing.aidScale']],
     ['target note', en['sing.aidTarget']],
   ])('the %s hint caps the round at 1 star', async (_, label) => {
-    const { user, q } = await startSinging();
+    const { user, q } = await startSinging({}, question('M3', 62));
     await user.click(screen.getByRole('button', { name: label }));
     expect(stars(1)).toBeInTheDocument();
     await attempt(user, q.endMidi);
-    expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 1] } });
+    expect(singStats()).toEqual({ M3: { ascending: [1, 0, 0, 1] } });
   });
 
   it('the hints play the passing scale and the target note', async () => {
-    const { user, q } = await startSinging();
+    const { user, q } = await startSinging({}, question('M3', 62));
     await user.click(screen.getByRole('button', { name: en['sing.aidScale'] }));
-    expect(engine.playSequence).toHaveBeenLastCalledWith([62, 64], expect.anything());
+    expect(engine.playSequence).toHaveBeenLastCalledWith([62, 64, 66], expect.anything());
     await user.click(screen.getByRole('button', { name: en['sing.aidTarget'] }));
     expect(engine.playNote).toHaveBeenLastCalledWith(q.endMidi, expect.anything());
   });
@@ -203,7 +203,7 @@ describe('singing flow', () => {
   it('a note within CLOSE_FACTOR × tolerance is "close" and counts as a miss', async () => {
     const { user, q } = await startSinging();
     // Halfway between the tolerance and its CLOSE_FACTOR multiple, in semitones.
-    const cents = (TOLERANCE_DEFAULT * (1 + CLOSE_FACTOR)) / 2;
+    const cents = (effectiveTolerance('auto', 1) * (1 + CLOSE_FACTOR)) / 2;
     await attempt(user, q.endMidi + cents / 100);
     expect(result(en['sing.close'])).toBeInTheDocument();
     expect(stars(2)).toBeInTheDocument();
@@ -214,6 +214,7 @@ describe('singing flow', () => {
     questions.push(question('M2', 62));
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
+    await user.click(screen.getByRole('checkbox', { name: en['settings.toleranceAuto'] }));
     const tolerance = TOLERANCE_DEFAULT + 15;
     fireEvent.change(within(dialog(en['settings.title'])).getByRole('slider', { name: en['settings.tolerance'] }), {
       target: { value: String(tolerance) },
@@ -293,20 +294,32 @@ describe('singing flow', () => {
     expect(loadStats().days).toEqual({});
   });
 
-  it(`unlocks descending questions at level 2 after ${DESCENDING_UNLOCK_RUN} rounds with 2+ stars`, async () => {
-    const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
-    expect(questions.lastCall()).toMatchObject({ intervals: intervalsForSingLevel(2), directions: ['ascending'] });
-    let target = q.endMidi;
-    for (let round = 1; round <= DESCENDING_UNLOCK_RUN; round++) {
-      await attempt(user, target);
-      const nextQuestion = question('m3', 60);
-      questions.push(nextQuestion);
-      await user.click(nextButton());
-      target = nextQuestion.endMidi;
-      const expected = round < DESCENDING_UNLOCK_RUN ? ['ascending'] : ['ascending', 'descending'];
-      expect(questions.lastCall().directions).toEqual(expected);
-    }
-    expect(questions.lastCall().mode).toBe('mixed');
+  it('uses the numbered directions, independent of a saved mode or prior results', async () => {
+    const { user, q } = await startSinging({ singLevel: 5, mode: 'ascending' }, question('P5', 72, 'descending'));
+    expect(questions.lastCall()).toMatchObject({ intervals: intervalsForSingLevel(5), directions: ['descending'] });
+    await attempt(user, q.endMidi);
+    await user.click(nextButton());
+    expect(questions.lastCall().mode).toBe('descending');
+  });
+
+  it('shows a neutral direction notice, compares the actual note and awards no points for the wrong direction', async () => {
+    const { user, q } = await startSinging({ singLevel: 2 }, question('P5', 64));
+    const sung = q.endMidi - 12;
+    await attempt(user, sung);
+    expect(result(en['sing.close'])).toBeInTheDocument();
+    const detail = screen.getByText(en['sing.otherDirection'], { exact: true });
+    expect(detail).not.toHaveClass('text-danger');
+    expect(screen.getByRole('status')).toHaveTextContent(en['sing.otherDirection']);
+    expect(screen.queryByText(t('sing.sung', { name: en['interval.P4.name'] }))).not.toBeInTheDocument();
+    expect(singStats()).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: en['sing.compare'] }));
+    expect(engine.playSequence).toHaveBeenLastCalledWith([sung, q.endMidi], expect.anything());
+  });
+
+  it('names an identifiable interval and direction after a miss', async () => {
+    const { user } = await startSinging({ singLevel: 2 }, question('P5', 64));
+    await attempt(user, 61);
+    expect(screen.getByText(t('sing.sungDirection', { name: en['interval.m3.name'], direction: en['direction.descending'] }))).toBeInTheDocument();
   });
 
   it(`suggests the lower level when the last ${downWindow} rounds are misses`, async () => {
@@ -383,14 +396,15 @@ describe('singing flow', () => {
 
   it('keeps the notes in the range of the selected voices', async () => {
     await startSinging({ voices: ['A', 'T'] });
-    expect(questions.lastCall().range).toEqual(rangeForVoices(['A', 'T']));
+    const { low, high } = rangeForVoices(['A', 'T']);
+    expect(questions.lastCall().range).toEqual({ low: low + 3, high: high - 3 });
   });
 
   it('with the custom sing level the chosen intervals and direction apply', async () => {
     const intervals: IntervalId[] = ['M3', 'P5'];
     const custom: Partial<Settings> = { singLevel: 'custom', singCustomIntervals: intervals, mode: 'descending' };
     const { user, q } = await startSinging(custom, question('P5', 67, 'descending'));
-    expect(questions.lastCall()).toMatchObject(singPool('custom', intervals, 'descending', false));
+    expect(questions.lastCall()).toMatchObject(singPool('custom', intervals, 'descending'));
     expect(questions.lastCall().directions).toEqual(SING_DIRECTIONS);
     expect(screen.getByRole('img', { name: en['sing.down'] })).toBeInTheDocument();
     await attempt(user, q.endMidi);
@@ -398,7 +412,7 @@ describe('singing flow', () => {
   });
 
   it('a unison asks to sing the same note again', async () => {
-    const { user, q } = await startSinging({}, question('P1', 62));
+    const { user, q } = await startSinging({ singLevel: 'custom' }, question('P1', 62));
     const heading = screen.getByRole('heading', { name: new RegExp(t('interval.P1.name')) });
     expect(within(heading).getByRole('img', { name: en['sing.same'] })).toBeInTheDocument();
     await attempt(user, q.startMidi);
@@ -594,7 +608,7 @@ describe('singing without sight', () => {
   });
 
   it('the hint buttons show a short visible label inside a longer name', async () => {
-    await startSinging({ singGuide: false });
+    await startSinging({ singGuide: false }, question('M3', 62));
     for (const key of ['Scale', 'Guide', 'Target'] as const) {
       const button = screen.getByRole('button', { name: en[`sing.aid${key}`] });
       expect(button).toHaveTextContent(en[`sing.aid${key}Short`]);

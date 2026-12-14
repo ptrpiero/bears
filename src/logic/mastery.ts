@@ -1,5 +1,5 @@
 import type { IntervalId } from './intervals';
-import { LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVEL_NUMBERS, intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
+import { LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
 import type { Direction } from './modes';
 import type { Practice } from './settings';
 import type { RecentResult } from './stats';
@@ -57,12 +57,12 @@ export function levelUpFor(
   practice: Practice,
   level: LevelSetting,
   directions: readonly Direction[],
+  eligibleIntervals?: readonly IntervalId[],
 ): LevelNumber | null {
   if (level === 'custom') return null;
-  const numbers = practice === 'sing' ? SING_LEVEL_NUMBERS : LEVEL_NUMBERS;
-  const next = numbers.find(n => n > level);
+  const next = LEVEL_NUMBERS.find(n => n > level);
   if (!next) return null;
-  const intervals = pool(practice, level);
+  const intervals = eligibleIntervals ?? pool(practice, level);
   const stint = currentStint(recent, practice, level).filter(r => intervals.includes(r.id) && directions.includes(r.direction));
   return isMastered(stint, practice, intervals, directions) ? next : null;
 }
@@ -71,14 +71,18 @@ export function levelDownWindow(size: number) {
   return size <= 5 ? 8 : 10;
 }
 
-/** At most 20% successful rounds. Singing success uses the same two-star cutoff as descending unlock. */
-export function levelDownFor(recent: readonly RecentResult[], practice: Practice, level: LevelSetting): LevelNumber | null {
+/** At most 20% successful rounds. A singing round succeeds with at least two stars. */
+export function levelDownFor(
+  recent: readonly RecentResult[],
+  practice: Practice,
+  level: LevelSetting,
+  eligibleIntervals?: readonly IntervalId[],
+): LevelNumber | null {
   if (level === 'custom' || level === 1) return null;
-  const intervals = pool(practice, level);
-  const stint = currentStint(recent, practice, level);
-  // Keep pre-F6 results from other pools out of the listening window, without changing stored history.
-  const eligible = practice === 'sing' ? stint : stint.filter(r =>
-    intervals.includes(r.id) && LISTEN_LEVELS[level].directions.includes(r.direction),
+  const intervals = eligibleIntervals ?? pool(practice, level);
+  const { directions } = (practice === 'sing' ? SING_LEVELS : LISTEN_LEVELS)[level];
+  const eligible = currentStint(recent, practice, level).filter(r =>
+    intervals.includes(r.id) && directions.includes(r.direction),
   );
   const size = levelDownWindow(intervals.length);
   const window = eligible.slice(-size);

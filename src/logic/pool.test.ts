@@ -1,105 +1,73 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
-import { DESCENDING_UNLOCK_RUN, intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, LISTEN_LEVELS } from './levels';
-import { DIRECTIONS, SING_DIRECTIONS } from './modes';
-import { poolKey, questionDirections, questionPool, unlockedFor } from './pool';
-import { newSingSession, recordSingRound, type SingSession } from './score';
-import { rangeForVoices } from './voices';
+import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, LISTEN_LEVELS } from './levels';
+import { getInterval } from './intervals';
+import { poolDirections } from './modes';
+import { poolKey, questionPool, singingQuestionPool } from './pool';
+import { generateQuestion } from './question';
+import { seededRng } from '../test/rng';
+import { VOICE_RANGES } from './voices';
 
 const settings = (patch: Partial<Settings>): Settings => ({ ...DEFAULT_SETTINGS, ...patch });
 
-/** A singing session at `level` with descending unlocked. */
-function unlocked(level: Settings['singLevel']): SingSession {
-  let session = newSingSession(level);
-  for (let i = 0; i < DESCENDING_UNLOCK_RUN; i++) session = recordSingRound(session, level, 3, DESCENDING_UNLOCK_RUN);
-  return session;
-}
-
-describe('unlockedFor', () => {
-  it('is true only for the sing level the session belongs to', () => {
-    expect(unlockedFor(unlocked(2), settings({ singLevel: 2 }))).toBe(true);
-    expect(unlockedFor(unlocked(2), settings({ singLevel: 3 }))).toBe(false);
-    expect(unlockedFor(newSingSession(2), settings({ singLevel: 2 }))).toBe(false);
-  });
-});
-
-describe('questionPool', () => {
-  it.each(LEVEL_NUMBERS)('listening level %i sets the intervals and exact directions', level => {
-    const s = settings({ practice: 'choose', level, mode: 'harmonic' });
-    const session = newSingSession(1);
-    const pool = questionPool(s, session);
-    const directions = LISTEN_LEVELS[level].directions;
+describe('listening pool', () => {
+  it.each(LEVEL_NUMBERS)('level %i uses the numbered directions and intervals', level => {
+    const pool = questionPool(settings({ level, mode: 'harmonic' }));
     expect(pool.intervals).toEqual(intervalsForLevel(level));
-    expect(questionDirections(s, session)).toEqual(directions);
-    expect(pool.mode).toBe(directions.length === 1 ? directions[0] : 'mixed');
+    expect(poolDirections(pool.mode, pool.directions)).toEqual(LISTEN_LEVELS[level].directions);
+    expect(pool.range).toBeUndefined();
   });
 
-  it('listening: the custom list', () => {
-    const pool = questionPool(settings({ practice: 'choose', level: 'custom', customIntervals: ['m2', 'TT'] }), newSingSession(1));
-    expect(pool.intervals).toEqual(['m2', 'TT']);
+  it('uses the saved list and mode for custom listening', () => {
+    const pool = questionPool(settings({ level: 'custom', mode: 'harmonic', customIntervals: ['m2', 'TT'] }));
+    expect(pool).toEqual({ intervals: ['m2', 'TT'], mode: 'harmonic' });
   });
 
-  it('singing level 2: ascending, then both directions once descending is unlocked', () => {
-    const s = settings({ practice: 'sing', singLevel: 2 });
-    expect(questionPool(s, newSingSession(2))).toMatchObject({ intervals: intervalsForSingLevel(2), directions: ['ascending'] });
-    expect(questionPool(s, unlocked(2)).mode).toBe('mixed');
-  });
-
-  it('singing custom: the user direction, harmonic played as ascending', () => {
-    const s = settings({ practice: 'sing', singLevel: 'custom', mode: 'harmonic', singCustomIntervals: ['P1', 'P5'] });
-    expect(questionPool(s, newSingSession('custom'))).toMatchObject({ intervals: ['P1', 'P5'], mode: 'ascending', directions: SING_DIRECTIONS });
-  });
-
-  it('singing: the notes stay in the range of the selected voices', () => {
-    const s = settings({ practice: 'sing', voices: ['S', 'B'] });
-    expect(questionPool(s, newSingSession(1)).range).toEqual(rangeForVoices(['S', 'B']));
-  });
-
-  it('listening: the voices do not set the range (their chips are shown only in singing)', () => {
-    const s = settings({ practice: 'choose', voices: ['S', 'B'] });
-    expect(questionPool(s, newSingSession(1)).range).toBeUndefined();
+  it('deduplicates independently by pool and ignores the saved numbered mode and voices', () => {
+    const s = settings({ level: 4 });
+    expect(poolKey({ ...s, level: 5 })).not.toBe(poolKey(s));
+    expect(poolKey({ ...s, level: 3 })).not.toBe(poolKey(s));
+    expect(poolKey({ ...s, mode: 'descending', voices: ['B'] })).toBe(poolKey(s));
+    expect(poolKey({ ...s, practice: 'sing' })).not.toBe(poolKey(s));
   });
 });
 
-describe('questionDirections', () => {
-  it('a fixed mode asks its own direction, mixed listening every direction', () => {
-    expect(questionDirections(settings({ practice: 'choose', level: 'custom', mode: 'descending' }), newSingSession(1))).toEqual(['descending']);
-    expect(questionDirections(settings({ practice: 'choose', level: 'custom', mode: 'mixed' }), newSingSession(1))).toEqual(DIRECTIONS);
+describe('singing pool', () => {
+  it.each(LEVEL_NUMBERS)('level %i uses its directions and shrinks the nominal vocal register', singLevel => {
+    const pool = singingQuestionPool(settings({ practice: 'sing', voices: ['S'], singLevel, mode: 'harmonic' }));
+    const margin = [3, 3, 3, 3, 2, 2, 1, 0][singLevel - 1]!;
+    expect(pool.intervals).toEqual(intervalsForSingLevel(singLevel));
+    expect(poolDirections(pool.mode, pool.directions)).toEqual(
+      singLevel <= 4 ? ['ascending'] : singLevel === 5 ? ['descending'] : ['ascending', 'descending'],
+    );
+    expect(pool).toMatchObject({ margin, range: { low: VOICE_RANGES.S.low + margin, high: VOICE_RANGES.S.high - margin } });
+    const rng = seededRng(singLevel);
+    for (let i = 0; i < 40; i++) {
+      const q = generateQuestion({ ...pool, rng });
+      for (const midi of [q.startMidi, q.endMidi]) {
+        expect(midi).toBeGreaterThanOrEqual(pool.range.low);
+        expect(midi).toBeLessThanOrEqual(pool.range.high);
+      }
+    }
   });
 
-  it('singing level 2 counts descending once unlocked', () => {
-    const s = settings({ practice: 'sing', singLevel: 2 });
-    expect(questionDirections(s, newSingSession(2))).toEqual(['ascending']);
-    expect([...questionDirections(s, unlocked(2))].sort()).toEqual(['ascending', 'descending']);
-  });
-});
-
-describe('poolKey', () => {
-  const session = newSingSession(1);
-
-  it('changes with the intervals or effective directions, ignoring voices and unused modes', () => {
-    const base = settings({ practice: 'choose', level: 1, mode: 'ascending' });
-    expect(poolKey({ ...base, level: 2 }, session)).not.toBe(poolKey(base, session));
-    expect(poolKey({ ...base, mode: 'descending' }, session)).toBe(poolKey(base, session));
-    expect(poolKey({ ...base, level: 4 }, session)).not.toBe(poolKey({ ...base, level: 5 }, session));
-    expect(poolKey({ ...base, level: 6 }, session)).not.toBe(poolKey({ ...base, level: 7 }, session));
-    const custom = { ...base, level: 'custom' as const };
-    expect(poolKey({ ...custom, mode: 'descending' }, session)).not.toBe(poolKey(custom, session));
-    expect(poolKey({ ...base, voices: ['B'] }, session)).toBe(poolKey(base, session));
+  it('caps the margin and excludes wide intervals when the measured range is narrow', () => {
+    const s = settings({ practice: 'sing', singLevel: 4, measuredRange: { low: 60, high: 72 } });
+    const pool = singingQuestionPool(s);
+    expect(pool).toMatchObject({ margin: 2, range: { low: 62, high: 70 } });
+    expect(pool.intervals).toEqual(intervalsForSingLevel(4).filter(id => getInterval(id).semitones <= 8));
+    expect(pool.intervals).not.toContain('P8');
+    expect(poolKey(s)).not.toBe(poolKey({ ...s, measuredRange: null }));
+    expect(poolKey({ ...s, singLevel: 7 })).not.toBe(poolKey({ ...s, singLevel: 8 }));
   });
 
-  it('changes with the singing voices and the descending unlock', () => {
-    const base = settings({ practice: 'sing', singLevel: 2, voices: ['S'] });
-    expect(poolKey({ ...base, voices: ['B'] }, session)).not.toBe(poolKey(base, session));
-    expect(poolKey(base, unlocked(2))).not.toBe(poolKey(base, newSingSession(2)));
-  });
-
-  it('changes with the practice', () => {
-    expect(poolKey(settings({ practice: 'sing' }), session)).not.toBe(poolKey(settings({ practice: 'choose' }), session));
-  });
-
-  it('ignores settings that do not touch the pool', () => {
-    const base = settings({ practice: 'sing' });
-    expect(poolKey({ ...base, volume: 0.2, singGuide: false }, session)).toBe(poolKey(base, session));
+  it('filters custom intervals using the whole measured range and falls back only for an empty selection', () => {
+    const s = settings({ practice: 'sing', singLevel: 'custom', mode: 'harmonic', measuredRange: { low: 60, high: 69 } });
+    expect(singingQuestionPool({ ...s, singCustomIntervals: ['P5', 'P8'] })).toMatchObject({
+      mode: 'ascending', intervals: ['P5'], margin: 0, range: { low: 60, high: 69 },
+    });
+    expect(singingQuestionPool({ ...s, singCustomIntervals: ['M7', 'P8'] })).toMatchObject({
+      intervals: ['M7', 'P8'], margin: 0, range: VOICE_RANGES.S,
+    });
   });
 });

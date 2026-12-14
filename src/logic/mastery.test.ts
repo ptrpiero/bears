@@ -1,5 +1,7 @@
+import { DEFAULT_SETTINGS } from './settings';
+import { singingQuestionPool } from './pool';
 import { describe, expect, it } from 'vitest';
-import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, MAX_LEVEL, SING_LEVEL_NUMBERS } from './levels';
+import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, MAX_LEVEL } from './levels';
 import { isMastered, levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from './mastery';
 import type { RecentResult } from './stats';
 
@@ -25,7 +27,7 @@ describe('mastery within the current stint', () => {
   });
 
   it('caps singing offers at the last playable level and listening at 8', () => {
-    const level = SING_LEVEL_NUMBERS.at(-1)!;
+    const level = MAX_LEVEL;
     const ids = intervalsForSingLevel(level);
     const results = ids.flatMap(id => Array<RecentResult>(4).fill({ ...right, practice: 'sing', id, level, score: 3 }));
     expect(isMastered(results, 'sing', ids, up)).toBe(true);
@@ -67,19 +69,20 @@ describe('mastery within the current stint', () => {
   });
 
   it('requires two stars overall and 1.5 per interval and direction in singing', () => {
-    const ids = intervalsForSingLevel(2);
+    const level = 6;
+    const ids = intervalsForSingLevel(level);
     const rows = Array.from({ length: masteryWindow('sing', ids.length) }, (_, i): RecentResult => ({
-      ...right, practice: 'sing', level: 2, id: ids[i % ids.length]!, score: 2, direction: i < 4 ? 'descending' : 'ascending',
+      ...right, practice: 'sing', level, id: ids[i % ids.length]!, score: 2, direction: i < 4 ? 'descending' : 'ascending',
     }));
-    expect(levelUpFor(rows, 'sing', 2, both)).toBe(3);
+    expect(levelUpFor(rows, 'sing', level, both)).toBe(7);
     rows[0]!.score = 1;
-    expect(levelUpFor(rows, 'sing', 2, both)).toBeNull();
+    expect(levelUpFor(rows, 'sing', level, both)).toBeNull();
     for (const r of rows.slice(4)) r.score = 3;
     rows[1]!.score = rows[2]!.score = 1;
-    expect(levelUpFor(rows, 'sing', 2, both)).toBeNull();
-    expect(levelUpFor(rows, 'sing', 2, up)).toBeNull();
+    expect(levelUpFor(rows, 'sing', level, both)).toBeNull();
+    expect(levelUpFor(rows, 'sing', level, up)).toBeNull();
     for (const r of rows) r.score = r.id === ids[0] ? 1 : 3;
-    expect(levelUpFor(rows, 'sing', 2, both)).toBeNull();
+    expect(levelUpFor(rows, 'sing', level, both)).toBeNull();
   });
 });
 
@@ -107,4 +110,19 @@ describe('lower level', () => {
     expect(levelDownFor(rows, practice, 'custom')).toBeNull();
     expect(levelDownFor(rows, practice, 1)).toBeNull();
   });
+});
+
+it('uses only the reachable singing intervals to offer a higher or lower level', () => {
+  const level = 4;
+  const { intervals } = singingQuestionPool({
+    ...DEFAULT_SETTINGS, practice: 'sing', singLevel: level, measuredRange: { low: 60, high: 72 },
+  });
+  expect(intervals).not.toContain('P8');
+  const rows = intervals.flatMap(id => Array<RecentResult>(4).fill({ ...right, practice: 'sing', id, level, score: 3 }));
+  expect(levelUpFor(rows, 'sing', level, up, intervals)).toBe(5);
+  expect(levelUpFor(rows, 'sing', level, up)).toBeNull();
+  const unreachable = Array<RecentResult>(levelDownWindow(intervals.length)).fill({
+    ...right, practice: 'sing', id: 'P8', level, score: 0,
+  });
+  expect(levelDownFor([...rows, ...unreachable], 'sing', level, intervals)).toBeNull();
 });

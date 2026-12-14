@@ -57,7 +57,7 @@ test.describe('narrow phone (320 px)', () => {
 
   test('a singing round fits the width', async ({ page, seed, voice }) => {
     // Unguided: all three hints, each with its visible label, share the row with the stars.
-    await seed({ settings: { practice: 'sing', singGuide: false } });
+    await seed({ settings: { practice: 'sing', singGuide: false, singLevel: 'custom', singCustomIntervals: ['m3', 'M3'] } });
     await page.goto('/');
     await home(page).start();
     const round = singRound(page, voice);

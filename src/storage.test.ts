@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_LEVEL, SING_LEVEL_NUMBERS } from './logic/levels';
+import { MAX_LEVEL } from './logic/levels';
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './logic/settings';
 import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, STATS_VERSION, ADAPTIVE_KEY, ADAPTIVE_VERSION, loadAdaptive, saveAdaptive, migrate, versionedStore } from './storage';
 import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
@@ -42,6 +42,7 @@ describe('storage', () => {
       practice: 'sing',
       voices: ['A', 'T'],
       tolerance: 35,
+      measuredRange: { low: 52, high: 70 },
       singLevel: 'custom',
       singCustomIntervals: ['P1', 'm3', 'P5'],
       singGuide: false,
@@ -99,8 +100,11 @@ describe('storage', () => {
     const bad = loadSettings(wrap({ practice: 'x', voice: 'Z', tolerance: 999 }));
     expect(bad.practice).toBe(DEFAULT_SETTINGS.practice);
     expect(bad.voices).toEqual(DEFAULT_SETTINGS.voices);
-    expect(bad.tolerance).toBe(50);
-    expect(loadSettings(wrap({ tolerance: 1 })).tolerance).toBe(10);
+    expect(bad.tolerance).toBe('auto');
+    expect(loadSettings(wrap({ tolerance: 1 })).tolerance).toBe('auto');
+    expect(loadSettings(wrap({ tolerance: 'auto' })).tolerance).toBe('auto');
+    expect(loadSettings(wrap({ tolerance: 'x' })).tolerance).toBe('auto');
+    expect(loadSettings(wrap({ measuredRange: { low: 60, high: 65 } })).measuredRange).toBeNull();
     // settings saved by an earlier version, without the new fields
     const old = loadSettings(wrap({ mode: 'harmonic', level: 2 }));
     expect(old.mode).toBe('harmonic');
@@ -121,7 +125,7 @@ describe('storage', () => {
     const wrap = (settings: unknown) =>
       memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
     const bad = loadSettings(wrap({ singLevel: 9, singCustomIntervals: ['P1'], singGuide: 'yes' }));
-    expect(bad.singLevel).toBe(SING_LEVEL_NUMBERS.at(-1));
+    expect(bad.singLevel).toBe(MAX_LEVEL);
     expect(bad.singCustomIntervals).toEqual(DEFAULT_SETTINGS.singCustomIntervals);
     expect(bad.singGuide).toBe(true);
     const ok = loadSettings(wrap({ singLevel: 3, singCustomIntervals: ['P5', 'P1', 'P1'], customIntervals: ['P1', 'm2', 'TT'] }));

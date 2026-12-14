@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useI18n, type TFunction } from '../i18n';
 import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
 import type { IntervalId } from '../logic/intervals';
-import { intervalsForSingLevel, LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVEL_NUMBERS, type LevelSetting } from '../logic/levels';
+import { LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, type LevelSetting } from '../logic/levels';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import type { Settings } from '../logic/settings';
 import IntervalSheet from './IntervalSheet';
@@ -38,17 +38,17 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
   const mode = modeForPractice(settings.mode, sing);
   const level = sing ? settings.singLevel : settings.level;
   const showMode = level === 'custom';
-  const levels: readonly LevelSetting[] = [...(sing ? SING_LEVEL_NUMBERS : LEVEL_NUMBERS), 'custom'];
+  const levels: readonly LevelSetting[] = [...LEVEL_NUMBERS, 'custom'];
   const hintFor = (l: LevelSetting) => {
     if (l === 'custom') return levelHint(t, sing ? settings.singCustomIntervals : settings.customIntervals);
-    if (sing) return levelHint(t, intervalsForSingLevel(l));
     const axis: Partial<Record<LevelSetting, string>> = {
       5: t('mode.descending'),
       6: t('level.hint.updown'),
       7: '+ ' + t('mode.harmonic'),
       8: t('level.axis.compound'),
     };
-    return levelHint(t, LISTEN_LEVELS[l].adds, axis[l], l === 1 ? '' : '+ ');
+    const spec = (sing ? SING_LEVELS : LISTEN_LEVELS)[l];
+    return levelHint(t, spec.adds, sing && l > 6 ? undefined : axis[l], l === 1 ? '' : '+ ');
   };
   return (
     <section

@@ -9,6 +9,7 @@ import SuggestionBanner from '../../components/SuggestionBanner';
 import { CentsGauge, GuideLane, Stars, VoiceRing } from '../../components/SingFeedback';
 import { useVoiceMeters } from '../../components/useVoiceMeters';
 import { useI18n } from '../../i18n';
+import { effectiveTolerance } from '../../logic/singing';
 import type { AttemptResult } from '../../logic/attempt';
 import { micMessage, type MicStatus } from '../../logic/mic';
 import { availablePoints, type RoundProgress } from '../../logic/points';
@@ -168,7 +169,8 @@ export default function FunctionalSingExercise({
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
   const { question } = round;
-  const { tolerance, singGuide: guide } = settings;
+  const { singGuide: guide } = settings;
+  const tolerance = effectiveTolerance(settings.tolerance);
   const cadenceRef = useRef<HTMLButtonElement>(null);
   const resolved = progress.points !== null;
   const cadenceLabel = t('functional.cadence');

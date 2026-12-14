@@ -5,11 +5,11 @@
  */
 import { isLanguagePreference, type LanguagePreference } from '../i18n/translations';
 import { isChooseIntervalId, isSingIntervalId, sortIntervalIds, type IntervalId } from './intervals';
-import { playableLevel, SING_LEVEL_NUMBERS, MIN_CUSTOM_INTERVALS, type LevelSetting } from './levels';
+import { playableLevel, MIN_CUSTOM_INTERVALS, type LevelSetting } from './levels';
 import { isMode, type Mode } from './modes';
 import { DEFAULT_PALETTE, isPalette, type Palette } from './palettes';
-import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './singing';
-import { DEFAULT_VOICES, isVoice, isVoiceList, type Voice } from './voices';
+import { TOLERANCE_MAX, TOLERANCE_MIN, type Tolerance } from './singing';
+import { DEFAULT_VOICES, isVoice, isVoiceList, sanitizeNoteRange, type NoteRange, type Voice } from './voices';
 
 export type Timbre = 'sine' | 'triangle' | 'piano';
 /** 'choose': answer with the buttons; 'sing': sing into the microphone. */
@@ -39,7 +39,9 @@ export interface Settings {
   /** Vocal range used to generate the questions. */
   voices: Voice[];
   /** Maximum error in cents for a sung note to count as in tune. */
-  tolerance: number;
+  tolerance: Tolerance;
+  /** Optional range captured by the existing range check. */
+  measuredRange: NoteRange | null;
   /** Singing level (its own progression, separate from listening's). */
   singLevel: LevelSetting;
   /** Singing intervals when singLevel === 'custom' (may include unison). */
@@ -66,7 +68,8 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   language: 'system',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
-  tolerance: TOLERANCE_DEFAULT,
+  tolerance: 'auto',
+  measuredRange: null,
   singLevel: 1,
   singCustomIntervals: ['P1', 'M2', 'M3'],
   singGuide: true,
@@ -124,8 +127,10 @@ export function sanitizeSettings(raw: unknown): Settings {
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
-    tolerance: finiteIn(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX, d.tolerance),
-    singLevel: playableLevel(r.singLevel, SING_LEVEL_NUMBERS),
+    tolerance: typeof r.tolerance === 'number' && r.tolerance >= TOLERANCE_MIN && r.tolerance <= TOLERANCE_MAX
+      ? r.tolerance : 'auto',
+    measuredRange: sanitizeNoteRange(r.measuredRange),
+    singLevel: playableLevel(r.singLevel),
     singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
     singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
     // Settings saved before onboarding existed belong to people who already use the app.

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import type { AttemptFrameHandler } from '../app/useSingAttempt';
 import { useI18n } from '../i18n';
 import { guideCents, guidePosition, noteProgress, voiceLevel } from '../logic/attempt';
-import { frequencyToMidi } from '../logic/singing';
+import { frequencyToMidi, type SingJudge } from '../logic/singing';
 import { ANNOUNCE_MS, nextAnnouncement, NO_ANNOUNCEMENT, tuneStatus, type Announcement } from '../logic/tuner';
 import { setHoldRing } from './holdRing';
 
@@ -29,7 +29,7 @@ const NO_CUE: Readonly<Cue> = Object.freeze({ announced: NO_ANNOUNCEMENT, inBand
  * is against the band (on a change, at most every ANNOUNCE_MS), with a short vibration when the
  * voice enters it.
  */
-export function useVoiceMeters({ targetMidi, tolerance, guide }: { targetMidi: number; tolerance: number; guide: boolean }) {
+export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }: { targetMidi: number; tolerance: number; guide: boolean; judge?: SingJudge }) {
   const { t } = useI18n();
   const ringRef = useRef<HTMLSpanElement>(null);
   const voiceRingRef = useRef<HTMLSpanElement>(null);
@@ -60,7 +60,7 @@ export function useVoiceMeters({ targetMidi, tolerance, guide }: { targetMidi: n
       }
       return;
     }
-    const target = guidePosition(frequencyToMidi(frequency), targetMidi);
+    const target = guidePosition(frequencyToMidi(frequency), targetMidi, undefined, judge);
     state.pos = state.pos === null ? target : state.pos + DOT_SMOOTHING * (target - state.pos);
     state.lastVoice = time;
     el.style.top = `${(1 - state.pos) * 100}%`;
