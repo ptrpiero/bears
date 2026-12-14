@@ -5,8 +5,8 @@ import { I18nProvider } from '../i18n';
 import { formatDecimal, formatPercent } from '../i18n/format';
 import { MAX_POINTS } from '../logic/points';
 import Stats from './Stats';
-import { emptyHistory } from '../logic/stats';
-import { loadAdaptive, loadSettings, loadStats } from '../storage';
+import { emptyHistory, TREND_MIN, TREND_THRESHOLD, CONFUSED_MIN } from '../logic/stats';
+import { saveAdaptive, saveStats, loadAdaptive, loadSettings, loadStats } from '../storage';
 import { dialog, headerButton, renderApp, swipeTo } from '../test/app';
 import { degreeName, en, t } from '../test/i18n';
 import { degreeSymbol, loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
@@ -50,6 +50,31 @@ async function openStats() {
 }
 
 describe('statistics', () => {
+  it('shows repeated mix-ups with short visual and full spoken names', async () => {
+    seedSettings({ practice: 'choose' });
+    const miss: Attempt = { practice: 'choose', intervalId: 'M3', correct: false, chosen: 'M6', date: TEST_NOW };
+    seedStats([...Array(CONFUSED_MIN).fill(miss), { ...miss, intervalId: 'P5' }]);
+    const { sheet } = await openStats();
+    const detail = sheet.getByText(t('stats.confused', { name: t('interval.M6.short') }));
+    expect(detail).toHaveClass('text-muted', 'text-xs');
+    expect(detail.closest('li')?.getAttribute('aria-label')).toContain(t('stats.confused', { name: t('interval.M6.name') }) + '.');
+  });
+
+  it.each([-14, 20, TREND_THRESHOLD - 1])('shows only significant singing trends (%i cents)', async cents => {
+    seedSettings({ practice: 'sing' });
+    const history = seedStats([sing('M3', 2), sing('P5', 3)]);
+    saveStats({ ...history, drift: { M3: Array(TREND_MIN).fill(cents), P5: Array(TREND_MIN - 1).fill(cents) } });
+    const { sheet } = await openStats();
+    const trend = t(cents < 0 ? 'stats.trend.flat' : 'stats.trend.sharp');
+    const value = t('sing.cents', { value: (cents < 0 ? '−' : '+') + Math.abs(cents) });
+    const detail = sheet.queryByText(`${trend} · ${value}`);
+    if (Math.abs(cents) < TREND_THRESHOLD) expect(detail).toBeNull();
+    else {
+      expect(detail).toHaveClass('text-muted');
+      expect(detail?.closest('li')?.getAttribute('aria-label')).toContain(`${trend}, ${value}.`);
+    }
+  });
+
   it('shows the totals and the per-interval scores of the seeded history', async () => {
     seed();
     const { sheet } = await openStats();
@@ -76,12 +101,16 @@ describe('statistics', () => {
 
   it('confirming clears statistics and adaptive scores but not the settings', async () => {
     const settings = seed();
+    const history = seedStats([{ practice: 'choose', intervalId: 'M3', chosen: 'P5', correct: false, direction: 'ascending', date: TEST_NOW }]);
+    saveStats({ ...history, drift: { M3: [-14] } });
+    saveAdaptive({ ...loadAdaptive(), confusion: { 'choose:ascending:M3:P5': 0.3 } });
     const { user, sheet } = await openStats();
     await user.click(sheet.getByRole('button', { name: en['stats.reset'] }));
     await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));
 
-    expect(loadStats().days).toEqual({});
+    expect(loadStats()).toEqual(emptyHistory());
     expect(loadAdaptive().items).toEqual({});
+    expect(loadAdaptive().confusion).toBeUndefined();
     expect(loadSettings()).toEqual(settings);
     expect(sheet.getAllByText(en['stats.empty']).length).toBeGreaterThan(0);
     expect(sheet.queryByRole('button', { name: en['stats.reset'] })).not.toBeInTheDocument();

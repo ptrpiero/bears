@@ -1,5 +1,5 @@
 import { intervalsForLevel } from '../src/logic/levels';
-import { ERROR_THRESHOLD } from '../src/logic/session';
+import { levelDownWindow } from '../src/logic/mastery';
 import { test, expect, type Page } from './fixtures';
 import { en, expectNotCovered, OFF_PITCH } from './helpers';
 import { home } from './pages/home';
@@ -58,7 +58,10 @@ for (const level of [1, 3, 4] as const) {
 }
 
 test('the largest listening grid stays tappable with autoplay off and a level offer @landscape', async ({ page, seed }) => {
-  await seed({ settings: { practice: 'choose', level: 4, autoPlay: false } });
+  const stats = Array.from({ length: levelDownWindow(intervalsForLevel(4).length) - 1 }, () => ({
+    practice: 'choose', level: 4, intervalId: 'M3', direction: 'ascending', correct: false, date: new Date(),
+  } as const));
+  await seed({ settings: { practice: 'choose', level: 4, autoPlay: false }, stats });
   await page.goto('/');
   await home(page).start();
   const answers = page.getByRole('group', { name: en['answers.group'] })
@@ -68,16 +71,10 @@ test('the largest listening grid stays tappable with autoplay off and a level of
   const skip = page.getByRole('button', { name: en['exercise.skip'] });
   const offer = page.getByRole('status');
 
-  // Follow the verdicts instead of assuming which interval the seeded generator will ask.
-  let errors = 0;
-  for (let i = 0; i < ERROR_THRESHOLD * 2 && errors < ERROR_THRESHOLD; i++) {
-    await expect(play).toBeFocused();
-    await expect(skip).toBeInViewport({ ratio: 1 });
-    await answers.first().tap();
-    await expect(next).toBeFocused();
-    errors = await page.getByText(en['exercise.wrong'], { exact: true }).isVisible() ? errors + 1 : 0;
-    if (errors < ERROR_THRESHOLD) await next.click();
-  }
+  await expect(play).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+  await answers.first().tap();
+  await expect(next).toBeFocused();
   await expect(offer).toBeInViewport({ ratio: 1 });
   await fits(page);
   await next.click();

@@ -22,7 +22,8 @@ import { comparisonQuestion, generateQuestion, type Question } from './logic/que
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
-import { MAX_REPEATS, type Item } from './logic/adaptive';
+import { afterQuestion, dueIntervals, scheduleConfusion, type Review } from './logic/confusion';
+import { SHARE_WINDOW, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
@@ -118,7 +119,7 @@ function AppContent({
       : null;
   const exerciseActive = round !== null || degreesRunning;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
-  const recentItems = useRef<Item[]>([]);
+  const draws = useRef({ key: '', recent: [] as Item[], queue: [] as Review[], round: 0 });
   // Totals of the exercise session, in memory only.
   const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
   const playback = usePlayback();
@@ -128,7 +129,8 @@ function AppContent({
   /** A finished round: statistics, adaptive scores, day streak and session totals. */
   function recordResult(question: Question, result: RoundResult): void {
     const date = new Date();
-    store.recordResult(question, result, date);
+    const level = result.practice === 'sing' ? settings.singLevel : settings.level;
+    store.recordResult(question, result, date, level === 'custom' ? undefined : level);
     markDay(date);
     setStats((prev) => addToSession(prev, result));
   }
@@ -137,22 +139,27 @@ function AppContent({
   const singing = settings.practice === 'sing';
   // The next level is offered only once the current round is over, never in the middle of it.
   const roundDone = round !== null && (singing ? sing.progress.points !== null : round.answer !== null);
-  const { suggestion, noteAnswer, dismiss: dismissSuggestion } = useLevelSuggestion({
+  const { suggestion, dismiss: dismissSuggestion } = useLevelSuggestion({
     settings,
     history,
     session: sing.session,
     roundDone,
-    onDismissStruggle: sing.dismissStruggle,
   });
   const intervals = resolveIntervals(settings.level, settings.customIntervals);
 
   function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = sing.session): Question {
+    const key = poolKey(s, session) + '|' + (s.practice === 'sing' ? s.singLevel : s.level);
+    if (previousStart === null || key !== draws.current.key) draws.current = { key, recent: [], queue: [], round: 0 };
+    const draw = draws.current;
+    draw.round++;
     const question = generateQuestion({
+      due: dueIntervals(draw.queue, draw.round),
       ...questionPool(s, session),
       previousStart,
-      adaptive: { practice: s.practice, scores: store.adaptive, recent: recentItems.current },
+      adaptive: { practice: s.practice, scores: store.adaptive, recent: draw.recent },
     });
-    recentItems.current = [...recentItems.current, question].slice(-MAX_REPEATS);
+    draw.recent = [...draw.recent, question].slice(1 - SHARE_WINDOW);
+    draw.queue = afterQuestion(draw.queue, question, draw.round);
     return question;
   }
 
@@ -224,8 +231,11 @@ function AppContent({
     }
     const correct = id === round.question.intervalId;
     dispatch({ type: 'answer', answer: id });
-    recordResult(round.question, { practice: 'choose', correct });
-    noteAnswer(correct);
+    recordResult(round.question, { practice: 'choose', correct, chosen: id });
+    if (!correct) {
+      const draw = draws.current;
+      draw.queue = scheduleConfusion(draw.queue, round.question, id, draw.round);
+    }
     if (!correct && settings.autoPlay) playback.play(round.question, settings, 'comparison');
   }
 
@@ -345,7 +355,10 @@ function AppContent({
             onAid={handleAid}
             onCompare={handleCompare}
             onRecordStart={playback.stop}
-            onAttempt={sing.attempt}
+            onAttempt={(hit, result) => {
+              store.notePitch(round.question.intervalId, result.errorCents);
+              sing.attempt(hit);
+            }}
             onNext={() => handleNext()}
             onHome={goHome}
             onAcceptSuggestion={acceptSuggestion}
@@ -455,6 +468,7 @@ function AppContent({
         }}
         onReset={() => {
           // Both domains' data; the functional level is kept.
+          draws.current.queue = [];
           store.resetStats();
           functional.resetProgress();
         }}

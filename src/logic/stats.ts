@@ -1,3 +1,4 @@
+import { isLevelNumber, type LevelNumber } from './levels';
 import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
@@ -23,19 +24,46 @@ export type ByDirection<T> = Partial<Record<DirectionKey, T>>;
 
 /** Results of one day, per practice, interval and direction. */
 export interface DayRecord {
+  /** Listening misses, keyed first by asked interval, then chosen interval. */
+  confused?: Partial<Record<IntervalId, Partial<Record<IntervalId, number>>>>;
   choose?: Partial<Record<IntervalId, ByDirection<ChooseTally>>>;
   sing?: Partial<Record<IntervalId, ByDirection<SingTally>>>;
 }
 
+export const RECENT_CAP = 400;
+export const TREND_WINDOW = 20;
+export const TREND_MIN = 8;
+export const TREND_THRESHOLD = 10;
+export const CONFUSED_MIN = 2;
+
+export interface RecentResult {
+  practice: Practice;
+  id: IntervalId;
+  direction: Direction;
+  score: Points;
+  day: string;
+  level?: LevelNumber;
+  chosen?: IntervalId;
+}
+
 /** History aggregated per day (key: local date YYYY-MM-DD). */
 export interface StatsHistory {
+  recent: RecentResult[];
+  /** Last eligible attempts per interval, including retries within a round. */
+  drift?: Partial<Record<IntervalId, number[]>>;
   days: Record<string, DayRecord>;
 }
 
 /** One result. Without `direction` it is recorded as UNKNOWN_DIRECTION. */
-export type Attempt =
-  | { practice: 'choose'; intervalId: IntervalId; direction?: Direction; correct: boolean; date: Date }
-  | { practice: 'sing'; intervalId: IntervalId; direction?: Direction; points: Points; date: Date };
+export type Attempt = {
+  intervalId: IntervalId;
+  direction?: Direction;
+  level?: LevelNumber;
+  date: Date;
+} & (
+  | { practice: 'choose'; chosen?: IntervalId; correct: boolean }
+  | { practice: 'sing'; points: Points }
+);
 
 /**
  * Totals of a set of results: `correct` counts the rounds got right, `points` the score
@@ -57,7 +85,7 @@ export interface IntervalPoint extends Totals {
 }
 
 export function emptyHistory(): StatsHistory {
-  return { days: {} };
+  return { days: {}, recent: [] };
 }
 
 function addChoose([attempts, correct]: ChooseTally, hit: boolean): ChooseTally {
@@ -78,12 +106,60 @@ export function recordAttempt(history: StatsHistory, attempt: Attempt): StatsHis
     const entry = day.choose?.[intervalId] ?? {};
     const tally = addChoose(entry[dir] ?? [0, 0], attempt.correct);
     next = { ...day, choose: { ...day.choose, [intervalId]: { ...entry, [dir]: tally } } };
+    const { chosen } = attempt;
+    if (!attempt.correct && chosen && chosen !== intervalId) {
+      const row = day.confused?.[intervalId];
+      next.confused = { ...day.confused, [intervalId]: { ...row, [chosen]: (row?.[chosen] ?? 0) + 1 } };
+    }
   } else {
     const entry = day.sing?.[intervalId] ?? {};
     const tally = addSing(entry[dir] ?? [0, 0, 0, 0], attempt.points);
     next = { ...day, sing: { ...day.sing, [intervalId]: { ...entry, [dir]: tally } } };
   }
-  return { days: { ...history.days, [key]: next } };
+  const recent = [...history.recent];
+  if (attempt.direction) {
+    recent.push({
+      practice: attempt.practice, id: intervalId, direction: attempt.direction, level: attempt.level, day: key,
+      score: attempt.practice === 'choose' ? (attempt.correct ? 1 : 0) : attempt.points,
+      ...(attempt.practice === 'choose' && attempt.chosen && { chosen: attempt.chosen }),
+    });
+    if (recent.length > RECENT_CAP && recent.filter(r => r.practice === attempt.practice).length > RECENT_CAP) {
+      recent.splice(recent.findIndex(r => r.practice === attempt.practice), 1);
+    }
+  }
+  return { ...history, recent, days: { ...history.days, [key]: next } };
+}
+
+export function confusedWith(history: StatsHistory, id: IntervalId, limit = 3) {
+  const counts = new Map<IntervalId, number>();
+  for (const { confused } of Object.values(history.days)) {
+    if (!confused) continue;
+    for (const other of INTERVAL_IDS) {
+      const n = (confused[id]?.[other] ?? 0) + (confused[other]?.[id] ?? 0);
+      if (n) counts.set(other, (counts.get(other) ?? 0) + n);
+    }
+  }
+  return Array.from(counts, ([id, count]) => ({ id, count }))
+    .sort((a, b) => b.count - a.count || INTERVAL_IDS.indexOf(a.id) - INTERVAL_IDS.indexOf(b.id)).slice(0, limit);
+}
+
+function validCents(value: unknown): value is number {
+  return typeof value === 'number' && Math.abs(value) <= 100;
+}
+
+export function recordPitch(history: StatsHistory, id: IntervalId, cents: number): StatsHistory {
+  if (!validCents(cents)) return history;
+  const values = [...(history.drift?.[id] ?? []), cents].slice(-TREND_WINDOW);
+  return { ...history, drift: { ...history.drift, [id]: values } };
+}
+
+export function driftOf(history: StatsHistory, id: IntervalId) {
+  const values = history.drift?.[id];
+  if (!values || values.length < TREND_MIN) return null;
+  const n = values.length;
+  const mean = values.reduce((sum, value) => sum + value, 0) / n;
+  const sd = Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / n);
+  return { mean, sd, n };
 }
 
 const ZERO: Readonly<Totals> = Object.freeze({ attempts: 0, correct: 0, points: 0, maxPoints: 0 });
@@ -214,7 +290,8 @@ export function scorePercent(totals: Pick<Totals, 'points' | 'maxPoints'>): numb
 }
 
 export function isEmptyHistory(history: StatsHistory): boolean {
-  return Object.keys(history.days).every((k) => !isActive(history, k));
+  if (history.recent.length || history.drift) return false;
+  return Object.keys(history.days).every((k) => !isActive(history, k) && !history.days[k]?.confused);
 }
 
 function isCount(v: unknown): v is number {
@@ -252,16 +329,60 @@ function cleanTallies<T>(raw: unknown, isId: (id: unknown) => boolean, isTally: 
   return clean;
 }
 
+/** Walk backwards so each practice retains its newest valid entries, in insertion order. */
+function cleanRecent(recent: unknown): RecentResult[] {
+  const results: RecentResult[] = [];
+  if (Array.isArray(recent)) {
+    const remaining = { choose: RECENT_CAP, sing: RECENT_CAP };
+    for (let i = recent.length - 1; i >= 0; i--) {
+      const entry: unknown = recent[i];
+      if (!entry || typeof entry !== 'object') continue;
+      const { practice, id, score, level, direction, day, chosen } = entry as Record<string, unknown>;
+      if (practice !== 'choose' && practice !== 'sing') continue;
+      if (!remaining[practice] || !isIntervalId(id) || !isCount(score) || score > MAX_POINTS) continue;
+      if (practice === 'choose' && (!isChooseIntervalId(id) || score > 1)) continue;
+      if (chosen !== undefined && (practice !== 'choose' || !isChooseIntervalId(chosen) || (chosen === id) !== (score === 1))) continue;
+      if (level !== undefined && !isLevelNumber(level)) continue;
+      if (typeof day !== 'string' || !isValidDayKey(day)) continue;
+      if (typeof direction !== 'string' || !isDirectionKey(direction) || direction === UNKNOWN_DIRECTION) continue;
+      if (practice === 'sing' && direction === 'harmonic') continue;
+      results.push({ practice, id, score: score as Points, level, direction, day, chosen });
+      remaining[practice]--;
+    }
+    results.reverse();
+  }
+  return results;
+}
+
 /** Validates the history read from localStorage: whatever is invalid is discarded. */
 export function sanitizeHistory(raw: unknown): StatsHistory {
   const out = emptyHistory();
   if (typeof raw !== 'object' || raw === null) return out;
-  const days = (raw as { days?: unknown }).days;
+  const { recent, drift, days } = raw as Record<string, unknown>;
+  out.recent = cleanRecent(recent);
+  if (drift && typeof drift === 'object') {
+    for (const [id, values] of Object.entries(drift)) {
+      if (!isIntervalId(id) || !Array.isArray(values)) continue;
+      const valid = values.filter(validCents).slice(-TREND_WINDOW);
+      if (valid.length) (out.drift ??= {})[id] = valid;
+    }
+  }
   if (typeof days !== 'object' || days === null) return out;
   for (const [key, day] of Object.entries(days as Record<string, unknown>)) {
     if (!isValidDayKey(key) || typeof day !== 'object' || day === null) continue;
     const d = day as Record<string, unknown>;
     const record: DayRecord = {};
+    if (d.confused && typeof d.confused === 'object') {
+      for (const [asked, row] of Object.entries(d.confused)) {
+        if (!isChooseIntervalId(asked) || !row || typeof row !== 'object') continue;
+        for (const [chosen, n] of Object.entries(row)) {
+          if (isChooseIntervalId(chosen) && chosen !== asked && isCount(n) && n > 0) {
+            const matrix = record.confused ??= {};
+            (matrix[asked] ??= {})[chosen] = n;
+          }
+        }
+      }
+    }
     const choose = cleanTallies(d.choose, isChooseIntervalId, isChooseTally);
     const sing = cleanTallies(d.sing, isIntervalId, isSingTally);
     if (Object.keys(choose).length > 0) record.choose = choose;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHART_DAYS, cumulativePoints, streakFromDays } from './days';
 import {
   addDays,
+  confusedWith, driftOf, recordPitch, RECENT_CAP, TREND_MIN, TREND_WINDOW,
   bestDay,
   dayPoints,
   practiceDays,
@@ -153,7 +154,7 @@ describe('stats', () => {
         },
       }),
     ).toEqual({
-      days: { '2026-12-01': { choose: { M3: up([3, 2]) } }, '2026-12-04': { sing: { P1: { [UNKNOWN_DIRECTION]: [3, 1, 1, 1] } } } },
+      recent: [], days: { '2026-12-01': { choose: { M3: up([3, 2]) } }, '2026-12-04': { sing: { P1: { [UNKNOWN_DIRECTION]: [3, 1, 1, 1] } } } },
     });
   });
 
@@ -167,7 +168,7 @@ describe('stats', () => {
           '2024-02-29': { choose: { M3: { ascending: [1, 1] }, P5: { ascending: [1e300, 0] }, P4: { ascending: [2 ** 53, 1] } } },
         },
       }),
-    ).toEqual({ days: { '2024-02-29': { choose: { M3: { ascending: [1, 1] } } } } });
+    ).toEqual({ recent: [], days: { '2024-02-29': { choose: { M3: { ascending: [1, 1] } } } } });
   });
 });
 
@@ -177,5 +178,56 @@ describe('msUntilNextDay', () => {
     expect(msUntilNextDay(new Date(2026, 11, 7, 23, 59, 59, 500))).toBe(500);
     expect(msUntilNextDay(new Date(2026, 11, 31, 23))).toBe(3_600_000);
     expect(msUntilNextDay(new Date(2026, 11, 7))).toBe(new Date(2026, 11, 8).getTime() - new Date(2026, 11, 7).getTime());
+  });
+});
+
+describe('interval memory', () => {
+  const day = '2026-12-01';
+  const date = at(day);
+  const miss = { practice: 'choose', intervalId: 'M3', direction: 'descending', correct: false, chosen: 'P5', level: 1, date } as const;
+
+  it('caps each practice independently, newest last, on recording and load', () => {
+    let h = emptyHistory();
+    for (let i = 0; i <= RECENT_CAP; i++) {
+      const level = i ? 2 : 1;
+      h = recordAttempt(h, { ...miss, level });
+      h = recordAttempt(h, { practice: 'sing', intervalId: 'M2', direction: 'ascending', level, points: 2, date });
+    }
+    expect(h.recent).toHaveLength(2 * RECENT_CAP);
+    expect(h.recent.every(r => r.level === 2)).toBe(true);
+    expect(sanitizeHistory({ ...h, recent: [...h.recent, ...h.recent] })).toEqual(h);
+    expect(sanitizeHistory({ days: h.days }).recent).toEqual([]);
+  });
+
+  it('stores the actual choice and sums both directions of a pair only in reports', () => {
+    const first = recordAttempt(emptyHistory(), miss);
+    const second = recordAttempt(first, { ...miss, intervalId: 'P5', chosen: 'M3', date: at('2026-12-02') });
+    const h = recordAttempt(second, { ...miss, chosen: 'P8' });
+    expect(h.days[day]?.confused).toEqual({ M3: { P5: 1, P8: 1 } });
+    expect(h.recent[0]).toMatchObject({ day, id: 'M3', score: 0, chosen: 'P5', level: 1 });
+    expect(confusedWith(h, 'M3')).toEqual([{ id: 'P5', count: 2 }, { id: 'P8', count: 1 }]);
+    expect(confusedWith(h, 'P5')).toEqual([{ id: 'M3', count: 2 }]);
+  });
+
+  it('repairs malformed entries independently', () => {
+    const good = recordAttempt(emptyHistory(), miss).recent[0]!;
+    const bad = [{ practice: 'other' }, { score: 3 }, { level: 99 }, { day: 'bad' }, { direction: 'up' }, { chosen: 'P1' }];
+    const history = sanitizeHistory({
+      recent: [null, good, ...bad.map(b => ({ ...good, ...b }))],
+      days: { [day]: { confused: { M3: { P5: 1, P1: 2, M3: 2, M2: -4 }, P1: { P5: 2 } } } },
+      drift: { M3: [-100, 100, '2', 150, NaN], X: [0] },
+    });
+    expect(history.recent).toEqual([good]);
+    expect(history.days[day]?.confused).toEqual({ M3: { P5: 1 } });
+    expect(history.drift).toEqual({ M3: [-100, 100] });
+  });
+
+  it('uses the last eligible signed attempts, independently of round scoring', () => {
+    let h = recordPitch(emptyHistory(), 'P5', 100);
+    for (let i = 1; i < TREND_MIN - 1; i++) h = recordPitch(h, 'P5', -14);
+    expect(driftOf(recordPitch(h, 'P5', 150), 'P5')).toBeNull();
+    for (let i = 0; i < TREND_WINDOW; i++) h = recordPitch(h, 'P5', -14);
+    expect(driftOf(h, 'P5')).toEqual({ n: TREND_WINDOW, mean: -14, sd: 0 });
+    expect(h.recent).toEqual([]);
   });
 });

@@ -6,11 +6,10 @@ import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS,
 import { DESCENDING_UNLOCK_RUN, intervalsForSingLevel, singPool } from './logic/levels';
 import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
-import { STRUGGLE_MAX_POINTS, STRUGGLE_WINDOW } from './logic/score';
 import { TOLERANCE_DEFAULT } from './logic/singing';
 import { ANNOUNCE_MS } from './logic/tuner';
 import { rangeForVoices } from './logic/voices';
-import { MASTERY_RULES } from './logic/mastery';
+import { masteryWindow, levelDownWindow } from './logic/mastery';
 import { dayKey, type Attempt } from './logic/stats';
 import type { Settings } from './logic/settings';
 import { loadSettings, loadStats } from './storage';
@@ -21,6 +20,7 @@ import { FRAME_MS, mic } from './test/mic';
 import { question, questions } from './test/questions';
 import { seedSettings, seedStats, TEST_NOW } from './test/seed';
 
+const downWindow = levelDownWindow(intervalsForSingLevel(2).length);
 /** A sung note comfortably longer than MIN_NOTE_MS. */
 const NOTE_MS = MIN_NOTE_MS + 350;
 
@@ -116,6 +116,14 @@ describe('singing flow', () => {
     expect(retry.querySelector('svg path')).toBeInTheDocument();
     expect(retry.querySelector('svg rect')).toBeNull();
     expect(mic.starts).toBe(1);
+  });
+
+  it('saves signed, folded pitch on retries without extra scored rounds', async () => {
+    const { user, q } = await startSinging();
+    await attempt(user, q.endMidi + 0.8);
+    await attempt(user, q.endMidi - 12.14);
+    expect(loadStats().drift?.M2).toEqual([expect.closeTo(80), expect.closeTo(-14)]);
+    expect(loadStats().recent).toMatchObject([{ level: 1, score: 2, practice: 'sing' }]);
   });
 
   it('a miss then a hit is worth 2 stars', async () => {
@@ -223,18 +231,16 @@ describe('singing flow', () => {
   });
 
   it('offers the next singing level only once the round is won', async () => {
-    const { minAttempts } = MASTERY_RULES.sing;
-    const yesterday = new Date(TEST_NOW);
-    yesterday.setDate(yesterday.getDate() - 1);
+    const minAttempts = masteryWindow('sing', intervalsForSingLevel(1).length) / intervalsForSingLevel(1).length;
     seedStats(
       intervalsForSingLevel(1).flatMap((intervalId) =>
-        Array.from({ length: minAttempts }, (_, i): Attempt => ({
+        Array.from({ length: minAttempts }, (): Attempt => ({
           practice: 'sing',
           intervalId,
           // Level 1 asks ascending intervals only.
           direction: 'ascending',
           points: 3,
-          date: i % 2 === 0 ? yesterday : TEST_NOW,
+          date: TEST_NOW, level: 1,
         })),
       ),
     );
@@ -303,11 +309,11 @@ describe('singing flow', () => {
     expect(questions.lastCall().mode).toBe('mixed');
   });
 
-  it(`suggests the lower level when the last ${STRUGGLE_WINDOW} rounds total ${STRUGGLE_MAX_POINTS} points or less`, async () => {
+  it(`suggests the lower level when the last ${downWindow} rounds are misses`, async () => {
     const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
     const suggestion = t('exercise.suggestion', { n: 1 });
     let target = q.endMidi;
-    for (let round = 1; round <= STRUGGLE_WINDOW; round++) {
+    for (let round = 1; round <= downWindow; round++) {
       expect(screen.queryByText(suggestion)).not.toBeInTheDocument();
       await attempt(user, target + 4);
       const nextQuestion = question('M3', 60);
@@ -400,7 +406,7 @@ describe('singing flow', () => {
     expect(singStats()).toEqual({ P1: { ascending: [1, 1, 0, 0] } });
   });
 
-  it('"Stay here" hides the lower-level suggestion and counts again from zero', async () => {
+  it('"Stay here" hides the lower-level suggestion until reload', async () => {
     const { user, q } = await startSinging({ singLevel: 2 }, question('M3', 60));
     const suggestion = t('exercise.suggestion', { n: 1 });
     const missRound = async (target: number) => {
@@ -411,17 +417,15 @@ describe('singing flow', () => {
       return nextQuestion.endMidi;
     };
     let target = q.endMidi;
-    for (let round = 0; round < STRUGGLE_WINDOW; round++) target = await missRound(target);
+    for (let round = 0; round < downWindow; round++) target = await missRound(target);
     await user.click(screen.getByRole('button', { name: en['exercise.suggestionDismiss'] }));
     expect(screen.queryByText(suggestion)).not.toBeInTheDocument();
     expect(loadSettings().singLevel).toBe(2);
 
-    for (let round = 1; round < STRUGGLE_WINDOW; round++) target = await missRound(target);
+    for (let round = 1; round < downWindow; round++) target = await missRound(target);
     expect(screen.queryByText(suggestion)).not.toBeInTheDocument();
     await missRound(target);
-    expect(screen.getByText(suggestion)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t('exercise.suggestionAccept', { n: 1 }) }));
-    expect(loadSettings().singLevel).toBe(1);
+    expect(screen.queryByText(suggestion)).not.toBeInTheDocument();
   });
 
   it('the microphone stopping mid-attempt drops the attempt without costing a star', async () => {

@@ -65,7 +65,7 @@ export function useSingAttempt({
   /** Recording starts: playback must be stopped. */
   onRecordStart: () => void;
   /** Outcome of an attempt in which at least one note was heard. */
-  onAttempt: (hit: boolean) => void;
+  onAttempt: (hit: boolean, result: AttemptResult) => void;
   /** Every frame that is part of the attempt, with the samples so far (live meters). */
   onFrame: AttemptFrameHandler;
   /** An attempt started, ended or was dropped: the live meters go back to rest. */
@@ -93,7 +93,7 @@ export function useSingAttempt({
     setOutcome({ id: roundId, result: evaluated });
     onReset();
     // Without a voice there is nothing to evaluate: the attempt does not count.
-    if (evaluated) onAttempt(evaluated.hit);
+    if (evaluated) onAttempt(evaluated.hit, evaluated);
   }
 
   const handleFrame: FrameHandler = (pitch, time, level) => {

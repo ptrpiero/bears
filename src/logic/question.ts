@@ -1,4 +1,4 @@
-import { pickItem, scoreOf, type AdaptiveScores, type Item } from './adaptive';
+import { confusionOf, pickItem, scoreOf, type AdaptiveScores, type Item } from './adaptive';
 import { getInterval, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction, type Mode } from './modes';
 import type { NoteRange } from './voices';
@@ -36,6 +36,7 @@ export interface GenerateOptions {
    * is uniform.
    */
   adaptive?: { practice: Practice; scores: AdaptiveScores; recent: readonly Item[] };
+  due?: readonly Item[];
   rng?: Rng;
 }
 
@@ -91,6 +92,7 @@ export function generateQuestion({
   previousStart = null,
   range,
   adaptive,
+  due,
   rng = Math.random,
 }: GenerateOptions): Question {
   if (intervals.length === 0) throw new Error('No intervals selected');
@@ -99,7 +101,9 @@ export function generateQuestion({
   if (adaptive) {
     const candidates = candidateItems(intervals, mode, directions);
     const errors = candidates.map((c) => scoreOf(adaptive.scores, adaptive.practice, c));
-    ({ intervalId, direction } = pickItem(candidates, errors, adaptive.recent, rng));
+    const listening = adaptive.practice === 'choose';
+    const confusions = listening ? candidates.map(c => confusionOf(adaptive.scores, c)) : [];
+    ({ intervalId, direction } = pickItem(candidates, errors, adaptive.recent, rng, confusions, listening ? due : []));
   } else {
     intervalId = pick(intervals, rng);
     direction = pickDirection(mode, rng, directions);

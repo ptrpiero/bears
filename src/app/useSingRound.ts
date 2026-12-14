@@ -5,7 +5,6 @@ import type { Question } from '../logic/question';
 import {
   afterAttempt,
   afterHelp,
-  dismissStruggle,
   EMPTY_PROGRESS,
   newSingSession,
   recordSingRound,
@@ -16,7 +15,7 @@ import {
 import type { Settings } from '../logic/settings';
 
 export interface SingRound {
-  /** The singing session: descending unlock and the lower-level suggestion. */
+  /** The singing session: descending unlock. */
   session: SingSession;
   /** Attempts, hints and points of the running round. */
   progress: RoundProgress;
@@ -31,8 +30,6 @@ export interface SingRound {
   attempt: (hit: boolean) => void;
   /** A hint was used (also "compare", which reveals the answer). */
   help: () => void;
-  /** "Stay here" on the lower-level suggestion: the points of the last rounds are counted again. */
-  dismissStruggle: () => void;
 }
 
 /**
@@ -91,6 +88,5 @@ export function useSingRound(
     leave,
     attempt,
     help,
-    dismissStruggle: () => setSession(dismissStruggle(session)),
   };
 }

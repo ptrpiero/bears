@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { decayScores, emptyScores, updateScore, type AdaptiveScores } from '../logic/adaptive';
+import type { LevelNumber } from '../logic/levels';
+import type { IntervalId } from '../logic/intervals';
 import type { Question } from '../logic/question';
 import { attemptFor, missFor, type RoundResult } from '../logic/session';
-import { emptyHistory, recordAttempt, type StatsHistory } from '../logic/stats';
+import { emptyHistory, recordPitch, recordAttempt, type StatsHistory } from '../logic/stats';
 import { type Settings } from '../logic/settings';
 import { loadAdaptive, loadSettings, loadStats, saveAdaptive, saveSettings, saveStats } from '../storage';
 
@@ -13,8 +15,9 @@ export interface PersistentState {
   /** Adaptive learning: error score per practice + interval + direction, decayed on load. */
   adaptive: AdaptiveScores;
   /** Adds a finished round to the statistics and the adaptive scores. */
-  recordResult: (question: Question, result: RoundResult, date: Date) => void;
+  recordResult: (question: Question, result: RoundResult, date: Date, level?: LevelNumber) => void;
   /** The statistics reset: clears the history and the adaptive scores, never the settings. */
+  notePitch: (id: IntervalId, cents: number) => void;
   resetStats: () => void;
 }
 
@@ -41,9 +44,10 @@ export function usePersistentState(onSaved: (saved: boolean) => void): Persisten
   useSaveOnChange(history, loadedHistory, saveStats, onSaved);
   useSaveOnChange(adaptive, loadedAdaptive, saveAdaptive, onSaved);
 
-  const recordResult = useCallback((question: Question, result: RoundResult, date: Date) => {
-    setHistory((prev) => recordAttempt(prev, attemptFor(question, result, date)));
-    setAdaptive((prev) => updateScore(prev, result.practice, question, missFor(result), date));
+  const recordResult = useCallback((question: Question, result: RoundResult, date: Date, level?: LevelNumber) => {
+    setHistory((prev) => recordAttempt(prev, attemptFor(question, result, date, level)));
+    const chosen = result.practice === 'choose' ? result.chosen : undefined;
+    setAdaptive((prev) => updateScore(prev, result.practice, question, missFor(result), date, chosen));
   }, []);
 
   const resetStats = useCallback(() => {
@@ -57,6 +61,7 @@ export function usePersistentState(onSaved: (saved: boolean) => void): Persisten
     history,
     adaptive,
     recordResult,
+    notePitch: (id, cents) => setHistory(prev => recordPitch(prev, id, cents)),
     resetStats,
   };
 }
