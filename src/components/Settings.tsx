@@ -50,8 +50,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
   const singing = settings.practice === 'sing';
   const modes = singing ? SING_MODES : MODES;
   const activeMode = modeForPractice(settings.mode, singing);
-  // Singing: with the numbered levels the level decides the direction; only the custom level lets the user choose it.
-  const showMode = !singing || settings.singLevel === 'custom';
+  const showMode = (singing ? settings.singLevel : settings.level) === 'custom';
 
   function testSound(): void {
     void playNote(60, playOptions(settings)).catch(() => undefined);

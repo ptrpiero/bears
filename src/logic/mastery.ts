@@ -1,5 +1,5 @@
 import type { IntervalId } from './intervals';
-import { LEVEL_NUMBERS, intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
+import { LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVEL_NUMBERS, intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
 import type { Direction } from './modes';
 import type { Practice } from './settings';
 import type { RecentResult } from './stats';
@@ -59,7 +59,8 @@ export function levelUpFor(
   directions: readonly Direction[],
 ): LevelNumber | null {
   if (level === 'custom') return null;
-  const next = LEVEL_NUMBERS.find(n => n > level);
+  const numbers = practice === 'sing' ? SING_LEVEL_NUMBERS : LEVEL_NUMBERS;
+  const next = numbers.find(n => n > level);
   if (!next) return null;
   const intervals = pool(practice, level);
   const stint = currentStint(recent, practice, level).filter(r => intervals.includes(r.id) && directions.includes(r.direction));
@@ -73,8 +74,14 @@ export function levelDownWindow(size: number) {
 /** At most 20% successful rounds. Singing success uses the same two-star cutoff as descending unlock. */
 export function levelDownFor(recent: readonly RecentResult[], practice: Practice, level: LevelSetting): LevelNumber | null {
   if (level === 'custom' || level === 1) return null;
-  const size = levelDownWindow(pool(practice, level).length);
-  const window = currentStint(recent, practice, level).slice(-size);
+  const intervals = pool(practice, level);
+  const stint = currentStint(recent, practice, level);
+  // Keep pre-F6 results from other pools out of the listening window, without changing stored history.
+  const eligible = practice === 'sing' ? stint : stint.filter(r =>
+    intervals.includes(r.id) && LISTEN_LEVELS[level].directions.includes(r.direction),
+  );
+  const size = levelDownWindow(intervals.length);
+  const window = eligible.slice(-size);
   const right = window.filter(r => r.score >= (practice === 'sing' ? 2 : 1)).length;
   return window.length === size && right <= Math.floor(size * 0.2) ? (level - 1) as LevelNumber : null;
 }

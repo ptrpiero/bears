@@ -46,7 +46,7 @@ describe('piano', () => {
     renderApp();
     pressTogether(60, 76);
     const page = within(homePage(en['pager.piano']));
-    expect(readout(60, 76)).toBe(`${t('interval.M3.name')} ${t('piano.plusOctaves', { n: 1 })}`);
+    expect(readout(60, 76)).toBe(t('interval.M10.name'));
     expect(page.getByText(readout(60, 76))).toBeInTheDocument();
   });
 

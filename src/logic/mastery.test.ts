@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS } from './levels';
+import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, MAX_LEVEL, SING_LEVEL_NUMBERS } from './levels';
 import { isMastered, levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from './mastery';
 import type { RecentResult } from './stats';
 
@@ -22,6 +22,15 @@ describe('mastery within the current stint', () => {
     expect(levelUpFor([...listening, { ...right, day: '2026-02-01' }], 'choose', 1, up)).toBe(2);
     expect(levelUpFor(listening, 'choose', 'custom', up)).toBeNull();
     expect(levelUpFor(listening, 'choose', LEVEL_NUMBERS.at(-1)!, up)).toBeNull();
+  });
+
+  it('caps singing offers at the last playable level and listening at 8', () => {
+    const level = SING_LEVEL_NUMBERS.at(-1)!;
+    const ids = intervalsForSingLevel(level);
+    const results = ids.flatMap(id => Array<RecentResult>(4).fill({ ...right, practice: 'sing', id, level, score: 3 }));
+    expect(isMastered(results, 'sing', ids, up)).toBe(true);
+    expect(levelUpFor(results, 'sing', level, up)).toBeNull();
+    expect(levelUpFor(listening, 'choose', MAX_LEVEL, up)).toBeNull();
   });
 
   it('other levels and custom interrupt a stint, singing does not', () => {
@@ -75,6 +84,16 @@ describe('mastery within the current stint', () => {
 });
 
 describe('lower level', () => {
+  it('skips pre-F6 listening results for intervals or directions outside the current pool', () => {
+    const row = { ...right, level: 2, score: 0 } as const;
+    const size = levelDownWindow(intervalsForLevel(2).length);
+    const old = Array.from({ length: size }, (_, i): RecentResult =>
+      i % 2 ? { ...row, direction: 'descending' } : { ...row, id: 'M2' },
+    );
+    expect(levelDownFor(old, 'choose', 2)).toBeNull();
+    expect(levelDownFor([...old, ...Array<RecentResult>(size).fill(row)], 'choose', 2)).toBe(1);
+  });
+
   it.each(['choose', 'sing'] as const)('uses the full %s window and at most 20%% successes', practice => {
     const size = levelDownWindow((practice === 'choose' ? intervalsForLevel : intervalsForSingLevel)(2).length);
     const rows = Array.from({ length: size }, (_, i): RecentResult => ({

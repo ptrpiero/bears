@@ -244,6 +244,8 @@ describe('sanitizeScores', () => {
       items: {
         'choose:m3:descending': 0.4,
         'sing:P1:ascending': 0.2,
+        'choose:P12:harmonic': 0.3,
+        'sing:P12:ascending': 0.3,
         'choose:P1:ascending': 0.2, // no unison in listening
         'sing:m3:sideways': 0.2,
         'dance:m3:ascending': 0.2,
@@ -252,7 +254,7 @@ describe('sanitizeScores', () => {
         'choose:M2:ascending:x': 0.1,
       },
     });
-    expect(s).toEqual({ updatedAt: 123, items: { 'choose:m3:descending': 0.4, 'sing:P1:ascending': 0.2 } });
+    expect(s).toEqual({ updatedAt: 123, items: { 'choose:m3:descending': 0.4, 'sing:P1:ascending': 0.2, 'choose:P12:harmonic': 0.3 } });
   });
 
   it('falls back to empty scores', () => {

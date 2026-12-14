@@ -149,13 +149,14 @@ function AppContent({
 
   function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = sing.session): Question {
     const key = poolKey(s, session) + '|' + (s.practice === 'sing' ? s.singLevel : s.level);
-    if (previousStart === null || key !== draws.current.key) draws.current = { key, recent: [], queue: [], round: 0 };
+    const changedPool = key !== draws.current.key;
+    if (previousStart === null || changedPool) draws.current = { key, recent: [], queue: [], round: 0 };
     const draw = draws.current;
     draw.round++;
     const question = generateQuestion({
       due: dueIntervals(draw.queue, draw.round),
       ...questionPool(s, session),
-      previousStart,
+      previousStart: changedPool ? null : previousStart,
       adaptive: { practice: s.practice, scores: store.adaptive, recent: draw.recent },
     });
     draw.recent = [...draw.recent, question].slice(1 - SHARE_WINDOW);

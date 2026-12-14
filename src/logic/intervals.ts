@@ -11,7 +11,11 @@ export type IntervalId =
   | 'M6'
   | 'm7'
   | 'M7'
-  | 'P8';
+  | 'P8'
+  | 'M9'
+  | 'm10'
+  | 'M10'
+  | 'P12';
 
 export interface Interval {
   id: IntervalId;
@@ -33,6 +37,10 @@ export const INTERVALS: readonly Interval[] = [
   { id: 'm7', semitones: 10 },
   { id: 'M7', semitones: 11 },
   { id: 'P8', semitones: 12 },
+  { id: 'M9', semitones: 14 },
+  { id: 'm10', semitones: 15 },
+  { id: 'M10', semitones: 16 },
+  { id: 'P12', semitones: 19 },
 ];
 
 export const INTERVAL_IDS: readonly IntervalId[] = INTERVALS.map((i) => i.id);
@@ -42,6 +50,14 @@ export const SING_ONLY_IDS: readonly IntervalId[] = ['P1'];
 
 /** Listening intervals (all except unison). */
 export const CHOOSE_INTERVAL_IDS: readonly IntervalId[] = INTERVAL_IDS.filter((id) => !SING_ONLY_IDS.includes(id));
+
+/** Compounds are listening-only, including in custom practice. */
+export const COMPOUND_IDS = INTERVALS.filter(i => i.semitones > 12).map(i => i.id);
+export const SING_INTERVAL_IDS = INTERVAL_IDS.filter(id => !COMPOUND_IDS.includes(id));
+
+export function isSingIntervalId(value: unknown): value is IntervalId {
+  return isIntervalId(value) && SING_INTERVAL_IDS.includes(value);
+}
 
 const BY_ID = new Map<IntervalId, Interval>(INTERVALS.map((i) => [i.id, i]));
 

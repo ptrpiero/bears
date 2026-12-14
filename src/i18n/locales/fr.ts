@@ -20,6 +20,8 @@ const dictionary: Dictionary = {
     'Ce navigateur ne prend pas en charge la Web Audio API\u202f: essaie une version récente de Chrome, Safari ou Firefox.',
   'start.currentSettings': 'Réglages actuels',
   'start.intervalCount': '{n} intervalles',
+  'level.hint.updown': 'Haut et bas',
+  'level.axis.compound': 'Au-delà de l’octave',
   'start.practice': 'Mode',
   'start.level': 'Niveau',
   'start.voice': 'Voix',
@@ -322,6 +324,14 @@ const dictionary: Dictionary = {
   'interval.M7.short': '7e maj',
   'interval.P8.name': 'Octave',
   'interval.P8.short': 'Octave',
+  'interval.M9.name': 'Neuvième majeure',
+  'interval.M9.short': '9e maj',
+  'interval.m10.name': 'Dixième mineure',
+  'interval.m10.short': '10e min',
+  'interval.M10.name': 'Dixième majeure',
+  'interval.M10.short': '10e maj',
+  'interval.P12.name': 'Douzième juste',
+  'interval.P12.short': '12e juste',
 };
 
 const fr: Locale<'fr'> = {

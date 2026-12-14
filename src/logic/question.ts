@@ -7,8 +7,10 @@ import type { Practice } from './settings';
 /** C3 and C5 as MIDI numbers (C4 = 60). */
 export const START_MIN = 48;
 export const START_MAX = 72;
-/** Lowest note allowed for descending intervals (A2). */
+/** Listening register: A2–C6, with harmonic roots starting at G3. */
 export const LOWEST_NOTE = 45;
+export const LISTEN_HIGHEST = 84;
+export const HARMONIC_MIN = 55;
 
 export type Rng = () => number;
 
@@ -59,7 +61,7 @@ export function pickDirection(mode: Mode, rng: Rng, directions: readonly Directi
 /**
  * Start notes allowed for a given direction and size.
  * With `range`, both the start note and the target note lie within the range;
- * without it, the generic limits START_MIN/START_MAX/LOWEST_NOTE apply.
+ * without it, the listening stays in A2–C6, with harmonic roots at G3 or higher.
  */
 export function startCandidates(direction: Direction, semitones: number, range?: NoteRange): number[] {
   let min: number;
@@ -69,19 +71,22 @@ export function startCandidates(direction: Direction, semitones: number, range?:
     max = direction === 'descending' ? range.high : range.high - semitones;
   } else {
     min = direction === 'descending' ? Math.max(START_MIN, LOWEST_NOTE + semitones) : START_MIN;
-    max = START_MAX;
+    if (direction === 'harmonic') min = HARMONIC_MIN;
+    max = direction === 'descending' ? START_MAX : Math.min(START_MAX, LISTEN_HIGHEST - semitones);
   }
   const out: number[] = [];
   for (let n = min; n <= max; n++) out.push(n);
   return out;
 }
 
-/** Keep the original root unless a larger descending interval needs an octave lift. */
+/** Keep the root pitch class, moving by octaves only when the target would leave A2–C6. */
 export function comparisonQuestion(question: Question, intervalId: IntervalId): Question {
   const { direction } = question;
   const { semitones } = getInterval(intervalId);
   const delta = direction === 'descending' ? -semitones : semitones;
-  const startMidi = question.startMidi + (question.startMidi + delta < LOWEST_NOTE ? 12 : 0);
+  let startMidi = question.startMidi;
+  while (startMidi + delta < LOWEST_NOTE) startMidi += 12;
+  while (startMidi + delta > LISTEN_HIGHEST) startMidi -= 12;
   return { intervalId, direction, startMidi, endMidi: startMidi + delta };
 }
 

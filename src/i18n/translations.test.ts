@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COMPOUND_IDS } from '../logic/intervals';
 import {
   createT,
   DEFAULT_LANGUAGE,
@@ -58,6 +59,13 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe('dictionaries', () => {
+  it.each(LANGUAGES)('has a name and abbreviation for each compound in %s', language => {
+    for (const id of COMPOUND_IDS) {
+      expect(DICTIONARIES[language][`interval.${id}.name`]).toBeTruthy();
+      expect(DICTIONARIES[language][`interval.${id}.short`]).toBeTruthy();
+    }
+  });
+
   it.each(LANGUAGES)('uses complete sentences for listening feedback in %s', (language) => {
     expect(DICTIONARIES[language]['exercise.was']).toMatch(/^[^()]+: \{name\}, \{direction\}\.$/);
     expect(DICTIONARIES[language]['exercise.chosen']).toMatch(/^[^()]+: \{name\}\.$/);

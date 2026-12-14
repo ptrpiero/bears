@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_LEVEL } from './levels';
 import { CHART_DAYS, cumulativePoints, streakFromDays } from './days';
 import {
   addDays,
@@ -207,6 +208,17 @@ describe('interval memory', () => {
     expect(h.recent[0]).toMatchObject({ day, id: 'M3', score: 0, chosen: 'P5', level: 1 });
     expect(confusedWith(h, 'M3')).toEqual([{ id: 'P5', count: 2 }, { id: 'P8', count: 1 }]);
     expect(confusedWith(h, 'P5')).toEqual([{ id: 'M3', count: 2 }]);
+  });
+
+  it('preserves the listening score and confusion for compounds at the top level', () => {
+    const history = recordAttempt(emptyHistory(), {
+      practice: 'choose', intervalId: 'P12', chosen: 'M9', direction: 'harmonic',
+      correct: false, level: MAX_LEVEL, date: at(day),
+    });
+    const loaded = sanitizeHistory(history);
+    expect(loaded).toEqual(history);
+    expect(intervalTotals(loaded, 'choose')).toMatchObject([{ id: 'P12', attempts: 1, correct: 0 }]);
+    expect(confusedWith(loaded, 'M9')).toEqual([{ id: 'P12', count: 1 }]);
   });
 
   it('repairs malformed entries independently', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, type Settings } from './logic/settings';
+import { MAX_LEVEL, SING_LEVEL_NUMBERS } from './logic/levels';
+import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './logic/settings';
 import { loadSettings, saveSettings, SCHEMA_VERSION, STORAGE_KEY, loadStats, saveStats, STATS_KEY, STATS_VERSION, ADAPTIVE_KEY, ADAPTIVE_VERSION, loadAdaptive, saveAdaptive, migrate, versionedStore } from './storage';
 import { emptyHistory, practiceTotals, recordAttempt, UNKNOWN_DIRECTION, type Attempt } from './logic/stats';
 
@@ -13,6 +14,16 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('storage', () => {
+  it('reads levels above the listening scale at its maximum and keeps compounds only in listening custom sets', () => {
+    const settings = sanitizeSettings({
+      level: MAX_LEVEL + 1, customIntervals: ['M9', 'P12'], singCustomIntervals: ['P1', 'P4', 'M9', 'P12'],
+    });
+    expect(settings).toMatchObject({
+      level: MAX_LEVEL, customIntervals: ['M9', 'P12'], singCustomIntervals: ['P1', 'P4'], mode: 'ascending',
+    });
+    expect(sanitizeSettings({ level: 4 }).level).toBe(4);
+  });
+
   it('returns the defaults when empty or unavailable', () => {
     expect(loadSettings(memoryStorage())).toEqual(DEFAULT_SETTINGS);
     expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);
@@ -57,7 +68,7 @@ describe('storage', () => {
   it('fixes invalid fields one by one', () => {
     const bad = JSON.stringify({
       version: SCHEMA_VERSION,
-      settings: { mode: 'boh', level: 7, volume: 5, noteDuration: -1, timbre: 'sawtooth', customIntervals: ['TT', 'xx'], theme: 'light' },
+      settings: { mode: 'boh', level: 0, volume: 5, noteDuration: -1, timbre: 'sawtooth', customIntervals: ['TT', 'xx'], theme: 'light' },
     });
     const loaded = loadSettings(memoryStorage({ [STORAGE_KEY]: bad }));
     expect(loaded.mode).toBe(DEFAULT_SETTINGS.mode);
@@ -110,7 +121,7 @@ describe('storage', () => {
     const wrap = (settings: unknown) =>
       memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: SCHEMA_VERSION, settings }) });
     const bad = loadSettings(wrap({ singLevel: 9, singCustomIntervals: ['P1'], singGuide: 'yes' }));
-    expect(bad.singLevel).toBe(DEFAULT_SETTINGS.singLevel);
+    expect(bad.singLevel).toBe(SING_LEVEL_NUMBERS.at(-1));
     expect(bad.singCustomIntervals).toEqual(DEFAULT_SETTINGS.singCustomIntervals);
     expect(bad.singGuide).toBe(true);
     const ok = loadSettings(wrap({ singLevel: 3, singCustomIntervals: ['P5', 'P1', 'P1'], customIntervals: ['P1', 'm2', 'TT'] }));

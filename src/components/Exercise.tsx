@@ -86,7 +86,7 @@ export default function Exercise({
   return (
     <section onKeyDown={onKeyDown} aria-labelledby="exercise-title" className={`flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:gap-y-2 short-landscape:py-2 ${
       suggestion ? 'short-landscape:grid-rows-[auto_auto_1fr_auto]' : 'short-landscape:grid-rows-[auto_1fr_auto]'
-    } ${intervals.length > 12 ? 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(22rem,7fr)]' : 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(20.75rem,7fr)]'}`}>
+    } ${intervals.length > 12 ? 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(22rem,7fr)] short-landscape:[@media(height<21rem)]:gap-y-1.5' : 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(20.75rem,7fr)]'}`}>
       <SessionBar stats={stats} onHome={onHome} />
 
       {suggestion !== null && (
@@ -106,8 +106,8 @@ export default function Exercise({
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-3xl border border-line bg-surface px-5 py-4 max-[360px]:px-3 max-[360px]:py-2 lg:sticky lg:top-6 lg:min-h-[26rem] lg:flex-col lg:flex-nowrap lg:justify-center lg:gap-5 lg:py-10 lg:text-center short-landscape:col-start-1 short-landscape:-row-start-3 short-landscape:justify-center short-landscape:gap-1 short-landscape:px-2 short-landscape:py-2 short-landscape:max-[36rem]:py-1">
           <div className={`relative flex min-w-0 flex-1 flex-col items-start gap-2 lg:w-full lg:flex-none lg:items-center lg:gap-4 short-landscape:max-[36rem]:sr-only ${suggestion ? 'short-landscape:sr-only' : ''}`}>
             <p className={`${hiddenByStrip} inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm`}>
-              <ModeIcon mode={settings.mode} />
-              {modeLabel(t, settings.mode)} · {levelLabel(t, settings.level)}
+              {settings.level === 'custom' && <><ModeIcon mode={settings.mode} />{modeLabel(t, settings.mode)} · </>}
+              {levelLabel(t, settings.level)}
             </p>
             <h2 id="exercise-title" className={answered ? 'sr-only' : titleStyle}>
               {t('exercise.question')}

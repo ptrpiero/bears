@@ -1,5 +1,5 @@
 import { isLevelNumber, type LevelNumber } from './levels';
-import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
+import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, isSingIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import { PRACTICES, type Practice } from './settings';
@@ -345,7 +345,7 @@ function cleanRecent(recent: unknown): RecentResult[] {
       if (level !== undefined && !isLevelNumber(level)) continue;
       if (typeof day !== 'string' || !isValidDayKey(day)) continue;
       if (typeof direction !== 'string' || !isDirectionKey(direction) || direction === UNKNOWN_DIRECTION) continue;
-      if (practice === 'sing' && direction === 'harmonic') continue;
+      if (practice === 'sing' && (!isSingIntervalId(id) || direction === 'harmonic')) continue;
       results.push({ practice, id, score: score as Points, level, direction, day, chosen });
       remaining[practice]--;
     }
@@ -362,7 +362,7 @@ export function sanitizeHistory(raw: unknown): StatsHistory {
   out.recent = cleanRecent(recent);
   if (drift && typeof drift === 'object') {
     for (const [id, values] of Object.entries(drift)) {
-      if (!isIntervalId(id) || !Array.isArray(values)) continue;
+      if (!isSingIntervalId(id) || !Array.isArray(values)) continue;
       const valid = values.filter(validCents).slice(-TREND_WINDOW);
       if (valid.length) (out.drift ??= {})[id] = valid;
     }
@@ -384,7 +384,7 @@ export function sanitizeHistory(raw: unknown): StatsHistory {
       }
     }
     const choose = cleanTallies(d.choose, isChooseIntervalId, isChooseTally);
-    const sing = cleanTallies(d.sing, isIntervalId, isSingTally);
+    const sing = cleanTallies(d.sing, isSingIntervalId, isSingTally);
     if (Object.keys(choose).length > 0) record.choose = choose;
     if (Object.keys(sing).length > 0) record.sing = sing;
     if (Object.keys(record).length > 0) out.days[key] = record;

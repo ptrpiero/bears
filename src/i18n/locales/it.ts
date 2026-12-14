@@ -16,6 +16,8 @@ const dictionary: Dictionary = {
     'Questo browser non supporta la Web Audio API: prova con una versione recente di Chrome, Safari o Firefox.',
   'start.currentSettings': 'Impostazioni attuali',
   'start.intervalCount': '{n} intervalli',
+  'level.hint.updown': 'Su e giù',
+  'level.axis.compound': 'Oltre l’ottava',
   'start.practice': 'Modalità',
   'start.level': 'Livello',
   'start.voice': 'Voce',
@@ -318,6 +320,14 @@ const dictionary: Dictionary = {
   'interval.M7.short': '7ª magg',
   'interval.P8.name': 'Ottava',
   'interval.P8.short': 'Ottava',
+  'interval.M9.name': 'Nona maggiore',
+  'interval.M9.short': '9ª magg',
+  'interval.m10.name': 'Decima minore',
+  'interval.m10.short': '10ª min',
+  'interval.M10.name': 'Decima maggiore',
+  'interval.M10.short': '10ª magg',
+  'interval.P12.name': 'Dodicesima giusta',
+  'interval.P12.short': '12ª giusta',
 };
 
 const it: Locale<'it'> = {

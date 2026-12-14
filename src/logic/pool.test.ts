@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
-import { DESCENDING_UNLOCK_RUN, intervalsForLevel, intervalsForSingLevel } from './levels';
+import { DESCENDING_UNLOCK_RUN, intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, LISTEN_LEVELS } from './levels';
 import { DIRECTIONS, SING_DIRECTIONS } from './modes';
 import { poolKey, questionDirections, questionPool, unlockedFor } from './pool';
 import { newSingSession, recordSingRound, type SingSession } from './score';
@@ -24,9 +24,14 @@ describe('unlockedFor', () => {
 });
 
 describe('questionPool', () => {
-  it('listening: the level intervals and the mode, without directions', () => {
-    const pool = questionPool(settings({ practice: 'choose', level: 2, mode: 'harmonic' }), newSingSession(1));
-    expect(pool).toStrictEqual({ intervals: intervalsForLevel(2), mode: 'harmonic' });
+  it.each(LEVEL_NUMBERS)('listening level %i sets the intervals and exact directions', level => {
+    const s = settings({ practice: 'choose', level, mode: 'harmonic' });
+    const session = newSingSession(1);
+    const pool = questionPool(s, session);
+    const directions = LISTEN_LEVELS[level].directions;
+    expect(pool.intervals).toEqual(intervalsForLevel(level));
+    expect(questionDirections(s, session)).toEqual(directions);
+    expect(pool.mode).toBe(directions.length === 1 ? directions[0] : 'mixed');
   });
 
   it('listening: the custom list', () => {
@@ -58,8 +63,8 @@ describe('questionPool', () => {
 
 describe('questionDirections', () => {
   it('a fixed mode asks its own direction, mixed listening every direction', () => {
-    expect(questionDirections(settings({ practice: 'choose', mode: 'descending' }), newSingSession(1))).toEqual(['descending']);
-    expect(questionDirections(settings({ practice: 'choose', mode: 'mixed' }), newSingSession(1))).toEqual(DIRECTIONS);
+    expect(questionDirections(settings({ practice: 'choose', level: 'custom', mode: 'descending' }), newSingSession(1))).toEqual(['descending']);
+    expect(questionDirections(settings({ practice: 'choose', level: 'custom', mode: 'mixed' }), newSingSession(1))).toEqual(DIRECTIONS);
   });
 
   it('singing level 2 counts descending once unlocked', () => {
@@ -72,10 +77,14 @@ describe('questionDirections', () => {
 describe('poolKey', () => {
   const session = newSingSession(1);
 
-  it('changes with the listening level or mode, not with the voices', () => {
+  it('changes with the intervals or effective directions, ignoring voices and unused modes', () => {
     const base = settings({ practice: 'choose', level: 1, mode: 'ascending' });
     expect(poolKey({ ...base, level: 2 }, session)).not.toBe(poolKey(base, session));
-    expect(poolKey({ ...base, mode: 'descending' }, session)).not.toBe(poolKey(base, session));
+    expect(poolKey({ ...base, mode: 'descending' }, session)).toBe(poolKey(base, session));
+    expect(poolKey({ ...base, level: 4 }, session)).not.toBe(poolKey({ ...base, level: 5 }, session));
+    expect(poolKey({ ...base, level: 6 }, session)).not.toBe(poolKey({ ...base, level: 7 }, session));
+    const custom = { ...base, level: 'custom' as const };
+    expect(poolKey({ ...custom, mode: 'descending' }, session)).not.toBe(poolKey(custom, session));
     expect(poolKey({ ...base, voices: ['B'] }, session)).toBe(poolKey(base, session));
   });
 

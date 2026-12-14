@@ -4,8 +4,8 @@
  * and the migrations around it.
  */
 import { isLanguagePreference, type LanguagePreference } from '../i18n/translations';
-import { isChooseIntervalId, isIntervalId, sortIntervalIds, type IntervalId } from './intervals';
-import { isLevelSetting, MIN_CUSTOM_INTERVALS, type LevelSetting } from './levels';
+import { isChooseIntervalId, isSingIntervalId, sortIntervalIds, type IntervalId } from './intervals';
+import { playableLevel, SING_LEVEL_NUMBERS, MIN_CUSTOM_INTERVALS, type LevelSetting } from './levels';
 import { isMode, type Mode } from './modes';
 import { DEFAULT_PALETTE, isPalette, type Palette } from './palettes';
 import { TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from './singing';
@@ -54,7 +54,7 @@ export const NOTE_DURATION_MIN = 0.4;
 export const NOTE_DURATION_MAX = 2;
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
-  mode: 'mixed',
+  mode: 'ascending',
   level: 1,
   customIntervals: ['M3', 'P5', 'P8'],
   volume: 0.7,
@@ -107,12 +107,12 @@ export function sanitizeSettings(raw: unknown): Settings {
     ? sortIntervalIds(r.customIntervals.filter(isChooseIntervalId))
     : [];
   const singCustom = Array.isArray(r.singCustomIntervals)
-    ? sortIntervalIds(r.singCustomIntervals.filter(isIntervalId))
+    ? sortIntervalIds(r.singCustomIntervals.filter(isSingIntervalId))
     : [];
 
   return {
     mode: isMode(r.mode) ? r.mode : d.mode,
-    level: isLevelSetting(r.level) ? r.level : d.level,
+    level: playableLevel(r.level),
     customIntervals: custom.length >= MIN_CUSTOM_INTERVALS ? custom : [...d.customIntervals],
     volume: finiteIn(r.volume, 0, 1, d.volume),
     noteDuration: finiteIn(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX, d.noteDuration),
@@ -125,7 +125,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
     tolerance: finiteIn(r.tolerance, TOLERANCE_MIN, TOLERANCE_MAX, d.tolerance),
-    singLevel: isLevelSetting(r.singLevel) ? r.singLevel : d.singLevel,
+    singLevel: playableLevel(r.singLevel, SING_LEVEL_NUMBERS),
     singCustomIntervals: singCustom.length >= MIN_CUSTOM_INTERVALS ? singCustom : [...d.singCustomIntervals],
     singGuide: typeof r.singGuide === 'boolean' ? r.singGuide : d.singGuide,
     // Settings saved before onboarding existed belong to people who already use the app.

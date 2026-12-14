@@ -19,6 +19,8 @@ export const dictionary = {
     'This browser does not support the Web Audio API: try a recent version of Chrome, Safari or Firefox.',
   'start.currentSettings': 'Current settings',
   'start.intervalCount': '{n} intervals',
+  'level.hint.updown': 'Up and down',
+  'level.axis.compound': 'Beyond the octave',
   'start.practice': 'Mode',
   'start.level': 'Level',
   'start.voice': 'Voice',
@@ -321,6 +323,14 @@ export const dictionary = {
   'interval.M7.short': 'M7',
   'interval.P8.name': 'Octave',
   'interval.P8.short': 'Octave',
+  'interval.M9.name': 'Major ninth',
+  'interval.M9.short': 'M9',
+  'interval.m10.name': 'Minor tenth',
+  'interval.m10.short': 'm10',
+  'interval.M10.name': 'Major tenth',
+  'interval.M10.short': 'M10',
+  'interval.P12.name': 'Perfect twelfth',
+  'interval.P12.short': 'P12',
 };
 
 const en: Locale<'en'> = {
