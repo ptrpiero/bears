@@ -227,14 +227,15 @@ describe('listening flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent(levelUpText(2));
   });
 
-  it('accepting the next level switches to it', async () => {
-    seedSettings({ practice: 'choose', level: 1 });
+  it.each([true, false])('accepting the next level focuses playback with autoPlay %s', async (autoPlay) => {
+    seedSettings({ practice: 'choose', level: 1, autoPlay });
     seedStats(masteredStats(1));
     questions.push(question('M3', 60));
     const { user } = renderApp();
     await user.click(trainingStart());
     await answer(user, 'M3');
     await user.click(screen.getByRole('button', { name: t('exercise.suggestionAccept', { n: 2 }) }));
+    expect(document.activeElement).toHaveAccessibleName(new RegExp(autoPlay ? en['exercise.replay'] : en['exercise.play']));
     expect(loadSettings().level).toBe(2);
     expect(questions.lastCall().intervals).toEqual(intervalsForLevel(2));
   });

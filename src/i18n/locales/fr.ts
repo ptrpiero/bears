@@ -80,6 +80,7 @@ const dictionary: Dictionary = {
   'exercise.next': 'Suivant',
   'exercise.skip': 'Passer cette question',
 
+  'answers.compare': 'Écoute les intervalles',
   'answers.group': 'Choisis l’intervalle',
   'answers.correctSuffix': ' — bonne réponse',
   'answers.wrongSuffix': ' — ta réponse, incorrecte',

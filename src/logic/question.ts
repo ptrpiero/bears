@@ -75,6 +75,15 @@ export function startCandidates(direction: Direction, semitones: number, range?:
   return out;
 }
 
+/** Keep the original root unless a larger descending interval needs an octave lift. */
+export function comparisonQuestion(question: Question, intervalId: IntervalId): Question {
+  const { direction } = question;
+  const { semitones } = getInterval(intervalId);
+  const delta = direction === 'descending' ? -semitones : semitones;
+  const startMidi = question.startMidi + (question.startMidi + delta < LOWEST_NOTE ? 12 : 0);
+  return { intervalId, direction, startMidi, endMidi: startMidi + delta };
+}
+
 export function generateQuestion({
   intervals,
   mode,

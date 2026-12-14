@@ -17,7 +17,8 @@ for (const level of [1, 3, 4] as const) {
     await seed({ settings: { practice: 'choose', level } });
     await page.goto('/');
     await home(page).start();
-    const answers = page.getByRole('group', { name: en['answers.group'] }).getByRole('button');
+    const answers = page.getByRole('group', { name: en['answers.group'] })
+      .or(page.getByRole('group', { name: en['answers.compare'] })).getByRole('button');
     const feedback = page.locator('section [aria-live="polite"][aria-atomic="true"]');
     const replay = page.getByRole('button', { name: new RegExp(en['exercise.replay']) });
     const check = async (label: string) => {
@@ -60,7 +61,8 @@ test('the largest listening grid stays tappable with autoplay off and a level of
   await seed({ settings: { practice: 'choose', level: 4, autoPlay: false } });
   await page.goto('/');
   await home(page).start();
-  const answers = page.getByRole('group', { name: en['answers.group'] }).getByRole('button');
+  const answers = page.getByRole('group', { name: en['answers.group'] })
+    .or(page.getByRole('group', { name: en['answers.compare'] })).getByRole('button');
   const play = page.getByRole('button', { name: en['exercise.play'], exact: true });
   const next = page.getByRole('button', { name: en['exercise.next'] });
   const skip = page.getByRole('button', { name: en['exercise.skip'] });

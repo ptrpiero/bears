@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { Round } from '../app/round';
 import { useI18n } from '../i18n';
 import { directionLabel, intervalName, levelLabel, modeLabel } from '../i18n/labels';
-import type { IntervalId } from '../logic/intervals';
+import { sortIntervalIds, type IntervalId } from '../logic/intervals';
 import type { LevelSuggestion } from '../logic/mastery';
 import type { SessionTotals } from '../logic/session';
 import type { Settings } from '../logic/settings';
+import { exerciseShortcuts } from './exerciseShortcuts';
 import AnswerButtons from './AnswerButtons';
 import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from './icons';
 import { ModeIcon } from './ModeIcon';
@@ -20,6 +21,7 @@ interface ExerciseProps {
   suggestion: LevelSuggestion | null;
   audioError: boolean;
   playing: boolean;
+  comparing: IntervalId | null;
   stats: SessionTotals;
   onAnswer: (id: IntervalId) => void;
   onReplay: () => void;
@@ -32,7 +34,8 @@ interface ExerciseProps {
 // The empty and answered cards reserve the same space, including wrapped translations.
 const feedbackHeight = 'min-h-24 max-[360px]:min-h-34 short-landscape:min-h-[5.5rem] short-landscape:[@media(height<21rem)]:min-h-18';
 
-/** Short landscape uses display: contents on the portrait wrappers to preserve tab order. */
+/** Each round focuses playback. Digits answer in display order, then compare without scoring.
+ * Short landscape uses display: contents on the portrait wrappers to preserve tab order. */
 export default function Exercise({
   round,
   settings,
@@ -40,6 +43,7 @@ export default function Exercise({
   suggestion,
   audioError,
   playing,
+  comparing,
   stats,
   onAnswer,
   onReplay,
@@ -52,23 +56,28 @@ export default function Exercise({
   const { question, answer, played } = round;
   const nextRef = useRef<HTMLButtonElement>(null);
   const playRef = useRef<HTMLButtonElement>(null);
-  const waiting = !played && !settings.autoPlay;
+  const ids = sortIntervalIds(intervals);
   const answered = answer !== null;
   const correct = answer === question.intervalId;
   const replayLabel = played ? t('exercise.replay') : t('exercise.play');
 
-  // After the answer the buttons are disabled: move the focus to "Next".
+  // Leave the user ready to advance once the verdict is shown.
   useEffect(() => {
     if (answered) nextRef.current?.focus();
   }, [answered]);
 
-  // Without autoplay a new question waits for the play button: it gets the focus.
   useEffect(() => {
-    if (waiting) playRef.current?.focus();
-  }, [round.id, waiting]);
+    playRef.current?.focus();
+  }, [round.id]);
+
+  const onKeyDown = exerciseShortcuts({
+    replay: onReplay,
+    next: onNext,
+    answers: ids.map((id) => () => onAnswer(id)),
+  });
 
   return (
-    <section aria-labelledby="exercise-title" className={`flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:gap-y-2 short-landscape:py-2 ${
+    <section onKeyDown={onKeyDown} aria-labelledby="exercise-title" className={`flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:gap-y-2 short-landscape:py-2 ${
       suggestion ? 'short-landscape:grid-rows-[auto_auto_1fr_auto]' : 'short-landscape:grid-rows-[auto_1fr_auto]'
     } ${intervals.length > 12 ? 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(22rem,7fr)]' : 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(20.75rem,7fr)]'}`}>
       <SessionBar stats={stats} onHome={onHome} />
@@ -100,6 +109,7 @@ export default function Exercise({
 
           <button
             ref={playRef}
+            aria-keyshortcuts="R"
             type="button"
             onClick={onReplay}
             aria-label={playing ? t('exercise.playing', { label: replayLabel }) : replayLabel}
@@ -132,10 +142,14 @@ export default function Exercise({
 
         <div className="flex flex-1 flex-col gap-4 short-landscape:contents">
           <AnswerButtons
-            intervals={intervals}
+            intervals={ids}
+            comparing={comparing}
             correct={question.intervalId}
             answer={answer}
-            onAnswer={onAnswer}
+            onAnswer={(id) => {
+              onAnswer(id);
+              if (answered) nextRef.current?.focus();
+            }}
           />
 
           <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-3 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0 short-landscape:static short-landscape:contents short-landscape:bg-none">
@@ -174,6 +188,7 @@ export default function Exercise({
                 ref={nextRef}
                 type="button"
                 onClick={onNext}
+                aria-keyshortcuts="N"
                 className="inline-flex min-h-16 short-landscape:col-start-2 short-landscape:-row-start-2 short-landscape:self-end short-landscape:min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
               >
                 {t('exercise.next')} <ArrowRightIcon />
@@ -182,6 +197,7 @@ export default function Exercise({
               <button
                 type="button"
                 onClick={onNext}
+                aria-keyshortcuts="N"
                 className="inline-flex min-h-16 short-landscape:col-start-2 short-landscape:-row-start-2 short-landscape:self-end short-landscape:min-h-13 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-6 font-semibold text-muted transition-colors hover:border-accent hover:text-ink"
               >
                 {t('exercise.skip')} <ArrowRightIcon />

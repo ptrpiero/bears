@@ -18,7 +18,7 @@ import SaveNotice from './components/SaveNotice';
 import UpdateNotice from './components/UpdateNotice';
 import type { IntervalId } from './logic/intervals';
 import { resolveIntervals } from './logic/levels';
-import { generateQuestion, type Question } from './logic/question';
+import { comparisonQuestion, generateQuestion, type Question } from './logic/question';
 import { poolKey, questionPool } from './logic/pool';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
 import type { SingSession } from './logic/score';
@@ -217,11 +217,16 @@ function AppContent({
   }
 
   function handleAnswer(id: IntervalId): void {
-    if (!round || round.answer) return;
+    if (!round) return;
+    if (round.answer) {
+      playback.play(comparisonQuestion(round.question, id), settings, 'comparison');
+      return;
+    }
     const correct = id === round.question.intervalId;
     dispatch({ type: 'answer', answer: id });
     recordResult(round.question, { practice: 'choose', correct });
     noteAnswer(correct);
+    if (!correct && settings.autoPlay) playback.play(round.question, settings, 'comparison');
   }
 
   function updateSettings(patch: Partial<SettingsT>): void {
@@ -354,6 +359,7 @@ function AppContent({
             audioError={playback.audioError}
             playing={playback.playing}
             stats={stats}
+            comparing={playback.comparing}
             onAnswer={handleAnswer}
             onReplay={handleReplay}
             onNext={() => handleNext()}

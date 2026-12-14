@@ -3,7 +3,7 @@ import { CHOOSE_INTERVAL_IDS, getInterval, INTERVAL_IDS } from './intervals';
 import { intervalsForLevel } from './levels';
 import { DIRECTIONS, modeForPractice, SING_DIRECTIONS } from './modes';
 import { VOICE_RANGES, VOICES } from './voices';
-import { generateQuestion, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
+import { comparisonQuestion, generateQuestion, LOWEST_NOTE, START_MAX, START_MIN, startCandidates, type Rng } from './question';
 
 /** Deterministic RNG (mulberry32). */
 function seeded(seed: number): Rng {
@@ -16,6 +16,13 @@ function seeded(seed: number): Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+it('lifts both comparison notes by an octave only below the listening floor', () => {
+  const root = LOWEST_NOTE + 7;
+  const question = { intervalId: 'P5', direction: 'descending', startMidi: root, endMidi: LOWEST_NOTE } as const;
+  expect(comparisonQuestion(question, 'P5')).toEqual(question);
+  expect(comparisonQuestion(question, 'P8')).toMatchObject({ startMidi: root + 12, endMidi: root });
+});
 
 describe('generateQuestion', () => {
   it('respects intervals, direction and distance in semitones', () => {

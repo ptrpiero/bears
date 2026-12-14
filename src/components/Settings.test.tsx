@@ -157,7 +157,7 @@ describe('play the question on tap (autoPlay off)', () => {
     const { user } = renderApp();
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: new RegExp(en['exercise.replay']) })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: new RegExp(en['exercise.replay']) })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
     expect(engine.playInterval).toHaveBeenCalledTimes(2);
     expect(engine.playInterval).toHaveBeenLastCalledWith(62, 69, 'ascending', expect.anything());

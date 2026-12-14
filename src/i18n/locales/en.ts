@@ -79,6 +79,7 @@ export const dictionary = {
   'exercise.next': 'Next',
   'exercise.skip': 'Skip this question',
 
+  'answers.compare': 'Listen to the intervals',
   'answers.group': 'Choose the interval',
   'answers.correctSuffix': ' — correct answer',
   'answers.wrongSuffix': ' — your answer, incorrect',

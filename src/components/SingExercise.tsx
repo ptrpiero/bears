@@ -10,6 +10,7 @@ import { availablePoints, type RoundProgress } from '../logic/score';
 import type { SessionTotals } from '../logic/session';
 import type { Settings } from '../logic/settings';
 import { ArrowDownIcon, ArrowUpIcon, SpeakerIcon, StackIcon } from './icons';
+import { exerciseShortcuts } from './exerciseShortcuts';
 import RecordBar from './RecordBar';
 import SessionBar from './SessionBar';
 import SingAids, { type Aid } from './SingAids';
@@ -48,6 +49,7 @@ interface SingExerciseProps {
 }
 
 /**
+ * Each round focuses the start note. R toggles recording when available and N advances.
  * A singing round: the interval and its start note, the hints, the live guide or voice ring while
  * recording, the outcome of the last attempt and the record bar. In short landscape the right
  * column shares its height between the meter or result and the controls. The attempt logic is
@@ -78,7 +80,7 @@ export default function SingExercise({
   const { tolerance } = settings;
   const [guideId, setGuideId] = useState(-1);
   const referenceRef = useRef<HTMLButtonElement>(null);
-  const waiting = !round.played && !settings.autoPlay;
+  const canRecord = mic.status !== 'requesting' && mic.status !== 'unsupported';
   const resolved = progress.points !== null;
   const guide = settings.singGuide || guideId === round.id;
 
@@ -100,10 +102,12 @@ export default function SingExercise({
   const { recording, finished, result } = attempt;
   useFrameHandler(registerFrameHandler, attempt.handleFrame);
 
-  // Without autoplay a new question waits for the start note: its button gets the focus.
   useEffect(() => {
-    if (waiting) referenceRef.current?.focus();
-  }, [round.id, waiting]);
+    referenceRef.current?.focus();
+  }, [round.id]);
+
+  const toggle = () => void attempt.toggle();
+  const onKeyDown = exerciseShortcuts({ replay: canRecord ? toggle : undefined, next: onNext });
 
   function takeAid(aid: Aid): void {
     if (aid === 'guide') {
@@ -122,7 +126,7 @@ export default function SingExercise({
   const showLane = guide && (recording || !finished);
 
   return (
-    <section aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6 short-landscape:gap-2 short-landscape:py-2">
+    <section onKeyDown={onKeyDown} aria-labelledby="sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6 short-landscape:gap-2 short-landscape:py-2">
       <SessionBar stats={stats} stars onHome={onHome} />
 
       {suggestion !== null && (
@@ -222,10 +226,11 @@ export default function SingExercise({
             noVoice={attempt.noVoice}
             resolved={resolved}
             recording={recording}
-            canRecord={mic.status !== 'requesting' && mic.status !== 'unsupported'}
+            canRecord={canRecord}
+            shortcuts
             ringRef={ringRef}
             holdRingRef={holdRingRef}
-            onToggle={() => void attempt.toggle()}
+            onToggle={toggle}
             onNext={onNext}
           />
         </div>
