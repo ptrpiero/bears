@@ -28,14 +28,13 @@ import { getAudioContextCtor, setAudioSession } from './context';
 import {
   attackSchedule,
   ENVELOPES,
-  intervalTiming,
+  intervalNotes,
   noteRelease,
   noteSchedule,
-  noteTotal,
   overlapBudget,
   partialBudget,
   scheduleTotal,
-  sequenceTiming,
+  sequenceNotes,
   playableNotes,
   type AttackSchedule,
   type PlacedNote,
@@ -87,8 +86,6 @@ interface VoiceSources {
 }
 
 const MIN_GAIN = 0.0001;
-/** Peak headroom for the two notes of a harmonic interval. */
-const HARMONIC_HEADROOM = 1.6;
 /** `stopAll`: the fade-out, and when the sources stop (s from now). */
 const STOP_ALL_FADE = 0.03;
 const STOP_ALL_END = 0.04;
@@ -373,13 +370,9 @@ function scheduleNote(
   startVoice(buildSources(context, gain, midi, timbre, start, maxPartials), gain, start, schedule.end + STOP_AFTER_FADE);
 }
 
-/** Plays a single note. Returns the total duration in seconds. */
-export async function playNote(midi: number, options: PlayOptions): Promise<number> {
-  const context = getContext();
-  if (!(await resumeUnlessStopped(context)) || !master) return 0;
-  const start = context.currentTime + 0.03;
-  scheduleNote(context, master, midi, start, options.duration, peakGain(options.volume, 1), options.timbre);
-  return noteTotal(options.timbre, midi, options.duration);
+/** Single notes use the same lead, cancellation and speaker clock as intervals. */
+export function playNote(midi: number, options: PlayOptions): Promise<ScheduleResult> {
+  return playSchedule([{ midi, at: 0, duration: options.duration }], options);
 }
 
 function peakGain(volume: number, simultaneous: number): number {
@@ -389,49 +382,21 @@ function peakGain(volume: number, simultaneous: number): number {
 }
 
 /**
- * Plays an interval. Stops any notes already playing.
- * Returns the total duration in seconds.
+ * Shared scheduler adds 2 ms of preparation per note (4 ms per interval) and budgets
+ * piano partials by overlap. The returned speaker delay includes this lead.
  */
-export async function playInterval(
+export function playInterval(
   firstMidi: number,
   secondMidi: number,
   playback: IntervalPlayback,
   options: PlayOptions,
-): Promise<number> {
-  const context = getContext();
-  stopAll();
-  if (!(await resumeUnlessStopped(context)) || !master) return 0;
-
-  const { duration, timbre, volume } = options;
-  const harmonic = playback === 'harmonic';
-  const { offsets, length, total } = intervalTiming(timbre, firstMidi, secondMidi, harmonic, duration);
-  const peak = peakGain(volume, harmonic ? HARMONIC_HEADROOM : 1);
-  const t0 = context.currentTime + STOPPED_LEAD;
-  scheduleNote(context, master, firstMidi, t0 + offsets[0], length, peak, timbre);
-  scheduleNote(context, master, secondMidi, t0 + offsets[1], length, peak, timbre);
-  return total;
+): Promise<ScheduleResult> {
+  return playSchedule(intervalNotes(firstMidi, secondMidi, playback === 'harmonic', options.duration), options);
 }
 
-/**
- * Plays a sequence of notes one after the other (passing scale, comparison between the sung note and
- * the right one). Stops any notes already playing. Returns the total duration in seconds.
- */
-export async function playSequence(midis: readonly number[], options: PlayOptions): Promise<number> {
-  const context = getContext();
-  stopAll();
-  const destination = master;
-  if (!(await resumeUnlessStopped(context)) || !destination || midis.length === 0) return 0;
-
-  const { duration, timbre, volume } = options;
-  const { offsets, total } = sequenceTiming(timbre, midis, duration);
-  const notes = midis.map((midi, i) => ({ midi, at: offsets[i] ?? 0, duration }));
-  const budgets = overlapBudget(notes, () => timbre);
-  const peak = peakGain(volume, 1);
-  const t0 = context.currentTime + STOPPED_LEAD;
-  notes.forEach((note, i) => {
-    scheduleNote(context, destination, note.midi, t0 + note.at, duration, peak, timbre, budgets[i]);
-  });
-  return total;
+/** Passing scale or sung comparison, with the same speaker clock as an interval. */
+export function playSequence(midis: readonly number[], options: PlayOptions): Promise<ScheduleResult> {
+  return playSchedule(sequenceNotes(midis, options.duration), options);
 }
 
 /**

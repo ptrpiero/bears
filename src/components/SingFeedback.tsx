@@ -1,9 +1,7 @@
 import type { RefObject } from 'react';
 import { useI18n } from '../i18n';
 import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/attempt';
-import { buildLayout, stripRange } from '../logic/piano';
 import { MAX_POINTS } from '../logic/points';
-import { noteName } from '../i18n/format';
 import { HOLD_RING_LENGTH } from './holdRing';
 import { MicIcon, StarIcon } from './icons';
 
@@ -114,66 +112,6 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
       <span aria-hidden="true" className="w-20 text-right text-sm font-semibold whitespace-nowrap tabular-nums" lang={locale}>
         {t('sing.cents', { value })}
       </span>
-    </div>
-  );
-}
-
-/**
- * Keyboard strip of the result: start note (outline), target note (filled, in the colour of
- * actions and playback) and sung note (a dot in the voice's colour).
- */
-export function KeyStrip({ hasOffer, start, target, sung }: { hasOffer: boolean; start: number; target: number; sung: number }) {
-  const { t, language } = useI18n();
-  const sungKey = Math.round(sung);
-  const [first, last] = stripRange([start, target, sungKey]);
-  const { whites, blacks } = buildLayout(first, last);
-  const blackWidth = (0.62 / whites.length) * 100;
-
-  const marks = (midi: number, black: boolean) => (
-    <>
-      {midi === sungKey && (
-        <span
-          aria-hidden="true"
-          className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-900 bg-secondary ${
-            black ? 'size-3.5' : 'size-4'
-          }`}
-        />
-      )}
-    </>
-  );
-
-  const fill = (midi: number, black: boolean): string => {
-    if (midi === target) return 'bg-accent-key';
-    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent-key' : 'bg-white ring-3 ring-inset ring-accent-key';
-    return black ? 'bg-zinc-900' : 'bg-white';
-  };
-
-  return (
-    <div
-      role="img"
-      aria-label={t('sing.keys', {
-        start: noteName(start, language),
-        target: noteName(target, language),
-        sung: noteName(sungKey, language),
-      })}
-      className={`relative h-24 w-full max-w-xs overflow-hidden rounded-b-xl rounded-t-md border border-line bg-line short-landscape:h-16 short-landscape:[@media(height<22rem)]:hidden ${hasOffer ? 'short-landscape:hidden' : ''}`}
-    >
-      <div className="flex h-full gap-px">
-        {whites.map((k) => (
-          <span key={k.midi} className={`relative flex-1 rounded-b-md ${fill(k.midi, false)}`}>
-            {marks(k.midi, false)}
-          </span>
-        ))}
-      </div>
-      {blacks.map((k) => (
-        <span
-          key={k.midi}
-          className={`absolute top-0 h-3/5 rounded-b-md border border-t-0 border-black/60 ${fill(k.midi, true)}`}
-          style={{ left: `${k.center * 100 - blackWidth / 2}%`, width: `${blackWidth}%` }}
-        >
-          {marks(k.midi, true)}
-        </span>
-      ))}
     </div>
   );
 }

@@ -333,6 +333,7 @@ function AppContent({
           <SingExercise
             round={round}
             settings={settings}
+            lit={playback.lit}
             playing={playback.playing}
             audioError={playback.audioError}
             stats={stats}
@@ -357,6 +358,7 @@ function AppContent({
             intervals={intervals}
             suggestion={suggestion}
             audioError={playback.audioError}
+            lit={playback.lit}
             playing={playback.playing}
             stats={stats}
             comparing={playback.comparing}

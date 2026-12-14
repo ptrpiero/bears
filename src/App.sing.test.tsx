@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { midiToFrequency } from './audio/midi';
@@ -53,6 +53,16 @@ async function startSinging(patch: Partial<Settings> = {}, q = question('M2', 62
 }
 
 describe('singing flow', () => {
+  it('lights only the start key during the reference and clears it on record', async () => {
+    engine.playNote.mockResolvedValueOnce({ total: 1, startsInMs: 80 });
+    const { user, container } = await startSinging({ autoPlay: true });
+    const keys = () => container.querySelectorAll('section .bg-accent-key');
+    await waitFor(() => expect(keys()).toHaveLength(1));
+    expect(container.querySelector('section .ring-accent-key')).toBeNull();
+    await user.click(recordButton());
+    expect(keys()).toHaveLength(0);
+  });
+
   it.each([true, false])('R records, stops and retries, N returns focus to the reference (autoPlay %s)', async (autoPlay) => {
     const { user, q } = await startSinging({ autoPlay });
     const reference = screen.getByRole('button', { name: new RegExp(en['sing.listen']) });
@@ -100,7 +110,11 @@ describe('singing flow', () => {
     expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
     expect(nextButton()).toHaveFocus();
     expect(nextButton()).toHaveClass('short-landscape:min-h-13');
-    expect(screen.getByRole('button', { name: en['sing.retry'] })).toHaveClass('short-landscape:size-13');
+    const retry = screen.getByRole('button', { name: en['sing.retry'] });
+    expect(retry).toHaveTextContent(en['sing.retry']);
+    expect(retry).toHaveClass('short-landscape:min-h-13', 'min-w-16');
+    expect(retry.querySelector('svg path')).toBeInTheDocument();
+    expect(retry.querySelector('svg rect')).toBeNull();
     expect(mic.starts).toBe(1);
   });
 
