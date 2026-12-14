@@ -3,10 +3,8 @@ import {
   afterAttempt,
   afterHelp,
   availablePoints,
-  dismissStruggle,
   EMPTY_PROGRESS,
   finalPoints,
-  isStruggling,
   newSingSession,
   pointsFor,
   recordSingRound,
@@ -78,22 +76,7 @@ describe('singing session', () => {
   it('changing level starts again from zero', () => {
     const s = recordSingRound(rounds(2, [3, 3, 3]), 1, 3, 3);
     expect(s.level).toBe(1);
-    expect(s.recent).toEqual([3]);
+    expect(s.run).toBe(1);
     expect(s.descendingUnlocked).toBe(false);
-  });
-
-  it('suggests the previous level when the latest rounds have few points', () => {
-    expect(isStruggling(rounds(2, [0, 1, 0]), 2)).toBe(false); // too few rounds
-    expect(isStruggling(rounds(2, [0, 1, 1, 1]), 2)).toBe(true);
-    expect(isStruggling(rounds(2, [0, 0, 1, 3]), 2)).toBe(false);
-    expect(isStruggling(rounds(2, [0, 0, 0, 0]), 1)).toBe(false); // different level
-    // only the most recent window counts
-    expect(isStruggling(rounds(2, [0, 0, 0, 0, 3, 3, 3, 3]), 2)).toBe(false);
-  });
-
-  it('"stay here" resets the count', () => {
-    const s = dismissStruggle(rounds(2, [0, 0, 0, 0]));
-    expect(isStruggling(s, 2)).toBe(false);
-    expect(isStruggling(recordSingRound(s, 2, 0, 3), 2)).toBe(false);
   });
 });

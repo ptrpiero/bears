@@ -2,7 +2,7 @@ import { midiToFrequency } from '../src/audio/midi';
 import { createT, type Language } from '../src/i18n/translations';
 import { intervalsForLevel, intervalsForSingLevel } from '../src/logic/levels';
 import { DIRECTIONS } from '../src/logic/modes';
-import { MASTERY_RULES, minPerDirection } from '../src/logic/mastery';
+import { masteryWindow } from '../src/logic/mastery';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
 import { expectNotCovered, OFF_PITCH, parseKeyStrip, SING_MS, templatePattern } from './helpers';
@@ -16,13 +16,6 @@ import { expectNotCovered, OFF_PITCH, parseKeyStrip, SING_MS, templatePattern } 
 const LANGUAGES: readonly Language[] = ['en', 'fr', 'de'];
 
 test.use({ reducedMotion: 'reduce' });
-
-/** Two days of results: `count` of each, so the day rule of the mastery is met. */
-function daysOf(make: (date: Date) => Attempt, count: number): Attempt[] {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return Array.from({ length: count }, (_, i) => make(i % 2 === 0 ? yesterday : new Date()));
-}
 
 async function expectInView(page: Page, controls: ReturnType<Page['locator']>[]): Promise<void> {
   for (const control of controls) {
@@ -48,12 +41,11 @@ for (const language of LANGUAGES) {
 
   test.describe(`level offer in short landscape (${language}) @landscape`, () => {
     test('listening: Next stays in view and the offer and answers are reachable', async ({ page, seed }) => {
-      const perDirection = minPerDirection(MASTERY_RULES.choose, DIRECTIONS.length);
-      const stats = intervalsForLevel(1).flatMap((intervalId) =>
-        DIRECTIONS.flatMap((direction) =>
-          daysOf((date): Attempt => ({ practice: 'choose', intervalId, direction, correct: true, date }), perDirection),
-        ),
-      );
+      const ids = intervalsForLevel(1);
+      const stats = Array.from({ length: masteryWindow('choose', ids.length) }, (_, i): Attempt => ({
+        practice: 'choose', level: 1, intervalId: ids[i % ids.length]!, direction: DIRECTIONS[i % DIRECTIONS.length]!,
+        correct: true, date: new Date(),
+      }));
       await seed({ settings: { practice: 'choose', level: 1, mode: 'mixed', language }, stats });
       await page.goto('/');
       await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin') }).click();
@@ -65,13 +57,10 @@ for (const language of LANGUAGES) {
     });
 
     test('singing: Next stays in view and the offer buttons are reachable', async ({ page, seed, voice }) => {
-      const stats = intervalsForSingLevel(1).flatMap((intervalId) =>
-        daysOf(
-          (date): Attempt => ({ practice: 'sing', intervalId, direction: 'ascending', points: 3, date }),
-          // A window of good rounds large enough that the 0-point round below keeps the level mastered.
-          MASTERY_RULES.sing.minAttempts * 4,
-        ),
-      );
+      const ids = intervalsForSingLevel(1);
+      const stats = Array.from({ length: masteryWindow('sing', ids.length) }, (_, i): Attempt => ({
+        practice: 'sing', level: 1, intervalId: ids[i % ids.length]!, direction: 'ascending', points: 3, date: new Date(),
+      }));
       await seed({ settings: { practice: 'sing', singLevel: 1, voices: ['S'], language }, stats });
       await page.goto('/');
       await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin') }).click();

@@ -3,6 +3,10 @@ import { useI18n } from '../i18n';
 import { formatDecimal, formatPercent } from '../i18n/format';
 import { intervalName, intervalShort } from '../i18n/labels';
 import {
+  CONFUSED_MIN,
+  TREND_THRESHOLD,
+  confusedWith,
+  driftOf,
   bestDay,
   dailySeries,
   dayKey,
@@ -191,23 +195,33 @@ export default function Stats({
                       <ul className="space-y-2.5">
                         {byInterval.map((row) => {
                           const pct = scorePercent(row) ?? 0;
+                          const name = intervalName(t, row.id);
+                          const label = practice === 'sing'
+                            ? t('stats.intervalValue.sing', { name, points: row.points, max: row.maxPoints })
+                            : t('stats.intervalValue', { name, correct: row.correct, n: row.attempts });
+                          let detail = '';
+                          let spoken = '';
+                          if (practice === 'choose') {
+                            const other = confusedWith(history, row.id, 1)[0];
+                            if (other && other.count >= CONFUSED_MIN) {
+                              detail = t('stats.confused', { name: intervalShort(t, other.id) });
+                              spoken = t('stats.confused', { name: intervalName(t, other.id) });
+                            }
+                          } else {
+                            const drift = driftOf(history, row.id);
+                            if (drift && Math.abs(drift.mean) >= TREND_THRESHOLD) {
+                              const trend = t(drift.mean < 0 ? 'stats.trend.flat' : 'stats.trend.sharp');
+                              const value = (drift.mean < 0 ? '−' : '+') + formatDecimal(language, Math.abs(drift.mean), 0);
+                              const cents = t('sing.cents', { value });
+                              detail = `${trend} · ${cents}`;
+                              spoken = `${trend}, ${cents}`;
+                            }
+                          }
                           return (
                             <li
                               key={row.id}
-                              className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm"
-                              aria-label={
-                                practice === 'sing'
-                                  ? t('stats.intervalValue.sing', {
-                                      name: intervalName(t, row.id),
-                                      points: row.points,
-                                      max: row.maxPoints,
-                                    })
-                                  : t('stats.intervalValue', {
-                                      name: intervalName(t, row.id),
-                                      correct: row.correct,
-                                      n: row.attempts,
-                                    })
-                              }
+                              className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-x-3 gap-y-1 text-sm"
+                              aria-label={spoken ? `${label}. ${spoken}.` : label}
                             >
                               <span aria-hidden="true" className="truncate font-medium">
                                 {intervalShort(t, row.id)}
@@ -221,6 +235,11 @@ export default function Stats({
                               <span aria-hidden="true" className="text-right font-semibold tabular-nums">
                                 {formatPercent(language, pct)}
                               </span>
+                              {detail && (
+                                <span aria-hidden="true" className="col-span-2 col-start-2 min-w-0 text-xs text-muted">
+                                  {detail}
+                                </span>
+                              )}
                             </li>
                           );
                         })}

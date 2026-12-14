@@ -5,6 +5,7 @@ import { useFrameHandler, type RegisterFrameHandler } from '../app/useMicFrames'
 import { useSingAttempt } from '../app/useSingAttempt';
 import { useI18n } from '../i18n';
 import { intervalName } from '../i18n/labels';
+import type { AttemptResult } from '../logic/attempt';
 import type { LevelSuggestion } from '../logic/mastery';
 import { micMessage, type MicStatus } from '../logic/mic';
 import { availablePoints, type RoundProgress } from '../logic/score';
@@ -43,7 +44,7 @@ interface SingExerciseProps {
   /** Starts recording an attempt: playback must be stopped. */
   onRecordStart: () => void;
   /** Outcome of an attempt in which at least one note was heard. */
-  onAttempt: (hit: boolean) => void;
+  onAttempt: (hit: boolean, result: AttemptResult) => void;
   onNext: () => void;
   onHome: () => void;
   onAcceptSuggestion: () => void;

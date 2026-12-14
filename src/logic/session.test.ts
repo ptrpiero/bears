@@ -6,12 +6,8 @@ import {
   addToSession,
   attemptFor,
   EMPTY_SESSION,
-  errorsAt,
   missFor,
-  nextErrorStreak,
   pickSuggestion,
-  previousLevel,
-  type ErrorStreak,
 } from './session';
 
 const question: Question = { intervalId: 'M3', direction: 'descending', startMidi: 64, endMidi: 60 };
@@ -19,10 +15,12 @@ const date = new Date(2026, 11, 7, 12);
 
 describe('attemptFor', () => {
   it('keeps interval and direction of the question', () => {
-    expect(attemptFor(question, { practice: 'choose', correct: false }, date)).toEqual({
+    expect(attemptFor(question, { practice: 'choose', chosen: 'P5', correct: false }, date, 2)).toEqual({
+      level: 2,
       practice: 'choose',
       intervalId: 'M3',
       direction: 'descending',
+      chosen: 'P5',
       correct: false,
       date,
     });
@@ -38,16 +36,17 @@ describe('attemptFor', () => {
 
 describe('missFor', () => {
   it('uses the adaptive miss of each practice', () => {
-    expect(missFor({ practice: 'choose', correct: true })).toBe(chooseMiss(true));
-    expect(missFor({ practice: 'choose', correct: false })).toBe(chooseMiss(false));
+    expect(missFor({ practice: 'choose', chosen: 'M3', correct: true })).toBe(chooseMiss(true));
+    expect(missFor({ practice: 'choose', chosen: 'P5', correct: false })).toBe(chooseMiss(false));
     expect(missFor({ practice: 'sing', points: 1 })).toBe(singMiss(1));
   });
 });
 
 describe('addToSession', () => {
   it('listening scores one point per right answer', () => {
-    const after = addToSession(addToSession(EMPTY_SESSION, { practice: 'choose', correct: true }), {
+    const after = addToSession(addToSession(EMPTY_SESSION, { practice: 'choose', chosen: 'M3', correct: true }), {
       practice: 'choose',
+      chosen: 'P5',
       correct: false,
     });
     expect(after).toEqual({ answered: 2, correct: 1, points: 1, maxPoints: 2 });
@@ -56,30 +55,6 @@ describe('addToSession', () => {
   it('singing adds the stars; a round with 0 points is not right', () => {
     const after = addToSession(addToSession(EMPTY_SESSION, { practice: 'sing', points: 2 }), { practice: 'sing', points: 0 });
     expect(after).toEqual({ answered: 2, correct: 1, points: 2, maxPoints: 2 * MAX_POINTS });
-  });
-});
-
-describe('error streak', () => {
-  it('counts wrong answers in a row and restarts on a right answer', () => {
-    let streak: ErrorStreak = { level: 2, count: 0 };
-    streak = nextErrorStreak(streak, 2, false);
-    streak = nextErrorStreak(streak, 2, false);
-    expect(errorsAt(streak, 2)).toBe(2);
-    expect(errorsAt(nextErrorStreak(streak, 2, true), 2)).toBe(0);
-  });
-
-  it('restarts when the level changes', () => {
-    const streak = nextErrorStreak({ level: 2, count: 2 }, 3, false);
-    expect(streak).toEqual({ level: 3, count: 1 });
-    expect(errorsAt(streak, 2)).toBe(0);
-  });
-});
-
-describe('previousLevel', () => {
-  it('only below numbered levels above 1', () => {
-    expect(previousLevel(3)).toBe(2);
-    expect(previousLevel(1)).toBeNull();
-    expect(previousLevel('custom')).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
+import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import type { Rng } from './question';
@@ -14,8 +14,11 @@ import type { Practice } from './settings';
 export const ALPHA = 0.3;
 /** Score of an item never asked, and the value old scores decay towards. */
 export const PRIOR = 0.5;
-/** Days after which a score is halfway back to PRIOR. */
-export const HALF_LIFE_DAYS = 1;
+/** Three days keeps systematic mistakes relevant between alternate-day sessions (~20% after a week). */
+export const HALF_LIFE_DAYS = 3;
+export const CONFUSION_FLOOR = 0.02;
+export const CONFUSION_BETA = 0.5;
+export const SHARE_WINDOW = 10;
 /** The weakest item (e = 1) is at most this many times as likely as a mastered one (e = 0). */
 export const MAX_BOOST = 3;
 /** Largest share of the probability one item can get (unless the pool is smaller than 1 / MAX_SHARE). */
@@ -35,6 +38,7 @@ export interface AdaptiveScores {
   updatedAt: number;
   /** Error score per item key (`itemKey`). */
   items: Record<string, number>;
+  confusion?: Record<string, number>;
 }
 
 export function emptyScores(now = 0): AdaptiveScores {
@@ -47,6 +51,25 @@ export function itemKey(practice: Practice, item: Item): string {
 
 export function sameItem(a: Item, b: Item): boolean {
   return a.intervalId === b.intervalId && a.direction === b.direction;
+}
+
+export function pairKey(item: Item, other: IntervalId): string {
+  const a = item.intervalId;
+  const pair = INTERVAL_IDS.indexOf(a) < INTERVAL_IDS.indexOf(other) ? [a, other] : [other, a];
+  return `choose:${item.direction}:${pair.join(':')}`;
+}
+
+export function confusionOf(scores: AdaptiveScores, item: Item): number {
+  if (!scores.confusion) return 0;
+  let max = 0;
+  for (const other of INTERVAL_IDS) max = Math.max(max, scores.confusion[pairKey(item, other)] ?? 0);
+  return max;
+}
+
+function fade(pairs: Record<string, number>, key: string, factor: number) {
+  const value = pairs[key]! * factor;
+  if (value < CONFUSION_FLOOR) delete pairs[key];
+  else pairs[key] = value;
 }
 
 /** Listening: 0 when right, 1 when wrong. */
@@ -73,12 +96,25 @@ export function updateScore(
   item: Item,
   miss: number,
   now: Date,
+  chosen?: IntervalId,
 ): AdaptiveScores {
   const decayed = decayScores(scores, now);
   const key = itemKey(practice, item);
   const previous = decayed.items[key] ?? PRIOR;
   const next = (1 - ALPHA) * previous + ALPHA * clamp01(miss);
-  return { updatedAt: now.getTime(), items: { ...decayed.items, [key]: next } };
+  const confusion = { ...decayed.confusion };
+  if (practice === 'choose') {
+    if (miss && chosen && chosen !== item.intervalId) {
+      const pair = pairKey(item, chosen);
+      confusion[pair] = (1 - ALPHA) * (confusion[pair] ?? 0) + ALPHA;
+    } else if (!miss) {
+      for (const other of INTERVAL_IDS) {
+        const pair = pairKey(item, other);
+        if (pair in confusion) fade(confusion, pair, 1 - ALPHA);
+      }
+    }
+  }
+  return { updatedAt: now.getTime(), items: { ...decayed.items, [key]: next }, confusion };
 }
 
 /** Moves every score towards PRIOR according to the time elapsed since the last update. */
@@ -88,7 +124,9 @@ export function decayScores(scores: AdaptiveScores, now: Date): AdaptiveScores {
   const factor = 0.5 ** (days / HALF_LIFE_DAYS);
   const items: Record<string, number> = {};
   for (const [key, e] of Object.entries(scores.items)) items[key] = PRIOR + (e - PRIOR) * factor;
-  return { updatedAt: now.getTime(), items };
+  const confusion = { ...scores.confusion };
+  for (const key of Object.keys(confusion)) fade(confusion, key, factor);
+  return { ...scores, updatedAt: now.getTime(), items, ...(scores.confusion && { confusion }) };
 }
 
 /** Weight of an error score before the share cap: 1 for e = 0, MAX_BOOST for e = 1. */
@@ -100,11 +138,11 @@ export function boost(e: number): number {
  * Probabilities of a list of error scores: bounded boost, then no item above
  * `max(1/n, MAX_SHARE)`, the excess going to the others in proportion to their weight.
  */
-export function itemWeights(errors: readonly number[]): number[] {
+export function itemWeights(errors: readonly number[], confusions: readonly number[] = []): number[] {
   const n = errors.length;
   if (n === 0) return [];
   const cap = Math.max(1 / n, MAX_SHARE);
-  const weights = errors.map(boost);
+  const weights = errors.map((e, i) => Math.min(MAX_BOOST, boost(e) * (1 + CONFUSION_BETA * (confusions[i] ?? 0))));
   const probs = new Array<number>(n).fill(0);
   const capped = new Array<boolean>(n).fill(false);
   let budget = 1;
@@ -144,13 +182,24 @@ export function pickItem(
   errors: readonly number[],
   recent: readonly Item[],
   rng: Rng,
+  confusions: readonly number[] = [],
+  due: readonly Item[] = [],
 ): Item {
   if (candidates.length === 0) throw new Error('No candidates');
-  const probs = itemWeights(errors);
+  const probs = itemWeights(errors, confusions);
   if (candidates.length >= 2) {
+    const last = recent.slice(1 - SHARE_WINDOW);
+    const limit = SHARE_WINDOW * Math.max(MAX_SHARE, 1 / candidates.length);
     candidates.forEach((c, i) => {
-      if (isRepeatBlocked(c, recent)) probs[i] = 0;
+      // For two items a strict 5/10 split becomes periodic. Balance the first five pairs
+      // so repeating that sequence across the window boundary also respects MAX_REPEATS.
+      const balance = candidates.length === 2 && last.length < SHARE_WINDOW - 1 && last.length % 2 && sameItem(c, last[last.length - 1]!);
+      if (balance || isRepeatBlocked(c, last) || last.filter(r => sameItem(c, r)).length >= limit) probs[i] = 0;
     });
+  }
+  for (const review of due) {
+    const index = candidates.findIndex(c => sameItem(c, review));
+    if (index >= 0 && probs[index]! > 0) return candidates[index]!;
   }
   const total = probs.reduce((a, b) => a + b, 0);
   let r = rng() * total;
@@ -177,7 +226,7 @@ function isValidKey(key: string): boolean {
 /** Validates scores read from localStorage: invalid entries are dropped. */
 export function sanitizeScores(raw: unknown): AdaptiveScores {
   if (typeof raw !== 'object' || raw === null) return emptyScores();
-  const r = raw as { updatedAt?: unknown; items?: unknown };
+  const r = raw as { updatedAt?: unknown; items?: unknown; confusion?: unknown };
   const updatedAt = typeof r.updatedAt === 'number' && Number.isFinite(r.updatedAt) && r.updatedAt >= 0 ? r.updatedAt : 0;
   const items: Record<string, number> = {};
   if (typeof r.items === 'object' && r.items !== null) {
@@ -185,7 +234,15 @@ export function sanitizeScores(raw: unknown): AdaptiveScores {
       if (isValidKey(key) && typeof e === 'number' && Number.isFinite(e) && e >= 0 && e <= 1) items[key] = e;
     }
   }
-  return { updatedAt, items };
+  if (!r.confusion || typeof r.confusion !== 'object') return { updatedAt, items };
+  const confusion: Record<string, number> = {};
+  for (const [key, c] of Object.entries(r.confusion)) {
+    const [practice, direction, a, b, ...rest] = key.split(':');
+    if (practice !== 'choose' || rest.length || !DIRECTIONS.some(d => d === direction)) continue;
+    if (!isChooseIntervalId(a) || !isChooseIntervalId(b) || INTERVAL_IDS.indexOf(a) >= INTERVAL_IDS.indexOf(b)) continue;
+    if (typeof c === 'number' && c >= 0 && c <= 1) confusion[key] = c;
+  }
+  return { updatedAt, items, confusion };
 }
 
 function clamp01(v: number): number {
