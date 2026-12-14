@@ -36,7 +36,7 @@ async function answerWith(user: UserEvent, degree: string): Promise<void> {
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   await user.click(degreesStart());
   return user;
 }

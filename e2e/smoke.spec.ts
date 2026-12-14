@@ -23,7 +23,7 @@ test.describe('smoke @layout @engines', () => {
     await seed();
     await page.goto('/');
     const h = home(page);
-    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
+    for (const label of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);

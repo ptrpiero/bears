@@ -27,7 +27,7 @@ test.describe('narrow phone (320 px)', () => {
     expect(wordmark).toHaveLength(2);
     for (const part of wordmark) expect((await part.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
 
-    for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
+    for (const label of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);
@@ -148,7 +148,7 @@ test.describe('short landscape after an answer @landscape', () => {
     await page.goto('/');
     const h = home(page);
     const check = async () => {
-      for (const label of [en['pager.tuner'], en['pager.train'], en['pager.piano'], en['pager.degrees']]) {
+      for (const label of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
         await h.tab(label).click();
         await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
         const overflow = await h.panel(label).evaluate((el) => el.scrollHeight - el.clientHeight);

@@ -62,7 +62,7 @@ function swipeTo(index: number): void {
 /** Renders the app with the Degrees page in view and starts its exercise. */
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'true');
   await user.click(degreesStart());
   return user;

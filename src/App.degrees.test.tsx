@@ -13,13 +13,13 @@ describe('Degrees page of the home pager', () => {
     seedSettings();
   });
 
-  it('adds a Degrees tab after Piano and still opens on Training', () => {
+  it('puts the Degrees tab second, after Intervals, and still opens on Intervals', () => {
     renderApp();
     expect(pagerTabs().map((tab) => tab.textContent)).toEqual([
-      en['pager.tuner'],
       en['pager.train'],
-      en['pager.piano'],
       en['pager.degrees'],
+      en['pager.piano'],
+      en['pager.tuner'],
     ]);
     expect(screen.getByRole('tab', { name: en['pager.train'] })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'false');
@@ -66,7 +66,7 @@ describe('Degrees page of the home pager', () => {
       expect(sectionRadio(en['stats.section.intervals'])).toBeChecked();
       await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
 
-      swipeTo(3);
+      swipeTo(1);
       selected(en['pager.degrees']);
       await user.click(headerButton(en['stats.open']));
       expect(sectionRadio(en['stats.section.degrees'])).toBeChecked();
@@ -76,7 +76,7 @@ describe('Degrees page of the home pager', () => {
       const { user } = renderApp();
       swipeTo(2);
       selected(en['pager.piano']);
-      swipeTo(1);
+      swipeTo(0);
       selected(en['pager.train']);
       await user.click(trainingStart());
       await user.click(screen.getByRole('button', { name: en['exercise.home'] }));

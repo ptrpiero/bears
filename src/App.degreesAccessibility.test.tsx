@@ -48,7 +48,7 @@ function swipeTo(index: number, language: Language): void {
 async function startDegrees(language: Language = 'en'): Promise<UserEvent> {
   const tl = createT(language);
   const { user } = renderApp();
-  swipeTo(3, language);
+  swipeTo(1, language);
   const page = screen.getByRole('tabpanel', { name: tl('pager.degrees') });
   await user.click(within(page).getByRole('button', { name: tl('start.begin') }));
   return user;

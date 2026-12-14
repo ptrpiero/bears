@@ -41,7 +41,7 @@ Files referenced (all in ``):
 
 ## 4. Pager: fourth page
 
-- Fourth entry in `pages` after Piano: **Tuner / Training / Piano / Degrees**. The pager still opens on Training (`initialPage={1}`).
+- Second entry in `pages` after Training: **Training (Intervals) / Degrees / Piano / Tuner**. The pager opens on Training (`initialPage={0}`, `TRAINING_PAGE`).
 - **Icon:** a new `DegreeIcon`: the scale-degree caret over a "1" (the ^1 notation), drawn like the other stroke icons (see the selected tab in `01-start.png`). It is not a solfège glyph.
 - **Tab layout with 4 pages:** the icon sits above the label and the label is `text-xs`. The tab keeps `min-h-11` (44 px): 15 px icon + 2 px gap + 16 px line plus padding. Below 360 px the icon is hidden (as today at < 379 px) and the label stays `text-xs`.
 - **Truncation rule:** no tab label is cut off at ≥ 360 px in any language. At 320 px truncation with an ellipsis is accepted, because the full label stays the tab's accessible name (the text stays in the DOM). A `@layout` E2E test checks `scrollWidth <= clientWidth` on every tab at 360 px for every language.
@@ -275,7 +275,7 @@ Tags: **[P1]** phase 1 … **[P4]** phase 4. "Must / Should / Could" is my sugge
 ### Navigation and start
 
 **US-01 [P1] Must: find the new practice.** As a learner, I want the functional practice as a fourth page of the home pager, so that I can reach it the same way as Tuner and Piano.
-- The tablist shows four tabs in this order: Tuner, Training, Piano, Degrees. The pager opens on Training.
+- The tablist shows four tabs in this order: Intervals (Training), Degrees, Piano, Tuner. The pager opens on Intervals.
 - With four tabs, every tab shows its icon above a 12 px label. No label is cut off at 360 px width in any of the six languages (E2E `@layout`).
 - Arrow keys, Home/End and swipe reach the fourth page. Its tab gets `aria-selected="true"` and the other pages are `inert`.
 - In short landscape the tabs and the page's main action are visible without scrolling.
