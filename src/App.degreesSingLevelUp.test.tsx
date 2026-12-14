@@ -21,7 +21,7 @@ async function sing(sung: SeedSung[], degree: '1' | '3' | '5' = '5', level = 1) 
   const q = fq(degree, { tonic: 60 });
   functionalQuestions.push(q);
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   await user.click(degreesStart());
   return { user, q };
 }
@@ -92,7 +92,7 @@ describe('Degrees: Sing mastery offers the next level', () => {
     const q = fq('b3', { tonic: 57, mode: 'minor' });
     functionalQuestions.push(q);
     const { user } = renderApp();
-    swipeTo(3);
+    swipeTo(1);
     await user.click(degreesStart());
     await singAttempt(user, q.midi);
     expect(screen.getByText(t('exercise.levelUpMode', { n: 7, mode: en['functional.mode.major'] }))).toBeInTheDocument();

@@ -23,7 +23,7 @@ const keys = () => within(screen.getByRole('group', { name: en['functional.answe
 
 function openDegrees(): UserEvent {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   return user;
 }
 

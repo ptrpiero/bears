@@ -32,7 +32,7 @@ export const dictionary = {
   'pager.degrees': 'Degrees',
   'functional.title': 'Train degrees in a key',
   'pager.piano': 'Piano',
-  'pager.train': 'Training',
+  'pager.train': 'Intervals',
   'pager.tuner': 'Tuner',
 
   'tuner.start': 'Turn on',

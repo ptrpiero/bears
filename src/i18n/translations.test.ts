@@ -50,7 +50,7 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
   ],
   de: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.train', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
     'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'palette.lime',
   ],
 };

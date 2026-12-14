@@ -14,7 +14,7 @@ const openGroup = () => expect(degreeGroup()).toHaveAccessibleName(en['functiona
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   await user.click(degreesStart());
   return user;
 }

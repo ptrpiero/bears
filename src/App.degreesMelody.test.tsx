@@ -29,7 +29,7 @@ const melodyChip = (name: string) => within(degreesPage()).getByRole('button', {
 /** Renders the app with the Degrees page in view and starts its exercise. */
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(3);
+  swipeTo(1);
   await user.click(degreesStart());
   return user;
 }
@@ -53,7 +53,7 @@ describe('Degrees melodies (#142)', () => {
     it('picks a melody level in Listen, stored with the level kept, and is not offered in Sing', async () => {
       seedFunctional({ level: 3 });
       const { user } = renderApp();
-      swipeTo(3);
+      swipeTo(1);
       const single = t.plural('functional.melody.notes', 1, { n: 1 });
       await user.click(melodyChip(single));
       const sheet = within(dialog(en['functional.melody.title']));
