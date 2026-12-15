@@ -1,9 +1,9 @@
-import { LOCALE_METADATA } from '../src/i18n/localeMetadata';
+import { LOCALE_METADATA } from '../src/i18n/localeMetadata.ts';
 
 export const origin = 'https://www.getbears.app';
 export const locales = Object.values(LOCALE_METADATA);
 export const tags = locales.map(({ tag }) => tag);
-export const routes = locales.map(({ id }) => `/${id}/`);
+const routes = locales.map(({ id }) => `/${id}/`);
 
 export const files = {
   'robots.txt': `User-agent: *

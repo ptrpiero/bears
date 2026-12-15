@@ -21,8 +21,12 @@ const ACCENT_TEXT = '#006ba8';
 const MUTED = '#52677a';
 
 const targets = [
-  ['og-image.png', 'Ear training for musical intervals', 'Listen · Sing · Piano · Tuner'],
-  ['og-image-it.png', 'Allena l’orecchio sugli intervalli', 'Ascolto · Canto · Piano · Accordatore'],
+  ['og-image.png', 'Ear training and relative pitch', 'Intervals · Scale degrees · Singing'],
+  ['og-image-it.png', 'Ear training e orecchio relativo', 'Intervalli · Gradi della scala · Canto'],
+  ['og-image-es.png', 'Entrenamiento auditivo', 'Intervalos · Grados de la escala · Canto'],
+  ['og-image-pt.png', 'Treino auditivo', 'Intervalos · Graus da escala · Canto'],
+  ['og-image-fr.png', 'Formation de l’oreille', 'Intervalles · Degrés de la gamme · Chant'],
+  ['og-image-de.png', 'Gehörbildung', 'Intervalle · Tonleiterstufen · Gesang'],
 ];
 
 const browser = await chromium.launch();

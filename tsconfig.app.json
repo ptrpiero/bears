@@ -9,6 +9,7 @@
     "types": ["vite/client", "vite-plugin-pwa/client"],
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,

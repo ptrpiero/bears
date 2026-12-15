@@ -6,9 +6,9 @@ import type { Dictionary, Locale } from '../types';
  * Interval short labels follow the German abbreviations: `k` (klein), `g` (groß), `r` (rein).
  */
 const dictionary: Dictionary = {
-  'app.title': 'Bears – Gehörtraining für musikalische Intervalle',
+  'app.title': 'Bears – Gehörbildung für Intervalle, Tonleiterstufen und Gesang',
   'app.description':
-    'Kostenloses Gehörtraining für musikalische Intervalle: Erkenne sie beim Hören und singe sie mit Live-Feedback zur Tonhöhe, dazu ein Klavier und ein Stimmgerät. Ohne Konto, auch offline nutzbar.',
+    'Erkenne und singe Intervalle und Tonleiterstufen mit direkter Rückmeldung zur Tonhöhe. Mit Klavier und Stimmgerät. Kostenlos, ohne Konto und auch offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – zurück zur Startseite',
   'app.settings': 'Einstellungen',

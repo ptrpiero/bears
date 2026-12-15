@@ -7,9 +7,9 @@ import type { Dictionary, Locale } from '../types';
  * `4.ª J`). No `.many` plurals: Spanish uses that category only for round millions.
  */
 const dictionary: Dictionary = {
-  'app.title': 'Bears – Entrenamiento auditivo de intervalos musicales',
+  'app.title': 'Bears – Entrenamiento auditivo y canto',
   'app.description':
-    'Entrenamiento auditivo gratuito de intervalos musicales: reconócelos de oído y cántalos con una guía de afinación en tiempo real. Incluye piano y afinador. Sin cuenta, funciona sin conexión.',
+    'Reconoce y canta intervalos y grados de la escala con una guía de afinación en tiempo real. Con piano y afinador. Gratis, sin cuenta y sin conexión.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – volver al inicio',
   'app.settings': 'Ajustes',

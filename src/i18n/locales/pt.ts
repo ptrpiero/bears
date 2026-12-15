@@ -7,9 +7,9 @@ import type { Dictionary, Locale } from '../types';
  * `zeroIsOther` makes 0 use `.other`.
  */
 const dictionary: Dictionary = {
-  'app.title': 'Bears – Treino auditivo de intervalos musicais',
+  'app.title': 'Bears – Treino auditivo e canto',
   'app.description':
-    'Treino auditivo gratuito de intervalos musicais: reconheça-os de ouvido e cante-os com feedback de afinação em tempo real, com piano e afinador. Sem cadastro, funciona offline.',
+    'Reconheça e cante intervalos e graus da escala com orientação de afinação em tempo real. Inclui piano e afinador. Grátis, sem cadastro e com acesso offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – voltar ao início',
   'app.settings': 'Ajustes',

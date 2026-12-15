@@ -3,9 +3,9 @@ import type { Dictionary, Locale } from '../types';
 
 /** Italian. */
 const dictionary: Dictionary = {
-  'app.title': 'Bears – Allena l’orecchio sugli intervalli musicali',
+  'app.title': 'Bears – Ear training per intervalli, gradi della scala e canto',
   'app.description':
-    'Ear training gratuito sugli intervalli musicali: riconoscili all’ascolto e cantali con la guida all’intonazione, con piano e accordatore. Senza account, funziona offline.',
+    'Riconosci e canta intervalli e gradi della scala con una guida all’intonazione in tempo reale. Piano e accordatore inclusi. Gratis, senza account, anche offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – torna alla home',
   'app.settings': 'Impostazioni',
