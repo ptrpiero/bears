@@ -13,7 +13,7 @@ const TOLERANCE_BY_LEVEL: Readonly<Record<LevelNumber, number>> = {
   1: 35, 2: 30, 3: 30, 4: 25, 5: 25, 6: 25, 7: 20, 8: 15,
 };
 
-/** Degrees and the tuner omit the interval level and use the standard tolerance in Auto. */
+/** Degrees omits the interval level and use the standard tolerance in Auto. */
 export function effectiveTolerance(tolerance: Tolerance, level: LevelSetting = 'custom'): number {
   if (tolerance !== 'auto') return tolerance;
   return level === 'custom' ? TOLERANCE_DEFAULT : TOLERANCE_BY_LEVEL[level];

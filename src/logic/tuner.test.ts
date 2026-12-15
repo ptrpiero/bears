@@ -12,11 +12,15 @@ import {
   pushTrail,
   trailSegments,
   TUNER_HOLD_MS,
+  TUNER_IN_TUNE_CENTS,
+  TUNER_LEAVE_IN_TUNE_CENTS,
   TUNER_RANGE_CENTS,
   TUNER_TRAIL_GAP_MS,
   TUNER_TRAIL_MS,
   TUNER_SMOOTHING,
   tunerPosition,
+  tunerReading,
+  tunerTuneStatus,
   tuneStatus,
   updateHold,
   updateTuner,
@@ -51,6 +55,33 @@ describe('tuneStatus', () => {
     expect(tuneStatus(20, 20)).toBe('in');
     expect(tuneStatus(-20.5, 20)).toBe('flat');
     expect(tuneStatus(21, 20)).toBe('sharp');
+  });
+});
+
+describe('tunerTuneStatus', () => {
+  it.each([-1, 1])('enters at 10 cents and leaves beyond 13 on side %s', (sign) => {
+    const off = sign < 0 ? 'flat' : 'sharp';
+    expect(tunerTuneStatus(sign * (TUNER_IN_TUNE_CENTS + 0.5), null)).toBe(off);
+    expect(tunerTuneStatus(sign * TUNER_IN_TUNE_CENTS, off)).toBe('in');
+    expect(tunerTuneStatus(sign * TUNER_LEAVE_IN_TUNE_CENTS, 'in')).toBe('in');
+    expect(tunerTuneStatus(sign * (TUNER_LEAVE_IN_TUNE_CENTS + 0.5), 'in')).toBe(off);
+    expect(tunerTuneStatus(sign * (TUNER_IN_TUNE_CENTS + 0.5), off)).toBe(off);
+  });
+});
+
+describe('tunerReading', () => {
+  it('folds the voiced octave against the reference and retains the real cents', () => {
+    const reading = tunerReading(48.12, 60);
+    expect(reading.note).toBe(60);
+    expect(reading.cents).toBeCloseTo(12);
+    expect(tunerReading(63, 60)).toEqual({ note: 60, cents: 300 });
+    expect(tunerPosition(300)).toBe(1);
+  });
+
+  it('stores the fixed reference and the folded error in the trail', () => {
+    const [sample] = pushTrail([], 48.12, 50, undefined, 60);
+    expect(sample?.note).toBe(60);
+    expect(sample?.cents).toBeCloseTo(12);
   });
 });
 

@@ -43,6 +43,8 @@ const dictionary: Dictionary = {
   'tuner.stop': 'Detener',
   'tuner.flat': 'Bajo',
   'tuner.in': 'Afinado',
+  'tuner.reference': 'Nota de referencia',
+  'tuner.referenceShort': 'Referencia',
   'tuner.sharp': 'Alto',
   'tuner.lane': 'Afinación de tu voz',
 
