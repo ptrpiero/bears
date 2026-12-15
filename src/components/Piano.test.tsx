@@ -170,11 +170,12 @@ describe('piano keyboard navigation', () => {
     expect(screen.queryByRole('region', { name: en['piano.keyboard'] })).toBeNull();
     for (let midi = LOWEST_BASE_C; midi <= LAST_KEY; midi += 12) {
       const button = key(midi);
-      expect(within(button).getByText(format.noteName(midi, 'en'))).toHaveAttribute('aria-hidden', 'true');
+      const label = within(button).getByText(format.noteName(midi, 'en'));
+      expect(label).toHaveAttribute('aria-hidden', 'true');
+      if (midi === MIDDLE_C) expect(label).toHaveClass('underline', 'decoration-accent-key');
+      else expect(label).not.toHaveClass('underline');
       expect(button).not.toHaveAttribute('aria-pressed');
     }
-    expect(key(MIDDLE_C)).toHaveClass('ring-zinc-900');
-    expect(key(MIDDLE_C + 12)).not.toHaveClass('ring-zinc-900');
   });
 
   it('plays physical positions on AZERTY and ignores modified keys and inputs', () => {
@@ -207,21 +208,21 @@ describe('piano keyboard navigation', () => {
     fireEvent.keyDown(window, { key: 'q', code: 'KeyA' });
     const old = engine.startHeldNote.mock.results[0]?.value;
     await user.click(up);
-    expect(key(MIDDLE_C + 12)).toHaveClass('ring-zinc-900');
-    expect(key(MIDDLE_C)).not.toHaveClass('ring-zinc-900');
+    expect(within(key(MIDDLE_C + 12)).getByText(format.noteName(MIDDLE_C + 12, 'en'))).toHaveClass('underline');
+    expect(within(key(MIDDLE_C)).getByText(format.noteName(MIDDLE_C, 'en'))).not.toHaveClass('underline');
     expect(screen.getByRole('status')).toHaveTextContent(t('piano.base', { note: spokenNoteName(MIDDLE_C + 12) }));
     fireEvent.keyUp(window, { key: 'q', code: 'KeyA', shiftKey: true });
     expect(old?.release).toHaveBeenCalledTimes(1);
     await user.keyboard('[KeyA]');
     expect(engine.startHeldNote).toHaveBeenLastCalledWith(MIDDLE_C + 12, expect.anything());
     fireEvent.keyDown(window, { key: 'w', code: 'KeyZ' });
-    expect(key(MIDDLE_C)).toHaveClass('ring-zinc-900');
+    expect(within(key(MIDDLE_C)).getByText(format.noteName(MIDDLE_C, 'en'))).toHaveClass('underline');
     for (let i = MIDDLE_C; i <= HIGHEST_BASE_C; i += 12) await user.click(up);
     expect(up).toHaveAttribute('aria-disabled', 'true');
-    expect(key(HIGHEST_BASE_C)).toHaveClass('ring-zinc-900');
+    expect(within(key(HIGHEST_BASE_C)).getByText(format.noteName(HIGHEST_BASE_C, 'en'))).toHaveClass('underline');
     for (let i = HIGHEST_BASE_C; i >= LOWEST_BASE_C; i -= 12) await user.click(down);
     expect(down).toHaveAttribute('aria-disabled', 'true');
-    expect(key(LOWEST_BASE_C)).toHaveClass('ring-zinc-900');
+    expect(within(key(LOWEST_BASE_C)).getByText(format.noteName(LOWEST_BASE_C, 'en'))).toHaveClass('underline');
   });
 
   it('announces one sentence for two sequential taps and replaces it on the third', () => {

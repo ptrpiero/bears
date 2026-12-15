@@ -15,18 +15,17 @@ const PLURAL_BASES = KEYS.filter((k) => k.endsWith('.other')).map((k) => k.slice
  */
 const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   it: [
-    'settings.accidentalsAuto',
     'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
     'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
   es: [
+    'settings.toleranceManual',
     'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'sing.cents', 'stats.total',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime',
   ],
   fr: [
-    'settings.accidentalsAuto',
     'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
@@ -34,12 +33,12 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
     'piano.compound.24', 'functional.cadence', 'functional.note', 'functional.melody.notes.one', 'functional.melody.notes.other', 'functional.melody.title',
   ],
   pt: [
+    'settings.toleranceManual',
     'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'settings.guide',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
   ],
   de: [
-    'settings.accidentalsAuto',
     'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
     'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'palette.lime',
   ],
@@ -60,6 +59,9 @@ describe('dictionaries', () => {
       expect(locale.spokenNoteNamesFlat[pc]).not.toMatch(/[♯♭#]/);
     }
     expect(DICTIONARIES[locale.id]['tuner.startLabel'].toLowerCase()).toContain(DICTIONARIES[locale.id]['tuner.start'].toLowerCase());
+    const spelling = DICTIONARIES[locale.id]['settings.noteNamesHelp'];
+    expect(spelling).toContain(locale.noteNames[1]);
+    expect(spelling).toContain(locale.noteNamesFlat[1]);
   });
 
   it.each(LANGUAGES)('has the Piano-specific compound names in %s', language => {

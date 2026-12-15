@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../i18n/translations';
 import { DICTIONARIES } from '../test/dictionaries';
 import { MODES, SING_MODES } from '../logic/modes';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { loadSettings } from '../storage';
 import { SOURCE_URL } from './Privacy';
 import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
@@ -35,13 +36,20 @@ describe('settings', () => {
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
     const language = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
-    const choices = within(within(language).getByRole('radiogroup', { name: en['settings.noteNames'] }));
+    const group = within(language).getByRole('radiogroup', { name: en['settings.noteNames'] });
+    expect(group).toHaveAccessibleDescription(en['settings.noteNamesHelp']);
+    const choices = within(group);
     expect(choices.getAllByRole('radio')).toHaveLength(3);
     expect(choices.getByRole('radio', { name: en['settings.accidentalsAuto'] })).toBeChecked();
     await user.click(choices.getByRole('radio', { name: en['settings.flats'] }));
     expect(loadSettings().accidentals).toBe('flat');
     await user.click(choices.getByRole('radio', { name: en['settings.sharps'] }));
     expect(loadSettings().accidentals).toBe('sharp');
+    await user.keyboard('{ArrowLeft}');
+    const standard = choices.getByRole('radio', { name: en['settings.accidentalsAuto'] });
+    expect(standard).toHaveFocus();
+    expect(standard).toBeChecked();
+    expect(loadSettings().accidentals).toBe('auto');
   });
 
   it('numbers follow the language: the note length with a decimal comma in Italian', async () => {
@@ -255,6 +263,38 @@ describe('exercise settings', () => {
     view = renderApp();
     group = directionGroup(await openSettings(view.user));
     expect(directionOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
+  });
+
+  it.each([1, 'custom'] as const)('switches singing tolerance for level %s', async singLevel => {
+    seedSettings({ practice: 'sing', singLevel });
+    const { user } = renderApp();
+    const sheet = await openSettings(user);
+    const modes = sheet.getByRole('radiogroup', { name: en['settings.tolerance'] });
+    const automatic = within(modes).getByRole('radio', { name: en['settings.toleranceAuto'] });
+    const manual = within(modes).getByRole('radio', { name: en['settings.toleranceManual'] });
+    const slider = sheet.getByRole('slider', { name: en['settings.tolerance'] });
+    const autoValue = effectiveTolerance('auto', singLevel);
+
+    expect(modes).toHaveAccessibleDescription(t('settings.toleranceHelp', { n: TOLERANCE_DEFAULT }));
+    expect(automatic).toBeChecked();
+    expect(loadSettings().tolerance).toBe('auto');
+    expect(slider).toBeDisabled();
+    expect(slider).toHaveValue(String(autoValue));
+    expect(slider).toHaveAttribute('min', String(TOLERANCE_MIN));
+    expect(slider).toHaveAttribute('max', String(TOLERANCE_MAX));
+
+    await user.click(manual);
+    expect(manual).toBeChecked();
+    expect(slider).toBeEnabled();
+    expect(loadSettings().tolerance).toBe(autoValue);
+    fireEvent.change(slider, { target: { value: String(TOLERANCE_MAX) } });
+    expect(slider).toHaveAttribute('aria-valuetext', t('settings.toleranceValue', { n: TOLERANCE_MAX }));
+    expect(loadSettings().tolerance).toBe(TOLERANCE_MAX);
+
+    await user.click(automatic);
+    expect(slider).toBeDisabled();
+    expect(slider).toHaveValue(String(autoValue));
+    expect(loadSettings().tolerance).toBe('auto');
   });
 
   it('singing unguided turns the live guide into a hint', async () => {

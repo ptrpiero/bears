@@ -8,6 +8,7 @@ import { home } from './pages/home';
 const board = (page: Page) => home(page).piano.getByRole('group', { name: en['piano.keyboard'] });
 const key = (page: Page, midi: number) =>
   board(page).getByRole('button', { name: spokenNoteName(midi, 'en'), exact: true });
+const keyLabel = (page: Page, midi: number) => key(page, midi).getByText(noteName(midi, 'en'), { exact: true });
 const heldWhite = /bg-\[color-mix/;
 
 async function openPiano(page: Page): Promise<void> {
@@ -159,10 +160,42 @@ test('piano: an octave command moves the reference and keeps the new C in view @
   await up.click();
   const c6 = key(page, MIDDLE_C + 24);
   await expect(c6).toBeInViewport({ ratio: 1 });
-  await expect(c6).toHaveClass(/ring-zinc-900/);
+  await expect(keyLabel(page, MIDDLE_C + 24)).toHaveCSS('text-decoration-line', 'underline');
+  await expect(keyLabel(page, MIDDLE_C + 12)).toHaveCSS('text-decoration-line', 'none');
   await expect(piano.getByRole('status').getByText(t('piano.base', { note: spokenNoteName(MIDDLE_C + 24, 'en') }))).toHaveClass('sr-only');
   await page.keyboard.press('KeyZ');
-  await expect(key(page, MIDDLE_C + 12)).toHaveClass(/ring-zinc-900/);
+  await expect(keyLabel(page, MIDDLE_C + 12)).toHaveCSS('text-decoration-line', 'underline');
+  await expect(keyLabel(page, MIDDLE_C + 24)).toHaveCSS('text-decoration-line', 'none');
+});
+
+test('piano: the reference underline is separate from keyboard focus and the pressed fill @layout @engines', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const reference = key(page, MIDDLE_C);
+  const label = keyLabel(page, MIDDLE_C);
+  await expect(label).toBeInViewport();
+  await expect(label).toHaveCSS('text-decoration-line', 'underline');
+  await expect(label).toHaveCSS('text-decoration-thickness', '2px');
+  await expect(reference).toHaveCSS('box-shadow', 'none');
+  for (const nearby of [MIDDLE_C - 12, MIDDLE_C + 12]) {
+    await expect(keyLabel(page, nearby)).toHaveCSS('text-decoration-line', 'none');
+  }
+
+  await reference.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(key(page, MIDDLE_C + 1)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(reference).toBeFocused();
+  await expect(reference).toHaveCSS('outline-style', /auto|solid/);
+  await expect(reference).toHaveCSS('outline-offset', '-4px');
+
+  await page.keyboard.down('KeyA');
+  await expect(reference).toHaveClass(heldWhite);
+  await expect(label).toHaveCSS('text-decoration-line', 'underline');
+  await expect(label).toHaveCSS('text-decoration-color', 'rgb(24, 24, 27)');
+  await page.keyboard.up('KeyA');
+  await expect(reference).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
 
 test('piano: octave labels stay legible and touch targets respect instrument geometry @layout', async ({ page, seed }) => {
@@ -188,7 +221,7 @@ test('piano: octave labels stay legible and touch targets respect instrument geo
   await expect(labels).toHaveCount((LAST_KEY - LOWEST_BASE_C) / 12 + 1);
   await expect(labels.first()).toHaveCSS('color', 'rgb(82, 82, 91)');
   await expect(key(page, LOWEST_BASE_C)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-  await expect(key(page, MIDDLE_C)).toHaveClass(/ring-zinc-900/);
+  await expect(keyLabel(page, MIDDLE_C)).toHaveCSS('color', 'rgb(24, 24, 27)');
 
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });

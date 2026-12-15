@@ -6,7 +6,7 @@ import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../i18n/fo
 import { modeLabel } from '../i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { effectiveTolerance, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
 import type { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
@@ -46,6 +46,8 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
   const toleranceId = useId();
   const autoPlayId = useId();
   const nameBase = useId();
+  const spellingHelpId = `${nameBase}-spelling-help`;
+  const toleranceHelpId = `${nameBase}-tolerance-help`;
   const { canInstall, install } = installation;
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
@@ -105,17 +107,21 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
             )}
             onChange={(next) => onChange({ language: next })}
           />
-          <p className="pt-1 text-sm font-medium">{t('settings.noteNames')}</p>
-          <Segmented
-            name={`${nameBase}-accidentals`}
-            label={t('settings.noteNames')}
-            value={settings.accidentals}
-            options={ACCIDENTAL_PREFERENCES.map((id) => ({
-              id,
-              label: t(id === 'auto' ? 'settings.accidentalsAuto' : id === 'sharp' ? 'settings.sharps' : 'settings.flats'),
-            }))}
-            onChange={(next) => onChange({ accidentals: next })}
-          />
+          <div className="space-y-2 pt-1">
+            <p className="text-sm font-medium">{t('settings.noteNames')}</p>
+            <p id={spellingHelpId} className="text-sm text-muted">{t('settings.noteNamesHelp')}</p>
+            <Segmented
+              name={`${nameBase}-accidentals`}
+              label={t('settings.noteNames')}
+              describedBy={spellingHelpId}
+              value={settings.accidentals}
+              options={ACCIDENTAL_PREFERENCES.map((id) => ({
+                id,
+                label: t(id === 'auto' ? 'settings.accidentalsAuto' : id === 'sharp' ? 'settings.sharps' : 'settings.flats'),
+              }))}
+              onChange={(next) => onChange({ accidentals: next })}
+            />
+          </div>
         </Fieldset>
 
         {showMode && (
@@ -148,13 +154,27 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
                 </button>
               </div>
             )}
-            <div className="space-y-1">
-              <div className="flex justify-between text-sm">
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
                 <label htmlFor={toleranceId} className="font-medium">
                   {t('settings.tolerance')}
                 </label>
-                <output htmlFor={toleranceId}>{t('settings.toleranceValue', { n: tolerance })}</output>
+                <output htmlFor={toleranceId} className="shrink-0 tabular-nums">{t('settings.toleranceValue', { n: tolerance })}</output>
               </div>
+              <p id={toleranceHelpId} className="text-sm text-muted">
+                {t('settings.toleranceHelp', { n: TOLERANCE_DEFAULT })}
+              </p>
+              <Segmented
+                name={`${nameBase}-tolerance`}
+                label={t('settings.tolerance')}
+                describedBy={toleranceHelpId}
+                value={automaticTolerance ? 'auto' : 'manual'}
+                options={[
+                  { id: 'auto', label: t('settings.toleranceAuto') },
+                  { id: 'manual', label: t('settings.toleranceManual') },
+                ]}
+                onChange={(mode) => onChange({ tolerance: mode === 'auto' ? 'auto' : tolerance })}
+              />
               <input
                 id={toleranceId}
                 type="range"
@@ -163,19 +183,11 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
                 step={5}
                 value={tolerance}
                 disabled={automaticTolerance}
+                aria-describedby={toleranceHelpId}
                 aria-valuetext={t('settings.toleranceValue', { n: tolerance })}
                 onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
                 className="h-11 w-full accent-accent-strong disabled:opacity-50"
               />
-              <label className="flex min-h-11 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={automaticTolerance}
-                  onChange={(e) => onChange({ tolerance: e.target.checked ? 'auto' : tolerance })}
-                  className="size-5 accent-accent-strong"
-                />
-                {t('settings.toleranceAuto')}
-              </label>
             </div>
             <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>
             <Segmented
