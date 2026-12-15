@@ -41,8 +41,8 @@ export interface SingAttempt {
 
 /**
  * The attempt state machine of a singing round. An attempt starts on `toggle()` (the record tap),
- * ignores the microphone for QUIET_AFTER_START_MS, collects the samples and ends on silence, a second
- * tap or a held hit (`isAttemptOver`); its last stable note is evaluated against the target. An
+ * ignores the microphone for QUIET_AFTER_START_MS and collects samples until a held note, silence,
+ * the overall limit (`isAttemptOver`) or a second tap. It then evaluates the last stable note. An
  * attempt without any note costs nothing, nor does one dropped because the microphone stopped.
  * Samples live in refs: no render per audio frame. Neutral: it knows a round only by its id and target
  * note, so both singing exercises (intervals and degrees) use it.
@@ -71,7 +71,7 @@ export function useSingAttempt({
   onAttempt: (hit: boolean, result: AttemptResult) => void;
   /** Every frame that is part of the attempt, with the samples so far (live meters). */
   onFrame: AttemptFrameHandler;
-  /** An attempt started, ended or was dropped: the live meters go back to rest. */
+  /** An attempt started or was dropped: the live meters go back to rest. */
   onReset: () => void;
 }): SingAttempt {
   const [recordingId, setRecordingId] = useState(-1);
@@ -99,7 +99,7 @@ export function useSingAttempt({
     const evaluated = evaluateAttempt(items, targetMidi, tolerance, judgeOptions);
     setRecordingId(-1);
     setOutcome({ id: roundId, result: evaluated });
-    onReset();
+    // The result replaces the recording meters. Keep their final frame until then.
     // Without a voice there is nothing to evaluate: the attempt does not count.
     if (evaluated) onAttempt(evaluated.hit, evaluated);
   }
@@ -113,7 +113,7 @@ export function useSingAttempt({
     if (first && time - first.time >= NO_VOICE_HINT_MS && quietId !== roundId && segmentNotes(items).length === 0) {
       setQuietId(roundId);
     }
-    if (isAttemptOver(items, time, targetMidi, tolerance, judgeOptions)) finish(items);
+    if (isAttemptOver(items, time)) finish(items);
   };
 
   // A round change or a stopped microphone drops the attempt without scoring it.

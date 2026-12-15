@@ -134,8 +134,8 @@ export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | nu
 }
 
 /**
- * Hold ring: an arc in the voice's colour that fills while a note is held, around the range
- * check's circle and the record button. It is a progress bar for assistive technology too. Updated
+ * Hold ring: an arc in the voice's colour that fills as a stable note is held. The singing
+ * record button reaches full at NOTE_HOLD_MS and the range check uses its own hold threshold. It is a progress bar for assistive technology too. Updated
  * from outside with `setHoldRing`, without rendering on every frame: its props never change, so a
  * render leaves the values written there alone.
  */

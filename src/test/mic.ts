@@ -157,7 +157,7 @@ export const micModule = {
   isMicSupported: () => !mic.unsupported,
 } satisfies typeof MicModule;
 
-/** A sung note comfortably longer than MIN_NOTE_MS (and shorter than HIT_HOLD_MS). */
+/** A sung note comfortably longer than MIN_NOTE_MS (and shorter than NOTE_HOLD_MS). */
 export const NOTE_MS = MIN_NOTE_MS + 350;
 
 /** One sung attempt: tap record, wait out the quiet start, sing `midi` (fractional allowed), then the silence that ends it. */

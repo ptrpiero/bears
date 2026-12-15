@@ -1,3 +1,5 @@
+import { midiToFrequency } from '../src/audio/midi';
+import { HOLD_RING_LENGTH } from '../src/components/holdRing';
 import { test, expect } from './fixtures';
 import { formatPercent } from '../src/i18n/format';
 import { MAX_POINTS } from '../src/logic/points';
@@ -30,6 +32,25 @@ test.describe('Degrees: Sing', () => {
     await expect(round.stars(2, true)).toBeVisible();
     await expect(round.resolutionPlaying).toBeVisible();
     await expect(round.next).toBeFocused();
+  });
+
+  test('a held off-pitch note fills the ring and ends while the voice goes on', async ({ page, voice }) => {
+    const degrees = await openDegrees(page);
+    await degrees.start.click();
+    const round = degreesSing(page, voice);
+    await round.record.click();
+    await expect(round.holdRing).toHaveAttribute('aria-valuenow', '0');
+    const ring = await round.holdRing.elementHandle();
+    await voice.sing(midiToFrequency(OFF_PITCH));
+    try {
+      await expect(round.result('sing.miss').or(round.result('sing.close'))).toBeVisible();
+      await expect(round.holdRing).toHaveCount(0);
+      expect(await ring.evaluate(node => node.getAttribute('aria-valuenow'))).toBe(String(HOLD_RING_LENGTH));
+      await expect(round.stars(MAX_POINTS - 1)).toBeVisible();
+      await expect(round.record).toBeEnabled();
+    } finally {
+      await voice.silence();
+    }
   });
 
   test('the tonic drone sounds and is a hint; the round shows in the Degrees Sing statistics', async ({ page, voice }) => {

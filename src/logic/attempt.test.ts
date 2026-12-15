@@ -7,13 +7,14 @@ import {
   GUIDE_RANGE_CENTS,
   guideCents,
   guidePosition,
-  HIT_HOLD_MS,
   isAttemptOver,
   MAX_ATTEMPT_MS,
   MAX_GAP_MS,
   MIN_NOTE_MS,
+  NOTE_HOLD_MS,
   noteProgress,
   segmentNotes,
+  SPLIT_CENTS,
   gradeForError,
   voiceLevel,
   type Sample,
@@ -67,37 +68,54 @@ describe('noteProgress', () => {
     expect(noteProgress(hold(0, 500, null), 500)).toBe(0);
   });
 
-  it('grows with the current note and is 1 from MIN_NOTE_MS on', () => {
-    const samples = hold(0, 150, 60); // 0, 50, 100: held for 100 ms
-    expect(noteProgress(samples, 100)).toBe(100 / MIN_NOTE_MS);
-    expect(noteProgress(hold(0, MIN_NOTE_MS + STEP, 60), MIN_NOTE_MS)).toBe(1);
-    expect(noteProgress(hold(0, 1500, 60), 1450)).toBe(1);
+  it('fills on the sample that reaches the hold threshold', () => {
+    const half = NOTE_HOLD_MS / 2;
+    expect(noteProgress(hold(0, MIN_NOTE_MS + STEP, TARGET), MIN_NOTE_MS)).toBe(MIN_NOTE_MS / NOTE_HOLD_MS);
+    expect(noteProgress(hold(0, half + STEP, TARGET), half)).toBe(0.5);
+
+    const beforeFull = [...hold(0, NOTE_HOLD_MS, TARGET), { time: NOTE_HOLD_MS - 1, midi: TARGET }];
+    expect(noteProgress(beforeFull, NOTE_HOLD_MS - 1)).toBeLessThan(1);
+    expect(isAttemptOver(beforeFull, NOTE_HOLD_MS - 1)).toBe(false);
+    const full = [...beforeFull, { time: NOTE_HOLD_MS, midi: TARGET }];
+    expect(noteProgress(full, NOTE_HOLD_MS)).toBe(1);
+    expect(isAttemptOver(full, NOTE_HOLD_MS)).toBe(true);
   });
 
-  it('is the same whatever the pitch: it says nothing about the target', () => {
-    for (const ms of [100, 200, 400]) {
-      expect(noteProgress(hold(0, ms, 60), ms)).toBe(noteProgress(hold(0, ms, 60.5, 10), ms));
+  it('is the same at different pitches, including small fluctuations', () => {
+    for (const ms of [MIN_NOTE_MS, NOTE_HOLD_MS / 2, NOTE_HOLD_MS]) {
+      expect(noteProgress(hold(0, ms + STEP, TARGET), ms)).toBe(
+        noteProgress(hold(0, ms + STEP, TARGET + 4, 10), ms),
+      );
     }
   });
 
-  it('starts again on a new note', () => {
-    const samples = [...hold(0, 500, 60), ...hold(500, 100, 62)]; // the new note: 500, 550
-    expect(noteProgress(samples, 550)).toBe(STEP / MIN_NOTE_MS);
+  it('starts again on a pitch jump or a gap beyond MAX_GAP_MS', () => {
+    const start = NOTE_HOLD_MS / 2;
+    const first = hold(0, start + STEP, TARGET);
+    const afterJump = [...first, ...hold(start + STEP, 2 * STEP, TARGET + (SPLIT_CENTS + 1) / 100)];
+    expect(noteProgress(afterJump, start + 2 * STEP)).toBe(STEP / NOTE_HOLD_MS);
+    const afterGap = [...first, { time: start + MAX_GAP_MS + 1, midi: TARGET }];
+    expect(noteProgress(afterGap, start + MAX_GAP_MS + 1)).toBe(0);
   });
 
-  it('once the voice stops, is 1 if a note was captured, else 0', () => {
-    expect(noteProgress([...hold(0, 500, 60), ...hold(500, 400, null)], 850)).toBe(1);
-    // A short sound alone does not count as a note.
-    expect(noteProgress([...hold(0, 100, 60), ...hold(100, 400, null)], 450)).toBe(0);
-    // A short blip after a captured note: the attempt evaluates the earlier note.
-    const blip = [...hold(0, 500, 60), ...hold(500, 100, 64), ...hold(600, 400, null)];
-    expect(noteProgress(blip, 950)).toBe(1);
-    expect(segmentNotes(blip)).toHaveLength(1);
+  it('preserves the last captured fraction during silence and discards brief sounds', () => {
+    const lastVoice = NOTE_HOLD_MS / 2;
+    const sung = hold(0, lastVoice + STEP, TARGET);
+    const silence = { time: lastVoice + END_SILENCE_MS, midi: null };
+    expect(noteProgress([...sung, silence], silence.time)).toBe(0.5);
+    expect(noteProgress([...hold(0, MIN_NOTE_MS, TARGET), silence], silence.time)).toBe(0);
+
+    // The short note after a captured one is discarded once the voice falls silent.
+    const brief = [...sung, ...hold(lastVoice + STEP, MIN_NOTE_MS, TARGET + 4), silence];
+    expect(noteProgress(brief, silence.time)).toBe(0.5);
+    expect(segmentNotes(brief)).toHaveLength(1);
   });
 
   it('a gap up to MAX_GAP_MS keeps the current note going', () => {
-    const samples = [...hold(0, 150, 60), { time: 100 + MAX_GAP_MS, midi: 60 }];
-    expect(noteProgress(samples, 100 + MAX_GAP_MS)).toBe(1);
+    const lastVoice = NOTE_HOLD_MS / 2;
+    const resumed = lastVoice + MAX_GAP_MS;
+    const samples = [...hold(0, lastVoice + STEP, TARGET), { time: resumed, midi: TARGET }];
+    expect(noteProgress(samples, resumed)).toBe(resumed / NOTE_HOLD_MS);
   });
 });
 
@@ -225,51 +243,47 @@ describe('voiceLevel', () => {
 });
 
 describe('isAttemptOver', () => {
-  const over = (samples: Sample[], now: number) => isAttemptOver(samples, now, TARGET, TOL);
-  /** Samples held for `ms`, with `now` at the last one. */
-  const held = (ms: number, midi: number, jitter = 0) => {
-    const samples = hold(0, ms + STEP, midi, jitter);
-    return over(samples, (samples[samples.length - 1] as Sample).time);
-  };
-
-  it('does not end without samples or without notes', () => {
-    expect(over([], 5000)).toBe(false);
-    expect(over(hold(0, 3000, null), 3000)).toBe(false);
+  it('does not end before the overall limit without a qualifying note', () => {
+    expect(isAttemptOver([], MAX_ATTEMPT_MS)).toBe(false);
+    expect(isAttemptOver(hold(0, MIN_NOTE_MS, TARGET), END_SILENCE_MS + MIN_NOTE_MS)).toBe(false);
+    expect(isAttemptOver(hold(0, END_SILENCE_MS, null), END_SILENCE_MS)).toBe(false);
   });
 
-  it('ends after a note and some silence', () => {
-    const sung = hold(0, 700, 64);
-    const after = (ms: number) => [...sung, ...hold(700, ms, null)];
-    expect(over(after(END_SILENCE_MS - 100), 700 + END_SILENCE_MS - 100)).toBe(false);
-    expect(over(after(END_SILENCE_MS + 100), 700 + END_SILENCE_MS + 100)).toBe(true);
+  it('ends at the silence threshold after a captured note', () => {
+    const sung = hold(0, MIN_NOTE_MS + STEP, TARGET);
+    const deadline = MIN_NOTE_MS + END_SILENCE_MS;
+    expect(isAttemptOver([...sung, { time: deadline - 1, midi: null }], deadline - 1)).toBe(false);
+    expect(isAttemptOver([...sung, { time: deadline, midi: null }], deadline)).toBe(true);
   });
 
-  it('does not end while singing', () => {
-    expect(over([...hold(0, 700, 60), ...hold(700, 700, 64)], 1400)).toBe(false);
+  it.each([TARGET, TARGET + 4, TARGET - 12])('ends at NOTE_HOLD_MS for pitch %s', (midi) => {
+    const earlier = hold(0, NOTE_HOLD_MS, midi, 10);
+    expect(isAttemptOver(earlier, NOTE_HOLD_MS - STEP)).toBe(false);
+    expect(isAttemptOver([...earlier, { time: NOTE_HOLD_MS, midi }], NOTE_HOLD_MS)).toBe(true);
   });
 
-  it('ends while singing once the target note has been held for HIT_HOLD_MS', () => {
-    expect(held(HIT_HOLD_MS - STEP, TARGET, 10)).toBe(false);
-    expect(held(HIT_HOLD_MS, TARGET, 10)).toBe(true);
-    // In another octave too: the comparison is octave-folded.
-    expect(held(HIT_HOLD_MS, TARGET - 12)).toBe(true);
+  it('restarts the hold after a pitch jump or a long gap', () => {
+    const previousEnd = NOTE_HOLD_MS / 2;
+    const prior = hold(0, previousEnd + STEP, TARGET);
+    const restarted = [
+      { start: previousEnd + STEP, midi: TARGET + (SPLIT_CENTS + 1) / 100 },
+      { start: previousEnd + MAX_GAP_MS + 1, midi: TARGET },
+    ];
+    for (const { start, midi } of restarted) {
+      const before = [...prior, ...hold(start, NOTE_HOLD_MS, midi)];
+      expect(isAttemptOver(before, start + NOTE_HOLD_MS - STEP)).toBe(false);
+      const deadline = start + NOTE_HOLD_MS;
+      expect(isAttemptOver([...before, { time: deadline, midi }], deadline)).toBe(true);
+    }
   });
 
-  it('does not end on a held note outside the tolerance', () => {
-    expect(held(3 * HIT_HOLD_MS, TARGET + (TOL + 10) / 100)).toBe(false);
-    expect(held(3 * HIT_HOLD_MS, TARGET + 1)).toBe(false);
-  });
-
-  it('counts the hold from the start of the target note, not of the attempt', () => {
-    const samples = [...hold(0, 1000, TARGET - 1), ...hold(1000, HIT_HOLD_MS, TARGET)];
-    expect(over(samples, 1000 + HIT_HOLD_MS - STEP)).toBe(false);
-    const longer = [...samples, ...hold(1000 + HIT_HOLD_MS, STEP, TARGET)];
-    expect(over(longer, 1000 + HIT_HOLD_MS)).toBe(true);
-    expect(evaluateAttempt(longer, TARGET, TOL)?.hit).toBe(true);
-  });
-
-  it('times out after the maximum time', () => {
-    expect(over(hold(0, 500, null), MAX_ATTEMPT_MS + 1)).toBe(true);
+  it('times out with silence or changing notes', () => {
+    const duration = NOTE_HOLD_MS / 2;
+    const varying = Array.from({ length: Math.ceil(MAX_ATTEMPT_MS / duration) },
+      (_, index) => hold(index * duration, duration, TARGET + 2 * (index % 2))).flat();
+    expect(isAttemptOver(varying, MAX_ATTEMPT_MS - STEP)).toBe(false);
+    expect(isAttemptOver(varying, MAX_ATTEMPT_MS)).toBe(true);
+    expect(isAttemptOver(hold(0, MAX_ATTEMPT_MS, null), MAX_ATTEMPT_MS)).toBe(true);
   });
 });
 
@@ -295,10 +309,7 @@ describe('exact interval placement', () => {
     expect(evaluate(91, 67)).toMatchObject({ grade: 'miss', placement: 'ok', octaveOffset: 2 });
   });
 
-  it('uses exact judgment for the held-hit shortcut and the live guide', () => {
-    const notes = hold(0, HIT_HOLD_MS + STEP, 55);
-    expect(isAttemptOver(notes, HIT_HOLD_MS, 67, 30, judge)).toBe(false);
-    expect(isAttemptOver(notes, HIT_HOLD_MS, 67, 30)).toBe(true);
+  it('uses exact judgment for the live guide', () => {
     expect(guidePosition(79, 67, GUIDE_RANGE_CENTS, 'exact')).toBe(1);
     expect(guidePosition(55, 67, GUIDE_RANGE_CENTS, 'exact')).toBe(0);
     expect(guidePosition(79, 67)).toBe(0.5);
