@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { useI18n, type TFunction } from '../i18n';
 import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
 import type { IntervalId } from '../logic/intervals';
@@ -14,6 +14,7 @@ import { PracticeToggle, SingSetup } from './PracticeChoice';
 
 interface StartProps {
   settings: Settings;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   onStart: () => void;
   onChange: (patch: Partial<Settings>) => void;
 }
@@ -29,7 +30,7 @@ function levelHint(t: TFunction, ids: readonly IntervalId[], axis?: string, pref
   };
 }
 
-export default function Start({ settings, onStart, onChange }: StartProps) {
+export default function Start({ settings, onStart, onChange, buttonRef }: StartProps) {
   const { t } = useI18n();
   const [sheet, setSheet] = useState<'mode' | 'level' | 'intervals' | null>(null);
   // Only closes the given sheet: picking "Custom" in the level sheet opens the intervals sheet as it closes.
@@ -61,7 +62,7 @@ export default function Start({ settings, onStart, onChange }: StartProps) {
 
       <PracticeToggle value={settings.practice} onChange={(practice) => onChange({ practice })} />
 
-      <StartButton onStart={onStart} />
+      <StartButton onStart={onStart} buttonRef={buttonRef} />
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>

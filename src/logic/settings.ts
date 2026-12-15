@@ -43,7 +43,7 @@ export interface Settings {
   voices: Voice[];
   /** Maximum error in cents for a sung note to count as in tune. */
   tolerance: Tolerance;
-  /** Optional range captured by the existing range check. */
+  /** Active range selected by measurement or set by hand. */
   measuredRange: NoteRange | null;
   /** Singing level (its own progression, separate from listening's). */
   singLevel: LevelSetting;

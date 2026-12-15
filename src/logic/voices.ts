@@ -49,6 +49,11 @@ export function toggleVoice(current: readonly Voice[], voice: Voice): Voice[] {
   return next.length === 0 ? [...current] : VOICES.filter((v) => next.includes(v));
 }
 
+/** The active measured or hand-set range takes precedence over the nominal voice range. */
+export function singingRange({ measuredRange, voices }: { measuredRange: NoteRange | null; voices: readonly Voice[] }): NoteRange {
+  return measuredRange ?? rangeForVoices(voices);
+}
+
 /** Range covering all the chosen voices (the ranges overlap, so it is continuous). */
 export function rangeForVoices(voices: readonly Voice[]): NoteRange {
   const ranges = voices.map((v) => VOICE_RANGES[v]);

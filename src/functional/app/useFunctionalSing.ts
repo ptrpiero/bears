@@ -73,10 +73,9 @@ export interface FunctionalSing {
  * asked. `App` renders `FunctionalSingExercise` while `round` is not null; the attempt itself (segmentation, octave-folded
  * evaluation, live meters) runs there, in the neutral `useSingAttempt`.
  *
- * - Questions: `generateFunctionalQuestion` with `singing` and the voice range `singRange` (App's `rangeForVoices` of the
- *   settings' voices, read at each round, so a change applies to the next one): a new key every round whose cadence's
- *   upper voices and target fit the voice, the level's degrees uniformly (no adaptive selection in Sing), at the chosen
- *   level (the store's, shared with Listen).
+ * - Questions use the measured or nominal singing range from App on every round. The target fits
+ *   that range. Cadence upper voices fit whenever possible, while the cadence bass stays audible.
+ *   The level is shared with Listen.
  * - Start and Next play the cadence only with `autoPlay` on (the degree is never played before the answer); Cadence
  *   replays it, a recording stops it.
  * - Points (`logic/points.ts`, as in interval singing): 3 stars at the first attempt, 2 within three, 1 with a hint,

@@ -67,7 +67,7 @@ describe('singing pool', () => {
       mode: 'ascending', intervals: ['P5'], margin: 0, range: { low: 60, high: 69 },
     });
     expect(singingQuestionPool({ ...s, singCustomIntervals: ['M7', 'P8'] })).toMatchObject({
-      intervals: ['M7', 'P8'], margin: 0, range: VOICE_RANGES.S,
+      intervals: intervalsForSingLevel(1), margin: 0, range: { low: 60, high: 69 },
     });
   });
 });

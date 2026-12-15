@@ -49,7 +49,7 @@
 import { chordBass, closeVoicings, INVERTIBLE_ROOTS } from './chords';
 import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
 import type { DegreeId, Mode } from './degrees';
-import { pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
+import { degreeOfMidi, pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import {
   CHORD_LEVELS,
   degreePositions,
@@ -196,7 +196,15 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const tooMany = lastDegrees.length === MAX_DEGREE_REPEATS && lastDegrees.every((d) => d === lastDegrees[0]) ? lastDegrees[0] : null;
 
   /** The keys with at least one note to ask, each with its degrees and their notes; `strict` applies the repeat rules. */
-  const tonics = singing ? tonicsForRange(range, level) : TONICS;
+  const fittingTonics = singing ? tonicsForRange(range, level) : TONICS;
+  // A short or very low custom range may fit sung notes but no four-part voicing. Keep its
+  // targets in range and use an audible cadence outside it only in that case.
+  const separateCadence = singing && fittingTonics.length === 0;
+  const tonics = separateCadence ? TONICS : fittingTonics;
+  const possibleNotes = (degree: DegreeId, tonic: number): number[] => separateCadence
+    ? Array.from({ length: range.high - range.low + 1 }, (_, i) => range.low + i)
+      .filter((midi) => degreeOfMidi(midi, tonic) === degree)
+    : notesInRange(degree, register, tonic, range);
   const keys = (strict: boolean) =>
     tonics.map((tonic) => ({
       tonic,
@@ -204,7 +212,7 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
         .filter((degree) => !strict || degree !== tooMany)
         .map((degree) => ({
           degree,
-          notes: notesInRange(degree, register, tonic, range).filter((midi) => !strict || midi !== previous?.midi),
+          notes: possibleNotes(degree, tonic).filter((midi) => !strict || midi !== previous?.midi),
         }))
         .filter(({ notes }) => notes.length > 0),
     })).filter(({ choices }) => choices.length > 0);
@@ -226,7 +234,7 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const { degree, notes } =
     forcedChoice.length > 0 ? pick(forcedChoice, rng) : selection ? pickWeighted(choices, selection.weigh(choices.map((c) => c.degree)), rng) : pick(choices, rng);
   const midi = pick(notes, rng);
-  const cadence = singing ? pick(fittingCadences(mode, tonic, range), rng) : pickCadence(mode, rng);
+  const cadence = singing && !separateCadence ? pick(fittingCadences(mode, tonic, range), rng) : pickCadence(mode, rng);
   return { mode, kind: 'degree', tonic, ...cadence, degree, midi };
 }
 

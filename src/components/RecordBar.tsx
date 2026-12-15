@@ -12,6 +12,7 @@ import { HoldRing } from './SingFeedback';
 export default function RecordBar({
   shortcuts = false,
   compactResult = false,
+  skipLabel,
   notice,
   noVoice,
   resolved,
@@ -24,6 +25,7 @@ export default function RecordBar({
 }: {
   /** Only the interval exercise handles R and N. */
   shortcuts?: boolean;
+  skipLabel?: string;
   /** Make room for the sung-interval detail on the shortest landscape screens. */
   compactResult?: boolean;
   /** The microphone's status message (`micMessage`), or null. */
@@ -125,7 +127,7 @@ export default function RecordBar({
             aria-keyshortcuts={shortcuts ? 'N' : undefined}
             className="inline-flex min-h-12 items-center justify-center gap-1 justify-self-end rounded-2xl px-3 font-semibold text-muted transition-colors hover:text-ink"
           >
-            {t('sing.skip')} <ArrowRightIcon />
+            {skipLabel ?? t('sing.skip')} <ArrowRightIcon />
           </button>
         </div>
       )}

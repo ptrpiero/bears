@@ -85,6 +85,13 @@ describe('training page', () => {
     expect(training().getByRole('heading', { name: en['start.title.sing'] })).toBeInTheDocument();
   });
 
+  it('selecting a voice chip clears the measured range', async () => {
+    seedSettings({ practice: 'sing', measuredRange: { low: 52, high: 70 } });
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: en['voice.A.name'] }));
+    expect(loadSettings().measuredRange).toBeNull();
+  });
+
   it('the voice chips toggle the voices, never leaving none', async () => {
     seedSettings({ practice: 'sing', voices: ['S'] });
     const { user } = renderApp();

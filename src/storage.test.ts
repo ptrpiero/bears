@@ -113,6 +113,10 @@ describe('storage', () => {
     expect(loadSettings(wrap({ tolerance: 'auto' })).tolerance).toBe('auto');
     expect(loadSettings(wrap({ tolerance: 'x' })).tolerance).toBe('auto');
     expect(loadSettings(wrap({ measuredRange: { low: 60, high: 65 } })).measuredRange).toBeNull();
+    for (const measuredRange of [{ low: 60, high: 59 }, { low: 20, high: 70 }, { low: 52, high: 109 }, { low: 52.5, high: 70 }]) {
+      expect(loadSettings(wrap({ measuredRange })).measuredRange).toBeNull();
+    }
+    expect(loadSettings(wrap({ measuredRange: { low: 52, high: 59 } })).measuredRange).toEqual({ low: 52, high: 59 });
     // settings saved by an earlier version, without the new fields
     const old = loadSettings(wrap({ mode: 'harmonic', level: 2 }));
     expect(old.mode).toBe('harmonic');
