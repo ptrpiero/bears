@@ -92,9 +92,9 @@ async function checkTrainingSettingsAndStats(page: Page): Promise<void> {
 
 /** The Degrees sing exercise (its hint label included) and the Degrees section of Stats in Sing. */
 async function checkDegreesSing(page: Page): Promise<void> {
-  await page.getByRole('tab', { name: de['pager.degrees'] }).click();
-  await expect(page.getByRole('tab', { name: de['pager.degrees'] })).toHaveAttribute('aria-selected', 'true');
-  await page.getByRole('tabpanel', { name: de['pager.degrees'] }).getByRole('button', { name: de['start.begin'] }).click();
+  await page.getByRole('radio', { name: de['pager.degrees'] }).locator('..').click();
+  await expect(page.getByRole('radio', { name: de['pager.degrees'] })).toBeChecked();
+  await page.getByRole('tabpanel', { name: de['pager.train'] }).getByRole('button', { name: de['start.begin'] }).click();
   await expect(page.getByRole('button', { name: new RegExp(`^${de['functional.drone']}`) })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await expectNoClippedLabels(page.getByRole('main'));

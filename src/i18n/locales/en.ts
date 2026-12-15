@@ -36,7 +36,8 @@ export const dictionary = {
   'pager.degrees': 'Degrees',
   'functional.title': 'Train degrees in a key',
   'pager.piano': 'Piano',
-  'pager.train': 'Intervals',
+  'pager.train': 'Training',
+  'pager.intervals': 'Intervals',
   'pager.tuner': 'Tuner',
 
   'tuner.startLabel': 'Turn on the microphone',

@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Settings } from './logic/settings';
-import { degreeGroup, degreeKey, dialog, degreesStart, headerButton, homePage, renderApp, trainingStart } from './test/app';
+import { swipeTo, selectDegrees, degreeGroup, degreeKey, dialog, degreesStart, headerButton, homePage, renderApp, trainingStart } from './test/app';
 import { engine } from './test/audio';
 import { fq, functionalQuestions, scheduledNotes, startsInCadenceGapMs } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
@@ -15,16 +15,6 @@ const chips = () => {
   const prefix = en['piano.replayLast'].split('{name}')[0]!;
   return pianoPage().queryAllByRole('button').filter((button) => (button.getAttribute('aria-label') ?? '').startsWith(prefix));
 };
-
-// happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
-function swipeTo(index: number): void {
-  const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
-  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
-  act(() => {
-    scroller.scrollLeft = index * 100;
-    fireEvent.scroll(scroller);
-  });
-}
 
 type User = ReturnType<typeof renderApp>['user'];
 const home = (user: User) => user.click(screen.getByRole('button', { name: en['exercise.home'] }));
@@ -45,7 +35,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const asked = fq('5', { tonic: 62 });
     functionalQuestions.push(asked);
     const { user } = renderApp();
-    swipeTo(1);
+    selectDegrees();
     await user.click(degreesStart());
     await home(user);
     engine.playSchedule.mockClear();
@@ -70,6 +60,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     expect(degreesChip()).toBeNull();
     expect(chips()).toHaveLength(1);
     swipeTo(1);
+    selectDegrees();
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
@@ -77,7 +68,8 @@ describe('Piano chip replaying the last Degrees question', () => {
     expect(chips()).toHaveLength(1);
     // And the other way round: an interval exercise after a Degrees one takes the chip back.
     questions.push(question('M3', 60, 'ascending'));
-    swipeTo(0);
+    swipeTo(1);
+    fireEvent.click(screen.getByRole('radio', { name: en['pager.intervals'] }));
     await user.click(trainingStart());
     await home(user);
     await openPiano(user);
@@ -88,14 +80,14 @@ describe('Piano chip replaying the last Degrees question', () => {
   it('stops when the Piano page leaves the view', async () => {
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
-    swipeTo(1);
+    selectDegrees();
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
     swipeTo(2);
     await user.click(degreesChip()!);
     engine.stopAll.mockClear();
-    swipeTo(0);
+    swipeTo(1);
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
@@ -103,7 +95,7 @@ describe('Piano chip replaying the last Degrees question', () => {
   async function replayFromPiano(asked = fq('5')): Promise<User> {
     functionalQuestions.push(asked);
     const { user } = renderApp();
-    swipeTo(1);
+    selectDegrees();
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
@@ -121,7 +113,7 @@ describe('Piano chip replaying the last Degrees question', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     engine.stopAll.mockClear();
-    swipeTo(0);
+    swipeTo(1);
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
@@ -152,6 +144,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const asked = fq('3');
     functionalQuestions.push(asked);
     swipeTo(1);
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('3'));
     expect(engine.playSchedule.mock.calls.at(-1)?.[0]).toEqual(scheduledNotes.resolution(asked));
@@ -172,6 +165,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     engine.playSchedule.mockRejectedValueOnce(new Error('no audio'));
     await user.click(degreesChip()!);
     swipeTo(1);
+    selectDegrees();
     await user.click(degreesStart());
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -196,9 +190,9 @@ describe('Piano chip replaying the last Interval', () => {
     engine.stopAll.mockClear();
     await user.click(chips()[0]!);
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
-    swipeTo(0);
+    swipeTo(1);
     swipeTo(2);
-    swipeTo(0);
+    swipeTo(1);
     expect(engine.stopAll).toHaveBeenCalledTimes(1);
     await act(async () => finish({ total: 1, startsInMs: 0 }));
     swipeTo(2);
@@ -209,7 +203,7 @@ describe('Piano chip replaying the last Interval', () => {
     const user = await visit();
     engine.stopAll.mockClear();
     engine.playInterval.mockClear();
-    swipeTo(0);
+    swipeTo(1);
     expect(engine.stopAll).not.toHaveBeenCalled();
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenCalledTimes(1);

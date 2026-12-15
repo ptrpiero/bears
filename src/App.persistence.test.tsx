@@ -29,7 +29,7 @@ describe('interval persistence', () => {
 
     write.mockClear();
     const { user } = renderApp();
-    for (const name of [en['pager.tuner'], en['pager.piano'], en['pager.degrees'], en['pager.train']]) {
+    for (const name of [en['pager.tuner'], en['pager.piano'], en['pager.train']]) {
       await user.click(screen.getByRole('tab', { name }));
     }
     for (const [open, close] of [

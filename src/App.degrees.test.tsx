@@ -1,7 +1,7 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from './test/audio';
-import { dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
+import { swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
 import { en, spokenDegree, t } from './test/i18n';
 import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from './test/functional';
 import { seedFunctional, seedSettings } from './test/seed';
@@ -13,16 +13,23 @@ describe('Degrees page of the home pager', () => {
     seedSettings();
   });
 
-  it('puts the Degrees tab second, after Intervals, and still opens on Intervals', () => {
+  it('centres Training and opens on Intervals', () => {
     renderApp();
     expect(pagerTabs().map((tab) => tab.textContent)).toEqual([
-      en['pager.train'],
-      en['pager.degrees'],
-      en['pager.piano'],
       en['pager.tuner'],
+      en['pager.train'],
+      en['pager.piano'],
     ]);
     expect(screen.getByRole('tab', { name: en['pager.train'] })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('radio', { name: en['pager.intervals'] })).toBeChecked();
+  });
+
+  it('restores the selected training type after relaunch', () => {
+    const view = renderApp();
+    selectDegrees();
+    view.unmount();
+    renderApp();
+    expect(screen.getByRole('radio', { name: en['pager.degrees'] })).toBeChecked();
   });
 
   it('ignores a leftover feature-flag value and a ?degrees= address: the tab stays and nothing is rewritten', () => {
@@ -32,7 +39,7 @@ describe('Degrees page of the home pager', () => {
     window.history.replaceState(null, '', '/?degrees=off&x=1');
     try {
       renderApp();
-      expect(pagerTabs()).toHaveLength(4);
+      expect(pagerTabs()).toHaveLength(3);
       expect(localStorage.getItem(key)).toBe(stored);
       expect(window.location.search).toBe('?degrees=off&x=1');
     } finally {
@@ -40,23 +47,15 @@ describe('Degrees page of the home pager', () => {
     }
   });
 
-  it('the Degrees page has its heading and is inert while out of view', () => {
+  it('only mounts Degrees when selected', () => {
     renderApp();
-    const page = homePage(en['pager.degrees']);
-    expect(page).toHaveAttribute('inert');
+    expect(screen.queryByRole('heading', { name: en['functional.title'] })).toBeNull();
+    selectDegrees();
+    const page = homePage(en['pager.train']);
     expect(within(page).getByRole('heading', { name: en['functional.title'] })).toBeInTheDocument();
   });
 
   describe('Home from an exercise reopens the page it started from', () => {
-    // happy-dom has no layout: give the scroller a width and scroll it, as a swipe does.
-    const swipeTo = (index: number) => {
-      const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
-      Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
-      act(() => {
-        scroller.scrollLeft = index * 100;
-        fireEvent.scroll(scroller);
-      });
-    };
     const selected = (label: string) => expect(screen.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true');
 
     it('Stats opens on Degrees from the Degrees page and on Intervals from Training', async () => {
@@ -66,8 +65,8 @@ describe('Degrees page of the home pager', () => {
       expect(sectionRadio(en['stats.section.intervals'])).toBeChecked();
       await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
 
-      swipeTo(1);
-      selected(en['pager.degrees']);
+      selectDegrees();
+      selected(en['pager.train']);
       await user.click(headerButton(en['stats.open']));
       expect(sectionRadio(en['stats.section.degrees'])).toBeChecked();
     });
@@ -76,7 +75,7 @@ describe('Degrees page of the home pager', () => {
       const { user } = renderApp();
       swipeTo(2);
       selected(en['pager.piano']);
-      swipeTo(0);
+      swipeTo(1);
       selected(en['pager.train']);
       await user.click(trainingStart());
       await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
@@ -107,11 +106,10 @@ describe('Degrees start page', () => {
     engine.isAudioSupported.mockReturnValue(true);
   });
 
-  // happy-dom has no layout, so the pager cannot scroll to Degrees: its page stays `inert` (still queryable).
-  // Reaching the page by its tab is covered in E2E.
   function openDegrees() {
     const view = renderApp();
-    return { ...view, page: homePage(en['pager.degrees']) };
+    selectDegrees();
+    return { ...view, page: homePage(en['pager.train']) };
   }
 
   const levelChip = (page: HTMLElement, n: number) => within(page).getByRole('button', { name: t('level.n', { n }) });
@@ -177,7 +175,7 @@ describe('Degrees start page', () => {
         name: new RegExp(t('level.n', { n: 2 })),
       }),
     );
-    expect(levelChip(homePage(en['pager.degrees']), 2)).toBeInTheDocument();
+    expect(levelChip(homePage(en['pager.train']), 2)).toBeInTheDocument();
     expect(loadFunctional().level).toBe(2);
     unmount();
 

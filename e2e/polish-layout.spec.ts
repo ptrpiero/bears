@@ -35,10 +35,13 @@ for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [
     await page.goto('/');
     const h = home(page);
     for (const name of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
-      const tab = h.tab(name);
+      const degrees = name === en['pager.degrees'];
+      const label = degrees ? en['pager.train'] : name;
+      const tab = h.tab(label);
       await tab.click();
       await expect(tab).toHaveAttribute('aria-selected', 'true');
-      const panel = h.panel(name);
+      if (degrees) await h.degreesChoice.locator('..').click();
+      const panel = h.panel(label);
       for (const practice of name === en['pager.train'] || name === en['pager.degrees']
         ? [en['practice.choose'], en['practice.sing']] : [null]) {
         if (practice) await panel.getByRole('button', { name: practice, exact: true }).click();

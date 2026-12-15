@@ -7,7 +7,7 @@ import { MAX_POINTS } from '../logic/points';
 import Stats from './Stats';
 import { emptyHistory, TREND_MIN, TREND_THRESHOLD, CONFUSED_MIN } from '../logic/stats';
 import { saveAdaptive, saveStats, loadAdaptive, loadSettings, loadStats } from '../storage';
-import { dialog, headerButton, renderApp, swipeTo } from '../test/app';
+import { dialog, headerButton, renderApp, selectDegrees } from '../test/app';
 import { degreeName, en, t } from '../test/i18n';
 import { degreeSymbol, loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';
 import { seedAdaptive, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../test/seed';
@@ -430,7 +430,7 @@ describe('statistics: Degrees section', () => {
     seedSettings({ practice: 'choose' });
     seedFunctional({ practice: 'sing', sung: [{ degree: '1', points: 3 }] });
     const { user } = renderApp();
-    swipeTo(1);
+    selectDegrees();
     await user.click(headerButton(en['stats.open']));
     const sheet = within(dialog(en['stats.title']));
     expect(sheet.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();

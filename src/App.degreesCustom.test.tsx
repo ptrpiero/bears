@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeKey, degreesStart, dialog, homePage, renderApp, swipeTo } from './test/app';
+import { degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from './test/app';
 import { customSpec, listeningRange, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, MIN_CUSTOM_DEGREES, rightAnswer, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, type DegreeId } from './test/functional';
 import { rangeForVoices } from './logic/voices';
 import { MAX_POINTS } from './logic/points';
@@ -10,7 +10,7 @@ import { fm, fq, functionalQuestions } from './test/functionalQuestions';
 import { degreeName, en, spokenDegree, t } from './test/i18n';
 import { seedFunctional, seedSettings } from './test/seed';
 
-const degreesPage = () => homePage(en['pager.degrees']);
+const degreesPage = () => homePage(en['pager.train']);
 const levelChip = (name: string) => within(degreesPage()).getByRole('button', { name });
 const levelSheet = () => within(dialog(en['start.level']));
 const customRadio = () => levelSheet().getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) });
@@ -23,7 +23,7 @@ const keys = () => within(screen.getByRole('group', { name: en['functional.answe
 
 function openDegrees(): UserEvent {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   return user;
 }
 

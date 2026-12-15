@@ -49,7 +49,7 @@ from Settings.
     when the page goes to the background.
   - The microphone requires HTTPS (or `localhost`) and user consent. Headphones prevent the reference note from
     feeding back into the microphone.
-- **Degrees**: second page of the home screen (after *Intervals*), with the same Listen / Sing toggle. A short cadence
+- **Degrees**: available alongside *Intervals* in *Training*, with the same Listen / Sing toggle. A short cadence
   sets the key, then a note plays and you name its scale degree (the tonic is always 1; levels go from the first
   degrees to the whole major scale, then minor and the chromatic degrees, with a wide register and melodies and
   chords too, or a custom set of degrees), or sing it. After every answer the note's path home is available, and the
@@ -59,8 +59,8 @@ from Settings.
   A G3–D5, T C3–G4, B E2–D4). It is set by the first-run setup and by the voice chips of *Sing* on the Intervals page; with more than one voice selected the questions use their combined range. Listening does not depend on the
   voice: its questions start between C3 and C5 and never go below A2.
 
-- **Piano**: third page of the home screen (after *Degrees*), reachable with a horizontal swipe or from the tab bar at
-  the bottom (*Intervals* / *Degrees* / *Piano* / *Tuner*). The home screen always opens on *Intervals*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
+- **Piano**: rightmost page of the home screen, reachable with a horizontal swipe or from the tab bar at
+  the bottom (*Tuner* / *Training* / *Piano*). The app opens on *Training* and remembers the last selected exercise type. Back from a tool or exercise returns to *Training*. A polyphonic 88-key on-screen keyboard (A0–C8) that scrolls horizontally, opened on
   middle C; notes last as long as the key is held, with a minimum duration for very short taps. It uses the volume and timbre from the settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
   chip replays its last question and highlights its keys.
@@ -84,7 +84,7 @@ from Settings.
   colour palettes: Sky (sky blue, default), Kiwi (acid green), Lemonade (lemon yellow) and Bubblegum (pink). Each palette recolours the whole interface (actions,
   progress, right and wrong answers) and has its own logo, with headphones in the palette's main colour.
 
-- **Tuner**: last page of the home screen (after *Piano*). At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
+- **Tuner**: leftmost page of the home screen. At rest a sample voice plays on the chart to show what it does. Tap to start the microphone; it shows the nearest note, the error in
   cents and a chart with the note as a line in the middle, the in-tune band around it (as wide as the singing
   tolerance) and the neighbouring notes at the edges, where your voice draws a trail over the last 4 seconds, so you
   see both the error and how steady you are. When you stop singing the last note stays, dimmed. Nothing is

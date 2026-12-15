@@ -36,7 +36,7 @@ async function openTuner(user: ReturnType<typeof renderApp>['user']) {
   // happy-dom has no layout and scrollTo does not emit a scroll event.
   Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
   await user.click(tab);
-  await waitFor(() => expect(scroller.scrollLeft).toBeGreaterThan(0));
+  await waitFor(() => expect(scroller.scrollLeft).toBe(0));
   fireEvent.scroll(scroller);
   expect(tab).toHaveAttribute('aria-selected', 'true');
 }
@@ -219,7 +219,7 @@ describe('tuner', () => {
     await user.click(reference());
     const handle = engine.startHeldNote.mock.results[0]?.value;
     const region = tuner();
-    swipeTo(0);
+    swipeTo(1);
     expect(mic.listening.size).toBe(0);
     expect(handle?.release).toHaveBeenCalledOnce();
     expect(region).toHaveAttribute('data-reference', 'false');

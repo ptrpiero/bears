@@ -27,7 +27,7 @@ export function trainingStart(): HTMLElement {
 
 /** The Start button of the Degrees page. */
 export function degreesStart(): HTMLElement {
-  return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
+  return within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] });
 }
 
 /** The degree row's group: "Choose the degree" until the answer, "Listen to the degrees" after it. */
@@ -73,4 +73,8 @@ export function swipeTo(index: number): void {
     scroller.scrollLeft = index * 100;
     fireEvent.scroll(scroller);
   });
+}
+
+export function selectDegrees(): void {
+  fireEvent.click(screen.getByRole('radio', { name: en['pager.degrees'] }));
 }

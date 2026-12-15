@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seededRng } from './test/rng';
-import { degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
+import { selectDegrees, degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
 import {
   ADAPTIVE_ALPHA,
   ADAPTIVE_PRIOR,
@@ -36,6 +36,7 @@ describe('Degrees adaptive selection', () => {
     seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     expect(loadFunctional().adaptive).toBeUndefined();
 
@@ -50,6 +51,7 @@ describe('Degrees adaptive selection', () => {
     expect(loadFunctional().adaptive).toBeUndefined();
     functionalQuestions.push(fq('1'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     const adaptive = loadFunctional().adaptive;
@@ -63,6 +65,7 @@ describe('Degrees adaptive selection', () => {
     seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     let backY = 0;
@@ -98,6 +101,7 @@ describe('Degrees adaptive selection', () => {
     seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     for (let round = 1; round <= CONFUSION_LAST && !forced().includes('5'); round++) await user.click(next());
@@ -113,6 +117,7 @@ describe('Degrees adaptive selection', () => {
     seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
 
@@ -134,6 +139,7 @@ describe('Degrees adaptive selection', () => {
     seedFunctional({ level: 3, answers: [rightAnswer('5'), wrongAnswer('4', '5')] });
     expect(loadFunctional().adaptive).toBeDefined();
     const { user } = renderApp();
+    selectDegrees();
     await user.click(headerButton(en['stats.open']));
     await user.click(screen.getByRole('button', { name: en['stats.reset'] }));
     await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));

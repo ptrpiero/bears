@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
 
 export interface PagerPage {
@@ -10,9 +10,9 @@ export interface PagerPage {
 
 interface HomePagerProps {
   pages: readonly PagerPage[];
-  /** Page shown when the pager opens (every time it is mounted). */
-  initialPage?: number;
-  /** Called with the index of the page in view: once on mount (the initial page) and whenever it changes. */
+  /** Selected page, including programmatic returns to Training. */
+  page: number;
+  /** Called with the index of the page in view: whenever it changes. */
   onPageChange?: (index: number) => void;
 }
 
@@ -24,35 +24,19 @@ function prefersReducedMotion(): boolean {
  * Pages side by side with native horizontal scrolling (scroll-snap): swipe on touch, trackpad and
  * horizontal wheel without handling gestures by hand. The tab bar at the bottom is the explicit (and
  * keyboard) alternative to swiping, and shows which page is in view.
- *
- * The tab bar has four equal columns (every label fits at 320 px in every language: `truncate` is the
- * last resort). Its indicator is one element a quarter of the bar wide, moved with `translateX` in
- * `onScroll` through a ref (CSSOM, no React state per frame); a thin separator between the second and
- * third column groups the exercises (Intervals, Degrees) apart from the tools (Piano, Tuner). The bar is a
- * floating rounded card inset from the screen edges (64 px tall, 28 px radius, a soft shadow), compact in
- * short landscape (icon and label in a row).
- *
- * Four pages: the separator sits at the middle of the bar.
  */
-export default function HomePager({ pages, initialPage = 0, onPageChange }: HomePagerProps) {
+export default function HomePager({ pages, page, onPageChange }: HomePagerProps) {
   const { t } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const count = pages.length;
-  const startPage = Math.min(count - 1, Math.max(0, initialPage));
-  const [page, setPage] = useState(startPage);
-  const pageRef = useRef(startPage);
+  const pageRef = useRef(page);
 
   const onPageChangeRef = useRef(onPageChange);
   useEffect(() => {
     onPageChangeRef.current = onPageChange;
   });
-  // The owner learns the page the pager opened on (it may differ from its last report after a remount).
-  useEffect(() => {
-    onPageChangeRef.current?.(pageRef.current);
-  }, []);
-
   /** Moves the indicator to a (fractional) page position; its width is one tab, so the percentage is one page. */
   const placeIndicator = useCallback((progress: number) => {
     if (indicator.current) indicator.current.style.transform = `translateX(${progress * 100}%)`;
@@ -66,32 +50,40 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
     const next = Math.round(progress);
     if (next !== pageRef.current) {
       pageRef.current = next;
-      setPage(next);
       onPageChangeRef.current?.(next);
     }
   }, [count, placeIndicator]);
 
-  // The indicator starts under the initial tab.
+  // Back can change the selected page without a swipe. Avoid interrupting
+  // smooth scrolling when the change came from onScroll itself.
   useLayoutEffect(() => {
-    placeIndicator(pageRef.current);
-  }, [placeIndicator]);
+    const el = scroller.current;
+    if (!el || pageRef.current === page) return;
+    pageRef.current = page;
+    el.scrollTo({ left: page * el.clientWidth, behavior: 'instant' });
+    placeIndicator(page);
+    if (tabs.current.includes(document.activeElement as HTMLButtonElement)) tabs.current[page]?.focus();
+  }, [page, placeIndicator]);
 
-  // Opening, rotation or resize: stay on the current page (the first measure scrolls to `initialPage`).
-  useEffect(() => {
+  // Opening, rotation or resize: stay on the current page.
+  useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => {
+    placeIndicator(pageRef.current);
+    const align = () => {
       el.scrollTo({ left: pageRef.current * el.clientWidth, behavior: 'instant' });
-    });
+    };
+    align();
+    const observer = new ResizeObserver(align);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [placeIndicator]);
 
   function goTo(next: number, focus = false): void {
     const el = scroller.current;
     if (!el) return;
     const target = Math.min(count - 1, Math.max(0, next));
-    el.scrollTo({ left: target * el.clientWidth, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    el.scrollTo({ left: target * el.clientWidth, behavior: Math.abs(target - page) > 1 || prefersReducedMotion() ? 'instant' : 'smooth' });
     if (focus) tabs.current[target]?.focus();
   }
 
@@ -108,7 +100,7 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.625rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-9.5rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.625rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-10.25rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
           <div
@@ -132,13 +124,12 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
           role="tablist"
           aria-label={t('pager.label')}
           onKeyDown={onTabKeyDown}
-          className="relative mx-auto grid max-w-lg grid-cols-4 rounded-[28px] border border-line bg-surface shadow-[0_6px_20px_color-mix(in_oklab,var(--ink)_14%,transparent)] short-landscape:max-w-none short-landscape:rounded-2xl"
+          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[28px] border border-line bg-surface shadow-[0_6px_20px_color-mix(in_oklab,var(--ink)_14%,transparent)] short-landscape:max-w-none short-landscape:rounded-2xl"
         >
-          <span aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 h-7 w-px -translate-y-1/2 bg-line short-landscape:h-6" />
           <span
             ref={indicator}
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 left-0 flex h-8 w-1/4 justify-center short-landscape:top-1 short-landscape:h-9"
+            className="pointer-events-none absolute top-2 left-0 flex h-8 w-1/3 justify-center short-landscape:top-1 short-landscape:h-9"
           >
             <span className="h-full w-14 rounded-full bg-accent-soft short-landscape:w-full" />
           </span>

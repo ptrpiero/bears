@@ -5,11 +5,11 @@ import { escapeRegExp, en, singStableNote, t, templatePattern } from '../helpers
 import { expect, type FakeVoice } from '../fixtures';
 import { home } from './home';
 
-/** Opens the Degrees page by its tab and waits until it is the selected one (the pager follows the scroll). */
+/** Selects Degrees within Training. */
 export async function openDegrees(page: Page) {
   const h = home(page);
-  await h.tab(en['pager.degrees']).click();
-  await expect(h.tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+  await h.degreesChoice.locator('..').click();
+  await expect(h.degreesChoice).toBeChecked();
   return {
     start: h.degrees.getByRole('button', { name: en['start.begin'] }),
     chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),

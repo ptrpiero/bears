@@ -38,6 +38,7 @@ export interface Settings {
   language: LanguagePreference;
   /** Enharmonic spelling of note names, independent of the language. */
   accidentals: AccidentalPreference;
+  trainingDomain: 'intervals' | 'degrees';
   practice: Practice;
   /** Vocal range used to generate the questions. */
   voices: Voice[];
@@ -70,6 +71,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   palette: DEFAULT_PALETTE,
   language: 'system',
   accidentals: DEFAULT_ACCIDENTALS,
+  trainingDomain: 'intervals',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
   tolerance: 'auto',
@@ -129,6 +131,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     accidentals: isAccidentalPreference(r.accidentals) ? r.accidentals : d.accidentals,
+    trainingDomain: r.trainingDomain === 'degrees' ? 'degrees' : 'intervals',
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],

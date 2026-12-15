@@ -37,7 +37,8 @@ const dictionary: Dictionary = {
   'pager.degrees': 'Graus',
   'functional.title': 'Treine os graus em uma tonalidade',
   'pager.piano': 'Piano',
-  'pager.train': 'Intervalos',
+  'pager.train': 'Treino',
+  'pager.intervals': 'Intervalos',
   'pager.tuner': 'Afinador',
 
   'tuner.startLabel': 'Ligar o microfone',

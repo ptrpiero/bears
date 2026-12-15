@@ -50,7 +50,7 @@ describe('one day streak for both domains', () => {
     expect(flame(1)).toBeInTheDocument();
     expect(flame(1)?.querySelector('svg')).not.toHaveClass('motion-safe:animate-flame');
 
-    await user.click(screen.getByRole('tab', { name: en['pager.degrees'] }));
+    await user.click(screen.getByRole('radio', { name: en['pager.degrees'] }));
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
 

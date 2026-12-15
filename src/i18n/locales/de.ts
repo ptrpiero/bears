@@ -36,7 +36,8 @@ const dictionary: Dictionary = {
   'pager.degrees': 'Stufen',
   'functional.title': 'Trainiere Stufen in einer Tonart',
   'pager.piano': 'Klavier',
-  'pager.train': 'Intervalle',
+  'pager.train': 'Training',
+  'pager.intervals': 'Intervalle',
   'pager.tuner': 'Stimmgerät',
 
   'tuner.startLabel': 'Mikrofon einschalten',

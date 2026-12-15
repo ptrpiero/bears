@@ -14,7 +14,7 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await page.goto('/');
       await waitForAppFont(page);
       const tabs = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] }).getByRole('tab');
-      await expect(tabs).toHaveCount(4);
+      await expect(tabs).toHaveCount(3);
       // The label is `truncate`d: wider text would end in an ellipsis.
       await expect
         .poll(() =>
@@ -32,7 +32,7 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await expect.poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
     });
 
-    test(`${language}: four equal tab columns, the bar floats above the bottom of the screen and below the page`, async ({
+    test(`${language}: three equal tab columns, the bar floats above the bottom of the screen and below the page`, async ({
       page,
       seed,
     }) => {
@@ -41,7 +41,7 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await waitForAppFont(page);
       const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
       const tabs = list.getByRole('tab');
-      await expect(tabs).toHaveCount(4);
+      await expect(tabs).toHaveCount(3);
       await expect
         .poll(() => tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width)).then((w) => Math.max(...w) - Math.min(...w)))
         .toBeLessThanOrEqual(1);

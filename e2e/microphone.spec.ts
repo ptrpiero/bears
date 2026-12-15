@@ -4,6 +4,17 @@ import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
+test('Back from a singing exercise stops capture and restores Training', async ({ page, seed, voice }) => {
+  await seed({ settings: { practice: 'sing' } });
+  await page.goto('/');
+  const h = home(page);
+  await h.start();
+  await expect.poll(() => voice.liveTracks()).toBe(1);
+  await page.goBack();
+  await expect(h.startButton).toBeVisible();
+  await expect.poll(() => voice.liveTracks()).toBe(0);
+});
+
 // Regression (#49): a stop while the permission prompt is still open (getUserMedia pending) used to
 // leave the microphone on once the permission arrived, with no way to turn it off.
 test.describe('microphone stopped while the permission is pending', () => {
@@ -52,7 +63,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await expect.poll(() => voice.pendingRequests()).toBe(1);
 
     await degreesSing(page, voice).home.click();
-    await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+    await expect(home(page).degreesChoice).toBeChecked();
     await expect(degrees.start).toBeVisible();
     await voice.grant();
     await expect.poll(() => voice.trackState()).toBe('ended');
