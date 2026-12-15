@@ -12,6 +12,7 @@ import SaveNotice from './components/SaveNotice';
 import UpdateNotice from './components/UpdateNotice';
 import { useTheme } from './theme';
 import { useInstallPrompt } from './useInstallPrompt';
+import type { Language } from './i18n/translations';
 import { I18nProvider, useI18n } from './i18n';
 import { intervalName, intervalShort } from './i18n/labels';
 import { useDayStreak } from './app/useDayStreak';
@@ -34,13 +35,17 @@ const FunctionalExercise = deferredView(() => import('./functional/components/Fu
 const FunctionalSingExercise = deferredView(() => import('./functional/components/FunctionalSingExercise'));
 
 /** App owns persistence, the home layout and the bridge between Intervals and Degrees (D18). */
-export default function App() {
+export default function App({ entryLanguage }: { entryLanguage?: Language }) {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
+  // Once the user changes language, returning to Auto follows the browser again.
+  const [hint, setHint] = useState(entryLanguage);
+  const preference = store.settings.language;
+  if (hint && preference !== 'system') setHint(undefined);
   // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
   const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
-    <I18nProvider preference={store.settings.language} accidentals={store.settings.accidentals}>
+    <I18nProvider preference={preference === 'system' && hint ? hint : preference} accidentals={store.settings.accidentals}>
       <AppContent store={store} saveNotice={saveNotice} functional={functional} />
     </I18nProvider>
   );
