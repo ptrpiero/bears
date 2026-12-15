@@ -15,12 +15,12 @@ interface PianoKeyProps {
   register: (midi: number, element: HTMLButtonElement | null) => void;
 }
 
-function keyFill(black: boolean, held: boolean, reference: boolean, mark: PianoKeyProps['mark']): string {
+function keyFill(black: boolean, held: boolean, mark: PianoKeyProps['mark']): string {
   const neutral = black ? 'bg-zinc-900' : 'bg-white';
   if (held) return black ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--accent)_40%,white)]';
   if (mark === 'end') return 'bg-accent-key';
   if (mark === 'start') return `${black ? neutral : 'bg-accent-soft'} ring-4 ring-inset ring-accent-key`;
-  return reference ? 'bg-white ring-2 ring-inset ring-zinc-900' : neutral;
+  return neutral;
 }
 
 /**
@@ -34,6 +34,9 @@ const PianoKey = memo(function PianoKey({
 }: PianoKeyProps) {
   const { noteName, spokenNoteName } = useI18n();
   const release = () => onRelease(midi);
+  const labelStyle = reference
+    ? `font-bold text-[#18181b] underline decoration-2 underline-offset-2 ${held ? 'decoration-current' : 'decoration-accent-key'}`
+    : 'font-semibold text-[#52525b]';
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -84,12 +87,12 @@ const PianoKey = memo(function PianoKey({
         black
           ? 'z-10 h-3/5 border border-t-0 border-black/60 shadow-md focus-visible:outline-white'
           : 'h-full focus-visible:outline-zinc-900'
-      } ${keyFill(black, held, reference, mark)}`}
+      } ${keyFill(black, held, mark)}`}
     >
       {midi % 12 === 0 && (
         <span
           aria-hidden="true"
-          className={`absolute inset-x-0 bottom-1.5 text-center text-xs leading-none ${reference ? 'font-bold text-[#18181b]' : 'font-semibold text-[#52525b]'}`}
+          className={`absolute inset-x-0 bottom-1.5 text-center text-xs leading-none ${labelStyle}`}
         >
           {noteName(midi)}
         </span>

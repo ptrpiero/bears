@@ -1,6 +1,7 @@
 import { createT, LANGUAGES } from '../src/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
 import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/logic/levels';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX } from '../src/logic/singing';
 import { test, expect } from './fixtures';
 import { escapeRegExp, waitForAppFont } from './helpers';
 
@@ -103,25 +104,65 @@ test.describe('listening levels at 320 px @layout', () => {
   }
 });
 
-test.describe('note spelling in Settings at 320 px', () => {
+test.describe('note spelling and singing tolerance in Settings at 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   for (const language of LANGUAGES) {
-    test(`${language}: Auto, sharps and flats fit without clipping`, async ({ page, seed }) => {
+    test(`${language}: spelling and singing controls fit and work by keyboard`, async ({ page, seed }) => {
       const t = createT(language);
-      await seed({ settings: { language } });
+      const singLevel = language === 'it' ? 'custom' : 1;
+      await seed({ settings: { language, practice: 'sing', singLevel } });
       await page.goto('/');
       await waitForAppFont(page);
       await page.getByRole('button', { name: t('app.settings'), exact: true }).click();
       const sheet = page.getByRole('dialog', { name: t('settings.title') });
       const group = sheet.getByRole('radiogroup', { name: t('settings.noteNames') });
+      const standard = group.getByRole('radio', { name: t('settings.accidentalsAuto') });
+      const sharp = group.getByRole('radio', { name: t('settings.sharps') });
+      const flat = group.getByRole('radio', { name: t('settings.flats') });
       await expect(group.getByRole('radio')).toHaveCount(3);
-      await expect(group.getByRole('radio', { name: t('settings.accidentalsAuto') })).toBeChecked();
-      await expect(group).toBeVisible();
-      const overflow = await group.evaluate(el => [...el.querySelectorAll('label')].map(label => label.scrollWidth - label.clientWidth));
-      expect(overflow).toEqual([0, 0, 0]);
-      await group.getByText(t('settings.flats'), { exact: true }).click();
-      await expect(group.getByRole('radio', { name: t('settings.flats') })).toBeChecked();
+      await expect(group).toHaveAccessibleDescription(t('settings.noteNamesHelp'));
+      await expect(standard).toBeChecked();
+      await standard.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(sharp).toBeFocused();
+      await expect(sharp).toBeChecked();
+      await page.keyboard.press('ArrowRight');
+      await expect(flat).toBeFocused();
+      await expect(flat).toBeChecked();
+      await group.getByText(t('settings.accidentalsAuto'), { exact: true }).click();
+      await expect(standard).toBeChecked();
+
+      const modes = sheet.getByRole('radiogroup', { name: t('settings.tolerance') });
+      const automatic = modes.getByRole('radio', { name: t('settings.toleranceAuto') });
+      const manual = modes.getByRole('radio', { name: t('settings.toleranceManual') });
+      const slider = sheet.getByRole('slider', { name: t('settings.tolerance') });
+      const autoValue = effectiveTolerance('auto', singLevel);
+      await expect(modes).toHaveAccessibleDescription(t('settings.toleranceHelp', { n: TOLERANCE_DEFAULT }));
+      await expect(automatic).toBeChecked();
+      await expect(slider).toBeDisabled();
+      await expect(slider).toHaveValue(String(autoValue));
+      await automatic.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(manual).toBeFocused();
+      await expect(manual).toBeChecked();
+      await expect(manual.locator('..')).toHaveCSS('outline-width', '3px');
+      await page.keyboard.press('Tab');
+      await expect(slider).toBeFocused();
+      await expect(slider).toBeEnabled();
+      await page.keyboard.press('End');
+      await expect(slider).toHaveValue(String(TOLERANCE_MAX));
+
+      await modes.getByText(t('settings.toleranceAuto'), { exact: true }).click();
+      await expect(automatic).toBeChecked();
+      await expect(slider).toBeDisabled();
+      await expect(slider).toHaveValue(String(autoValue));
+
+      for (const control of [group, modes]) {
+        const overflow = await control.evaluate(el => [...el.querySelectorAll('label')].map(label => label.scrollWidth - label.clientWidth));
+        expect(overflow).toEqual(control === group ? [0, 0, 0] : [0, 0]);
+      }
+      expect(await sheet.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
     });
   }
 });

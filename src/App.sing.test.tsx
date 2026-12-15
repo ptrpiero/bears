@@ -217,7 +217,7 @@ describe('singing flow', () => {
     questions.push(question('M2', 62));
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
-    await user.click(screen.getByRole('checkbox', { name: en['settings.toleranceAuto'] }));
+    await user.click(screen.getByRole('radio', { name: en['settings.toleranceManual'] }));
     const tolerance = TOLERANCE_DEFAULT + 15;
     fireEvent.change(within(dialog(en['settings.title'])).getByRole('slider', { name: en['settings.tolerance'] }), {
       target: { value: String(tolerance) },
