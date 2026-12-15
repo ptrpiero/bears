@@ -8,7 +8,7 @@ import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
 import { effectiveTolerance, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
-import { useInstallPrompt } from '../useInstallPrompt';
+import type { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
 import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
 import Modal from './Modal';
@@ -23,6 +23,7 @@ interface SettingsProps {
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
   onMeasureAgain?: () => void;
+  installation: ReturnType<typeof useInstallPrompt>;
 }
 
 const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
@@ -38,14 +39,14 @@ function Fieldset({ legend, children }: { legend: string; children: ReactNode })
   );
 }
 
-export default function Settings({ open, settings, onChange, onClose, onMeasureAgain }: SettingsProps) {
+export default function Settings({ open, settings, onChange, onClose, onMeasureAgain, installation }: SettingsProps) {
   const { t, language } = useI18n();
   const volumeId = useId();
   const durationId = useId();
   const toleranceId = useId();
   const autoPlayId = useId();
   const nameBase = useId();
-  const { canInstall, install } = useInstallPrompt();
+  const { canInstall, install } = installation;
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const durationText = formatDecimal(language, settings.noteDuration, 1);

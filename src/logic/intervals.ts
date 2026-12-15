@@ -1,3 +1,4 @@
+/** Interval identifiers, semitone distances and the listening and singing subsets. Translation keys name each interval. */
 export type IntervalId =
   | 'P1'
   | 'm2'

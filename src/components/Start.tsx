@@ -16,6 +16,7 @@ interface StartProps {
   settings: Settings;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   onStart: () => void;
+  onPrepare?: () => void;
   onChange: (patch: Partial<Settings>) => void;
 }
 
@@ -30,7 +31,7 @@ function levelHint(t: TFunction, ids: readonly IntervalId[], axis?: string, pref
   };
 }
 
-export default function Start({ settings, onStart, onChange, buttonRef }: StartProps) {
+export default function Start({ settings, onStart, onChange, buttonRef, onPrepare }: StartProps) {
   const { t } = useI18n();
   const [sheet, setSheet] = useState<'mode' | 'level' | 'intervals' | null>(null);
   // Only closes the given sheet: picking "Custom" in the level sheet opens the intervals sheet as it closes.
@@ -54,7 +55,7 @@ export default function Start({ settings, onStart, onChange, buttonRef }: StartP
   return (
     <section
       aria-labelledby="start-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8 short-landscape:max-w-2xl short-landscape:flex-row short-landscape:gap-8 short-landscape:py-2"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8 short-landscape:max-w-2xl short-landscape:flex-row short-landscape:gap-8 short-landscape:py-2 short-portrait:justify-center-safe short-portrait:gap-4 short-portrait:py-3"
     >
       <h2 id="start-title" className="sr-only">
         {t(sing ? 'start.title.sing' : 'start.title.choose')}
@@ -62,7 +63,7 @@ export default function Start({ settings, onStart, onChange, buttonRef }: StartP
 
       <PracticeToggle value={settings.practice} onChange={(practice) => onChange({ practice })} />
 
-      <StartButton onStart={onStart} buttonRef={buttonRef} />
+      <StartButton onStart={onStart} buttonRef={buttonRef} onPrepare={onPrepare} />
 
       <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>

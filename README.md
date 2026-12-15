@@ -140,6 +140,10 @@ Note: the service worker is registered only in the build (`npm run build && npm 
 open app shows a small "New version available – Reload" notice (on the home screen, never during an exercise); the new
 version is used from that tap, or from the next launch once every window of the app is closed.
 
+## Audio and tuning
+
+All pitches use twelve-tone equal temperament with A4 at 440 Hz. The Web Audio playback engine schedules synthesized notes from the timing and gain envelopes in `audio/envelope.ts`. `audio/context.ts` handles the browser AudioContext and interruption lifecycle. Capture has its own context in `audio/useMicPitch.ts`, which reads the microphone and reports pitch frames.
+
 ## Tests
 
 | Suite | Command | Where | What |

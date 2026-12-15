@@ -167,3 +167,19 @@ test('denied measurement offers Choose a voice and hand entry', async ({ page, s
   await sheet.getByRole('button', { name: en['common.done'] }).click();
   await expect(page.getByRole('checkbox', { name: new RegExp(en['voice.mine']) })).toBeChecked();
 });
+
+test('the voice choices fit and the range check has reachable controls @layout', async ({ page, seed }) => {
+  await seed({ settings: { onboarded: false } });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
+  for (const voice of VOICES) {
+    const box = await voiceCard(page, voice).boundingBox();
+    if (!box) throw new Error('The voice control has no bounds');
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  await page.getByRole('button', { name: en['onboarding.measure'] }).click();
+  await expect(page.getByRole('heading', { name: en['onboarding.low'] })).toBeInViewport();
+  await expect(page.getByRole('progressbar', { name: en['sing.noteHeld'] })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

@@ -148,6 +148,13 @@ export function scheduleTotal<N extends PlacedNote>(notes: readonly N[], timbreO
   return Math.max(0, ...noteEnds(notes, timbreOf));
 }
 
+/** G3 is the lowest note that keeps the sine timbre in an Intervals question (D15). */
+export const AUDIBLE_MIN_MIDI = 55;
+
+export function audibleTimbre(timbre: Timbre, lowestMidi: number): Timbre {
+  return timbre === 'sine' && lowestMidi < AUDIBLE_MIN_MIDI ? 'triangle' : timbre;
+}
+
 /**
  * The timbre of a cadence's chords (decision D15): a sine bass (G2–C♯4) is nearly inaudible on phone
  * speakers, so sine plays as triangle, whose harmonics carry it; piano and triangle stay. Only the

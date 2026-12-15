@@ -1,8 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
-import { midiToFrequency } from '../../src/audio/midi';
 import { chordSymbol, type DegreeId, type Mode } from '../../src/test/functional';
 import { chordName, degreeName } from '../../src/test/i18n';
-import { escapeRegExp, en, SING_MS, t, templatePattern } from '../helpers';
+import { escapeRegExp, en, singStableNote, t, templatePattern } from '../helpers';
 import { expect, type FakeVoice } from '../fixtures';
 import { home } from './home';
 
@@ -127,7 +126,7 @@ export function degreesSing(page: Page, voice: FakeVoice) {
   const record = page.getByRole('button', { name: en['sing.record'], exact: true });
   const stop = page.getByRole('button', { name: en['sing.stop'], exact: true });
   const gauge = page.getByRole('img', { name: templatePattern('sing.centsLabel') });
-  const noVoice = page.getByText(en['sing.noVoice'], { exact: true }).and(page.locator(':not([aria-live])'));
+  const holdRing = page.getByRole('progressbar', { name: en['sing.noteHeld'] });
   return {
     heading: page.getByRole('heading', { name: templatePattern('functional.sing') }),
     cadence: page.getByRole('button', { name: new RegExp(`^${escapeRegExp(en['functional.cadence'])}( |$)`) }),
@@ -148,19 +147,16 @@ export function degreesSing(page: Page, voice: FakeVoice) {
     dronePlaying: page.getByRole('button', { name: t('exercise.playing', { label: en['functional.drone'] }) }),
     /** The level offer's accept button ("Go to level 2"). */
     acceptLevel: (n: number) => page.getByRole('button', { name: t('exercise.suggestionAccept', { n }) }),
-    holdRing: page.getByRole('progressbar', { name: en['sing.noteHeld'] }),
+    holdRing,
     stars: (n: number, earned = false) => page.getByRole('img', { name: t.plural(earned ? 'sing.starsEarned' : 'sing.stars', n) }),
     /** Visible result title (the same text is also in a polite live region). */
     result: (key: 'sing.hit' | 'sing.close' | 'sing.miss') => page.getByText(en[key], { exact: true }).and(page.locator(':not([aria-live])')),
 
-    /** One attempt: tap record, hold `midi` for SING_MS of real audio, then silence until the outcome shows. */
+    /** One attempt: tap record and sing a note through the real capture pipeline. */
     async attempt(midi: number): Promise<void> {
       await record.click();
       await expect(stop).toBeVisible();
-      await voice.sing(midiToFrequency(midi));
-      await page.waitForTimeout(SING_MS);
-      await voice.silence();
-      await expect(gauge.or(noVoice)).toBeVisible();
+      await singStableNote(voice, midi, holdRing, gauge);
     },
 
     /** The target, read from the last attempt's error: the note sung, moved by the error it shows, in that octave. */

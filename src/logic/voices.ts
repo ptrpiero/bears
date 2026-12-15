@@ -1,3 +1,4 @@
+/** Nominal SATB ranges and validation for measured ranges. A measured range takes precedence when selected. */
 import { FIRST_KEY, LAST_KEY } from './piano';
 
 export const MIN_MEASURED_SPAN = 7;

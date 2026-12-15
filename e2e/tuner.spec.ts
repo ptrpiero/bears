@@ -1,6 +1,6 @@
 import { TUNER_HOLD_MS } from '../src/logic/hold';
 import { TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS } from '../src/logic/tuner';
-import { DICTIONARIES } from '../src/i18n/translations';
+import { DICTIONARIES } from '../src/test/dictionaries';
 import { noteName, spokenNoteName } from '../src/i18n/format';
 import { midiToFrequency } from '../src/audio/midi';
 import { test, expect } from './fixtures';
@@ -152,7 +152,7 @@ test('tuner: the reference masks capture, follows pitch class and stops in the b
 });
 
 for (const viewport of [{ width: 320, height: 640 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
-  test(`tuner: Stop and Reference fit at ${viewport.width} × ${viewport.height}`, async ({ page, seed }) => {
+  test(`tuner: Stop and Reference fit at ${viewport.width} × ${viewport.height} @layout`, async ({ page, seed }) => {
     const de = DICTIONARIES.de;
     await page.setViewportSize(viewport);
     await seed({ settings: { language: 'de' } });

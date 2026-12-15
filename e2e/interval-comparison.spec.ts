@@ -1,4 +1,4 @@
-import { DICTIONARIES } from '../src/i18n/translations';
+import { DICTIONARIES } from '../src/test/dictionaries';
 import { test, expect } from './fixtures';
 import { en, OFF_PITCH, sendToBackground, waitForAppFont } from './helpers';
 import { home } from './pages/home';

@@ -110,7 +110,10 @@ test('singing fits through silence, a miss and a hit @landscape', async ({ page,
   await checkSize();
   await round.record.click();
   await expect(round.holdRing).toBeInViewport({ ratio: 1 });
-  await page.getByText(en['sing.quiet']).waitFor();
+  const quietAnnouncement = page.locator('[aria-live="polite"]').filter({ hasText: en['sing.quiet'] });
+  await quietAnnouncement.waitFor();
+  await expect(quietAnnouncement).toHaveText(en['sing.quiet']);
+  await expect(page.locator('p[aria-hidden="true"]').filter({ hasText: en['sing.quiet'] })).toBeVisible();
   await checkSize();
   await round.stop.click();
   await round.attempt(OFF_PITCH);

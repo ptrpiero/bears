@@ -1,3 +1,4 @@
+/** Reports the first storage failure in a session and lets the user dismiss the notice. */
 import { useCallback, useState } from 'react';
 
 export interface SaveNoticeState {

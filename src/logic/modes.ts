@@ -1,3 +1,4 @@
+/** Direction and practice modes. Singing excludes harmonic questions, and mixed mode uses the directions offered by the current pool. */
 export type Mode = 'ascending' | 'descending' | 'harmonic' | 'mixed';
 export type Direction = Exclude<Mode, 'mixed'>;
 

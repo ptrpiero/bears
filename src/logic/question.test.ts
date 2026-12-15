@@ -1,3 +1,4 @@
+import { seededRng } from '../test/rng';
 import { describe, expect, it } from 'vitest';
 import { CHOOSE_INTERVAL_IDS, COMPOUND_IDS, getInterval, SING_INTERVAL_IDS } from './intervals';
 import { intervalsForLevel, LISTEN_LEVELS, MAX_LEVEL } from './levels';
@@ -194,4 +195,16 @@ describe('unison', () => {
       expect(q.startMidi).toBeLessThanOrEqual(VOICE_RANGES.B.high);
     }
   });
+});
+
+it('keeps a thousand seeded harmonic draws within the listening register', () => {
+  const rng = seededRng(241);
+  for (let i = 0; i < 1000; i++) {
+    const { startMidi, endMidi } = generateQuestion({ intervals: intervalsForLevel(8), mode: 'harmonic', rng });
+    expect(startMidi).toBeGreaterThanOrEqual(HARMONIC_MIN);
+    expect(endMidi).toBeLessThanOrEqual(LISTEN_HIGHEST);
+  }
+  const compared = comparisonQuestion({ intervalId: 'M3', direction: 'harmonic', startMidi: 66, endMidi: 70 }, 'P12');
+  expect(compared.startMidi).toBeGreaterThanOrEqual(HARMONIC_MIN);
+  expect(compared.endMidi).toBeLessThanOrEqual(LISTEN_HIGHEST);
 });

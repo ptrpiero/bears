@@ -63,24 +63,24 @@ export function GuideLane({
     <div
       role="img"
       aria-label={t('sing.guide')}
-      className={`relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-2xl border border-line bg-surface-2 transition-opacity ${
-        active ? '' : 'opacity-70'
-      }`}
+      className="relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-2xl border border-line bg-surface-2"
     >
-      {GRID.filter((c) => Math.abs(c) < range).map((c) => (
-        <span key={c} aria-hidden="true" className="absolute inset-x-3 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
-      ))}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
-        style={{ top: '50%', height: `${band * 2}%` }}
-      />
-      <span
-        ref={dotRef}
-        aria-hidden="true"
-        className="absolute left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 shadow-md shadow-secondary/40 transition-[top,opacity] duration-75 ease-linear"
-        style={{ top: '50%' }}
-      />
+      <div className={`absolute inset-0 transition-opacity ${active ? '' : 'opacity-70'}`} aria-hidden="true">
+        {GRID.filter((c) => Math.abs(c) < range).map((c) => (
+          <span key={c} aria-hidden="true" className="absolute inset-x-3 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
+        ))}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
+          style={{ top: '50%', height: `${band * 2}%` }}
+        />
+        <span
+          ref={dotRef}
+          aria-hidden="true"
+          className="absolute left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 shadow-md shadow-secondary/40 transition-[top,opacity] duration-75 ease-linear"
+          style={{ top: '50%' }}
+        />
+      </div>
     </div>
   );
 }

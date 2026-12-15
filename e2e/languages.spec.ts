@@ -1,4 +1,5 @@
-import { createT, DICTIONARIES, LANGUAGES } from '../src/i18n/translations';
+import { createT, LANGUAGES } from '../src/i18n/translations';
+import { DICTIONARIES } from '../src/test/dictionaries';
 import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/logic/levels';
 import { test, expect } from './fixtures';
 import { escapeRegExp, waitForAppFont } from './helpers';

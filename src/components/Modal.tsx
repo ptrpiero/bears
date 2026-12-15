@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { CrossIcon } from './icons';
 import { useModalDialog } from './useModalDialog';
 
@@ -46,6 +46,11 @@ const HEADER_CLASS: Record<ModalVariant, string> = {
 
 const CLOSE_CLASS = 'grid shrink-0 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink';
 
+function isOutside(dialog: HTMLDialogElement, x: number, y: number): boolean {
+  const { left, right, top, bottom } = dialog.getBoundingClientRect();
+  return x < left || x >= right || y < top || y >= bottom;
+}
+
 /**
  * A modal `<dialog>` with its header: the title and, with `closeLabel`, a close button. A tap on the
  * backdrop closes it; `close` events of a dialog nested inside it (e.g. Privacy inside Settings)
@@ -53,6 +58,7 @@ const CLOSE_CLASS = 'grid shrink-0 place-items-center rounded-full text-xl text-
  */
 export default function Modal({ open, variant, title, closeLabel, onClose, onOpen, titleId, className = '', children }: ModalProps) {
   const ref = useModalDialog(open, { onOpen });
+  const backdropPressed = useRef(false);
   const ownId = useId();
   const id = titleId ?? ownId;
   const heading =
@@ -65,8 +71,17 @@ export default function Modal({ open, variant, title, closeLabel, onClose, onOpe
       onClose={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+      onPointerDown={event => {
+        backdropPressed.current = event.target === event.currentTarget &&
+          isOutside(event.currentTarget, event.clientX, event.clientY);
+      }}
+      onPointerCancel={() => { backdropPressed.current = false; }}
+      onClick={event => {
+        const pressedOutside = backdropPressed.current;
+        backdropPressed.current = false;
+        const synthesized = event.detail === 0 && event.clientX === 0 && event.clientY === 0;
+        if (pressedOutside && !synthesized && event.target === event.currentTarget &&
+          isOutside(event.currentTarget, event.clientX, event.clientY)) onClose();
       }}
       className={`${DIALOG_CLASS[variant]} ${className}`}
     >

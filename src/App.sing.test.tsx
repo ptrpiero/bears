@@ -364,7 +364,8 @@ describe('singing flow', () => {
     mic.hold(null, NO_VOICE_HINT_MS - 2 * FRAME_MS);
     expect(screen.queryByText(en['sing.quiet'])).not.toBeInTheDocument();
     mic.hold(null, 3 * FRAME_MS);
-    expect(screen.getByText(en['sing.quiet'])).toBeInTheDocument();
+    expect(screen.getByText(en['sing.quiet'], { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
+    expect(screen.getByText(en['sing.quiet'], { selector: '[aria-live="polite"]' })).toBeInTheDocument();
 
     mic.hold(midiToFrequency(q.endMidi), NOTE_MS);
     mic.hold(null, END_SILENCE_MS + FRAME_MS);
@@ -493,7 +494,7 @@ describe('singing flow', () => {
     expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
     expect(recordButton()).toBeEnabled();
     expect(singStats()).toBeUndefined();
-    if (answer === 'refuse') expect(screen.getByRole('status')).toHaveTextContent(en['sing.micDenied']);
+    if (answer === 'refuse') expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
     else expect(mic.listening.size).toBe(1);
   });
 
@@ -594,7 +595,7 @@ describe('hold ring', () => {
 
 describe('singing without sight', () => {
   /** Text of the polite live region that follows the voice (not the visible UI). */
-  const voiceCue = (text: string) => screen.queryByText(text, { selector: '[aria-live]' });
+  const voiceCue = (text: string) => screen.queryByText(text, { selector: '[aria-live] > span' });
 
   function fakeVibrate() {
     const vibrate = vi.fn(() => true);

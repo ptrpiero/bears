@@ -1,33 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { deferredView, useIdlePreload } from './app/deferredViews';
 import { PlayIcon } from './components/icons';
 import HomeScreen from './components/HomeScreen';
-import IntervalExercise from './components/IntervalExercise';
 import type { PianoReplay } from './components/Piano';
 import { useIntervalTraining } from './app/useIntervalTraining';
-import Settings from './components/Settings';
-import Stats from './components/Stats';
-import Themes from './components/Themes';
 import Header from './components/Header';
-import DegreesPage from './functional/components/DegreesPage';
 import { ModeIcon } from './components/ModeIcon';
-import Onboarding from './components/Onboarding';
 import Start from './components/Start';
 import SaveNotice from './components/SaveNotice';
 import UpdateNotice from './components/UpdateNotice';
 import { useTheme } from './theme';
+import { useInstallPrompt } from './useInstallPrompt';
 import { I18nProvider, useI18n } from './i18n';
 import { intervalName, intervalShort } from './i18n/labels';
 import { useDayStreak } from './app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
 import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
-import FunctionalStats from './functional/components/FunctionalStats';
-import FunctionalExercise from './functional/components/FunctionalExercise';
-import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
 import { useFunctionalSing } from './functional/app/useFunctionalSing';
 import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
 import { singingRange } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
+
+const IntervalExercise = deferredView(() => import('./components/IntervalExercise'));
+const Settings = deferredView(() => import('./components/Settings'));
+const Stats = deferredView(() => import('./components/Stats'));
+const Themes = deferredView(() => import('./components/Themes'));
+const DegreesPage = deferredView(() => import('./functional/components/DegreesPage'));
+const Onboarding = deferredView(() => import('./components/Onboarding'));
+const FunctionalStats = deferredView(() => import('./functional/components/FunctionalStats'));
+const FunctionalExercise = deferredView(() => import('./functional/components/FunctionalExercise'));
+const FunctionalSingExercise = deferredView(() => import('./functional/components/FunctionalSingExercise'));
 
 /** App owns persistence, the home layout and the bridge between Intervals and Degrees (D18). */
 export default function App() {
@@ -59,12 +62,14 @@ function AppContent({
   // One streak over the practised days of both domains: the header only ever sees day keys.
   const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays]), [history, functional.practiceDays]);
   const { t } = useI18n();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
   const [measureAgain, setMeasureAgain] = useState(false);
   const trainingStartRef = useRef<HTMLButtonElement>(null);
   const focusAfterOnboarding = useRef(false);
-  const [themesOpen, setThemesOpen] = useState(false);
-  const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
+  const [themesOpen, setThemesOpen] = useState<boolean | null>(null);
+  const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>();
+  const viewsReady = useIdlePreload();
+  const installation = useInstallPrompt();
   // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
   // itself opens on Intervals). A functional exercise started from Degrees therefore returns there.
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
@@ -227,7 +232,8 @@ function AppContent({
             onPageChange={setActivePage}
             settings={settings}
             pianoReplay={pianoReplay}
-            training={<Start buttonRef={trainingStartRef} settings={settings} onStart={handleStart} onChange={updateSettings} />}
+            viewsReady={viewsReady}
+            training={<Start buttonRef={trainingStartRef} settings={settings} onStart={handleStart} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
             degrees={(
               <DegreesPage
                 // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
@@ -252,9 +258,10 @@ function AppContent({
 
       <UpdateNotice hidden={exerciseActive} aboveBar={!onboarding && !exerciseActive} />
 
-      <Settings
+      {settingsOpen !== null && <Settings
         open={settingsOpen}
         settings={settings}
+        installation={installation}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
         onMeasureAgain={() => {
@@ -264,17 +271,17 @@ function AppContent({
           else if (degrees.round) degrees.home();
           setMeasureAgain(true);
         }}
-      />
+      />}
 
-      <Themes
+      {themesOpen !== null && <Themes
         open={themesOpen}
         palette={settings.palette}
         theme={settings.theme}
         onChange={updateSettings}
         onClose={() => setThemesOpen(false)}
-      />
+      />}
 
-      <Stats
+      {statsOpenedAt !== undefined && <Stats
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
@@ -291,7 +298,7 @@ function AppContent({
           functional.resetProgress();
         }}
         onClose={() => setStatsOpenedAt(null)}
-      />
+      />}
     </div>
   );
 }

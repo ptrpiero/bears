@@ -36,6 +36,7 @@ import {
 } from './context';
 import {
   attackSchedule,
+  audibleTimbre,
   ENVELOPES,
   intervalNotes,
   noteRelease,
@@ -473,7 +474,8 @@ export function playInterval(
   playback: IntervalPlayback,
   options: PlayOptions,
 ): Promise<ScheduleResult> {
-  return playSchedule(intervalNotes(firstMidi, secondMidi, playback === 'harmonic', options.duration), options);
+  const timbre = audibleTimbre(options.timbre, Math.min(firstMidi, secondMidi));
+  return playSchedule(intervalNotes(firstMidi, secondMidi, playback === 'harmonic', options.duration), { ...options, timbre });
 }
 
 /** Passing scale or sung comparison, with the same speaker clock as an interval. */

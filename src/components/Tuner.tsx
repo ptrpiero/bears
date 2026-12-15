@@ -30,7 +30,7 @@ export default function Tuner({ volume, active }: TunerProps) {
       aria-label={t('pager.tuner')}
       // The readout and reference attributes are updated through refs on each frame.
       data-status="idle"
-      className="group mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 short-landscape:grid short-landscape:max-w-3xl short-landscape:grid-cols-[14.5rem_1fr] short-landscape:grid-rows-[auto_auto] short-landscape:content-center short-landscape:gap-x-8 short-landscape:gap-y-2 short-landscape:py-2"
+      className="group mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-6 py-6 short-landscape:grid short-landscape:max-w-3xl short-landscape:grid-cols-[14.5rem_1fr] short-landscape:grid-rows-[auto_auto] short-landscape:content-center short-landscape:gap-x-8 short-landscape:gap-y-2 short-landscape:py-2 short-portrait:justify-center-safe short-portrait:gap-4 short-portrait:py-3"
     >
       <p ref={live} aria-live="polite" className="sr-only" />
 
@@ -68,7 +68,7 @@ export default function Tuner({ volume, active }: TunerProps) {
           onClick={start}
           disabled={mic.status === 'unsupported' || mic.status === 'requesting'}
           aria-label={t('tuner.startLabel')}
-          className="group/start relative grid size-36 shrink-0 place-items-center rounded-full outline-offset-8 disabled:opacity-60 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:size-32 short-landscape:self-end"
+          className="group/start relative grid size-36 short-portrait:size-34 shrink-0 place-items-center rounded-full outline-offset-8 disabled:opacity-60 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:size-32 short-landscape:self-end"
         >
           <span
             aria-hidden="true"
@@ -90,7 +90,7 @@ export default function Tuner({ volume, active }: TunerProps) {
       <div
         role="img"
         aria-label={t('tuner.lane')}
-        className={`relative h-56 w-full overflow-hidden rounded-3xl border border-line bg-surface transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:h-[min(13rem,calc(100dvh-8.625rem))] short-landscape:self-center ${
+        className={`relative h-56 w-full shrink-0 short-portrait:h-[clamp(8rem,26dvh,14rem)] overflow-hidden rounded-3xl border border-line bg-surface transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:h-[min(13rem,calc(100dvh-8.625rem))] short-landscape:self-center ${
           listening ? '' : 'opacity-80'
         }`}
       >
@@ -112,14 +112,14 @@ export default function Tuner({ volume, active }: TunerProps) {
         />
       </div>
 
-      <div className="flex min-h-14 flex-col items-center justify-center gap-3 short-landscape:col-start-1 short-landscape:row-start-2 short-landscape:self-start">
+      <div className="flex min-h-14 short-portrait:min-h-12 flex-col items-center justify-center gap-3 short-landscape:col-start-1 short-landscape:row-start-2 short-landscape:self-start">
         {listening && (
-          <div className="flex min-h-14 items-center gap-3">
+          <div className="flex min-h-14 short-portrait:min-h-12 items-center gap-3">
             <button
               type="button"
               ref={controlRef}
               onClick={stopListening}
-              className="inline-flex min-h-14 items-center gap-2 rounded-full border border-line bg-surface px-7 font-display text-lg font-bold text-ink transition hover:border-accent active:scale-95 short-landscape:px-2.5"
+              className="inline-flex min-h-14 short-portrait:min-h-12 items-center gap-2 rounded-full border border-line bg-surface px-7 font-display text-lg font-bold text-ink transition hover:border-accent active:scale-95 short-landscape:px-2.5"
             >
               <StopIcon className="text-xl" />
               {t('tuner.stop')}

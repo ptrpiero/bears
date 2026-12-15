@@ -87,6 +87,7 @@ export function comparisonQuestion(question: Question, intervalId: IntervalId): 
   let startMidi = question.startMidi;
   while (startMidi + delta < LOWEST_NOTE) startMidi += 12;
   while (startMidi + delta > LISTEN_HIGHEST) startMidi -= 12;
+  if (direction === 'harmonic') startMidi = Math.max(HARMONIC_MIN, startMidi);
   return { intervalId, direction, startMidi, endMidi: startMidi + delta };
 }
 

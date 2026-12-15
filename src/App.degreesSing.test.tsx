@@ -281,7 +281,7 @@ describe('Degrees: Sing', () => {
   it('a denied microphone says so', async () => {
     mic.deny = true;
     await startSinging();
-    expect(screen.getByRole('status')).toHaveTextContent(en['sing.micDenied']);
+    expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
   });
 
   it('Home stops the microphone and goes back to the Degrees page', async () => {

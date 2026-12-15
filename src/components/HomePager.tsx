@@ -104,11 +104,11 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* Short landscape: the pages' height is what the header (4.25 rem with its top padding) and the compact bar with its padding (2.875 + 0.5 rem) leave. */}
+      {/* Short viewports leave room for the header and tab bar. The active panel handles any overflow. */}
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.625rem)] short-landscape:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.625rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-9.5rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
           <div
@@ -119,7 +119,7 @@ export default function HomePager({ pages, initialPage = 0, onPageChange }: Home
             inert={page !== i}
             // `relative`: absolutely positioned content (e.g. `sr-only` headings) stays inside the
             // scroller; otherwise pages out of view widen the document and mobile browsers zoom out.
-            className="relative flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto"
+            className="relative flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto short-portrait:overflow-y-auto short-portrait:overscroll-y-contain"
           >
             {item.render(page === i)}
           </div>

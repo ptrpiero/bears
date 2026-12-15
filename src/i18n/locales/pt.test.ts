@@ -1,3 +1,4 @@
+import '../../test/dictionaries';
 import { describe, expect, it } from 'vitest';
 import { formatDecimal, formatPercent, noteName } from '../format';
 import { createT, localeOf, pluralCategory, resolveLanguage, translatePlural } from '../translations';

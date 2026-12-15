@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { DICTIONARIES } from '../src/i18n/translations';
+import { DICTIONARIES } from '../src/test/dictionaries';
 import type { Attempt } from '../src/logic/stats';
 import { test, expect, type Page } from './fixtures';
 import { expectNoHorizontalOverflow, waitForAppFont } from './helpers';

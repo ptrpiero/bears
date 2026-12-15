@@ -230,6 +230,21 @@ describe('playback scheduling', () => {
     }
   });
 
+  it.each([
+    [52, 57, 'ascending', 'triangle'],
+    [57, 52, 'descending', 'triangle'],
+    [55, 62, 'harmonic', 'sine'],
+  ] as const)('shares the audible timbre at %i and %i (%s)', async (first, second, direction, timbre) => {
+    await engine.playInterval(first, second, direction, options);
+    expect(context().oscillators.map(oscillator => oscillator.type)).toEqual([timbre, timbre]);
+  });
+
+  it('keeps the chosen timbre on low notes of the free piano', async () => {
+    await engine.unlockAudio();
+    engine.startHeldNote(48, options);
+    expect(context().oscillators[0]?.type).toBe('sine');
+  });
+
   it('reports the same sequence and speaker timing via playSequence and playSchedule', async () => {
     await engine.unlockAudio();
     context().outputLatency = 0.04;

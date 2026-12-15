@@ -15,6 +15,7 @@ import {
   intervalTotals,
   isEmptyHistory,
   practiceTotals,
+  perDirectionTotals,
   recordAttempt,
   sanitizeHistory,
   scorePercent,
@@ -242,4 +243,20 @@ describe('interval memory', () => {
     expect(driftOf(h, 'P5')).toEqual({ n: TREND_WINDOW, mean: -14, sd: 0 });
     expect(h.recent).toEqual([]);
   });
+});
+
+it('counts each direction independently and includes unattributed legacy attempts in All', () => {
+  const date = new Date(2026, 5, 20);
+  let history = emptyHistory();
+  history = recordAttempt(history, { date, practice: 'choose', intervalId: 'M3', direction: 'ascending', correct: true });
+  history = recordAttempt(history, { date, practice: 'choose', intervalId: 'M3', direction: 'descending', correct: false });
+  history = recordAttempt(history, { date, practice: 'choose', intervalId: 'P5', correct: true });
+  expect(perDirectionTotals(history, 'choose')).toMatchObject({
+    ascending: { attempts: 1, correct: 1 },
+    descending: { attempts: 1, correct: 0 },
+    harmonic: { attempts: 0 },
+    [UNKNOWN_DIRECTION]: { attempts: 1, correct: 1 },
+  });
+  expect(intervalTotals(history, 'choose', 'descending')).toMatchObject([{ id: 'M3', attempts: 1, correct: 0 }]);
+  expect(practiceTotals(history, 'choose')).toMatchObject({ attempts: 3, correct: 2 });
 });

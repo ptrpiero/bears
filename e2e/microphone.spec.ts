@@ -33,7 +33,8 @@ test.describe('microphone stopped while the permission is pending', () => {
     await page.goto('/');
     await voice.holdPermission();
     await home(page).start();
-    await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: en['sing.micRequesting'] })).toHaveText(en['sing.micRequesting']);
+    await expect(page.locator('p[aria-hidden="true"]').filter({ hasText: en['sing.micRequesting'] })).toBeVisible();
 
     await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
     await expect(home(page).startButton).toBeVisible();

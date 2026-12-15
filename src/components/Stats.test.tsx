@@ -458,3 +458,26 @@ describe('statistics: Degrees section', () => {
     expect(loadFunctional().level).toBe(2);
   });
 });
+
+it('filters only the interval rows by direction and resets the filter when closed', async () => {
+  seedSettings();
+  seedStats([
+    { ...choose('M3', true), direction: 'ascending' },
+    { ...choose('M3', false), direction: 'descending' },
+    { ...choose('P5', true), direction: 'ascending' },
+  ]);
+  const { user, sheet } = await openStats();
+  const group = within(sheet.getByRole('radiogroup', { name: en['start.direction'] }));
+  const name = t('interval.M3.name');
+  const row = (correct: number, n: number) => t('stats.intervalValue', { name, correct, n });
+  expect(sheet.getByRole('listitem', { name: row(1, 2) })).toBeInTheDocument();
+  await user.click(group.getByRole('radio', { name: en['mode.descending'] }));
+  expect(sheet.getByRole('listitem', { name: row(0, 1) })).toBeInTheDocument();
+  expect(sheet.queryByText(t('interval.P5.short'), { exact: true })).toBeNull();
+  expect(sheet.getByRole('heading', { name: en['stats.month'] })).toBeInTheDocument();
+  await user.click(sheet.getByRole('button', { name: en['stats.close'] }));
+  await user.click(headerButton(en['stats.open']));
+  const reopened = within(dialog(en['stats.title']));
+  expect(reopened.getByRole('radio', { name: en['stats.direction.all'] })).toBeChecked();
+  expect(reopened.getByRole('listitem', { name: row(1, 2) })).toBeInTheDocument();
+});

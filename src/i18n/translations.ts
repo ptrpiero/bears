@@ -1,42 +1,48 @@
-/**
- * Registry of the UI languages: each one lives in its own module in `locales/`, exporting a single
- * `Locale` object (dictionary, endonym, BCP 47 tag, browser tags, note names; see `types.ts`).
- * Everything else (the `Language` type, the picker, browser resolution, `<html lang>`, plurals,
- * number formatting, storage validation) follows from `LOCALES`.
- *
- * To add a language:
- * 1. Create `locales/<id>.ts` (copy `locales/it.ts`): a `Locale<'<id>'>` with every string of the
- *    English dictionary translated (a missing key fails the build), every plural with `.one` and
- *    `.other` plus any extra category the language needs (`.zero`, `.two`, `.few`, `.many`), its
- *    endonym, tag, browser tags and note names.
- * 2. Import it below and add it to `LOCALES` (the order does not matter: the picker sorts by name).
- * 3. Add its entry to `SHARED` in `translations.test.ts`: the keys allowed to equal English.
- */
-import de from './locales/de';
+/** Synchronous language metadata, with English available at startup and other dictionaries loaded on demand. */
 import en from './locales/en';
-import es from './locales/es';
-import fr from './locales/fr';
-import it from './locales/it';
-import pt from './locales/pt';
+import { LOCALE_METADATA } from './localeMetadata';
 import type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
 
-export const LOCALES = [en, de, es, fr, it, pt] as const;
-
-export type Language = (typeof LOCALES)[number]['id'];
+export type Language = keyof typeof LOCALE_METADATA;
 export type LanguagePreference = 'system' | Language;
 export type { Dictionary, Locale, PluralBase, PluralCategory, TranslationKey } from './types';
 
-/** The default language, and the fallback when no browser language is supported. */
 export const DEFAULT_LANGUAGE: Language = 'en';
+export const LANGUAGES = Object.keys(LOCALE_METADATA) as readonly Language[];
+export const LOCALES = Object.values(LOCALE_METADATA);
 
-export const LANGUAGES: readonly Language[] = LOCALES.map((l) => l.id);
+const loadDictionary = {
+  de: () => import('./locales/de'),
+  es: () => import('./locales/es'),
+  fr: () => import('./locales/fr'),
+  it: () => import('./locales/it'),
+  pt: () => import('./locales/pt'),
+};
 
-const BY_ID = Object.fromEntries(LOCALES.map((l) => [l.id, l])) as Record<Language, Locale<Language>>;
+const dictionaries = new Map<Language, Dictionary>([['en', en.dictionary]]);
+const pending = new Map<Language, Promise<void>>();
 
-export const DICTIONARIES = Object.fromEntries(LOCALES.map((l) => [l.id, l.dictionary])) as Record<
-  Language,
-  Dictionary
->;
+export function registerLocale(locale: Locale<Language>): void {
+  dictionaries.set(locale.id, locale.dictionary);
+}
+
+export function isLocaleLoaded(language: Language): boolean {
+  return dictionaries.has(language);
+}
+
+export function loadLocale(language: Language): Promise<void> {
+  if (language === 'en' || isLocaleLoaded(language)) return Promise.resolve();
+  const existing = pending.get(language);
+  if (existing) return existing;
+  const request = loadDictionary[language]().then(module => registerLocale(module.default))
+    .finally(() => pending.delete(language));
+  pending.set(language, request);
+  return request;
+}
+
+function dictionaryOf(language: Language): Dictionary {
+  return dictionaries.get(language) ?? en.dictionary;
+}
 
 /** Each language's own name (endonym): the same in every UI language. */
 export const LANGUAGE_NAMES = Object.fromEntries(LOCALES.map((l) => [l.id, l.name])) as Record<Language, string>;
@@ -47,8 +53,8 @@ export const LANGUAGE_CHOICES: readonly LanguagePreference[] = [
   ...[...LANGUAGES].sort((a, b) => LANGUAGE_NAMES[a].localeCompare(LANGUAGE_NAMES[b], 'en')),
 ];
 
-export function localeOf(language: Language): Locale<Language> {
-  return BY_ID[language];
+export function localeOf(language: Language): Omit<Locale<Language>, 'dictionary'> {
+  return LOCALE_METADATA[language];
 }
 
 export function isLanguagePreference(value: unknown): value is LanguagePreference {
@@ -86,7 +92,7 @@ function interpolate(text: string, params?: Params): string {
 }
 
 export function translate(language: Language, key: TranslationKey, params?: Params): string {
-  return interpolate(DICTIONARIES[language][key], params);
+  return interpolate(dictionaryOf(language)[key], params);
 }
 
 const pluralRules = new Map<Language, Intl.PluralRules>();
@@ -107,8 +113,8 @@ export function pluralCategory(language: Language, n: number): PluralCategory {
  * language has no key for that category. `{n}` is `n` unless `params` sets it.
  */
 export function translatePlural(language: Language, base: PluralBase, n: number, params?: Params): string {
-  const dictionary = DICTIONARIES[language] as Readonly<Partial<Record<string, string>>>;
-  const text = dictionary[`${base}.${pluralCategory(language, n)}`] ?? DICTIONARIES[language][`${base}.other`];
+  const dictionary = dictionaryOf(language) as Readonly<Partial<Record<string, string>>>;
+  const text = dictionary[`${base}.${pluralCategory(language, n)}`] ?? dictionaryOf(language)[`${base}.other`];
   return interpolate(text, { n, ...params });
 }
 

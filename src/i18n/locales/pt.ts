@@ -1,3 +1,4 @@
+import { LOCALE_METADATA } from '../localeMetadata';
 import type { Dictionary, Locale } from '../types';
 
 /**
@@ -155,6 +156,7 @@ const dictionary: Dictionary = {
   'stats.total': 'Total',
   'stats.today': 'Hoje',
   'stats.day': 'Dia',
+  'stats.direction.all': 'Todas',
   'stats.byInterval': 'Por intervalo',
   'stats.confused': 'Confundido com {name}',
   'stats.trend.flat': 'Você tende a ficar abaixo',
@@ -227,6 +229,7 @@ const dictionary: Dictionary = {
   'stats.resetConfirm': 'Zerar todas as estatísticas?',
   'stats.resetCancel': 'Cancelar',
   'stats.resetAccept': 'Zerar',
+  'intervals.min': 'Pelo menos {n} intervalos.',
   'intervals.title': 'Intervalos incluídos ({n})',
   'settings.sound': 'Som',
   'settings.volume': 'Volume',
@@ -381,17 +384,6 @@ const dictionary: Dictionary = {
   'interval.P12.short': '12ª J',
 };
 
-const pt: Locale<'pt'> = {
-  id: 'pt',
-  name: 'Português',
-  tag: 'pt-BR',
-  browserTags: ['pt'],
-  zeroIsOther: true,
-  noteNames: ['Dó', 'Dó♯', 'Ré', 'Ré♯', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Lá♯', 'Si'],
-  noteNamesFlat: ['Dó', 'Ré♭', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Sol♭', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'],
-  spokenNoteNames: ['Dó', 'Dó sustenido', 'Ré', 'Ré sustenido', 'Mi', 'Fá', 'Fá sustenido', 'Sol', 'Sol sustenido', 'Lá', 'Lá sustenido', 'Si'],
-  spokenNoteNamesFlat: ['Dó', 'Ré bemol', 'Ré', 'Mi bemol', 'Mi', 'Fá', 'Sol bemol', 'Sol', 'Lá bemol', 'Lá', 'Si bemol', 'Si'],
-  dictionary,
-};
+const pt: Locale<'pt'> = { ...LOCALE_METADATA.pt, dictionary };
 
 export default pt;

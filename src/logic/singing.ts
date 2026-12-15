@@ -1,3 +1,4 @@
+/** Singing pitch and tolerance rules. Preferences span 10–50 cents; numbered levels can enforce octave and direction. */
 import { A4_FREQUENCY, A4_MIDI } from '../audio/midi';
 import type { LevelNumber, LevelSetting } from './levels';
 

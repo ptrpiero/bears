@@ -1,3 +1,4 @@
+import { LOCALE_METADATA } from '../localeMetadata';
 import type { Locale } from '../types';
 
 /**
@@ -154,6 +155,7 @@ export const dictionary = {
   'stats.total': 'Total',
   'stats.today': 'Today',
   'stats.day': 'Day',
+  'stats.direction.all': 'All',
   'stats.byInterval': 'By interval',
   'stats.confused': 'Mixed up with {name}',
   'stats.trend.flat': 'You tend to go flat',
@@ -226,6 +228,7 @@ export const dictionary = {
   'stats.resetConfirm': 'Reset all statistics?',
   'stats.resetCancel': 'Cancel',
   'stats.resetAccept': 'Reset',
+  'intervals.min': 'At least {n} intervals.',
   'intervals.title': 'Included intervals ({n})',
   'settings.sound': 'Sound',
   'settings.volume': 'Volume',
@@ -380,16 +383,6 @@ export const dictionary = {
   'interval.P12.short': 'P12',
 };
 
-const en: Locale<'en'> = {
-  id: 'en',
-  name: 'English',
-  tag: 'en',
-  browserTags: ['en'],
-  noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'],
-  noteNamesFlat: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'],
-  spokenNoteNames: ['C', 'C sharp', 'D', 'D sharp', 'E', 'F', 'F sharp', 'G', 'G sharp', 'A', 'A sharp', 'B'],
-  spokenNoteNamesFlat: ['C', 'D flat', 'D', 'E flat', 'E', 'F', 'G flat', 'G', 'A flat', 'A', 'B flat', 'B'],
-  dictionary,
-};
+const en: Locale<'en'> = { ...LOCALE_METADATA.en, dictionary };
 
 export default en;
