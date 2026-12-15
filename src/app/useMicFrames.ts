@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useMicPitch, type FrameHandler } from '../audio/useMicPitch';
 
 /** Attaches a frame handler (null detaches it). */
@@ -22,11 +22,12 @@ export function useMicFrames() {
 /**
  * Registers `handler` for the frames of `useMicFrames` while the component is mounted. A stable
  * wrapper is registered once and always calls the handler of the latest render, so the handler may
- * read props and state freely without being registered again on every render.
+ * read props and state freely without being registered again on every render. Layout timing ensures
+ * that a frame after the commit sees those props even before the passive effects run.
  */
 export function useFrameHandler(register: RegisterFrameHandler, handler: FrameHandler): void {
   const latest = useRef(handler);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = handler;
   });
   useEffect(() => {

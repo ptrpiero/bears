@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudioContext } from '../test/audioContext';
@@ -196,4 +197,21 @@ describe('useMicPitch: interruption after permission', () => {
     expect(first.resume).not.toHaveBeenCalled();
     expect(liveTracks()).toBe(0);
   });
+});
+
+it('delivers a frame to the latest capture callback in the committing layout effect', async () => {
+  const observed: number[] = [];
+  const timers = vi.spyOn(window, 'setInterval');
+  const { result, rerender } = renderHook(({ value, emit }: { value: number; emit?: () => void }) => {
+    const capture = useMicPitch(() => { observed.push(value); });
+    useLayoutEffect(() => { emit?.(); }, [emit]);
+    return capture;
+  }, { initialProps: { value: 1 } as { value: number; emit?: () => void } });
+  act(() => { void result.current.start(); });
+  await answer();
+  const tick = timers.mock.lastCall?.[0];
+  if (typeof tick !== 'function') throw new Error('The capture timer did not start');
+  observed.length = 0;
+  rerender({ value: 2, emit: () => { tick(); } });
+  expect(observed).toEqual([2]);
 });

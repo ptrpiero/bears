@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { playOptions } from '../app/usePlayback';
+import { playOptions } from '../logic/settings';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../i18n/format';

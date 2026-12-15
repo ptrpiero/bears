@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { playInterval, playNote, playSequence, stopAll, type PlayOptions, type ScheduleResult } from '../audio/engine';
+import { playInterval, playNote, playSequence, stopAll, type ScheduleResult } from '../audio/engine';
 import { intervalNotes, type PlacedNote } from '../audio/envelope';
 import { litPlan } from '../logic/playbackPlan';
 import type { IntervalId } from '../logic/intervals';
 import type { Question } from '../logic/question';
 import { passingScale } from '../logic/scale';
-import type { Settings } from '../logic/settings';
+import { playOptions, type Settings } from '../logic/settings';
 
 /**
  * What to play of a question: the whole interval, only the start note (to be sung), only the target
@@ -28,11 +28,6 @@ export interface Playback {
   playOpening: (question: Question, s: Settings) => void;
   /** Plays the sung note and right after it the right one. */
   playCompare: (sungMidi: number, question: Question, s: Settings) => void;
-}
-
-/** The playback options of the settings: volume, note duration and timbre. */
-export function playOptions(s: Pick<Settings, 'volume' | 'noteDuration' | 'timbre'>): PlayOptions {
-  return { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
 }
 
 /** Playback of the questions, with `playing` kept up to date until each playback ends. */

@@ -9,15 +9,9 @@ import type { Settings } from '../logic/settings';
 import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';
-import {
-  ANNOUNCE_MS,
-  HOLD_MS,
-  TUNER_HOLD_MS,
-  TUNER_IN_TUNE_CENTS,
-  TUNER_LEAVE_IN_TUNE_CENTS,
-  TUNER_REFERENCE_QUIET_MS,
-  TUNER_REFERENCE_S,
-} from '../logic/tuner';
+import { ANNOUNCE_MS } from '../logic/announce';
+import { HOLD_MS, TUNER_HOLD_MS } from '../logic/hold';
+import { TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS, TUNER_REFERENCE_QUIET_MS, TUNER_REFERENCE_S } from '../logic/tuner';
 import { FRAME_MS, mic } from '../test/mic';
 import { seedSettings } from '../test/seed';
 
