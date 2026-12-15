@@ -4,6 +4,17 @@ import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
+test('Back from a singing exercise stops capture and restores Training', async ({ page, seed, voice }) => {
+  await seed({ settings: { practice: 'sing' } });
+  await page.goto('/');
+  const h = home(page);
+  await h.start();
+  await expect.poll(() => voice.liveTracks()).toBe(1);
+  await page.goBack();
+  await expect(h.startButton).toBeVisible();
+  await expect.poll(() => voice.liveTracks()).toBe(0);
+});
+
 // Regression (#49): a stop while the permission prompt is still open (getUserMedia pending) used to
 // leave the microphone on once the permission arrived, with no way to turn it off.
 test.describe('microphone stopped while the permission is pending', () => {
@@ -14,7 +25,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await voice.holdPermission();
     await h.tab(en['pager.tuner']).click();
     await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+    await h.tuner.getByRole('button', { name: en['tuner.startLabel'] }).click();
     await expect.poll(() => voice.pendingRequests()).toBe(1);
 
     await h.tab(en['pager.train']).click();
@@ -24,7 +35,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     expect(await voice.liveTracks()).toBe(0);
 
     await h.tab(en['pager.tuner']).click();
-    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeVisible();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeVisible();
     await expect(h.tuner.getByRole('button', { name: en['tuner.stop'] })).toHaveCount(0);
   });
 
@@ -33,7 +44,8 @@ test.describe('microphone stopped while the permission is pending', () => {
     await page.goto('/');
     await voice.holdPermission();
     await home(page).start();
-    await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: en['sing.micRequesting'] })).toHaveText(en['sing.micRequesting']);
+    await expect(page.locator('p[aria-hidden="true"]').filter({ hasText: en['sing.micRequesting'] })).toBeVisible();
 
     await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
     await expect(home(page).startButton).toBeVisible();
@@ -51,7 +63,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await expect.poll(() => voice.pendingRequests()).toBe(1);
 
     await degreesSing(page, voice).home.click();
-    await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+    await expect(home(page).degreesChoice).toBeChecked();
     await expect(degrees.start).toBeVisible();
     await voice.grant();
     await expect.poll(() => voice.trackState()).toBe('ended');
@@ -75,6 +87,28 @@ test.describe('microphone stopped while the permission is pending', () => {
     await round.attempt(OFF_PITCH);
     await expect(round.strip).toBeVisible();
     expect(await voice.liveTracks()).toBe(1);
+  });
+
+  test('singing: permission arriving after Skip leaves the new round ready to record', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await home(page).start();
+    await expect.poll(() => voice.trackState()).toBe('live');
+    await sendToBackground(page);
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    await bringToForeground(page);
+
+    const round = singRound(page, voice);
+    await voice.holdPermission();
+    await round.record.click();
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+    await page.getByRole('button', { name: en['sing.skip'] }).click();
+    await voice.grant();
+    await expect(round.record).toBeEnabled();
+    await expect(round.stop).toHaveCount(0);
+    expect(await voice.liveTracks()).toBe(1);
+    await round.attempt(OFF_PITCH);
+    await expect(round.result('sing.miss')).toBeVisible();
   });
 
   test('onboarding: skipping the range check', async ({ page, seed, voice }) => {

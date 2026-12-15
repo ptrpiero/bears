@@ -24,7 +24,7 @@ const MIN_KEY = 44;
 const isAltered = (degree: Parameters<typeof isDiatonic>[0]) => !isDiatonic(degree);
 
 /**
- * Diagnostic for engines where the cadence's playing state never ends (Firefox on CI): records, test-side only, the
+ * Diagnostic for the real-engine playback checks: records, test-side only, the
  * playback AudioContext's state changes, how its `resume()` settles and the latencies it reports.
  */
 function recordAudioContext(): void {
@@ -65,16 +65,15 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   const note = en['functional.note'];
 
   // The engine plays the cadence, then (after the gap) the note: each button shows its part while it sounds.
-  await expect(ex.playing(cadence)).toBeVisible();
-  // The playing state shows from the tap; it ends once the engine has started (resume, output latency: slow on some
-  // engines) and the cadence has sounded, so the wait is the cadence's real length on top of the default timeout.
   try {
+    await expect(ex.playing(cadence)).toBeVisible();
+    // From the tap to the end of the cadence: allow its real length on top of the default timeout.
     await expect(ex.playing(cadence)).toHaveCount(0, { timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
+    await expect(ex.playing(note)).toBeVisible();
   } catch (error) {
     const log = await page.evaluate(() => (window as unknown as { audioLog?: string[] }).audioLog ?? []);
-    throw new Error(`The cadence's playing state did not end. AudioContext log:\n${log.join('\n')}`, { cause: error });
+    throw new Error(`The expected cadence-to-note playback did not complete. AudioContext log:\n${log.join('\n')}`, { cause: error });
   }
-  await expect(ex.playing(note)).toBeVisible();
   await expect(ex.note).toBeFocused();
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[1].degrees.length);
 
@@ -141,7 +140,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   await expect(ex.keys.first()).toBeEnabled();
 
   await ex.home.click();
-  await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+  await expect(home(page).degreesChoice).toBeChecked();
 });
 
 /** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */

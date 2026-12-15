@@ -12,7 +12,7 @@ test.describe('smoke @layout @engines', () => {
 
     await h.tab(en['pager.tuner']).click();
     await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeInViewport();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeInViewport();
 
     await h.tab(en['pager.piano']).click();
     await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
@@ -23,7 +23,7 @@ test.describe('smoke @layout @engines', () => {
     await seed();
     await page.goto('/');
     const h = home(page);
-    for (const label of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
+    for (const label of [en['pager.train'], en['pager.piano'], en['pager.tuner']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);
@@ -43,7 +43,7 @@ test.describe('short landscape @landscape', () => {
     await page.goto('/');
     const h = home(page);
     await h.tab(en['pager.tuner']).click();
-    await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeInViewport();
+    await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeInViewport();
   });
 
   test('listening round: answers and replay are visible without scrolling', async ({ page, seed }) => {

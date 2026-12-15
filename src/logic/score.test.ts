@@ -3,14 +3,9 @@ import {
   afterAttempt,
   afterHelp,
   availablePoints,
-  dismissStruggle,
   EMPTY_PROGRESS,
   finalPoints,
-  isStruggling,
-  newSingSession,
   pointsFor,
-  recordSingRound,
-  type Points,
   type RoundProgress,
 } from './score';
 
@@ -60,40 +55,5 @@ describe('round score', () => {
     afterAttempt(EMPTY_PROGRESS, true);
     afterHelp(EMPTY_PROGRESS);
     expect(EMPTY_PROGRESS).toEqual({ attempts: 0, helped: false, points: null });
-  });
-});
-
-describe('singing session', () => {
-  const rounds = (level: 1 | 2, points: Points[]) =>
-    points.reduce((s, p) => recordSingRound(s, level, p, 3), newSingSession(level));
-
-  it('unlocks descending after three rounds in a row with at least 2 points', () => {
-    expect(rounds(2, [3, 2]).descendingUnlocked).toBe(false);
-    expect(rounds(2, [3, 1, 2, 3]).descendingUnlocked).toBe(false);
-    expect(rounds(2, [3, 2, 3]).descendingUnlocked).toBe(true);
-    // once unlocked they stay unlocked for the session
-    expect(rounds(2, [3, 2, 3, 0, 0]).descendingUnlocked).toBe(true);
-  });
-
-  it('changing level starts again from zero', () => {
-    const s = recordSingRound(rounds(2, [3, 3, 3]), 1, 3, 3);
-    expect(s.level).toBe(1);
-    expect(s.recent).toEqual([3]);
-    expect(s.descendingUnlocked).toBe(false);
-  });
-
-  it('suggests the previous level when the latest rounds have few points', () => {
-    expect(isStruggling(rounds(2, [0, 1, 0]), 2)).toBe(false); // too few rounds
-    expect(isStruggling(rounds(2, [0, 1, 1, 1]), 2)).toBe(true);
-    expect(isStruggling(rounds(2, [0, 0, 1, 3]), 2)).toBe(false);
-    expect(isStruggling(rounds(2, [0, 0, 0, 0]), 1)).toBe(false); // different level
-    // only the most recent window counts
-    expect(isStruggling(rounds(2, [0, 0, 0, 0, 3, 3, 3, 3]), 2)).toBe(false);
-  });
-
-  it('"stay here" resets the count', () => {
-    const s = dismissStruggle(rounds(2, [0, 0, 0, 0]));
-    expect(isStruggling(s, 2)).toBe(false);
-    expect(isStruggling(recordSingRound(s, 2, 0, 3), 2)).toBe(false);
   });
 });

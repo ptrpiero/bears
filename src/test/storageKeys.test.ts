@@ -14,7 +14,7 @@ function memory(): StorageLike & { map: Map<string, string> } {
 describe('the interval keys and the functional key', () => {
   const day = new Date(2026, 5, 15, 12);
   const settings = sanitizeSettings({ onboarded: true, language: 'en' });
-  const history = recordAttempt(emptyHistory(), { practice: 'choose', intervalId: 'M3', correct: true, date: day });
+  const history = recordAttempt(emptyHistory(), { practice: 'choose', intervalId: 'M3', direction: 'ascending', level: 1, chosen: 'P5', correct: false, date: day });
 
   it('old data alone still loads, and the functional key starts empty', () => {
     const storage = memory();

@@ -15,6 +15,7 @@ export const FRAME_MS = 50;
 
 /** `stop` of every hook instance, for `mic.interrupt()`. */
 const stops = new Map<RefObject<OnFrame>, () => void>();
+const prompts = new Set<(granted: boolean) => void>();
 
 /**
  * Controller of the fake microphone. Time is an explicit clock: `performance.now()` returns `now`
@@ -28,6 +29,10 @@ export const mic = {
   starts: 0,
   /** When true, `start()` resolves false with status `denied`. */
   deny: false,
+  unsupported: false,
+  defer: false,
+  /** Simulate a status that disables the record button. */
+  blocked: null as 'requesting' | 'unsupported' | null,
   /** When true, `start()` resolves false with status `error` (e.g. no input device). */
   fail: false,
   listening: new Set<RefObject<OnFrame>>(),
@@ -36,8 +41,20 @@ export const mic = {
     mic.now = 1000;
     mic.starts = 0;
     mic.deny = false;
+    mic.unsupported = false;
+    mic.defer = false;
+    prompts.clear();
+    mic.blocked = null;
     mic.fail = false;
     mic.listening.clear();
+  },
+
+  async grant(): Promise<void> {
+    await act(async () => { for (const answer of prompts) answer(true); });
+  },
+
+  async refuse(): Promise<void> {
+    await act(async () => { for (const answer of prompts) answer(false); });
   },
 
   advance(ms: number): void {
@@ -73,7 +90,8 @@ export const mic = {
 
 /** Fake `useMicPitch`: `start()` registers the hook as listening; frames come from `mic.emit`. */
 function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPitch> {
-  const [status, setStatus] = useState<MicStatus>('idle');
+  const [status, setStatus] = useState<MicStatus>(() => mic.unsupported ? 'unsupported' : 'idle');
+  const pending = useRef<Promise<boolean> | null>(null);
   const callback = useRef(onFrame);
   useEffect(() => {
     callback.current = onFrame;
@@ -81,6 +99,31 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
 
   const start = useCallback((): Promise<boolean> => {
     mic.starts += 1;
+    if (mic.unsupported) return Promise.resolve(false);
+    if (pending.current) return pending.current;
+    if (mic.blocked) {
+      setStatus(mic.blocked);
+      return Promise.resolve(false);
+    }
+    if (mic.defer) {
+      setStatus('requesting');
+      const request = new Promise<boolean>((resolve) => {
+        const answer = (granted: boolean): void => {
+          prompts.delete(answer);
+          if (pending.current !== request) {
+            resolve(false);
+            return;
+          }
+          pending.current = null;
+          if (granted) mic.listening.add(callback);
+          setStatus(granted ? 'listening' : 'denied');
+          resolve(granted);
+        };
+        prompts.add(answer);
+      });
+      pending.current = request;
+      return request;
+    }
     if (mic.deny || mic.fail) {
       setStatus(mic.deny ? 'denied' : 'error');
       return Promise.resolve(false);
@@ -91,6 +134,7 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
   }, []);
 
   const stop = useCallback((): void => {
+    pending.current = null;
     mic.listening.delete(callback);
     setStatus((s) => (s === 'listening' || s === 'requesting' ? 'idle' : s));
   }, []);
@@ -98,6 +142,7 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
   useEffect(() => {
     stops.set(callback, stop);
     return () => {
+      pending.current = null;
       stops.delete(callback);
       mic.listening.delete(callback);
     };
@@ -109,10 +154,10 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
 /** Module installed in place of `audio/useMicPitch.ts` by `setup.ts`. */
 export const micModule = {
   useMicPitch: useFakeMicPitch,
-  isMicSupported: () => true,
+  isMicSupported: () => !mic.unsupported,
 } satisfies typeof MicModule;
 
-/** A sung note comfortably longer than MIN_NOTE_MS (and shorter than HIT_HOLD_MS). */
+/** A sung note comfortably longer than MIN_NOTE_MS (and shorter than NOTE_HOLD_MS). */
 export const NOTE_MS = MIN_NOTE_MS + 350;
 
 /** One sung attempt: tap record, wait out the quiet start, sing `midi` (fractional allowed), then the silence that ends it. */

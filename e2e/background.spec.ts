@@ -9,13 +9,13 @@ test('tuner: going to the background turns the microphone off', async ({ page, s
   await page.goto('/');
   const h = home(page);
   await h.tab(en['pager.tuner']).click();
-  await h.tuner.getByRole('button', { name: en['tuner.start'] }).click();
+  await h.tuner.getByRole('button', { name: en['tuner.startLabel'] }).click();
   await voice.sing(440);
   await expect(page.getByRole('region', { name: en['pager.tuner'] })).toHaveAttribute('data-status', 'in');
 
   await sendToBackground(page);
   await expect.poll(() => voice.trackState()).toBe('ended');
-  await expect(h.tuner.getByRole('button', { name: en['tuner.start'] })).toBeVisible();
+  await expect(h.tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeVisible();
   await expect(page.getByRole('region', { name: en['pager.tuner'] })).toHaveAttribute('data-status', 'idle');
 });
 
@@ -33,7 +33,7 @@ test('singing: after the background, recording asks for the microphone again and
   await round.attempt(OFF_PITCH);
   await expect.poll(() => voice.trackState()).toBe('live');
   const { target } = await round.readStrip();
-  // The audio engine was suspended in the background: playback resumes on the next tap.
+  // Foreground playback should work after the engine resumes.
   await page.getByRole('button', { name: new RegExp(`^${en['sing.listen']}`) }).click();
   await round.attempt(target);
   await expect(round.result('sing.hit')).toBeVisible();

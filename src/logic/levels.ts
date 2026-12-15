@@ -1,28 +1,69 @@
-import { sortIntervalIds, type IntervalId } from './intervals';
-import { modeForPractice, SING_DIRECTIONS, type Direction, type Mode } from './modes';
+/** Eight cumulative levels per practice. Each level defines its new intervals and usable directions; custom sets need two intervals. */
+import { COMPOUND_IDS, sortIntervalIds, type IntervalId } from './intervals';
+import { DIRECTIONS, modeForPractice, SING_DIRECTIONS, type Direction, type Mode } from './modes';
 
-export type LevelNumber = 1 | 2 | 3 | 4;
+export const LEVEL_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+export type LevelNumber = typeof LEVEL_NUMBERS[number];
 export type LevelSetting = LevelNumber | 'custom';
+export const MAX_LEVEL = LEVEL_NUMBERS[LEVEL_NUMBERS.length - 1]!;
+export const SEMITONE_LABEL_LIMIT = 5;
+export const LEVEL_HINT_LIMIT = 6;
 
-export const LEVEL_NUMBERS: readonly LevelNumber[] = [1, 2, 3, 4];
+interface LevelSpec {
+  adds: readonly IntervalId[];
+  directions: readonly Direction[];
+}
 
-/** Intervals added by each listening level (the levels are cumulative). */
-const LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
-  1: ['M3', 'P5', 'P8'],
-  2: ['M2', 'P4', 'M6'],
-  3: ['m2', 'm3', 'm6', 'm7', 'M7'],
-  4: ['TT'],
+const UP = ['ascending'] as const;
+const DOWN = ['descending'] as const;
+const MELODIC = ['ascending', 'descending'] as const;
+
+/**
+ * Listening. Each row keeps all previous intervals and sets its own directions.
+ *
+ * Level | Adds         | Total | Presentation
+ * 1     | M3 P5 P8     |  3    | ascending
+ * 2     | m3 P4        |  5    | ascending
+ * 3     | M2 M6 m6     |  8    | ascending
+ * 4     | m2 m7 M7 TT  | 12    | ascending
+ * 5     |              | 12    | descending
+ * 6     |              | 12    | both melodic directions
+ * 7     |              | 12    | melodic and harmonic
+ * 8     | M9 m10 M10 P12 | 16  | melodic and harmonic
+ */
+export const LISTEN_LEVELS: Record<LevelNumber, LevelSpec> = {
+  1: { adds: ['M3', 'P5', 'P8'], directions: UP },
+  2: { adds: ['m3', 'P4'], directions: UP },
+  3: { adds: ['M2', 'M6', 'm6'], directions: UP },
+  4: { adds: ['m2', 'm7', 'M7', 'TT'], directions: UP },
+  5: { adds: [], directions: DOWN },
+  6: { adds: [], directions: MELODIC },
+  7: { adds: [], directions: DIRECTIONS },
+  8: { adds: COMPOUND_IDS, directions: DIRECTIONS },
 };
 
 /**
- * Singing levels: for the voice, near notes are easier than leaps, and going up is easier than
- * going down. They start from unison, which also serves to check the microphone and the octave.
+ * Singing progression. Tolerance and range margins are defined in singing.ts and pool.ts.
+ *
+ * Level | Adds       | Total | Presentation
+ * 1     | M2 m3 M3   |  3    | ascending
+ * 2     | P4 P5 P8   |  6    | ascending
+ * 3     | m2 m6 M6   |  9    | ascending
+ * 4     | m7 M7 TT   | 12    | ascending
+ * 5     |            | 12    | descending
+ * 6     |            | 12    | both melodic directions
+ * 7     |            | 12    | both, 1 semitone margin, 20 cents
+ * 8     |            | 12    | both, no margin, 15 cents
  */
-const SING_LEVEL_ADDITIONS: Record<LevelNumber, readonly IntervalId[]> = {
-  1: ['P1', 'M2'],
-  2: ['m2', 'm3', 'M3'],
-  3: ['P4', 'P5', 'P8'],
-  4: ['m6', 'M6', 'm7', 'M7', 'TT'],
+export const SING_LEVELS: Record<LevelNumber, LevelSpec> = {
+  1: { adds: ['M2', 'm3', 'M3'], directions: UP },
+  2: { adds: ['P4', 'P5', 'P8'], directions: UP },
+  3: { adds: ['m2', 'm6', 'M6'], directions: UP },
+  4: { adds: ['m7', 'M7', 'TT'], directions: UP },
+  5: { adds: [], directions: DOWN },
+  6: { adds: [], directions: MELODIC },
+  7: { adds: [], directions: MELODIC },
+  8: { adds: [], directions: MELODIC },
 };
 
 export const MIN_CUSTOM_INTERVALS = 2;
@@ -37,29 +78,27 @@ export function toggleCustomInterval(selected: readonly IntervalId[], id: Interv
   return sortIntervalIds(has ? selected.filter((x) => x !== id) : [...selected, id]);
 }
 
-function cumulative(additions: Record<LevelNumber, readonly IntervalId[]>, level: LevelNumber): IntervalId[] {
-  const result: IntervalId[] = [];
-  for (const n of LEVEL_NUMBERS) {
-    if (n > level) break;
-    result.push(...additions[n]);
-  }
-  return result;
+export function cumulative(levels: Record<LevelNumber, LevelSpec>, level: LevelNumber): IntervalId[] {
+  return LEVEL_NUMBERS.filter(n => n <= level).flatMap(n => levels[n].adds);
 }
 
 export function intervalsForLevel(level: LevelNumber): IntervalId[] {
-  return cumulative(LEVEL_ADDITIONS, level);
+  return cumulative(LISTEN_LEVELS, level);
 }
 
 export function intervalsForSingLevel(level: LevelNumber): IntervalId[] {
-  return cumulative(SING_LEVEL_ADDITIONS, level);
+  return cumulative(SING_LEVELS, level);
 }
 
 export function isLevelNumber(value: unknown): value is LevelNumber {
-  return value === 1 || value === 2 || value === 3 || value === 4;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_LEVEL;
 }
 
-export function isLevelSetting(value: unknown): value is LevelSetting {
-  return isLevelNumber(value) || value === 'custom';
+/** Read saved levels without a migration. Invalid input uses the default. */
+export function playableLevel(value: unknown, levels: readonly LevelNumber[] = LEVEL_NUMBERS): LevelSetting {
+  if (value === 'custom') return value;
+  if (typeof value !== 'number' || !Number.isInteger(value)) return 1;
+  return levels.filter(n => n <= value).at(-1) ?? 1;
 }
 
 export function resolveIntervals(level: LevelSetting, custom: readonly IntervalId[]): IntervalId[] {
@@ -68,18 +107,6 @@ export function resolveIntervals(level: LevelSetting, custom: readonly IntervalI
 
 export function resolveSingIntervals(level: LevelSetting, custom: readonly IntervalId[]): IntervalId[] {
   return level === 'custom' ? [...custom] : intervalsForSingLevel(level);
-}
-
-/** Successful rounds in a row (with at least 2 points) that add descending at singing level 2. */
-export const DESCENDING_UNLOCK_RUN = 3;
-
-/**
- * Singing directions for a numbered level: level 1 only goes up; level 2 goes up and, after a run
- * of successful rounds in the session, also down; from 3 on, both.
- */
-export function singDirections(level: LevelNumber, descendingUnlocked: boolean): Direction[] {
-  if (level === 1 || (level === 2 && !descendingUnlocked)) return ['ascending'];
-  return ['ascending', 'descending'];
 }
 
 export interface SingPool {
@@ -96,11 +123,10 @@ export function singPool(
   level: LevelSetting,
   custom: readonly IntervalId[],
   mode: Mode,
-  descendingUnlocked: boolean,
 ): SingPool {
   const intervals = resolveSingIntervals(level, custom);
   if (level === 'custom') return { intervals, mode: modeForPractice(mode, true), directions: SING_DIRECTIONS };
-  const directions = singDirections(level, descendingUnlocked);
+  const { directions } = SING_LEVELS[level];
   return { intervals, mode: directions.length === 1 ? (directions[0] as Direction) : 'mixed', directions };
 }
 
@@ -114,11 +140,8 @@ const EXPERIENCE_LEVEL: Record<Experience, LevelNumber> = {
   advanced: 3,
 };
 
-/**
- * Starting levels for a self-assessed experience, the same for listening and singing. Level 4 is
- * left to the mastery suggestions: an "advanced" guess still starts one step below everything.
- */
+/** Recognition experience sets listening to 1–3 and singing to at most 2. */
 export function levelsForExperience(experience: Experience): { level: LevelNumber; singLevel: LevelNumber } {
   const level = EXPERIENCE_LEVEL[experience];
-  return { level, singLevel: level };
+  return { level, singLevel: level > 2 ? 2 : level };
 }

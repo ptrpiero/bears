@@ -1,9 +1,8 @@
 import type { RefObject } from 'react';
 import { useI18n } from '../i18n';
+import { formatSignedCents } from '../i18n/format';
 import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/attempt';
-import { buildLayout, stripRange } from '../logic/piano';
 import { MAX_POINTS } from '../logic/points';
-import { noteName } from '../i18n/format';
 import { HOLD_RING_LENGTH } from './holdRing';
 import { MicIcon, StarIcon } from './icons';
 
@@ -64,33 +63,32 @@ export function GuideLane({
     <div
       role="img"
       aria-label={t('sing.guide')}
-      className={`relative min-h-40 w-20 shrink-0 short-landscape:min-h-36 overflow-hidden rounded-2xl border border-line bg-surface-2 transition-opacity ${
-        active ? '' : 'opacity-70'
-      }`}
+      className="relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-2xl border border-line bg-surface-2"
     >
-      {GRID.filter((c) => Math.abs(c) < range).map((c) => (
-        <span key={c} aria-hidden="true" className="absolute inset-x-3 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
-      ))}
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
-        style={{ top: '50%', height: `${band * 2}%` }}
-      />
-      <span
-        ref={dotRef}
-        aria-hidden="true"
-        className="absolute left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 shadow-md shadow-secondary/40 transition-[top,opacity] duration-75 ease-linear"
-        style={{ top: '50%' }}
-      />
+      <div className={`absolute inset-0 transition-opacity ${active ? '' : 'opacity-70'}`} aria-hidden="true">
+        {GRID.filter((c) => Math.abs(c) < range).map((c) => (
+          <span key={c} aria-hidden="true" className="absolute inset-x-3 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
+        ))}
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
+          style={{ top: '50%', height: `${band * 2}%` }}
+        />
+        <span
+          ref={dotRef}
+          aria-hidden="true"
+          className="absolute left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 shadow-md shadow-secondary/40 transition-[top,opacity] duration-75 ease-linear"
+          style={{ top: '50%' }}
+        />
+      </div>
     </div>
   );
 }
 
 /** Error of the sung note against the tolerance: a bar with the in-tune zone and the voice's dot. */
 export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tolerance: number }) {
-  const { t, locale } = useI18n();
-  const rounded = Math.round(errorCents);
-  const value = `${rounded > 0 ? '+' : rounded < 0 ? '−' : '±'}${Math.abs(rounded)}`;
+  const { t, language, locale } = useI18n();
+  const value = formatSignedCents(language, errorCents);
   const zone = (1 / GAUGE_TOLERANCES) * 100;
   return (
     <div className="flex w-full max-w-xs items-center gap-3">
@@ -118,77 +116,17 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
   );
 }
 
-/**
- * Keyboard strip of the result: start note (outline), target note (filled, in the colour of
- * actions and playback) and sung note (a dot in the voice's colour).
- */
-export function KeyStrip({ start, target, sung }: { start: number; target: number; sung: number }) {
-  const { t, language } = useI18n();
-  const sungKey = Math.round(sung);
-  const [first, last] = stripRange([start, target, sungKey]);
-  const { whites, blacks } = buildLayout(first, last);
-  const blackWidth = (0.62 / whites.length) * 100;
-
-  const marks = (midi: number, black: boolean) => (
-    <>
-      {midi === sungKey && (
-        <span
-          aria-hidden="true"
-          className={`absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full border-2 border-zinc-900 bg-secondary ${
-            black ? 'size-3.5' : 'size-4'
-          }`}
-        />
-      )}
-    </>
-  );
-
-  const fill = (midi: number, black: boolean): string => {
-    if (midi === target) return 'bg-accent-key';
-    if (midi === start) return black ? 'bg-zinc-900 ring-3 ring-inset ring-accent-key' : 'bg-white ring-3 ring-inset ring-accent-key';
-    return black ? 'bg-zinc-900' : 'bg-white';
-  };
-
-  return (
-    <div
-      role="img"
-      aria-label={t('sing.keys', {
-        start: noteName(start, language),
-        target: noteName(target, language),
-        sung: noteName(sungKey, language),
-      })}
-      className="relative h-24 w-full max-w-xs overflow-hidden rounded-b-xl rounded-t-md border border-line bg-line short-landscape:h-16"
-    >
-      <div className="flex h-full gap-px">
-        {whites.map((k) => (
-          <span key={k.midi} className={`relative flex-1 rounded-b-md ${fill(k.midi, false)}`}>
-            {marks(k.midi, false)}
-          </span>
-        ))}
-      </div>
-      {blacks.map((k) => (
-        <span
-          key={k.midi}
-          className={`absolute top-0 h-3/5 rounded-b-md border border-t-0 border-black/60 ${fill(k.midi, true)}`}
-          style={{ left: `${k.center * 100 - blackWidth / 2}%`, width: `${blackWidth}%` }}
-        >
-          {marks(k.midi, true)}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /** Without the guide: during the attempt only shows that the microphone hears the voice (a ring pulsing with the volume). */
 export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | null> }) {
   const { t } = useI18n();
   return (
-    <div role="img" aria-label={t('sing.listening')} className="relative grid size-32 place-items-center">
+    <div role="img" aria-label={t('sing.listening')} className="relative grid size-32 place-items-center short-landscape:size-16">
       <span
         ref={ringRef}
         aria-hidden="true"
         className="absolute inset-0 rounded-full bg-secondary/25 transition-transform duration-100"
       />
-      <span className="relative grid size-24 place-items-center rounded-full border-2 border-secondary/60 bg-surface text-4xl text-secondary-text">
+      <span className="relative grid size-24 short-landscape:size-12 short-landscape:text-xl place-items-center rounded-full border-2 border-secondary/60 bg-surface text-4xl text-secondary-text">
         <MicIcon />
       </span>
     </div>
@@ -196,8 +134,8 @@ export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | nu
 }
 
 /**
- * Hold ring: an arc in the voice's colour that fills while a note is held, around the range
- * check's circle and the record button. It is a progress bar for assistive technology too. Updated
+ * Hold ring: an arc in the voice's colour that fills as a stable note is held. The singing
+ * record button reaches full at NOTE_HOLD_MS and the range check uses its own hold threshold. It is a progress bar for assistive technology too. Updated
  * from outside with `setHoldRing`, without rendering on every frame: its props never change, so a
  * render leaves the values written there alone.
  */

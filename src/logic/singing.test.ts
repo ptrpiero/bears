@@ -1,3 +1,4 @@
+import { effectiveTolerance, singJudge } from './singing';
 import { describe, expect, it } from 'vitest';
 import { midiToFrequency } from '../audio/midi';
 import { foldCents, formatNote, frequencyToMidi, splitNoteName, type NoteNames } from './singing';
@@ -61,4 +62,14 @@ describe('splitNoteName', () => {
       }
     }
   });
+});
+
+it('sets the F7 tolerance curve and preserves manual settings', () => {
+  const levels = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+  expect(levels.map(level => effectiveTolerance('auto', level))).toEqual([35, 30, 30, 25, 25, 25, 20, 15]);
+  expect(effectiveTolerance('auto', 'custom')).toBe(25);
+  expect(effectiveTolerance('auto')).toBe(25);
+  expect(levels.map(level => effectiveTolerance(40, level))).toEqual(Array(levels.length).fill(40));
+  expect(levels.map(singJudge)).toEqual(['class', ...Array(7).fill('exact')]);
+  expect(singJudge('custom')).toBe('exact');
 });

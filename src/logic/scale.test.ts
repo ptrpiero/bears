@@ -7,7 +7,10 @@ describe('passingScale', () => {
     expect(passingScale('M3', 60, 64)).toEqual([60, 62, 64]);
     expect(passingScale('P5', 60, 67)).toEqual([60, 62, 64, 65, 67]);
     expect(passingScale('m3', 57, 60)).toEqual([57, 59, 60]);
-    expect(passingScale('P1', 60, 60)).toEqual([60]);
+    expect(passingScale('P1', 60, 60)).toBeNull();
+    expect(passingScale('m2', 60, 61)).toBeNull();
+    expect(passingScale('M2', 62, 60)).toBeNull();
+    expect(passingScale('m6', 60, 68)).toEqual([60, 62, 64, 65, 67, 68]);
   });
 
   it('descending, runs the scale of the lower note from the top', () => {
@@ -20,6 +23,11 @@ describe('passingScale', () => {
       const { semitones } = getInterval(id);
       for (const [start, end] of [[60, 60 + semitones], [70, 70 - semitones]] as const) {
         const notes = passingScale(id, start, end);
+        if (id === 'P1' || id === 'm2' || id === 'M2') {
+          expect(notes).toBeNull();
+          continue;
+        }
+        if (!notes) throw new Error(`Missing scale for ${id}`);
         expect(notes[0], id).toBe(start);
         expect(notes.at(-1), id).toBe(end);
         for (let i = 1; i < notes.length; i++) {

@@ -2,7 +2,7 @@ import { test, expect } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';
 
-const PAGES = [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']];
+const PAGES = [en['pager.tuner'], en['pager.train'], en['pager.piano']];
 
 test.describe('home pager @layout', () => {
   test('coming back from an exercise opens the Training page', async ({ page, seed }) => {
@@ -34,17 +34,36 @@ test.describe('home pager @layout', () => {
       await expect(h.panel(label)).toBeInViewport({ ratio: 0.9 });
     };
     await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.degrees']);
-    await page.keyboard.press('ArrowRight');
     await expectOn(en['pager.piano']);
     await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.tuner']);
-    await page.keyboard.press('ArrowRight');
-    await expectOn(en['pager.tuner']);
-    await page.keyboard.press('Home');
+    await expectOn(en['pager.piano']);
+    await page.keyboard.press('ArrowLeft');
     await expectOn(en['pager.train']);
-    await page.keyboard.press('End');
+    await page.keyboard.press('Home');
     await expectOn(en['pager.tuner']);
+    await page.keyboard.press('End');
+    await expectOn(en['pager.piano']);
+  });
+
+  test('Back returns from either tool and an exercise to the selected training type', async ({ page, seed }) => {
+    await seed();
+    await page.goto('/');
+    const h = home(page);
+    const rootLength = await page.evaluate(() => history.length);
+    await h.degreesChoice.locator('..').click();
+    await h.tab(en['pager.tuner']).click();
+    await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
+    await h.tab(en['pager.piano']).click();
+    await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+    await page.goBack();
+    await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
+    await expect(h.degreesChoice).toBeChecked();
+    await h.start();
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await page.goBack();
+    await expect(h.degreesChoice).toBeChecked();
+    expect(await page.evaluate(() => history.length)).toBe(rootLength + 1);
+    await expect(h.training).toBeInViewport({ ratio: 0.9 });
   });
 
   test('tab tap and swipe select the page; pages out of view are inert; the indicator follows the tab', async ({
@@ -55,8 +74,7 @@ test.describe('home pager @layout', () => {
     await page.goto('/');
     const h = home(page);
     const scroller = h.training.locator('..');
-    // The indicator has no role: it is the tablist's `aria-hidden` span that holds the pill (the separator
-    // has no child). Its centre must sit over the selected tab's centre, whatever the scroll position.
+    // The indicator's centre must sit over the selected tab's centre at every snap point.
     const expectIndicatorUnder = async (label: string) => {
       await expect
         .poll(() =>
@@ -72,10 +90,10 @@ test.describe('home pager @layout', () => {
         )
         .toBeLessThanOrEqual(2);
     };
-    await h.tab(en['pager.degrees']).click();
-    await expect(h.tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
-    await expect(h.degrees).toBeInViewport({ ratio: 0.9 });
-    await expectIndicatorUnder(en['pager.degrees']);
+    await h.tab(en['pager.piano']).click();
+    await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+    await expect(h.piano).toBeInViewport({ ratio: 0.9 });
+    await expectIndicatorUnder(en['pager.piano']);
 
     for (const [index, label] of PAGES.entries()) {
       await scroller.evaluate((el, i) => el.scrollTo({ left: i * el.clientWidth, behavior: 'instant' }), index);
@@ -88,7 +106,7 @@ test.describe('home pager @layout', () => {
     }
   });
 
-  test('a leftover feature-flag value and a ?degrees=off address are ignored: four tabs, nothing rewritten', async ({
+  test('a leftover feature-flag value and a ?degrees=off address are ignored: three tabs, nothing rewritten', async ({
     page,
     seed,
   }) => {
@@ -99,8 +117,8 @@ test.describe('home pager @layout', () => {
     await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, stored] as const);
     await page.goto('/?degrees=off');
     const h = home(page);
-    await expect(page.getByRole('tab')).toHaveCount(4);
-    await expect(h.tab(en['pager.degrees'])).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(3);
+    await expect(h.degreesChoice).toBeVisible();
     expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(stored);
     expect(new URL(page.url()).search).toBe('?degrees=off');
   });

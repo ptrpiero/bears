@@ -1,16 +1,19 @@
+import type { RefObject } from 'react';
 import { isAudioSupported } from '../audio/engine';
 import { useI18n } from '../i18n';
 import { PlayIcon } from './icons';
 
 interface StartButtonProps {
   onStart: () => void;
+  onPrepare?: () => void;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
 }
 
 /**
  * The big Start circle shared by Training and Degrees (same size, rings and label); with no Web Audio the
  * `role="alert"` message replaces it. Presentational: what starting does is up to the caller.
  */
-export default function StartButton({ onStart }: StartButtonProps) {
+export default function StartButton({ onStart, buttonRef, onPrepare }: StartButtonProps) {
   const { t } = useI18n();
   if (!isAudioSupported()) {
     return (
@@ -22,7 +25,10 @@ export default function StartButton({ onStart }: StartButtonProps) {
   return (
     <button
       type="button"
+      ref={buttonRef}
       onClick={onStart}
+      onFocus={onPrepare}
+      onPointerEnter={onPrepare}
       className="group relative grid size-44 shrink-0 place-items-center rounded-full outline-offset-8 short-landscape:size-36"
     >
       <span aria-hidden="true" className="absolute inset-0 rounded-full bg-accent/25 motion-safe:animate-ring" />

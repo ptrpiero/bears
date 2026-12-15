@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeGroup, degreeKey, degreesStart, headerButton, dialog, renderApp, swipeTo } from './test/app';
+import { degreeGroup, degreeKey, degreesStart, headerButton, dialog, renderApp, selectDegrees } from './test/app';
 import { engine } from './test/audio';
 import { COMPARE_GUARD_MS } from './test/functional';
 import { mic } from './test/mic';
@@ -14,7 +14,7 @@ const openGroup = () => expect(degreeGroup()).toHaveAccessibleName(en['functiona
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   await user.click(degreesStart());
   return user;
 }

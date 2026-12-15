@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MicStatus } from '../logic/mic';
-import { getAudioContextCtor, setAudioSession } from './context';
+import { audioIsHidden, getAudioContextCtor, resumeWithin, setAudioSession, watchContext } from './context';
 import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitch';
 
 /**
@@ -15,17 +15,19 @@ const FRAME_INTERVAL_MS = 50;
 const MIN_CLARITY = 0.85;
 
 interface MicResources {
-  stream: MediaStream;
   context: AudioContext;
-  timer: number;
+  abort: AbortController;
+  dispose?: () => void;
+}
+
+function micContextCtor(): typeof AudioContext | null {
+  return typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
+    ? getAudioContextCtor()
+    : null;
 }
 
 export function isMicSupported(): boolean {
-  return (
-    typeof navigator !== 'undefined' &&
-    typeof navigator.mediaDevices?.getUserMedia === 'function' &&
-    getAudioContextCtor() !== null
-  );
+  return micContextCtor() !== null;
 }
 
 /**
@@ -39,29 +41,24 @@ export function useMicPitch(onFrame: FrameHandler): {
   start: () => Promise<boolean>;
   stop: () => void;
 } {
-  const [status, setStatus] = useState<MicStatus>(() => (isMicSupported() ? 'idle' : 'unsupported'));
+  const [Ctor] = useState(micContextCtor);
+  const [status, setStatus] = useState<MicStatus>(Ctor ? 'idle' : 'unsupported');
   const resources = useRef<MicResources | null>(null);
-  /**
-   * Bumped by every release (stop, unmount, background): a start whose permission request
-   * resolves after it is stale and closes what it got instead of keeping the microphone on.
-   */
-  const generation = useRef(0);
   /** The start in progress, shared by concurrent calls so they never open two streams. */
   const pending = useRef<Promise<boolean> | null>(null);
   const callback = useRef(onFrame);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     callback.current = onFrame;
   });
 
   const release = useCallback((): void => {
-    generation.current += 1;
     pending.current = null;
     const current = resources.current;
     if (!current) return;
     resources.current = null;
-    window.clearInterval(current.timer);
-    for (const track of current.stream.getTracks()) track.stop();
+    current.abort.abort();
+    current.dispose?.();
     void current.context.close().catch(() => undefined);
     setAudioSession('playback');
   }, []);
@@ -71,85 +68,89 @@ export function useMicPitch(onFrame: FrameHandler): {
     setStatus((s) => (s === 'listening' || s === 'requesting' ? 'idle' : s));
   }, [release]);
 
-  const open = useCallback(async (): Promise<boolean> => {
-    const Ctor = getAudioContextCtor();
-    if (!Ctor || !isMicSupported()) {
-      setStatus('unsupported');
-      return false;
-    }
-    const token = generation.current;
-    const stale = (): boolean => generation.current !== token;
+  const open = useCallback(async (Context: typeof AudioContext): Promise<boolean> => {
     setStatus('requesting');
-    let stream: MediaStream | null = null;
-    let context: AudioContext | null = null;
-    const discard = (): void => {
-      stream?.getTracks().forEach((track) => track.stop());
-      void context?.close().catch(() => undefined);
-      setAudioSession('playback');
-    };
+    let current: MicResources | undefined;
     try {
       setAudioSession('play-and-record');
-      // The context is created right away, while the user gesture is still valid (Safari):
-      // the permission request may take a while.
-      context = new Ctor();
-      void context.resume().catch(() => undefined);
-      stream = await navigator.mediaDevices.getUserMedia({
+      // Open the context within the gesture, before the permission prompt (Safari).
+      const context = new Context();
+      const abort = new AbortController();
+      current = { context, abort };
+      resources.current = current;
+      void resumeWithin(context, undefined, abort.signal);
+      const stream = await navigator.mediaDevices.getUserMedia({
         // The phone's voice processing alters the pitch and fades held notes.
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       });
-      await context.resume().catch(() => undefined);
-      if (stale()) {
-        // Stopped (or unmounted) while the permission was pending: the microphone must not stay on.
-        discard();
+      const tracks = stream.getTracks();
+      const stopTracks = (): void => { for (const track of tracks) track.stop(); };
+      if (abort.signal.aborted) {
+        // Permission arrived after stop, background or unmount. Only the tracks are still ours.
+        stopTracks();
+        return false;
+      }
+      current.dispose = stopTracks;
+      if (audioIsHidden()) {
+        stop();
         return false;
       }
 
       const analyser = context.createAnalyser();
       analyser.fftSize = ANALYSIS_BUFFER_SIZE;
       analyser.smoothingTimeConstant = 0;
-      context.createMediaStreamSource(stream).connect(analyser);
+      const source = context.createMediaStreamSource(stream);
+      source.connect(analyser);
 
       const buffer = new Float32Array(analyser.fftSize);
       const sampleRate = context.sampleRate;
       const timer = window.setInterval(() => {
+        if (context.state !== 'running') return;
         analyser.getFloatTimeDomainData(buffer);
         const pitch = detectPitch(buffer, sampleRate);
         callback.current(pitch && pitch.clarity >= MIN_CLARITY ? pitch : null, performance.now(), rms(buffer));
       }, FRAME_INTERVAL_MS);
 
-      const current: MicResources = { stream, context, timer };
-      for (const track of stream.getTracks()) {
-        track.addEventListener('ended', () => {
-          if (resources.current !== current) return;
-          release();
-          setStatus('error');
-        });
-      }
-      resources.current = current;
+      const fail = (): void => {
+        if (resources.current !== current) return;
+        release();
+        setStatus('error');
+      };
+      const unwatch = watchContext(context, fail);
+      for (const track of tracks) track.addEventListener('ended', fail);
+      current.dispose = () => {
+        unwatch();
+        window.clearInterval(timer);
+        for (const track of tracks) track.removeEventListener('ended', fail);
+        stopTracks();
+        source.disconnect();
+      };
       setStatus('listening');
       return true;
     } catch (error) {
-      discard();
-      if (stale()) return false;
+      if (current?.abort.signal.aborted) return false;
+      if (current) release();
+      else setAudioSession('playback');
       const name = error instanceof DOMException ? error.name : '';
       setStatus(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error');
       return false;
     }
-  }, [release]);
+  }, [release, stop]);
 
   const start = useCallback((): Promise<boolean> => {
-    if (resources.current) return Promise.resolve(true);
+    if (!Ctor || audioIsHidden()) return Promise.resolve(false);
     if (pending.current) return pending.current;
-    const attempt = open().finally(() => {
+    if (resources.current) return Promise.resolve(true);
+    const attempt = open(Ctor).finally(() => {
       if (pending.current === attempt) pending.current = null;
     });
     pending.current = attempt;
     return attempt;
-  }, [open]);
+  }, [Ctor, open]);
 
   useEffect(() => {
     const onHidden = (): void => {
-      if (document.visibilityState === 'hidden') stop();
+      if (audioIsHidden()) stop();
     };
     document.addEventListener('visibilitychange', onHidden);
     return () => {

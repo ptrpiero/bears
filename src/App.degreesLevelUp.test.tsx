@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeKey, degreesStart, renderApp } from './test/app';
+import { selectDegrees, degreeKey, degreesStart, renderApp } from './test/app';
 import { FUNCTIONAL_LEVELS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW, rightAnswer, wrongAnswer } from './test/functional';
 import { fq, functionalQuestions } from './test/functionalQuestions';
 import { en, t } from './test/i18n';
@@ -31,6 +31,7 @@ describe('Degrees level-up suggestion', () => {
     seedMasteredLevel1();
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     expect(banner()).toBeNull();
 
@@ -52,6 +53,7 @@ describe('Degrees level-up suggestion', () => {
     });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     expect(banner()).toBeNull();
@@ -61,6 +63,7 @@ describe('Degrees level-up suggestion', () => {
     seedFunctional({ level: 3, answers: Array.from({ length: MASTERY_MIN_RIGHT }, () => LEVEL_3.map((d) => rightAnswer(d))).flat() });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 4 }));
@@ -79,6 +82,7 @@ describe('Degrees level-up suggestion', () => {
     });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     expect(banner()).toHaveTextContent(t('exercise.levelUpMode', { n: 5, mode: en['functional.mode.minor'] }));
@@ -94,6 +98,7 @@ describe('Degrees level-up suggestion', () => {
     seedFunctional({ level: 5, answers: minor(FUNCTIONAL_LEVELS[5].degrees) });
     functionalQuestions.push(fq('5', { mode: 'minor' }));
     const first = renderApp();
+    selectDegrees();
     await first.user.click(degreesStart());
     await first.user.click(degreeKey('5'));
     // Same mode: the plain message.
@@ -103,6 +108,7 @@ describe('Degrees level-up suggestion', () => {
     seedFunctional({ level: 6, answers: minor(FUNCTIONAL_LEVELS[6].degrees) });
     functionalQuestions.push(fq('5', { mode: 'minor' }));
     const second = renderApp();
+    selectDegrees();
     await second.user.click(degreesStart());
     await second.user.click(degreeKey('5'));
     // The chromatic levels are major: the mode changes, so the offer names it.
@@ -113,6 +119,7 @@ describe('Degrees level-up suggestion', () => {
     seedFunctional({ level: 5, answers: Array.from({ length: MASTERY_MIN_RIGHT }, () => FUNCTIONAL_LEVELS[5].degrees.map((d) => rightAnswer(d))).flat() });
     functionalQuestions.push(fq('5', { mode: 'minor' }));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     expect(banner()).toBeNull();
@@ -122,6 +129,7 @@ describe('Degrees level-up suggestion', () => {
     seedMasteredLevel1();
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     await user.click(accept(2) as HTMLElement);
@@ -139,6 +147,7 @@ describe('Degrees level-up suggestion', () => {
     seedMasteredLevel1();
     functionalQuestions.push(fq('5'), fq('3'));
     const first = renderApp();
+    selectDegrees();
     await first.user.click(degreesStart());
     await first.user.click(degreeKey('5'));
     await first.user.click(stay() as HTMLElement);
@@ -153,6 +162,7 @@ describe('Degrees level-up suggestion', () => {
 
     functionalQuestions.push(fq('1'));
     const second = renderApp();
+    selectDegrees();
     await second.user.click(degreesStart());
     await second.user.click(degreeKey('1'));
     expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 2 }));

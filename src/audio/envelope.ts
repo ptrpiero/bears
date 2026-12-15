@@ -67,45 +67,20 @@ export function noteSchedule(timbre: Timbre, start: number, duration: number, re
   return { ...attackSchedule(timbre, start, releaseStart), releaseStart, end: releaseStart + release };
 }
 
-/** How long a single note sounds, release included (s). */
-export function noteTotal(timbre: Timbre, midi: number, duration: number): number {
-  return duration + noteRelease(timbre, midi);
+/** Peak headroom for the two notes of a harmonic interval. */
+const HARMONIC_HEADROOM = 1.6;
+
+/** The same key presses drive the audio scheduler and the interval keyboard. */
+export function intervalNotes(first: number, second: number, harmonic: boolean, duration: number): PlacedNote[] {
+  if (!harmonic) return sequenceNotes([first, second], duration);
+  return [first, second].map((midi) => ({
+    midi, at: 0, duration: duration * HARMONIC_LENGTH, gain: 1 / HARMONIC_HEADROOM,
+  }));
 }
 
-/** When the two notes of an interval start (offsets from the first, s), how long each lasts and the total with the release. */
-export interface IntervalTiming {
-  offsets: readonly [number, number];
-  length: number;
-  total: number;
-}
-
-export function intervalTiming(
-  timbre: Timbre,
-  firstMidi: number,
-  secondMidi: number,
-  harmonic: boolean,
-  duration: number,
-): IntervalTiming {
-  const release = Math.max(noteRelease(timbre, firstMidi), noteRelease(timbre, secondMidi));
-  if (harmonic) {
-    const length = duration * HARMONIC_LENGTH;
-    return { offsets: [0, 0], length, total: length + release };
-  }
-  return {
-    offsets: [0, duration + GAP_BETWEEN_NOTES],
-    length: duration,
-    total: duration * 2 + GAP_BETWEEN_NOTES + release,
-  };
-}
-
-/** When each note of a sequence starts (offsets from the first, s) and the total with the last note's release. */
-export function sequenceTiming(timbre: Timbre, midis: readonly number[], duration: number): { offsets: number[]; total: number } {
-  const last = midis[midis.length - 1];
-  if (last === undefined) return { offsets: [], total: 0 };
-  return {
-    offsets: midis.map((_, i) => i * (duration + GAP_BETWEEN_NOTES)),
-    total: midis.length * (duration + GAP_BETWEEN_NOTES) - GAP_BETWEEN_NOTES + noteRelease(timbre, last),
-  };
+/** Sequential attacks are spaced by the held duration plus the gap, regardless of release. */
+export function sequenceNotes(midis: readonly number[], duration: number): PlacedNote[] {
+  return midis.map((midi, i) => ({ midi, at: i * (duration + GAP_BETWEEN_NOTES), duration }));
 }
 
 /**
@@ -171,6 +146,13 @@ export function overlapBudget<N extends PlacedNote>(notes: readonly N[], timbreO
 /** How long a schedule sounds, from its start to the end of its last release (s; 0 when empty). */
 export function scheduleTotal<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number {
   return Math.max(0, ...noteEnds(notes, timbreOf));
+}
+
+/** G3 is the lowest note that keeps the sine timbre in an Intervals question (D15). */
+export const AUDIBLE_MIN_MIDI = 55;
+
+export function audibleTimbre(timbre: Timbre, lowestMidi: number): Timbre {
+  return timbre === 'sine' && lowestMidi < AUDIBLE_MIN_MIDI ? 'triangle' : timbre;
 }
 
 /**

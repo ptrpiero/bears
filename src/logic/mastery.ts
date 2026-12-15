@@ -1,126 +1,92 @@
+/** Level offers use recent results from the current numbered stint. The windows scale with the practice and number of intervals. */
 import type { IntervalId } from './intervals';
-import { intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
+import { LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
 import type { Direction } from './modes';
-import { dayTotals, UNKNOWN_DIRECTION, type DirectionKey, type StatsHistory, type Totals } from './stats';
 import type { Practice } from './settings';
+import type { RecentResult } from './stats';
 
-/**
- * When a level counts as mastered: every interval of the level, over its most recent results (at least
- * `minAttempts` of them, from at least `minDays` different days, so one lucky session is not enough),
- * has a score of at least `minScore` (listening: right answers; singing: stars out of 3). On top of
- * that every direction of the pool must be solid on its own: see `isMastered`.
- */
-export interface MasteryRule {
-  minAttempts: number;
-  minScore: number;
-  minDays: number;
-}
-
-export const MASTERY_RULES: Readonly<Record<Practice, MasteryRule>> = {
-  // Listening: 8 of the last ~10 answers right.
-  choose: { minAttempts: 10, minScore: 0.8, minDays: 2 },
-  // Singing: rounds are slower, so fewer of them; 2 stars on average (right within three attempts, no hints).
-  sing: { minAttempts: 6, minScore: 2 / 3, minDays: 2 },
-};
-
-/** Gentle level change offered during an exercise: back one level when struggling, up one when mastered. */
 export interface LevelSuggestion {
   level: LevelNumber;
   kind: 'down' | 'up';
 }
 
-export interface RecentResult extends Totals {
-  /** Days the results come from. */
-  days: string[];
+/** Each practice has its own progression. A custom answer also ends the numbered stint. */
+function currentStint(recent: readonly RecentResult[], practice: Practice, level: LevelNumber) {
+  const results = recent.filter(r => r.practice === practice);
+  let start = results.length;
+  while (start && results[start - 1]?.level === level) start--;
+  return results.slice(start);
 }
 
-export interface RecentOptions {
-  /** Distinct days to cover as well (default 1). */
-  minDays?: number;
-  /** Only the results of these directions (default: all, direction-less ones included). */
-  directions?: readonly DirectionKey[];
+export function masteryWindow(practice: Practice, size: number) {
+  return practice === 'choose' ? Math.min(48, Math.max(30, 4 * size)) : Math.min(36, Math.max(18, 3 * size));
 }
 
-/**
- * Most recent results of one interval, going back day by day until at least `minAttempts` results
- * from at least `minDays` different days are collected (stats are aggregated per day, so the last
- * day may add a few more).
- */
-export function recentResults(
-  history: StatsHistory,
-  practice: Practice,
-  intervalId: IntervalId,
-  minAttempts: number,
-  { minDays = 1, directions }: RecentOptions = {},
-): RecentResult {
-  const out: RecentResult = { attempts: 0, correct: 0, points: 0, maxPoints: 0, days: [] };
-  const keys = Object.keys(history.days).sort().reverse();
-  for (const key of keys) {
-    if (out.attempts >= minAttempts && out.days.length >= minDays) break;
-    const t = dayTotals(history.days[key], practice, intervalId, directions);
-    if (t.attempts === 0) continue;
-    out.attempts += t.attempts;
-    out.correct += t.correct;
-    out.points += t.points;
-    out.maxPoints += t.maxPoints;
-    out.days.push(key);
-  }
-  return out;
+function mean(results: RecentResult[]) {
+  return results.reduce((sum, r) => sum + r.score, 0) / results.length;
 }
 
-/**
- * Recent results each direction of the pool needs on its own: the interval's `minAttempts` split
- * among the directions (listening in mixed mode: 4 each), so mixing directions does not triple the
- * practice needed. A pool with a single direction needs all of them in that direction.
- */
-export function minPerDirection(rule: MasteryRule, directionCount: number): number {
-  return Math.ceil(rule.minAttempts / Math.max(1, directionCount));
-}
-
-function isSolid(r: Totals, rule: MasteryRule): boolean {
-  return r.points >= rule.minScore * r.maxPoints;
-}
-
-/**
- * Every interval is mastered over the pool's `directions`:
- * - its recent results in those directions, plus the direction-less ones saved before directions were
- *   tracked, reach `minAttempts` over `minDays` days with a score of at least `minScore`;
- * - each direction alone has at least `minPerDirection` recent results with that score. Direction-less
- *   results cannot prove a direction, but never block either: a few new rounds per direction suffice.
- */
+/** Aggregate accuracy, coverage of each interval across the stint and each direction inside the window. */
 export function isMastered(
-  history: StatsHistory,
+  stint: RecentResult[],
   practice: Practice,
   intervals: readonly IntervalId[],
   directions: readonly Direction[],
-  rule: MasteryRule = MASTERY_RULES[practice],
 ): boolean {
-  if (intervals.length === 0 || directions.length === 0) return false;
-  const perDirection = minPerDirection(rule, directions.length);
-  return intervals.every((id) => {
-    const all = recentResults(history, practice, id, rule.minAttempts, {
-      minDays: rule.minDays,
-      directions: [...directions, UNKNOWN_DIRECTION],
-    });
-    if (all.attempts < rule.minAttempts || all.days.length < rule.minDays || !isSolid(all, rule)) return false;
-    return directions.every((direction) => {
-      const r = recentResults(history, practice, id, perDirection, { directions: [direction] });
-      return r.attempts >= perDirection && isSolid(r, rule);
-    });
+  if (!intervals.length || !directions.length) return false;
+  const singing = practice === 'sing';
+  const size = masteryWindow(practice, intervals.length);
+  const window = stint.slice(-size);
+  if (window.length < size || mean(window) < (singing ? 2 : 0.8)) return false;
+  if (directions.length > 1 && !directions.every(direction => {
+    const group = window.filter(r => r.direction === direction);
+    return group.length >= (singing ? 4 : 6) && mean(group) >= (singing ? 1.5 : 0.7);
+  })) return false;
+
+  return intervals.every(id => {
+    const group = stint.filter(r => r.id === id).slice(singing ? -4 : -6);
+    return singing ? group.length >= 3 && mean(group) >= 1.5 : group.filter(r => r.score === 1).length >= 4;
   });
 }
 
-/**
- * The next level to offer, or null (custom level, last level, or not mastered yet). `directions` are
- * those the current pool asks (`poolDirections`).
- */
+function pool(practice: Practice, level: LevelNumber) {
+  return practice === 'sing' ? intervalsForSingLevel(level) : intervalsForLevel(level);
+}
+
 export function levelUpFor(
-  history: StatsHistory,
+  recent: readonly RecentResult[],
   practice: Practice,
   level: LevelSetting,
   directions: readonly Direction[],
+  eligibleIntervals?: readonly IntervalId[],
 ): LevelNumber | null {
-  if (level === 'custom' || level >= 4) return null;
-  const intervals = practice === 'sing' ? intervalsForSingLevel(level) : intervalsForLevel(level);
-  return isMastered(history, practice, intervals, directions) ? ((level + 1) as LevelNumber) : null;
+  if (level === 'custom') return null;
+  const next = LEVEL_NUMBERS.find(n => n > level);
+  if (!next) return null;
+  const intervals = eligibleIntervals ?? pool(practice, level);
+  const stint = currentStint(recent, practice, level).filter(r => intervals.includes(r.id) && directions.includes(r.direction));
+  return isMastered(stint, practice, intervals, directions) ? next : null;
+}
+
+export function levelDownWindow(size: number) {
+  return size <= 5 ? 8 : 10;
+}
+
+/** At most 20% successful rounds. A singing round succeeds with at least two stars. */
+export function levelDownFor(
+  recent: readonly RecentResult[],
+  practice: Practice,
+  level: LevelSetting,
+  eligibleIntervals?: readonly IntervalId[],
+): LevelNumber | null {
+  if (level === 'custom' || level === 1) return null;
+  const intervals = eligibleIntervals ?? pool(practice, level);
+  const { directions } = (practice === 'sing' ? SING_LEVELS : LISTEN_LEVELS)[level];
+  const eligible = currentStint(recent, practice, level).filter(r =>
+    intervals.includes(r.id) && directions.includes(r.direction),
+  );
+  const size = levelDownWindow(intervals.length);
+  const window = eligible.slice(-size);
+  const right = window.filter(r => r.score >= (practice === 'sing' ? 2 : 1)).length;
+  return window.length === size && right <= Math.floor(size * 0.2) ? (level - 1) as LevelNumber : null;
 }

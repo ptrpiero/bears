@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
-import { DICTIONARIES, LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../i18n/translations';
+import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../i18n/translations';
+import { DICTIONARIES } from '../test/dictionaries';
 import { MODES, SING_MODES } from '../logic/modes';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { loadSettings } from '../storage';
 import { SOURCE_URL } from './Privacy';
 import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
@@ -18,7 +20,7 @@ describe('settings', () => {
     seedSettings();
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
-    const group = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
+    const group = within(dialog(en['settings.title'])).getByRole('radiogroup', { name: en['settings.language'] });
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(
       LANGUAGE_CHOICES.map((id) => (id === 'system' ? en['language.system'] : LANGUAGE_NAMES[id])),
@@ -27,6 +29,27 @@ describe('settings', () => {
       LANGUAGE_CHOICES.map((id) => (id === 'system' ? null : localeOf(id).tag)),
     );
     expect(within(group).getByRole('radio', { name: LANGUAGE_NAMES.en })).toBeChecked();
+  });
+
+  it('offers and persists all three note spellings inside Language', async () => {
+    seedSettings();
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const language = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
+    const group = within(language).getByRole('radiogroup', { name: en['settings.noteNames'] });
+    expect(group).toHaveAccessibleDescription(en['settings.noteNamesHelp']);
+    const choices = within(group);
+    expect(choices.getAllByRole('radio')).toHaveLength(3);
+    expect(choices.getByRole('radio', { name: en['settings.accidentalsAuto'] })).toBeChecked();
+    await user.click(choices.getByRole('radio', { name: en['settings.flats'] }));
+    expect(loadSettings().accidentals).toBe('flat');
+    await user.click(choices.getByRole('radio', { name: en['settings.sharps'] }));
+    expect(loadSettings().accidentals).toBe('sharp');
+    await user.keyboard('{ArrowLeft}');
+    const standard = choices.getByRole('radio', { name: en['settings.accidentalsAuto'] });
+    expect(standard).toHaveFocus();
+    expect(standard).toBeChecked();
+    expect(loadSettings().accidentals).toBe('auto');
   });
 
   it('numbers follow the language: the note length with a decimal comma in Italian', async () => {
@@ -58,11 +81,13 @@ describe('settings', () => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
     const { user } = renderApp();
     await user.click(headerButton(it_['app.settings']));
-    await user.click(within(dialog(it_['settings.title'])).getByRole('radio', { name: it_['language.system'] }));
+    await user.click(within(within(dialog(it_['settings.title'])).getByRole('radiogroup', { name: it_['settings.language'] }))
+      .getByRole('radio', { name: it_['language.system'] }));
 
     expect(document.documentElement.lang).toBe('en');
     expect(loadSettings().language).toBe('system');
-    expect(within(dialog(en['settings.title'])).getByRole('radio', { name: en['language.system'] })).toBeChecked();
+    expect(within(within(dialog(en['settings.title'])).getByRole('radiogroup', { name: en['settings.language'] }))
+      .getByRole('radio', { name: en['language.system'] })).toBeChecked();
 
     languages.mockReturnValue(['it-IT', 'en']);
     act(() => {
@@ -157,7 +182,7 @@ describe('play the question on tap (autoPlay off)', () => {
     const { user } = renderApp();
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: new RegExp(en['exercise.replay']) })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: new RegExp(en['exercise.replay']) })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
     expect(engine.playInterval).toHaveBeenCalledTimes(2);
     expect(engine.playInterval).toHaveBeenLastCalledWith(62, 69, 'ascending', expect.anything());
@@ -216,16 +241,21 @@ describe('exercise settings', () => {
   const directionGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['start.direction'] });
   const directionOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
 
-  it('the direction is offered for listening, and for singing only at the custom level', async () => {
+  it('offers direction only for custom levels in either practice', async () => {
     seedSettings({ practice: 'choose' });
-    const { user, unmount } = renderApp();
-    let group = directionGroup(await openSettings(user));
+    let view = renderApp();
+    expect(directionGroup(await openSettings(view.user))).toBeNull();
+    view.unmount();
+
+    seedSettings({ practice: 'choose', level: 'custom' });
+    view = renderApp();
+    let group = directionGroup(await openSettings(view.user));
     expect(group).not.toBeNull();
     expect(directionOptions(group as HTMLElement)).toEqual(MODES.map((m) => en[`mode.${m}`]));
-    unmount();
+    view.unmount();
 
     seedSettings({ practice: 'sing', singLevel: 2 });
-    let view = renderApp();
+    view = renderApp();
     expect(directionGroup(await openSettings(view.user))).toBeNull();
     view.unmount();
 
@@ -233,6 +263,38 @@ describe('exercise settings', () => {
     view = renderApp();
     group = directionGroup(await openSettings(view.user));
     expect(directionOptions(group as HTMLElement)).toEqual(SING_MODES.map((m) => en[`mode.${m}`]));
+  });
+
+  it.each([1, 'custom'] as const)('switches singing tolerance for level %s', async singLevel => {
+    seedSettings({ practice: 'sing', singLevel });
+    const { user } = renderApp();
+    const sheet = await openSettings(user);
+    const modes = sheet.getByRole('radiogroup', { name: en['settings.tolerance'] });
+    const automatic = within(modes).getByRole('radio', { name: en['settings.toleranceAuto'] });
+    const manual = within(modes).getByRole('radio', { name: en['settings.toleranceManual'] });
+    const slider = sheet.getByRole('slider', { name: en['settings.tolerance'] });
+    const autoValue = effectiveTolerance('auto', singLevel);
+
+    expect(modes).toHaveAccessibleDescription(t('settings.toleranceHelp', { n: TOLERANCE_DEFAULT }));
+    expect(automatic).toBeChecked();
+    expect(loadSettings().tolerance).toBe('auto');
+    expect(slider).toBeDisabled();
+    expect(slider).toHaveValue(String(autoValue));
+    expect(slider).toHaveAttribute('min', String(TOLERANCE_MIN));
+    expect(slider).toHaveAttribute('max', String(TOLERANCE_MAX));
+
+    await user.click(manual);
+    expect(manual).toBeChecked();
+    expect(slider).toBeEnabled();
+    expect(loadSettings().tolerance).toBe(autoValue);
+    fireEvent.change(slider, { target: { value: String(TOLERANCE_MAX) } });
+    expect(slider).toHaveAttribute('aria-valuetext', t('settings.toleranceValue', { n: TOLERANCE_MAX }));
+    expect(loadSettings().tolerance).toBe(TOLERANCE_MAX);
+
+    await user.click(automatic);
+    expect(slider).toBeDisabled();
+    expect(slider).toHaveValue(String(autoValue));
+    expect(loadSettings().tolerance).toBe('auto');
   });
 
   it('singing unguided turns the live guide into a hint', async () => {
@@ -253,7 +315,7 @@ describe('exercise settings', () => {
     questions.push(question('M2', 62));
     const { user } = renderApp();
     await user.click(trainingStart());
-    expect(screen.getByRole('button', { name: en['sing.aidScale'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['sing.aidScale'] })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['sing.aidGuide'] })).not.toBeInTheDocument();
   });
 });

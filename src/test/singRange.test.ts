@@ -13,6 +13,17 @@ import { seededRng } from './rng';
 const COMBINATIONS: Voice[][] = Array.from({ length: 2 ** VOICES.length - 1 }, (_, i) => VOICES.filter((_, bit) => (i + 1) & (1 << bit)));
 
 describe('Degrees singing in every voice range', () => {
+  it.each([{ low: 52, high: 70 }, { low: 45, high: 52 }, { low: 21, high: 28 }])(
+    'keeps the sung target within $low–$high even when the cadence cannot fit', (range) => {
+      for (const level of FUNCTIONAL_LEVEL_IDS) {
+        const q = generateFunctionalQuestion({ level, previous: null, recent: [], range, rng: seededRng(level), singing: true });
+        expect(q.midi).toBeGreaterThanOrEqual(range.low);
+        expect(q.midi).toBeLessThanOrEqual(range.high);
+        expect(voiceCadence(q.cadenceId, q.position, q.tonic).every(([bass]) => bass! >= MIN_BASS_MIDI)).toBe(true);
+      }
+    },
+  );
+
   it.each(COMBINATIONS.map((voices) => [voices.join(''), voices] as const))('%s: every level has keys to change to', (_, voices) => {
     const range = rangeForVoices(voices);
     for (const level of FUNCTIONAL_LEVEL_IDS) {

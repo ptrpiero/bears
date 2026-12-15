@@ -1,3 +1,4 @@
+import '../../test/dictionaries';
 import { describe, expect, it } from 'vitest';
 import { formatDecimal, formatPercent, noteName } from '../format';
 import { createT, pluralCategory, resolveLanguage, translatePlural } from '../translations';
@@ -16,7 +17,8 @@ describe('German (de)', () => {
   it('names notes with H for the English B and scientific octave numbers', () => {
     expect(noteName(60, 'de')).toBe('C4');
     expect(noteName(61, 'de')).toBe('C♯4');
-    expect(noteName(70, 'de')).toBe('A♯4');
+    expect(noteName(70, 'de')).toBe('B4');
+    expect(noteName(70, 'de', 'sharp')).toBe('A♯4');
     expect(noteName(71, 'de')).toBe('H4');
     expect(noteName(47, 'de')).toBe('H2');
   });

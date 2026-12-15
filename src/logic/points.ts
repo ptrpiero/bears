@@ -1,7 +1,7 @@
 /**
  * The points of a sung round, shared by every singing exercise (intervals and degrees): a graded score from the
  * attempts and hints of a round (`RoundProgress`), with no knowledge of what is sung. The interval domain's
- * session rules (`SingSession`, the lower-level suggestion) stay in `score.ts`, which re-exports this module.
+ * session rules (`SingSession`, descending unlock) stay in `score.ts`, which re-exports this module.
  */
 /**
  * Graded singing score: 3 = right at the first attempt without hints, 2 = right within three

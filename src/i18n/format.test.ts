@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDecimal, formatPercent, noteName } from './format';
+import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent, formatSignedCents, noteName, spokenNoteName } from './format';
 import { LANGUAGES, localeOf } from './translations';
 
 describe('noteName', () => {
@@ -40,4 +40,34 @@ describe('number formatting', () => {
       expect(formatPercent(language, 69.6)).toBe('70%');
     }
   });
+});
+
+it.each(LANGUAGES)('matches the selected spelling and scientific octave throughout the piano in %s', language => {
+  const locale = localeOf(language);
+  for (let midi = 21; midi <= 108; midi++) {
+    const pc = midi % 12;
+    const octave = Math.floor(midi / 12) - 1;
+    for (const spelling of ACCIDENTAL_PREFERENCES) {
+      const flat = spelling === 'flat' || (spelling === 'auto' && [3, 8, 10].includes(pc));
+      expect(noteName(midi, language, spelling)).toBe(`${(flat ? locale.noteNamesFlat : locale.noteNames)[pc]}${octave}`);
+      const spoken = spokenNoteName(midi, language, spelling);
+      expect(spoken).toBe(`${(flat ? locale.spokenNoteNamesFlat : locale.spokenNoteNames)[pc]} ${octave}`);
+      expect(spoken).not.toMatch(/[♯♭#]/);
+    }
+  }
+});
+
+it('uses the agreed automatic spellings, including B and H in German', () => {
+  expect([61, 63, 66, 68, 70].map(midi => noteName(midi, 'en'))).toEqual(['C♯4', 'E♭4', 'F♯4', 'A♭4', 'B♭4']);
+  expect(spokenNoteName(61, 'it')).toBe('Do diesis 4');
+  expect(spokenNoteName(61, 'it', 'flat')).toBe('Re bemolle 4');
+  expect(spokenNoteName(70, 'de')).toBe('B 4');
+  expect(spokenNoteName(70, 'de', 'sharp')).toBe('Ais 4');
+  expect(spokenNoteName(71, 'de', 'flat')).toBe('H 4');
+});
+
+it.each(LANGUAGES)('formats signed whole cents using the numbering locale in %s', language => {
+  const expected = new Intl.NumberFormat(localeOf(language).tag, { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
+  expect([-12, 0, 7].map(cents => formatSignedCents(language, cents))).toEqual([-12, 0, 7].map(cents => expected.format(cents)));
+  expect(formatSignedCents(language, -0.1)).toBe('0');
 });

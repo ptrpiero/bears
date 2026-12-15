@@ -1,3 +1,6 @@
+import { AUDIBLE_MIN_MIDI } from '../src/audio/envelope';
+import { midiToFrequency } from '../src/audio/midi';
+import { START_MIN } from '../src/logic/question';
 import { intervalsForLevel } from '../src/logic/levels';
 import { test, expect } from './fixtures';
 import { en, escapeRegExp, t, templatePattern } from './helpers';
@@ -30,4 +33,29 @@ test('listening: answer, feedback, next round, streak and statistics @engines', 
   const stats = page.getByRole('dialog', { name: en['stats.title'] });
   await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(name ?? '')}: [01] of 1$`) })).toBeVisible();
   await expect(stats.getByRole('listitem')).toHaveCount(1);
+});
+
+test('a low interval plays both notes with triangle on the real engine', async ({ page, seed }) => {
+  await seed({ settings: { practice: 'choose', level: 1, mode: 'ascending', timbre: 'sine', autoPlay: true } });
+  await page.goto('/');
+  const oscillators = await page.evaluateHandle(() => {
+    // Pick the lowest eligible root and observe the scheduled oscillators without replacing playback.
+    Math.random = () => 0;
+    const played: { frequency: number; type: OscillatorType }[] = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (this: OscillatorNode, when?: number) {
+      played.push({ frequency: this.frequency.value, type: this.type });
+      start.call(this, when);
+    };
+    return played;
+  });
+  await home(page).start();
+  await expect.poll(() => oscillators.jsonValue()).toEqual([
+    { frequency: Math.fround(midiToFrequency(START_MIN)), type: 'triangle' },
+    { frequency: expect.any(Number), type: 'triangle' },
+  ]);
+  const [, upper] = await oscillators.jsonValue();
+  expect(upper?.frequency).toBeGreaterThan(midiToFrequency(START_MIN));
+  expect(upper?.frequency).toBeLessThan(midiToFrequency(AUDIBLE_MIN_MIDI));
+  await expect(page.getByRole('group', { name: en['answers.group'] })).toBeVisible();
 });

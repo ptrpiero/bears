@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
-import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, swipeTo } from './test/app';
+import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from './test/app';
 import { engine } from './test/audio';
 import { CHORD_LEVELS, COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
 import { fm, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
@@ -23,13 +23,13 @@ const sessionScore = (correct: number, answered: number) =>
   within(screen.getByRole('region', { name: en['functional.melody.question'] })).getByText(`${correct}/${answered}`, { exact: false });
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
 const litKeys = () => within(degreeGroup()).queryAllByRole('button', { current: true });
-const degreesPage = () => homePage(en['pager.degrees']);
+const degreesPage = () => homePage(en['pager.train']);
 const melodyChip = (name: string) => within(degreesPage()).getByRole('button', { name });
 
 /** Renders the app with the Degrees page in view and starts its exercise. */
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   await user.click(degreesStart());
   return user;
 }
@@ -53,7 +53,7 @@ describe('Degrees melodies (#142)', () => {
     it('picks a melody level in Listen, stored with the level kept, and is not offered in Sing', async () => {
       seedFunctional({ level: 3 });
       const { user } = renderApp();
-      swipeTo(1);
+      selectDegrees();
       const single = t.plural('functional.melody.notes', 1, { n: 1 });
       await user.click(melodyChip(single));
       const sheet = within(dialog(en['functional.melody.title']));

@@ -1,75 +1,52 @@
-import { useMemo, useReducer, useRef, useState } from 'react';
-import { unlockAudio } from './audio/engine';
-import Exercise from './components/Exercise';
-import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
-import SingExercise from './components/SingExercise';
-import type { Aid } from './components/SingAids';
-import Settings from './components/Settings';
-import Stats from './components/Stats';
-import Themes from './components/Themes';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { deferredView, useIdlePreload } from './app/deferredViews';
+import { PlayIcon } from './components/icons';
+import { useTrainingBack } from './app/useTrainingBack';
+import HomeScreen from './components/HomeScreen';
+import type { PianoReplay } from './components/Piano';
+import { useIntervalTraining } from './app/useIntervalTraining';
 import Header from './components/Header';
-import HomePager from './components/HomePager';
-import DegreesPage from './functional/components/DegreesPage';
-import Piano from './components/Piano';
-import Tuner from './components/Tuner';
-import Onboarding from './components/Onboarding';
+import { ModeIcon } from './components/ModeIcon';
 import Start from './components/Start';
 import SaveNotice from './components/SaveNotice';
 import UpdateNotice from './components/UpdateNotice';
-import type { IntervalId } from './logic/intervals';
-import { resolveIntervals } from './logic/levels';
-import { generateQuestion, type Question } from './logic/question';
-import { poolKey, questionPool } from './logic/pool';
-import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from './logic/session';
-import type { SingSession } from './logic/score';
-import { MAX_REPEATS, type Item } from './logic/adaptive';
-import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
+import { useInstallPrompt } from './useInstallPrompt';
 import { I18nProvider, useI18n } from './i18n';
-import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
+import { intervalName, intervalShort } from './i18n/labels';
 import { useDayStreak } from './app/useDayStreak';
-import { useMicFrames } from './app/useMicFrames';
-import { useLevelSuggestion } from './app/useLevelSuggestion';
 import { useSaveNotice, type SaveNoticeState } from './app/useSaveNotice';
 import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
-import FunctionalStats from './functional/components/FunctionalStats';
-import FunctionalExercise from './functional/components/FunctionalExercise';
-import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
 import { useFunctionalSing } from './functional/app/useFunctionalSing';
 import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
-import { rangeForVoices } from './logic/voices';
+import { singingRange } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
-import { usePlayback } from './app/usePlayback';
-import { useSingRound } from './app/useSingRound';
 
-/**
- * State lives here and in `src/app/*`. `App` holds what is persisted (`usePersistentState`: settings,
- * statistics and adaptive scores); `AppContent` owns the running round (`roundReducer`), the session
- * totals and the flows (Start, Next, answer, settings changes, home), composing the playback, sing round,
- * level suggestion, day streak and microphone hooks. The pure rules they use live in `logic/*`.
- *
- * `App` is also the only bridge to the functional (Degrees) domain (decision D18): its store, its exercises
- * (`useFunctionalTraining`, rendered as `FunctionalExercise` while a functional round runs; in the Sing practice
- * `useFunctionalSing`, rendered as `FunctionalSingExercise`, which gets the voice range of the settings' voices,
- * `rangeForVoices`, as `{ low, high }`), its page and its Stats section. The day streak counts the practised days of both domains (a functional answer or sung round calls `markDay`, through the `degreesStore` wrapper both functional exercises get),
- * and the Stats reset clears both. An exercise of either domain hides the pager and `UpdateNotice` and turns the logo into Home.
- */
+const IntervalExercise = deferredView(() => import('./components/IntervalExercise'));
+const Settings = deferredView(() => import('./components/Settings'));
+const Stats = deferredView(() => import('./components/Stats'));
+const Themes = deferredView(() => import('./components/Themes'));
+const DegreesPage = deferredView(() => import('./functional/components/DegreesPage'));
+const Onboarding = deferredView(() => import('./components/Onboarding'));
+const FunctionalStats = deferredView(() => import('./functional/components/FunctionalStats'));
+const FunctionalExercise = deferredView(() => import('./functional/components/FunctionalExercise'));
+const FunctionalSingExercise = deferredView(() => import('./functional/components/FunctionalSingExercise'));
+
+/** App owns persistence, the home layout and the bridge between Intervals and Degrees (D18). */
 export default function App() {
   const saveNotice = useSaveNotice();
   const store = usePersistentState(saveNotice.checkSaved);
   // The functional data (Degrees): its failed saves share the interval keys' `SaveNotice`.
   const functional = useFunctionalStore(saveNotice.checkSaved);
   return (
-    <I18nProvider preference={store.settings.language}>
+    <I18nProvider preference={store.settings.language} accidentals={store.settings.accidentals}>
       <AppContent store={store} saveNotice={saveNotice} functional={functional} />
     </I18nProvider>
   );
 }
 
-/** Pager pages by index: the app opens on Intervals (Training), then Degrees, then the free tools Piano and Tuner. */
-const TRAINING_PAGE = 0;
-const DEGREES_PAGE = 1;
+const TRAINING_PAGE = 1;
 
 function AppContent({
   store,
@@ -80,18 +57,20 @@ function AppContent({
   saveNotice: SaveNoticeState;
   functional: FunctionalStore;
 }) {
-  const { settings, setSettings, history } = store;
+  const { settings, history } = store;
   // One streak over the practised days of both domains: the header only ever sees day keys.
   const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays]), [history, functional.practiceDays]);
   const { t } = useI18n();
-  const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [themesOpen, setThemesOpen] = useState(false);
-  const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
-  // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
-  // itself opens on Intervals). A functional exercise started from Degrees therefore returns there.
+  const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
+  const [measureAgain, setMeasureAgain] = useState(false);
+  const trainingStartRef = useRef<HTMLButtonElement>(null);
+  const focusAfterOnboarding = useRef(false);
+  const [themesOpen, setThemesOpen] = useState<boolean | null>(null);
+  const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>();
+  const viewsReady = useIdlePreload();
+  const installation = useInstallPrompt();
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
-  const [homePage, setHomePage] = useState(TRAINING_PAGE);
+  const domain = settings.trainingDomain;
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
   // A functional answer or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
@@ -106,68 +85,38 @@ function AppContent({
     },
   };
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
-  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
+  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: singingRange(settings) });
   const degreesRunning = degrees.round !== null || degreesSing.round !== null;
+  const training = useIntervalTraining({ ...store, onResultRecorded: markDay });
+  const { round, lastQuestion, updateSettings, home: goHome } = training;
+  useTheme(settings.theme, settings.palette);
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = activePage === DEGREES_PAGE || degreesRunning;
+  const degreesContext = (activePage === TRAINING_PAGE && domain === 'degrees') || degreesRunning;
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
-  const pianoReplay =
+  const pianoReplay: PianoReplay | null =
     lastDomain === 'degrees' && degrees.hasLast
-      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
-      : null;
+      ? { label: t('pager.degrees'), icon: <PlayIcon className="text-accent-text" />, onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      : lastQuestion && {
+        label: intervalName(t, lastQuestion.intervalId),
+        shortLabel: intervalShort(t, lastQuestion.intervalId),
+        icon: <><PlayIcon className="text-accent-text" /><ModeIcon mode={lastQuestion.direction} className="text-accent-text" /></>,
+        keys: [lastQuestion.startMidi, lastQuestion.endMidi],
+        onReplay: training.replayLast,
+        onStop: training.stopReplay,
+      };
   const exerciseActive = round !== null || degreesRunning;
-  /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
-  const recentItems = useRef<Item[]>([]);
-  // Totals of the exercise session, in memory only.
-  const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
-  const playback = usePlayback();
-  const { mic, registerFrameHandler } = useMicFrames();
-  useTheme(settings.theme, settings.palette);
-
-  /** A finished round: statistics, adaptive scores, day streak and session totals. */
-  function recordResult(question: Question, result: RoundResult): void {
-    const date = new Date();
-    store.recordResult(question, result, date);
-    markDay(date);
-    setStats((prev) => addToSession(prev, result));
-  }
-
-  const sing = useSingRound(round, settings, (question, points) => recordResult(question, { practice: 'sing', points }));
-  const singing = settings.practice === 'sing';
-  // The next level is offered only once the current round is over, never in the middle of it.
-  const roundDone = round !== null && (singing ? sing.progress.points !== null : round.answer !== null);
-  const { suggestion, noteAnswer, dismiss: dismissSuggestion } = useLevelSuggestion({
-    settings,
-    history,
-    session: sing.session,
-    roundDone,
-    onDismissStruggle: sing.dismissStruggle,
+  const exitExercise = round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null;
+  useTrainingBack(exerciseActive || activePage !== TRAINING_PAGE || measureAgain, () => {
+    if (exitExercise) exitExercise();
+    else if (measureAgain) setMeasureAgain(false);
+    else setActivePage(TRAINING_PAGE);
   });
-  const intervals = resolveIntervals(settings.level, settings.customIntervals);
-
-  function newQuestion(s: SettingsT, previousStart: number | null, session: SingSession = sing.session): Question {
-    const question = generateQuestion({
-      ...questionPool(s, session),
-      previousStart,
-      adaptive: { practice: s.practice, scores: store.adaptive, recent: recentItems.current },
-    });
-    recentItems.current = [...recentItems.current, question].slice(-MAX_REPEATS);
-    return question;
-  }
 
   function handleStart(): void {
-    setHomePage(activePage);
     setLastDomain('intervals');
     degrees.stopReplay();
-    void unlockAudio();
-    // Mic permission is asked here (user gesture); recording starts from the mic button.
-    if (settings.practice === 'sing') void mic.start();
-    const session = sing.restart();
-    const question = newQuestion(settings, null, session);
-    setStats(EMPTY_SESSION);
-    dispatch({ type: 'new', question, played: settings.autoPlay });
-    if (settings.autoPlay) playback.playOpening(question, settings);
+    training.start();
   }
 
   /**
@@ -175,7 +124,6 @@ function AppContent({
    * asked here, inside the tap; the Piano chip keeps replaying the last listening question.
    */
   function handleStartDegrees(): void {
-    setHomePage(activePage);
     if (functional.practice === 'sing') {
       degrees.stopReplay();
       degreesSing.start();
@@ -185,73 +133,14 @@ function AppContent({
     degrees.start();
   }
 
-  function handleReplay(): void {
-    if (!round) return;
-    dispatch({ type: 'played' });
-    playback.playOpening(round.question, settings);
-  }
-
-  function handleAid(aid: Aid): void {
-    if (!round) return;
-    sing.help();
-    if (aid === 'scale' || aid === 'target') playback.play(round.question, settings, aid);
-  }
-
-  /** The sung note and right after it the right one: it reveals the answer, so it counts as a hint. */
-  function handleCompare(sungMidi: number): void {
-    if (!round) return;
-    sing.help();
-    playback.playCompare(sungMidi, round.question, settings);
-  }
-
-  function handleNext(s: SettingsT = settings): void {
-    const session = sing.leave();
-    const question = newQuestion(s, round?.question.startMidi ?? null, session);
-    // With autoPlay off the question waits for the play button (no audio over the screen reader's speech).
-    dispatch({ type: 'new', question, played: s.autoPlay });
-    if (s.autoPlay) {
-      playback.playOpening(question, s);
-    } else {
-      playback.stop();
-    }
-  }
-
-  function handleAnswer(id: IntervalId): void {
-    if (!round || round.answer) return;
-    const correct = id === round.question.intervalId;
-    dispatch({ type: 'answer', answer: id });
-    recordResult(round.question, { practice: 'choose', correct });
-    noteAnswer(correct);
-  }
-
-  function updateSettings(patch: Partial<SettingsT>): void {
-    const next = { ...settings, ...patch };
-    setSettings(next);
-    if (next.practice !== 'sing') mic.stop();
-    if (round && poolKey(next, sing.session) !== poolKey(settings, sing.session)) {
-      // A new question from the new pool; it does not play while the sheet is open.
-      const session = sing.leave();
-      playback.stop();
-      dispatch({ type: 'new', question: newQuestion(next, round.question.startMidi, session), played: false });
-    }
-  }
-
-  function acceptSuggestion(): void {
-    if (suggestion === null) return;
-    const next = singing ? { ...settings, singLevel: suggestion.level } : { ...settings, level: suggestion.level };
-    setSettings(next);
-    handleNext(next);
-  }
-
   // First run: a short setup before the home screen (also re-run from Settings).
-  const onboarding = !settings.onboarded && !exerciseActive;
-
-  function goHome(): void {
-    sing.leave();
-    playback.stop();
-    mic.stop();
-    dispatch({ type: 'home' });
-  }
+  const onboarding = (measureAgain || !settings.onboarded) && !exerciseActive;
+  useEffect(() => {
+    if (!onboarding && focusAfterOnboarding.current) {
+      focusAfterOnboarding.current = false;
+      trainingStartRef.current?.focus();
+    }
+  }, [onboarding]);
 
   return (
     <div
@@ -264,7 +153,7 @@ function AppContent({
         palette={settings.palette}
         dayStreak={dayStreak}
         flamePops={flamePops}
-        onHome={round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null}
+        onHome={exitExercise}
         actionsHidden={onboarding}
         onStats={() => setStatsOpenedAt(new Date())}
         onThemes={() => setThemesOpen(true)}
@@ -324,118 +213,77 @@ function AppContent({
             onNext={degreesSing.next}
             onHome={degreesSing.home}
           />
-        ) : round && singing ? (
-          <SingExercise
-            round={round}
-            settings={settings}
-            playing={playback.playing}
-            audioError={playback.audioError}
-            stats={stats}
-            progress={sing.progress}
-            suggestion={suggestion}
-            mic={mic}
-            registerFrameHandler={registerFrameHandler}
-            onPlayReference={handleReplay}
-            onAid={handleAid}
-            onCompare={handleCompare}
-            onRecordStart={playback.stop}
-            onAttempt={sing.attempt}
-            onNext={() => handleNext()}
-            onHome={goHome}
-            onAcceptSuggestion={acceptSuggestion}
-            onDismissSuggestion={dismissSuggestion}
-          />
         ) : round ? (
-          <Exercise
-            round={round}
-            settings={settings}
-            intervals={intervals}
-            suggestion={suggestion}
-            audioError={playback.audioError}
-            playing={playback.playing}
-            stats={stats}
-            onAnswer={handleAnswer}
-            onReplay={handleReplay}
-            onNext={() => handleNext()}
-            onHome={goHome}
-            onAcceptSuggestion={acceptSuggestion}
-            onDismissSuggestion={dismissSuggestion}
-          />
+          <IntervalExercise training={training} settings={settings} />
         ) : onboarding ? (
-          <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
+          <Onboarding
+            settings={settings}
+            rangeOnly={measureAgain}
+            onDone={(patch) => {
+              if (!measureAgain) {
+                setActivePage(TRAINING_PAGE);
+                focusAfterOnboarding.current = true;
+              }
+              updateSettings({ ...patch, onboarded: true });
+              setMeasureAgain(false);
+            }}
+          />
         ) : (
-          <HomePager
-            // Intervals, Degrees, Piano and Tuner: it opens on Intervals, and back from an
-            // exercise on the page the exercise started from.
-            initialPage={homePage}
+          <HomeScreen
+            page={activePage}
+            onDomainChange={(trainingDomain) => updateSettings({ trainingDomain })}
             onPageChange={setActivePage}
-            pages={[
-              {
-                label: t('pager.train'),
-                icon: <WaveIcon />,
-                render: () => (
-                  <Start
-                    settings={settings}
-                    onStart={handleStart}
-                    onChange={updateSettings}
-                  />
-                ),
-              },
-              {
-                label: t('pager.degrees'),
-                icon: <DegreeIcon />,
-                render: () => (
-                  <DegreesPage
-                    // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
-                    level={degrees.level}
-                    onLevelChange={functional.setLevel}
-                    custom={functional.custom}
-                    onCustomChange={functional.setCustom}
-                    practice={functional.practice}
-                    onPracticeChange={functional.setPractice}
-                    melody={degrees.melodyLevel}
-                    onMelodyChange={functional.setMelody}
-                    chord={degrees.chordLevel}
-                    onChordChange={functional.setChord}
-                    voices={settings.voices}
-                    onVoicesChange={(voices) => updateSettings({ voices })}
-                    onStart={handleStartDegrees}
-                  />
-                ),
-              },
-              {
-                label: t('pager.piano'),
-                icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
-              },
-              {
-                label: t('pager.tuner'),
-                icon: <TunerIcon />,
-                render: (active) => <Tuner tolerance={settings.tolerance} active={active} />,
-              },
-            ]}
+            settings={settings}
+            pianoReplay={pianoReplay}
+            viewsReady={viewsReady}
+            training={<Start buttonRef={trainingStartRef} settings={settings} onStart={handleStart} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
+            degrees={(
+              <DegreesPage
+                // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
+                level={degrees.level}
+                onLevelChange={functional.setLevel}
+                custom={functional.custom}
+                onCustomChange={functional.setCustom}
+                practice={functional.practice}
+                onPracticeChange={functional.setPractice}
+                melody={degrees.melodyLevel}
+                onMelodyChange={functional.setMelody}
+                chord={degrees.chordLevel}
+                onChordChange={functional.setChord}
+                voices={settings.voices}
+                onVoicesChange={(voices) => updateSettings({ voices })}
+                onStart={handleStartDegrees}
+              />
+            )}
           />
         )}
       </main>
 
       <UpdateNotice hidden={exerciseActive} aboveBar={!onboarding && !exerciseActive} />
 
-      <Settings
+      {settingsOpen !== null && <Settings
         open={settingsOpen}
         settings={settings}
+        installation={installation}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
-      />
+        onMeasureAgain={() => {
+          setSettingsOpen(false);
+          exitExercise?.();
+          setActivePage(TRAINING_PAGE);
+          setMeasureAgain(true);
+        }}
+      />}
 
-      <Themes
+      {themesOpen !== null && <Themes
         open={themesOpen}
         palette={settings.palette}
         theme={settings.theme}
         onChange={updateSettings}
         onClose={() => setThemesOpen(false)}
-      />
+      />}
 
-      <Stats
+      {statsOpenedAt !== undefined && <Stats
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
@@ -447,11 +295,12 @@ function AppContent({
         }}
         onReset={() => {
           // Both domains' data; the functional level is kept.
+          training.clearReviewQueue();
           store.resetStats();
           functional.resetProgress();
         }}
         onClose={() => setStatsOpenedAt(null)}
-      />
+      />}
     </div>
   );
 }

@@ -1,24 +1,25 @@
+import { effectiveTolerance } from './logic/singing';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { midiToFrequency } from './audio/midi';
 import { HOLD_RING_LENGTH } from './components/holdRing';
-import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from './logic/attempt';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { MAX_POINTS } from './logic/points';
 import type { Settings } from './logic/settings';
 import { rangeForVoices } from './logic/voices';
-import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, swipeTo } from './test/app';
+import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from './test/app';
 import { engine } from './test/audio';
 import { degreeSymbol, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
 import { en, spokenDegree, t } from './test/i18n';
-import { mic, NOTE_MS, singAttempt } from './test/mic';
+import { FRAME_MS, mic, NOTE_MS, singAttempt } from './test/mic';
 import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 import { dayKey } from './logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const practiceButton = (key: 'practice.choose' | 'practice.sing') =>
-  within(homePage(en['pager.degrees'])).getByRole('button', { name: en[key] });
+  within(homePage(en['pager.train'])).getByRole('button', { name: en[key] });
 const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
 const recordButton = () => button(en['sing.record']);
 const nextButton = () => button(new RegExp(en['exercise.next']));
@@ -41,7 +42,7 @@ const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.day
 /** Renders the app with the Degrees page in view. */
 function openDegrees(): UserEvent {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   return user;
 }
 
@@ -68,7 +69,7 @@ describe('Degrees: Sing', () => {
     expect(practiceButton('practice.sing')).toHaveAttribute('aria-pressed', 'true');
     expect(loadFunctional().practice).toBe('sing');
     // The voice chips of Training follow the level chip.
-    expect(within(homePage(en['pager.degrees'])).getByRole('group', { name: en['start.voice'] })).toBeInTheDocument();
+    expect(within(homePage(en['pager.train'])).getByRole('group', { name: en['start.voice'] })).toBeInTheDocument();
     expect(mic.starts).toBe(0);
 
     const q = fq('b3', { tonic: 57, mode: 'minor' });
@@ -152,6 +153,7 @@ describe('Degrees: Sing', () => {
 
   it('the tonic drone is a hint: the tonic nearest the note to sing, one star at most, disabled while recording', async () => {
     const { user, q } = await startSinging(fq('6', { tonic: 60 }));
+    expect(droneButton()).toHaveClass('leading-4');
     await user.click(droneButton());
     expect(lastSchedule()).toEqual(scheduledNotes.drone(q));
     const tonic = lastSchedule()?.[0]?.midi ?? NaN;
@@ -202,7 +204,7 @@ describe('Degrees: Sing', () => {
   it('a miss by less than a semitone does not name the degree asked as the one sung', async () => {
     const { user, q } = await startSinging();
     // Sharper than the tolerance, nearer to the target than to the next semitone: graded, but not another degree.
-    await singAttempt(user, q.midi + (settings.tolerance + 10) / 100);
+    await singAttempt(user, q.midi + (effectiveTolerance(settings.tolerance) + 10) / 100);
     expect(screen.queryByText(en['sing.hit'], { selector: ':not([aria-live])' })).not.toBeInTheDocument();
     const sung = t('functional.sung', { degree: degreeSymbol('5') });
     expect(screen.queryByText(sung, { selector: ':not([aria-live]):not(.sr-only)' })).not.toBeInTheDocument();
@@ -245,21 +247,52 @@ describe('Degrees: Sing', () => {
     expect(stars(MAX_POINTS, true)).toBeInTheDocument();
   });
 
-  it('the hold ring shows how long the note has been held', async () => {
+  it('fills the ring and ends a held miss at NOTE_HOLD_MS', async () => {
     const { user, q } = await startSinging();
     await user.click(recordButton());
     mic.advance(QUIET_AFTER_START_MS);
     const ring = screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
     expect(ring).toHaveAttribute('aria-valuenow', '0');
-    // Off pitch: the ring fills all the same (it is not a hint).
-    mic.hold(midiToFrequency(q.midi + 3), MIN_NOTE_MS);
+
+    const frequency = midiToFrequency(q.midi + 3);
+    mic.hold(frequency, MIN_NOTE_MS);
+    expect(ring).toHaveAttribute('aria-valuenow', String(Math.round(MIN_NOTE_MS / NOTE_HOLD_MS * HOLD_RING_LENGTH)));
+    mic.hold(frequency, NOTE_HOLD_MS - MIN_NOTE_MS - 2 * FRAME_MS);
+    expect(ring).toBeInTheDocument();
+    expect(Number(ring.getAttribute('aria-valuenow'))).toBeLessThan(HOLD_RING_LENGTH);
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
+
+    mic.emit(frequency);
     expect(ring).toHaveAttribute('aria-valuenow', String(HOLD_RING_LENGTH));
+    expect(ring).not.toBeInTheDocument();
+    expect(visible(en['sing.miss'])).toBeInTheDocument();
+    expect(stars(MAX_POINTS - 1)).toBeInTheDocument();
+  });
+
+  it('leaves the new cadence and round alone when permission arrives after Skip', async () => {
+    const { user } = await startSinging();
+    const next = fq('3', { tonic: 64 });
+    functionalQuestions.push(next);
+    mic.interrupt();
+    mic.defer = true;
+    await user.click(recordButton());
+    expect(recordButton()).toBeDisabled();
+    await user.click(button(new RegExp(en['sing.skip'])));
+    expect(singHeading('3')).toBeInTheDocument();
+    expect(lastSchedule()).toEqual(scheduledNotes.cadence(next, settings));
+    const stops = engine.stopAll.mock.calls.length;
+
+    await mic.grant();
+
+    expect(engine.stopAll).toHaveBeenCalledTimes(stops);
+    expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
+    expect(recordButton()).toBeEnabled();
   });
 
   it('a denied microphone says so', async () => {
     mic.deny = true;
     await startSinging();
-    expect(screen.getByRole('status')).toHaveTextContent(en['sing.micDenied']);
+    expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
   });
 
   it('Home stops the microphone and goes back to the Degrees page', async () => {
@@ -267,7 +300,7 @@ describe('Degrees: Sing', () => {
     expect(mic.listening.size).toBe(1);
     await user.click(button(en['exercise.home']));
     expect(mic.listening.size).toBe(0);
-    expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('radio', { name: en['pager.degrees'] })).toBeChecked();
     expect(practiceButton('practice.sing')).toHaveAttribute('aria-pressed', 'true');
   });
 

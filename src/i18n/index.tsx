@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { createT, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { DEFAULT_ACCIDENTALS, noteName, spokenNoteName, type AccidentalPreference } from './format';
+import { createT, DEFAULT_LANGUAGE, isLocaleLoaded, loadLocale, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
 
 export type { TFunction } from './translations';
 
@@ -8,6 +9,8 @@ interface I18nValue {
   /** BCP 47 tag of the language, for `Intl` formatters and `lang` attributes. */
   locale: string;
   t: TFunction;
+  noteName: (midi: number) => string;
+  spokenNoteName: (midi: number) => string;
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -24,23 +27,37 @@ function subscribeLanguage(callback: () => void): () => void {
   return () => window.removeEventListener('languagechange', callback);
 }
 
-export function I18nProvider({ preference, children }: { preference: LanguagePreference; children: ReactNode }) {
+export function I18nProvider({ preference, accidentals = DEFAULT_ACCIDENTALS, children }: {
+  preference: LanguagePreference;
+  accidentals?: AccidentalPreference;
+  children: ReactNode;
+}) {
   // With 'system' ("Auto") the app follows the browser languages, also when they change while open.
   const browser = useSyncExternalStore(subscribeLanguage, browserLanguages, () => '');
-  const language = resolveLanguage(preference, browser ? browser.split(',') : []);
-  const value = useMemo<I18nValue>(
-    () => ({ language, locale: localeOf(language).tag, t: createT(language) }),
-    [language],
-  );
+  const preferred = resolveLanguage(preference, browser ? browser.split(',') : []);
+  const [settled, setSettled] = useState(() => isLocaleLoaded(preferred) ? preferred : DEFAULT_LANGUAGE);
+  const language = isLocaleLoaded(preferred) ? preferred : settled;
+  useEffect(() => {
+    let current = true;
+    void loadLocale(preferred).then(() => { if (current) setSettled(preferred); }, () => undefined);
+    return () => { current = false; };
+  }, [preferred]);
+  const t = useMemo(() => createT(language), [language]);
+  const locale = localeOf(language).tag;
+  const value = useMemo<I18nValue>(() => ({
+    language, locale, t,
+    noteName: (midi) => noteName(midi, language, accidentals),
+    spokenNoteName: (midi) => spokenNoteName(midi, language, accidentals),
+  }), [language, locale, t, accidentals]);
 
   useEffect(() => {
-    document.documentElement.lang = value.locale;
-    document.title = value.t('app.title');
-    document.querySelector('meta[name="description"]')?.setAttribute('content', value.t('app.description'));
+    document.documentElement.lang = locale;
+    document.title = t('app.title');
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('app.description'));
     document
       .querySelector('meta[name="apple-mobile-web-app-title"]')
-      ?.setAttribute('content', value.t('app.name'));
-  }, [value]);
+      ?.setAttribute('content', t('app.name'));
+  }, [locale, t]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

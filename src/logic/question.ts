@@ -1,4 +1,4 @@
-import { pickItem, scoreOf, type AdaptiveScores, type Item } from './adaptive';
+import { confusionOf, pickItem, scoreOf, type AdaptiveScores, type Item } from './adaptive';
 import { getInterval, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction, type Mode } from './modes';
 import type { NoteRange } from './voices';
@@ -7,8 +7,10 @@ import type { Practice } from './settings';
 /** C3 and C5 as MIDI numbers (C4 = 60). */
 export const START_MIN = 48;
 export const START_MAX = 72;
-/** Lowest note allowed for descending intervals (A2). */
+/** Listening register: A2–C6, with harmonic roots starting at G3. */
 export const LOWEST_NOTE = 45;
+export const LISTEN_HIGHEST = 84;
+export const HARMONIC_MIN = 55;
 
 export type Rng = () => number;
 
@@ -36,6 +38,7 @@ export interface GenerateOptions {
    * is uniform.
    */
   adaptive?: { practice: Practice; scores: AdaptiveScores; recent: readonly Item[] };
+  due?: readonly Item[];
   rng?: Rng;
 }
 
@@ -58,7 +61,7 @@ export function pickDirection(mode: Mode, rng: Rng, directions: readonly Directi
 /**
  * Start notes allowed for a given direction and size.
  * With `range`, both the start note and the target note lie within the range;
- * without it, the generic limits START_MIN/START_MAX/LOWEST_NOTE apply.
+ * without it, the listening stays in A2–C6, with harmonic roots at G3 or higher.
  */
 export function startCandidates(direction: Direction, semitones: number, range?: NoteRange): number[] {
   let min: number;
@@ -68,11 +71,24 @@ export function startCandidates(direction: Direction, semitones: number, range?:
     max = direction === 'descending' ? range.high : range.high - semitones;
   } else {
     min = direction === 'descending' ? Math.max(START_MIN, LOWEST_NOTE + semitones) : START_MIN;
-    max = START_MAX;
+    if (direction === 'harmonic') min = HARMONIC_MIN;
+    max = direction === 'descending' ? START_MAX : Math.min(START_MAX, LISTEN_HIGHEST - semitones);
   }
   const out: number[] = [];
   for (let n = min; n <= max; n++) out.push(n);
   return out;
+}
+
+/** Keep the root pitch class, moving by octaves only when the target would leave A2–C6. */
+export function comparisonQuestion(question: Question, intervalId: IntervalId): Question {
+  const { direction } = question;
+  const { semitones } = getInterval(intervalId);
+  const delta = direction === 'descending' ? -semitones : semitones;
+  let startMidi = question.startMidi;
+  while (startMidi + delta < LOWEST_NOTE) startMidi += 12;
+  while (startMidi + delta > LISTEN_HIGHEST) startMidi -= 12;
+  if (direction === 'harmonic') startMidi = Math.max(HARMONIC_MIN, startMidi);
+  return { intervalId, direction, startMidi, endMidi: startMidi + delta };
 }
 
 export function generateQuestion({
@@ -82,6 +98,7 @@ export function generateQuestion({
   previousStart = null,
   range,
   adaptive,
+  due,
   rng = Math.random,
 }: GenerateOptions): Question {
   if (intervals.length === 0) throw new Error('No intervals selected');
@@ -90,7 +107,9 @@ export function generateQuestion({
   if (adaptive) {
     const candidates = candidateItems(intervals, mode, directions);
     const errors = candidates.map((c) => scoreOf(adaptive.scores, adaptive.practice, c));
-    ({ intervalId, direction } = pickItem(candidates, errors, adaptive.recent, rng));
+    const listening = adaptive.practice === 'choose';
+    const confusions = listening ? candidates.map(c => confusionOf(adaptive.scores, c)) : [];
+    ({ intervalId, direction } = pickItem(candidates, errors, adaptive.recent, rng, confusions, listening ? due : []));
   } else {
     intervalId = pick(intervals, rng);
     direction = pickDirection(mode, rng, directions);

@@ -1,8 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
+import { preloadViews } from '../app/deferredViews';
 import type { IntervalId } from '../logic/intervals';
 import { degreeName, en, escapeRegExp, t } from './i18n';
+
+// Most component tests start at a ready screen. The deferred-view tests cover the cold path.
+await preloadViews();
 
 /** Renders the whole app (settings and stats must be seeded before). */
 export function renderApp() {
@@ -23,7 +27,7 @@ export function trainingStart(): HTMLElement {
 
 /** The Start button of the Degrees page. */
 export function degreesStart(): HTMLElement {
-  return within(homePage(en['pager.degrees'])).getByRole('button', { name: en['start.begin'] });
+  return within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] });
 }
 
 /** The degree row's group: "Choose the degree" until the answer, "Listen to the degrees" after it. */
@@ -69,4 +73,8 @@ export function swipeTo(index: number): void {
     scroller.scrollLeft = index * 100;
     fireEvent.scroll(scroller);
   });
+}
+
+export function selectDegrees(): void {
+  fireEvent.click(screen.getByRole('radio', { name: en['pager.degrees'] }));
 }

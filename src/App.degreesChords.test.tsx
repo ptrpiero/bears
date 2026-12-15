@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dayKey } from './logic/days';
 import type { Settings } from './logic/settings';
-import { degreesStart, dialog, headerButton, homePage, renderApp, swipeTo } from './test/app';
+import { degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from './test/app';
 import { engine } from './test/audio';
 import {
   CHORD_LEVELS,
@@ -26,7 +26,7 @@ type Root = Parameters<typeof romanNumeral>[1];
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));
-const degreesPage = () => homePage(en['pager.degrees']);
+const degreesPage = () => homePage(en['pager.train']);
 const visible = (text: string | RegExp) => screen.getByText(text, { selector: ':not([aria-live])' });
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
 /** How a chord is said: "chord 2, minor" in a sentence, or "Chord 2, minor" (the key's name, `key`). */
@@ -37,7 +37,7 @@ const typeChip = (name: string) => within(degreesPage()).getByRole('button', { n
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   await user.click(degreesStart());
   return user;
 }
@@ -52,7 +52,7 @@ describe('Degrees chord functions (#143)', () => {
   it('picks a chord level in the melody chip, hiding the level chip, and goes back to single degrees', async () => {
     seedFunctional({ level: 3, melody: 2 });
     const { user } = renderApp();
-    swipeTo(1);
+    selectDegrees();
     await user.click(typeChip(t('functional.melody.n', { n: 2 })));
     const sheet = within(dialog(en['functional.melody.title']));
     // Roman numerals on screen, the roots as degrees for screen readers; one word for C4 and C5.
@@ -165,7 +165,7 @@ describe('Degrees chord functions (#143)', () => {
       ],
     });
     const { user } = renderApp();
-    swipeTo(1);
+    selectDegrees();
     await user.click(headerButton(en['stats.open']));
     const stats = within(dialog(en['stats.title']));
     expect(stats.getByText(en['stats.byDegree'])).toBeInTheDocument();

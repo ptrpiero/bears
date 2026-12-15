@@ -1,7 +1,11 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { createT, DICTIONARIES, type Language, type TranslationKey } from '../src/i18n/translations';
-import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
-import { noteName } from '../src/i18n/format';
+import { createT, type Language, type TranslationKey } from '../src/i18n/translations';
+import { DICTIONARIES } from '../src/test/dictionaries';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
+import { spokenNoteName, type AccidentalPreference } from '../src/i18n/format';
+import { midiToFrequency } from '../src/audio/midi';
+import { HOLD_RING_LENGTH } from '../src/components/holdRing';
+import type { FakeVoice } from './fixtures';
 
 /** English dictionary: selectors read the UI strings from here, never hard-coded. */
 export const en = DICTIONARIES.en;
@@ -55,18 +59,18 @@ export function templatePattern(key: TranslationKey, anchored = false, language:
   return new RegExp(anchored ? `^${body}$` : body);
 }
 
-/** MIDI number of a note name such as `C♯4` (the inverse of the app's `noteName`; English unless `language` is given). */
-export function midiFromName(name: string, language: Language = 'en'): number {
-  for (let midi = 0; midi <= 127; midi++) if (noteName(midi, language) === name) return midi;
+/** MIDI number of a spoken note name such as `C sharp 4`. */
+function midiFromName(name: string, language: Language, accidentals?: AccidentalPreference): number {
+  for (let midi = 0; midi <= 127; midi++) if (spokenNoteName(midi, language, accidentals) === name) return midi;
   throw new Error(`Unknown note name: ${name}`);
 }
 
 /** The notes named by the result strip label (`sing.keys`). */
-export function parseKeyStrip(label: string, language: Language = 'en'): { start: number; target: number; sung: number } {
+export function parseKeyStrip(label: string, language: Language = 'en', accidentals?: AccidentalPreference): { start: number; target: number; sung: number } {
   const match = templatePattern('sing.keys', true, language).exec(label);
   if (!match) throw new Error(`Unexpected key strip label: ${label}`);
   const [, start, target, sung] = match as unknown as [string, string, string, string];
-  return { start: midiFromName(start, language), target: midiFromName(target, language), sung: midiFromName(sung, language) };
+  return { start: midiFromName(start, language, accidentals), target: midiFromName(target, language, accidentals), sung: midiFromName(sung, language, accidentals) };
 }
 
 /**
@@ -74,6 +78,21 @@ export function parseKeyStrip(label: string, language: Language = 'en'): { start
  * note even after the analysis window (4096 samples) fills with the new tone.
  */
 export const SING_MS = QUIET_AFTER_START_MS + 2 * MIN_NOTE_MS;
+
+/** Hold through the minimum captured duration, then let silence end the attempt. */
+export async function singStableNote(voice: FakeVoice, midi: number, holdRing: Locator, result: Locator): Promise<void> {
+  const captured = Math.ceil(MIN_NOTE_MS / NOTE_HOLD_MS * HOLD_RING_LENGTH);
+  await voice.sing(midiToFrequency(midi));
+  try {
+    await expect.poll(async () => {
+      if (await result.isVisible()) return true;
+      return holdRing.evaluateAll(([ring], minimum) => Number(ring?.getAttribute('aria-valuenow')) >= minimum, captured);
+    }).toBe(true);
+  } finally {
+    await voice.silence();
+  }
+  await expect(result).toBeVisible();
+}
 
 /** Simulates the app going to the background (another app in front, screen locked). */
 export function sendToBackground(page: Page): Promise<void> {

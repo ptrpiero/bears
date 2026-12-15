@@ -1,9 +1,8 @@
 import type { Settings } from './settings';
-import type { IntervalId } from './intervals';
-import { resolveIntervals, singPool } from './levels';
-import { modeForPractice, poolDirections, type Direction, type Mode } from './modes';
-import type { SingSession } from './score';
-import { rangeForVoices, type NoteRange } from './voices';
+import { getInterval, type IntervalId } from './intervals';
+import { intervalsForSingLevel, LISTEN_LEVELS, resolveIntervals, singPool, type LevelNumber } from './levels';
+import { poolDirections, type Direction, type Mode } from './modes';
+import { MIN_MEASURED_SPAN, singingRange, type NoteRange } from './voices';
 
 /**
  * The questions the current settings can ask: intervals, playback mode, in mixed mode the directions
@@ -17,38 +16,41 @@ export interface QuestionPool {
   range?: NoteRange;
 }
 
-/** Descending singing unlocked in the session, for the current sing level. */
-export function unlockedFor(session: SingSession, s: Settings): boolean {
-  return session.level === s.singLevel && session.descendingUnlocked;
+const SING_MARGINS: Readonly<Record<LevelNumber, number>> = {
+  1: 3, 2: 3, 3: 3, 4: 3, 5: 2, 6: 2, 7: 1, 8: 0,
+};
+
+function fittingIntervals(intervals: readonly IntervalId[], range: NoteRange): IntervalId[] {
+  return intervals.filter(id => getInterval(id).semitones <= range.high - range.low);
 }
 
-/**
- * The pool of the current practice (listening: level and mode; singing: `singPool` and the range of
- * the voices). The voices never affect listening: their chips are shown only in singing.
- */
-export function questionPool(s: Settings, session: SingSession): QuestionPool {
-  if (s.practice === 'sing') {
-    const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
-    return { ...pool, range: rangeForVoices(s.voices) };
-  }
-  return { intervals: resolveIntervals(s.level, s.customIntervals), mode: modeForPractice(s.mode, false) };
+/** Singing uses the comfortable part of the measured range, or the chosen voices when unmeasured. */
+export function singingQuestionPool(s: Settings): QuestionPool & { range: NoteRange; margin: number } {
+  const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode);
+  const { low, high } = singingRange(s);
+  const reserve = s.singLevel === 'custom' ? 0 : SING_MARGINS[s.singLevel];
+  const margin = Math.max(0, Math.min(reserve, Math.floor((high - low - MIN_MEASURED_SPAN) / 2)));
+  const range = { low: low + margin, high: high - margin };
+  const intervals = fittingIntervals(pool.intervals, range);
+
+  // A custom set may contain only intervals wider than the user's range. Use beginner intervals within it.
+  if (!intervals.length) return { ...pool, intervals: intervalsForSingLevel(1), range, margin };
+  return { ...pool, intervals, range, margin };
 }
 
-/** The directions the current pool asks (mastery needs each of them). */
-export function questionDirections(s: Settings, session: SingSession): readonly Direction[] {
-  const pool = questionPool(s, session);
-  return poolDirections(pool.mode, pool.directions);
+/** The pool of the current practice. Voices and measured range affect singing only. */
+export function questionPool(s: Settings): QuestionPool {
+  if (s.practice === 'sing') return singingQuestionPool(s);
+  const intervals = resolveIntervals(s.level, s.customIntervals);
+  if (s.level === 'custom') return { intervals, mode: s.mode };
+  const { directions } = LISTEN_LEVELS[s.level];
+  return { intervals, mode: directions.length === 1 ? directions[0]! : 'mixed', directions };
 }
 
-/**
- * Identifies the question pool: when it changes, the running round gets a new question from the new
- * pool and the previous-start de-duplication starts again. In singing the voices count too (they set
- * the range of the notes).
- */
-export function poolKey(s: Settings, session: SingSession): string {
-  if (s.practice === 'sing') {
-    const pool = singPool(s.singLevel, s.singCustomIntervals, s.mode, unlockedFor(session, s));
-    return `sing|${pool.mode}|${pool.directions.join(',')}|${s.voices.join('')}|${pool.intervals.join(',')}`;
-  }
-  return `choose|${modeForPractice(s.mode, false)}|${resolveIntervals(s.level, s.customIntervals).join(',')}`;
+/** Identifies the items and, in singing, the comfortable range and margin. */
+export function poolKey(s: Settings): string {
+  const pool = s.practice === 'sing' ? singingQuestionPool(s) : questionPool(s);
+  const directions = poolDirections(pool.mode, pool.directions);
+  const range = 'margin' in pool && pool.range ? `${pool.range.low}-${pool.range.high}|${pool.margin}` : '';
+  return [s.practice, directions.join(','), range, pool.intervals.join(',')].join('|');
 }

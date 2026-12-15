@@ -1,11 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { MIN_CUSTOM_INTERVALS } from '../logic/levels';
+import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../logic/levels';
 import { MODES, SING_MODES } from '../logic/modes';
 import { toggleVoice, VOICES } from '../logic/voices';
 import { loadSettings } from '../storage';
 import { dialog, homePage, renderApp } from '../test/app';
-import { en, t } from '../test/i18n';
+import { en, escapeRegExp, t } from '../test/i18n';
+import { mic } from '../test/mic';
 import { seedSettings } from '../test/seed';
 
 const training = () => within(homePage(en['pager.train']));
@@ -25,7 +26,8 @@ describe('custom level', () => {
     sheet = dialog(intervalsTitle(MIN_CUSTOM_INTERVALS));
     expect(loadSettings().customIntervals).toEqual(['M3', 'P5']);
     const third = within(sheet).getByRole('checkbox', { name: t('interval.M3.name') });
-    expect(third).toBeDisabled();
+    expect(third).toBeEnabled();
+    expect(third).toHaveAttribute('aria-disabled', 'true');
     await user.click(third);
     expect(loadSettings().customIntervals).toEqual(['M3', 'P5']);
 
@@ -63,6 +65,14 @@ const voiceChip = (v: (typeof VOICES)[number]) =>
 const modeChip = (mode: (typeof MODES)[number]) => training().queryByRole('button', { name: en[`mode.${mode}`] });
 
 describe('training page', () => {
+  it('warns about unsupported microphone capture when Sing is selected', () => {
+    mic.unsupported = true;
+    seedSettings({ practice: 'sing' });
+    renderApp();
+    expect(training().getByRole('alert')).toHaveTextContent(en['sing.micUnsupported']);
+    expect(mic.starts).toBe(0);
+  });
+
   it('the practice cards switch between listening and singing and persist the choice', async () => {
     seedSettings({ practice: 'choose' });
     const { user } = renderApp();
@@ -74,6 +84,13 @@ describe('training page', () => {
     expect(practiceCard('practice.choose')).toHaveAttribute('aria-pressed', 'false');
     expect(loadSettings().practice).toBe('sing');
     expect(training().getByRole('heading', { name: en['start.title.sing'] })).toBeInTheDocument();
+  });
+
+  it('selecting a voice chip clears the measured range', async () => {
+    seedSettings({ practice: 'sing', measuredRange: { low: 52, high: 70 } });
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: en['voice.A.name'] }));
+    expect(loadSettings().measuredRange).toBeNull();
   });
 
   it('the voice chips toggle the voices, never leaving none', async () => {
@@ -92,7 +109,7 @@ describe('training page', () => {
   });
 
   it('the direction chip opens the direction sheet, with harmonic only for listening', async () => {
-    seedSettings({ practice: 'choose', mode: 'ascending', singLevel: 2 });
+    seedSettings({ practice: 'choose', level: 'custom', mode: 'ascending', singLevel: 2 });
     const { user } = renderApp();
     await user.click(modeChip('ascending') as HTMLElement);
     const sheet = within(dialog(en['start.direction']));
@@ -116,6 +133,39 @@ describe('training page', () => {
     expect(sheet.queryByRole('radio', { name: en['mode.harmonic'] })).not.toBeInTheDocument();
     await user.click(sheet.getByRole('radio', { name: en['mode.mixed'] }));
     expect(loadSettings().mode).toBe('mixed');
+  });
+});
+
+describe('numbered interval levels', () => {
+  it('offers eight listening levels with spoken hints and keeps the custom direction for later', async () => {
+    seedSettings({ practice: 'choose', mode: 'descending' });
+    const { user } = renderApp();
+    expect(modeChip('descending')).not.toBeInTheDocument();
+    await user.click(training().getByRole('button', { name: t('level.n', { n: 1 }) }));
+    const sheet = within(dialog(en['start.level']));
+    expect(sheet.getAllByRole('radio')).toHaveLength(LEVEL_NUMBERS.length + 1);
+    const level = (n: number) => sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('level.n', { n }))}\\s*,`) });
+    expect(level(2)).toHaveAccessibleName(new RegExp(escapeRegExp(en['interval.m3.name'])));
+    expect(level(5)).toHaveAccessibleName(new RegExp(escapeRegExp(en['mode.descending'])));
+    expect(level(6)).toHaveAccessibleName(new RegExp(escapeRegExp(en['level.hint.updown'])));
+    expect(level(7)).toHaveAccessibleName(new RegExp(escapeRegExp(en['mode.harmonic'])));
+    const highest = level(MAX_LEVEL);
+    expect(highest).toHaveAccessibleName(new RegExp(escapeRegExp(en['interval.P12.name'])));
+    expect(highest).toHaveAccessibleName(new RegExp(escapeRegExp(en['level.axis.compound'])));
+    await user.click(highest);
+    expect(loadSettings()).toMatchObject({ level: MAX_LEVEL, mode: 'descending' });
+  });
+
+  it('offers all eight singing levels and excludes compounds from custom singing', async () => {
+    seedSettings({ practice: 'sing', singLevel: 1 });
+    const { user } = renderApp();
+    await user.click(training().getByRole('button', { name: t('level.n', { n: 1 }) }));
+    const sheet = within(dialog(en['start.level']));
+    expect(sheet.getAllByRole('radio')).toHaveLength(LEVEL_NUMBERS.length + 1);
+    await user.click(sheet.getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) }));
+    const intervals = within(dialog(intervalsTitle(loadSettings().singCustomIntervals.length)));
+    expect(intervals.queryByRole('checkbox', { name: en['interval.P12.name'] })).not.toBeInTheDocument();
+    expect(intervals.getByRole('checkbox', { name: en['interval.P1.name'] })).toBeInTheDocument();
   });
 });
 

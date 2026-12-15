@@ -3,12 +3,40 @@
  * `Intl.NumberFormat` with the language's BCP 47 tag, so decimal separators and percent spacing
  * follow the language (`1,5` in Italian, `85 %` in French).
  */
-import { formatNote } from '../logic/singing';
+import { formatNote, pitchClass } from '../logic/singing';
 import { localeOf, type Language } from './translations';
 
-/** Note name with octave in the language's names, scientific numbering (MIDI 60 = `C4`, `Do4`). */
-export function noteName(midi: number, language: Language): string {
-  return formatNote(midi, localeOf(language).noteNames);
+export const ACCIDENTAL_PREFERENCES = ['auto', 'sharp', 'flat'] as const;
+export type AccidentalPreference = typeof ACCIDENTAL_PREFERENCES[number];
+export const DEFAULT_ACCIDENTALS: AccidentalPreference = 'auto';
+
+export function isAccidentalPreference(value: unknown): value is AccidentalPreference {
+  return ACCIDENTAL_PREFERENCES.some(preference => preference === value);
+}
+
+const AUTO_FLATS = [3, 8, 10];
+
+/** Auto follows common spellings in the repertoire: C♯, E♭, F♯, A♭, B♭. */
+function hasFlatSpelling(midi: number, accidentals: AccidentalPreference): boolean {
+  return accidentals === 'flat' || (accidentals === 'auto' && AUTO_FLATS.includes(pitchClass(midi)));
+}
+
+/** Visible note name in scientific numbering (MIDI 60 = `C4`, `Do4`). */
+export function noteName(midi: number, language: Language, accidentals: AccidentalPreference = DEFAULT_ACCIDENTALS): string {
+  const locale = localeOf(language);
+  const names = hasFlatSpelling(midi, accidentals) ? locale.noteNamesFlat : locale.noteNames;
+  return formatNote(midi, names);
+}
+
+/** The same note spelling in words, with a space before the octave for assistive technology. */
+export function spokenNoteName(midi: number, language: Language, accidentals: AccidentalPreference = DEFAULT_ACCIDENTALS): string {
+  const locale = localeOf(language);
+  const names = hasFlatSpelling(midi, accidentals) ? locale.spokenNoteNamesFlat : locale.spokenNoteNames;
+  return formatNote(midi, names, ' ');
+}
+
+export function formatSignedCents(language: Language, cents: number): string {
+  return numberFormat(language, 'signedCents', { signDisplay: 'exceptZero', maximumFractionDigits: 0 }).format(cents);
 }
 
 const formats = new Map<string, Intl.NumberFormat>();

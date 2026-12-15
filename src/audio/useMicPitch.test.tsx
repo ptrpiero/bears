@@ -1,38 +1,18 @@
+import { useLayoutEffect } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeAudioContext } from '../test/audioContext';
+import { INTERRUPTION_GRACE_MS } from './context';
 import type * as MicModule from './useMicPitch';
 
 // `setup.ts` replaces this hook in every component test: here the real one runs, on fake browser
 // APIs, to check what happens when the permission request resolves after a stop.
 const { useMicPitch } = await vi.importActual<typeof MicModule>('./useMicPitch');
 
-class FakeTrack {
+class FakeTrack extends EventTarget {
   readyState: MediaStreamTrackState = 'live';
   stop(): void {
     this.readyState = 'ended';
-  }
-  addEventListener(): void {}
-}
-
-class FakeContext {
-  static instances: FakeContext[] = [];
-  sampleRate = 48000;
-  closed = false;
-  constructor() {
-    FakeContext.instances.push(this);
-  }
-  resume(): Promise<void> {
-    return Promise.resolve();
-  }
-  close(): Promise<void> {
-    this.closed = true;
-    return Promise.resolve();
-  }
-  createAnalyser() {
-    return { fftSize: 0, smoothingTimeConstant: 0, getFloatTimeDomainData: () => undefined };
-  }
-  createMediaStreamSource() {
-    return { connect: () => undefined };
   }
 }
 
@@ -43,8 +23,8 @@ let tracks: FakeTrack[] = [];
 beforeEach(() => {
   requests = [];
   tracks = [];
-  FakeContext.instances = [];
-  vi.stubGlobal('AudioContext', FakeContext);
+  FakeAudioContext.instances = [];
+  vi.stubGlobal('AudioContext', FakeAudioContext);
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
     value: {
@@ -64,6 +44,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(navigator, 'mediaDevices');
 });
@@ -91,11 +72,12 @@ describe('useMicPitch: stop while the permission is pending', () => {
     expect(result.current.status).toBe('requesting');
     act(() => result.current.stop());
     expect(result.current.status).toBe('idle');
+    expect(FakeAudioContext.instances[0]!.state).toBe('closed');
 
     await answer();
     await expect(started).resolves.toBe(false);
     expect(liveTracks()).toBe(0);
-    expect(FakeContext.instances.every((context) => context.closed)).toBe(true);
+    expect(FakeAudioContext.instances.every((context) => context.state === 'closed')).toBe(true);
     expect(result.current.status).toBe('idle');
   });
 
@@ -105,7 +87,7 @@ describe('useMicPitch: stop while the permission is pending', () => {
     unmount();
     await answer();
     expect(liveTracks()).toBe(0);
-    expect(FakeContext.instances.every((context) => context.closed)).toBe(true);
+    expect(FakeAudioContext.instances.every((context) => context.state === 'closed')).toBe(true);
   });
 
   it('the page going to the background before the answer turns it off', async () => {
@@ -170,4 +152,66 @@ describe('useMicPitch: stop while the permission is pending', () => {
     expect(result.current.status).toBe('listening');
     act(() => result.current.stop());
   });
+});
+
+describe('useMicPitch: interruption after permission', () => {
+  it('releases capture after one failed resume and starts a fresh context on the next tap', async () => {
+    const { result } = renderHook(() => useMicPitch(() => undefined));
+    act(() => void result.current.start());
+    await answer();
+    expect(result.current.status).toBe('listening');
+    const first = FakeAudioContext.instances[0]!;
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    act(() => {
+      first.rejectResume();
+      first.setState('interrupted');
+    });
+    expect(liveTracks()).toBe(1);
+    expect(result.current.status).toBe('listening');
+    await act(async () => { await vi.advanceTimersByTimeAsync(INTERRUPTION_GRACE_MS); });
+    expect(first.resume).toHaveBeenCalledTimes(1);
+    expect(first.state).toBe('closed');
+    expect(liveTracks()).toBe(0);
+    expect(result.current.status).toBe('error');
+    vi.useRealTimers();
+
+    act(() => void result.current.start());
+    await answer();
+    expect(FakeAudioContext.instances).toHaveLength(2);
+    expect(result.current.status).toBe('listening');
+    expect(liveTracks()).toBe(1);
+  });
+
+  it('stop and unmount cancel a pending interruption recovery', async () => {
+    const { result, unmount } = renderHook(() => useMicPitch(() => undefined));
+    act(() => void result.current.start());
+    await answer();
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    const first = FakeAudioContext.instances[0]!;
+    act(() => first.setState('suspended'));
+    act(() => result.current.stop());
+    unmount();
+    await vi.advanceTimersByTimeAsync(INTERRUPTION_GRACE_MS);
+    expect(first.resume).not.toHaveBeenCalled();
+    expect(liveTracks()).toBe(0);
+  });
+});
+
+it('delivers a frame to the latest capture callback in the committing layout effect', async () => {
+  const observed: number[] = [];
+  const timers = vi.spyOn(window, 'setInterval');
+  const { result, rerender } = renderHook(({ value, emit }: { value: number; emit?: () => void }) => {
+    const capture = useMicPitch(() => { observed.push(value); });
+    useLayoutEffect(() => { emit?.(); }, [emit]);
+    return capture;
+  }, { initialProps: { value: 1 } as { value: number; emit?: () => void } });
+  act(() => { void result.current.start(); });
+  await answer();
+  const tick = timers.mock.lastCall?.[0];
+  if (typeof tick !== 'function') throw new Error('The capture timer did not start');
+  observed.length = 0;
+  rerender({ value: 2, emit: () => { tick(); } });
+  expect(observed).toEqual([2]);
 });

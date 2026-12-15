@@ -1,7 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useI18n } from '../i18n';
 import { intervalName, intervalShort } from '../i18n/labels';
-import { CHOOSE_INTERVAL_IDS, INTERVAL_IDS, type IntervalId } from '../logic/intervals';
+import { CHOOSE_INTERVAL_IDS, SING_INTERVAL_IDS, type IntervalId } from '../logic/intervals';
 import { MIN_CUSTOM_INTERVALS, toggleCustomInterval } from '../logic/levels';
 import { CheckIcon } from './icons';
 import Modal from './Modal';
@@ -22,7 +22,8 @@ interface IntervalSheetProps {
 export default function IntervalSheet({ open, singing, selected, onChange, onClose }: IntervalSheetProps) {
   const { t } = useI18n();
   const titleId = useId();
-  const intervalIds = singing ? INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
+  const [minimumReached, setMinimumReached] = useState(false);
+  const intervalIds = singing ? SING_INTERVAL_IDS : CHOOSE_INTERVAL_IDS;
 
   return (
     <Modal
@@ -30,9 +31,13 @@ export default function IntervalSheet({ open, singing, selected, onChange, onClo
       variant="sheet"
       title={t('intervals.title', { n: selected.length })}
       closeLabel={t('common.close')}
-      onClose={onClose}
+      onClose={() => {
+        setMinimumReached(false);
+        onClose();
+      }}
       titleId={titleId}
     >
+      <p role="status" className="sr-only">{minimumReached ? t('intervals.min', { n: MIN_CUSTOM_INTERVALS }) : ''}</p>
       <fieldset
         aria-labelledby={titleId}
         className="grid min-w-0 grid-cols-3 gap-2 px-4 pt-2 pb-5 [&>*:last-child:nth-child(3n+1)]:col-span-3"
@@ -44,19 +49,22 @@ export default function IntervalSheet({ open, singing, selected, onChange, onClo
             <label
               key={id}
               title={intervalName(t, id)}
-              className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
+              className={`relative flex min-h-12 items-center justify-center rounded-xl border-2 px-1 text-center text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
                 checked
                   ? 'border-accent-strong bg-accent-soft text-accent-text'
                   : 'border-line text-muted hover:border-accent/60 hover:text-ink'
-              } ${locked ? 'cursor-not-allowed' : ''}`}
+              } ${locked ? 'cursor-not-allowed border-dashed' : 'cursor-pointer'}`}
             >
               <input
                 type="checkbox"
                 className="sr-only"
                 checked={checked}
-                disabled={locked}
+                aria-disabled={locked || undefined}
                 aria-label={intervalName(t, id)}
-                onChange={() => onChange(toggleCustomInterval(selected, id))}
+                onChange={() => {
+                  setMinimumReached(locked);
+                  if (!locked) onChange(toggleCustomInterval(selected, id));
+                }}
               />
               {checked && <CheckIcon aria-hidden="true" className="absolute top-1 right-1 text-xs" />}
               {intervalShort(t, id)}

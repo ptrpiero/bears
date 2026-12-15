@@ -27,7 +27,7 @@ test.describe('narrow phone (320 px)', () => {
     expect(wordmark).toHaveLength(2);
     for (const part of wordmark) expect((await part.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
 
-    for (const label of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
+    for (const label of [en['pager.train'], en['pager.piano'], en['pager.tuner']]) {
       await h.tab(label).click();
       await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
       await expectNoHorizontalOverflow(page);
@@ -57,7 +57,7 @@ test.describe('narrow phone (320 px)', () => {
 
   test('a singing round fits the width', async ({ page, seed, voice }) => {
     // Unguided: all three hints, each with its visible label, share the row with the stars.
-    await seed({ settings: { practice: 'sing', singGuide: false } });
+    await seed({ settings: { practice: 'sing', singGuide: false, singLevel: 'custom', singCustomIntervals: ['m3', 'M3'] } });
     await page.goto('/');
     await home(page).start();
     const round = singRound(page, voice);
@@ -148,7 +148,7 @@ test.describe('short landscape after an answer @landscape', () => {
     await page.goto('/');
     const h = home(page);
     const check = async () => {
-      for (const label of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
+      for (const label of [en['pager.train'], en['pager.piano'], en['pager.tuner']]) {
         await h.tab(label).click();
         await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
         const overflow = await h.panel(label).evaluate((el) => el.scrollHeight - el.clientHeight);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALPHA,
+  confusionOf,
+  pairKey,
   chooseMiss,
   decayScores,
   emptyScores,
@@ -100,10 +102,10 @@ describe('decayScores', () => {
     expect(d.updatedAt).toBe(later.getTime());
   });
 
-  it('fades fast: halfway back to the prior after one day, almost gone after a week', () => {
+  it('retains about 79% after a day and 20% after a week', () => {
     const start = { updatedAt: NOW.getTime(), items: { a: 1 } };
-    expect(decayScores(start, new Date(NOW.getTime() + 86_400_000)).items.a).toBeCloseTo(0.75);
-    expect(decayScores(start, new Date(NOW.getTime() + 7 * 86_400_000)).items.a).toBeLessThan(PRIOR + 0.01);
+    expect(decayScores(start, new Date(NOW.getTime() + 86_400_000)).items.a).toBeCloseTo(PRIOR + 0.5 * 0.794);
+    expect(decayScores(start, new Date(NOW.getTime() + 7 * 86_400_000)).items.a).toBeCloseTo(PRIOR + 0.1);
   });
 
   it('two decays compose like one', () => {
@@ -242,6 +244,8 @@ describe('sanitizeScores', () => {
       items: {
         'choose:m3:descending': 0.4,
         'sing:P1:ascending': 0.2,
+        'choose:P12:harmonic': 0.3,
+        'sing:P12:ascending': 0.3,
         'choose:P1:ascending': 0.2, // no unison in listening
         'sing:m3:sideways': 0.2,
         'dance:m3:ascending': 0.2,
@@ -250,11 +254,44 @@ describe('sanitizeScores', () => {
         'choose:M2:ascending:x': 0.1,
       },
     });
-    expect(s).toEqual({ updatedAt: 123, items: { 'choose:m3:descending': 0.4, 'sing:P1:ascending': 0.2 } });
+    expect(s).toEqual({ updatedAt: 123, items: { 'choose:m3:descending': 0.4, 'sing:P1:ascending': 0.2, 'choose:P12:harmonic': 0.3 } });
   });
 
   it('falls back to empty scores', () => {
     expect(sanitizeScores(null)).toEqual(emptyScores());
     expect(sanitizeScores({ updatedAt: 'x', items: 3 })).toEqual(emptyScores());
+  });
+});
+
+describe('directional confusion memory', () => {
+  const fourth: Item = { intervalId: 'P4', direction: 'ascending' };
+  const tritone: Item = { intervalId: 'TT', direction: 'ascending' };
+  const key = pairKey(fourth, 'TT');
+  const once = updateScore(emptyScores(), 'choose', fourth, 1, NOW, 'TT');
+  it('shares one symmetric score and fades only matching listening pairs', () => {
+    expect(key).toBe('choose:ascending:P4:TT');
+    expect(once.confusion?.[key]).toBe(ALPHA);
+    const twice = updateScore(once, 'choose', tritone, 1, NOW, 'P4');
+    expect(confusionOf(twice, fourth)).toBeCloseTo(0.51);
+    expect(confusionOf(twice, { ...fourth, direction: 'descending' })).toBe(0);
+    expect(updateScore(twice, 'sing', tritone, 0, NOW).confusion).toEqual(twice.confusion);
+    let next = updateScore(twice, 'choose', tritone, 0, NOW);
+    expect(confusionOf(next, fourth)).toBeCloseTo(0.51 * (1 - ALPHA));
+    for (let i = 0; i < 10; i++) next = updateScore(next, 'choose', fourth, 0, NOW);
+    expect(next.confusion).toEqual({});
+  });
+
+  it('decays towards zero and caps the combined weight', () => {
+    expect(decayScores(once, new Date(+NOW + 3 * 86400000)).confusion?.[key]).toBeCloseTo(ALPHA / 2);
+    const weights = itemWeights([1, 0, 0, 0, 0, 0], [1, 1]);
+    expect(weights[0]! / weights[2]!).toBeCloseTo(MAX_BOOST);
+    expect(weights[1]! / weights[2]!).toBeCloseTo(1.5);
+  });
+
+  it('rejects malformed, unordered and invalid pairs independently', () => {
+    const confusion = { [key]: ALPHA, 'choose:ascending:TT:P4': 1, 'choose:up:M3:P5': 1,
+      'choose:ascending:P1:M2': 1, 'choose:ascending:M2:M3': 2, 'sing:ascending:P4:P5': 1 };
+    expect(sanitizeScores({ confusion }).confusion).toEqual({ [key]: ALPHA });
+    expect(sanitizeScores({ confusion: 'bad' })).toEqual(emptyScores());
   });
 });

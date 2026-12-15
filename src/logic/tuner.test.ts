@@ -1,26 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { TUNER_HOLD_MS } from './hold';
 import {
-  ANNOUNCE_MS,
-  EMPTY_HOLD,
   EMPTY_TUNER,
-  HOLD_GAP_MS,
-  HOLD_MS,
-  holdProgress,
   nearestNote,
-  nextAnnouncement,
-  NO_ANNOUNCEMENT,
   pushTrail,
   trailSegments,
-  TUNER_HOLD_MS,
+  TUNER_IN_TUNE_CENTS,
+  TUNER_LEAVE_IN_TUNE_CENTS,
   TUNER_RANGE_CENTS,
   TUNER_TRAIL_GAP_MS,
   TUNER_TRAIL_MS,
   TUNER_SMOOTHING,
   tunerPosition,
+  tunerReading,
+  tunerTuneStatus,
   tuneStatus,
-  updateHold,
   updateTuner,
-  type HoldState,
   type TunerState,
 } from './tuner';
 
@@ -51,6 +46,33 @@ describe('tuneStatus', () => {
     expect(tuneStatus(20, 20)).toBe('in');
     expect(tuneStatus(-20.5, 20)).toBe('flat');
     expect(tuneStatus(21, 20)).toBe('sharp');
+  });
+});
+
+describe('tunerTuneStatus', () => {
+  it.each([-1, 1])('enters at 10 cents and leaves beyond 13 on side %s', (sign) => {
+    const off = sign < 0 ? 'flat' : 'sharp';
+    expect(tunerTuneStatus(sign * (TUNER_IN_TUNE_CENTS + 0.5), null)).toBe(off);
+    expect(tunerTuneStatus(sign * TUNER_IN_TUNE_CENTS, off)).toBe('in');
+    expect(tunerTuneStatus(sign * TUNER_LEAVE_IN_TUNE_CENTS, 'in')).toBe('in');
+    expect(tunerTuneStatus(sign * (TUNER_LEAVE_IN_TUNE_CENTS + 0.5), 'in')).toBe(off);
+    expect(tunerTuneStatus(sign * (TUNER_IN_TUNE_CENTS + 0.5), off)).toBe(off);
+  });
+});
+
+describe('tunerReading', () => {
+  it('folds the voiced octave against the reference and retains the real cents', () => {
+    const reading = tunerReading(48.12, 60);
+    expect(reading.note).toBe(60);
+    expect(reading.cents).toBeCloseTo(12);
+    expect(tunerReading(63, 60)).toEqual({ note: 60, cents: 300 });
+    expect(tunerPosition(300)).toBe(1);
+  });
+
+  it('stores the fixed reference and the folded error in the trail', () => {
+    const [sample] = pushTrail([], 48.12, 50, undefined, 60);
+    expect(sample?.note).toBe(60);
+    expect(sample?.cents).toBeCloseTo(12);
   });
 });
 
@@ -137,92 +159,5 @@ describe('trailSegments', () => {
 
   it('is empty without voice', () => {
     expect(trailSegments(pushTrail([], null, 0), 0)).toEqual([]);
-  });
-});
-
-describe('updateHold', () => {
-  function feed(frames: [number | null, number][]): (number | null)[] {
-    let state: HoldState = EMPTY_HOLD;
-    return frames.map(([midi, time]) => {
-      const r = updateHold(state, midi, time);
-      state = r.state;
-      return r.held;
-    });
-  }
-
-  it('reports the note once it is held long enough', () => {
-    const frames: [number, number][] = [];
-    for (let t = 0; t <= HOLD_MS; t += 50) frames.push([t % 100 === 0 ? 55.1 : 54.9, t]);
-    const out = feed(frames);
-    expect(out.slice(0, -1).every((h) => h === null)).toBe(true);
-    expect(out.at(-1)).toBeCloseTo(55, 0);
-  });
-
-  it('a slide to another note starts over', () => {
-    const frames: [number, number][] = [];
-    for (let t = 0; t < HOLD_MS; t += 50) frames.push([55, t]);
-    frames.push([57, HOLD_MS]);
-    expect(feed(frames).at(-1)).toBeNull();
-  });
-
-  it('tolerates short gaps but not long silences', () => {
-    const frames: [number | null, number][] = [];
-    for (let t = 0; t <= HOLD_MS; t += 50) frames.push([t === 400 ? null : 55, t]);
-    expect(feed(frames).at(-1)).toBeCloseTo(55);
-    const long = feed([
-      [55, 0],
-      [55, 300],
-      [null, 300 + HOLD_GAP_MS + 1],
-      [55, 600],
-    ]);
-    expect(long.at(-1)).toBeNull();
-  });
-});
-
-describe('nextAnnouncement', () => {
-  it('announces the first label at once', () => {
-    expect(nextAnnouncement(NO_ANNOUNCEMENT, 'A 4, in tune', 0)).toEqual({ label: 'A 4, in tune', at: 0 });
-  });
-
-  it('stays quiet while the label does not change, however long', () => {
-    const last = { label: 'Higher', at: 0 };
-    expect(nextAnnouncement(last, 'Higher', 10 * ANNOUNCE_MS)).toBeNull();
-  });
-
-  it('a new label waits ANNOUNCE_MS from the last announcement', () => {
-    const last = { label: 'Higher', at: 1000 };
-    expect(nextAnnouncement(last, 'In tune', 1000 + ANNOUNCE_MS - 1)).toBeNull();
-    expect(nextAnnouncement(last, 'In tune', 1000 + ANNOUNCE_MS)).toEqual({ label: 'In tune', at: 1000 + ANNOUNCE_MS });
-  });
-});
-
-describe('holdProgress', () => {
-  /** Frames every 50 ms of `midi` (null = silence), from `from` to `to` included. */
-  function frames(midi: number | null, from: number, to: number): [number | null, number][] {
-    const out: [number | null, number][] = [];
-    for (let t = from; t <= to; t += 50) out.push([midi, t]);
-    return out;
-  }
-
-  function progress(input: [number | null, number][]): number {
-    let state: HoldState = EMPTY_HOLD;
-    for (const [midi, time] of input) state = updateHold(state, midi, time).state;
-    return holdProgress(state);
-  }
-
-  it('is 0 without a note and grows to 1 over HOLD_MS', () => {
-    expect(holdProgress(EMPTY_HOLD)).toBe(0);
-    expect(progress(frames(55, 0, 0))).toBe(0);
-    expect(progress(frames(55, 0, HOLD_MS / 4))).toBe(0.25);
-    expect(progress(frames(55, 0, HOLD_MS / 2))).toBe(0.5);
-    expect(progress(frames(55, 0, HOLD_MS))).toBe(1);
-    expect(progress(frames(55, 0, HOLD_MS * 2))).toBe(1);
-  });
-
-  it('starts over when updateHold does: a jump to another note or a long gap', () => {
-    expect(progress([...frames(55, 0, 400), [57, 450]])).toBe(0);
-    expect(progress([...frames(55, 0, 400), [null, 400 + HOLD_GAP_MS + 1]])).toBe(0);
-    // A short gap keeps the progress.
-    expect(progress([...frames(55, 0, 400), [null, 400 + HOLD_GAP_MS]])).toBe(400 / HOLD_MS);
   });
 });

@@ -1,9 +1,11 @@
 import { midiToFrequency } from '../src/audio/midi';
+import { levelsForExperience } from '../src/logic/levels';
 import { noteName } from '../src/i18n/format';
 import { voicesForRange, VOICES, type Voice } from '../src/logic/voices';
-import { STORAGE_KEY } from '../src/storage';
+import { FUNCTIONAL_KEY } from '../src/test/functional';
+import { ADAPTIVE_KEY, STATS_KEY, STORAGE_KEY } from '../src/storage';
 import { test, expect, type Page } from './fixtures';
-import { en } from './helpers';
+import { bringToForeground, en, sendToBackground, SING_MS, t } from './helpers';
 import { home } from './pages/home';
 
 const voiceCard = (page: Page, v: Voice) =>
@@ -23,7 +25,7 @@ test.describe('onboarding', () => {
     await expect(voiceCard(page, 'S')).toHaveAttribute('aria-checked', 'false');
     await page.getByRole('button', { name: en['onboarding.next'] }).click();
     await expect(page.getByRole('heading', { name: en['onboarding.level'] })).toBeFocused();
-    await page.getByRole('button', { name: en['experience.intermediate'] }).click();
+    await page.getByRole('button', { name: en['experience.advanced'] }).click();
 
     const h = home(page);
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
@@ -33,10 +35,34 @@ test.describe('onboarding', () => {
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toHaveCount(0);
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
-    expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], level: 2, singLevel: 2 });
+    expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], ...levelsForExperience('advanced') });
   });
 
-  test('range check: a held low and high note choose every voice that fits', async ({ page, seed, voice }) => {
+  test('range check: Measure restarts capture after returning to the foreground', async ({ page, seed, voice }) => {
+    await seed({ settings: { onboarded: false } });
+    await page.goto('/');
+    const measure = page.getByRole('button', { name: en['onboarding.measure'] });
+    const low = page.getByRole('heading', { name: en['onboarding.low'] });
+    await measure.click();
+    await expect(low).toBeFocused();
+    await expect.poll(() => voice.trackState()).toBe('live');
+
+    await sendToBackground(page);
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    await bringToForeground(page);
+    await expect(measure).toBeVisible();
+    await measure.click();
+    await expect(low).toBeFocused();
+    await expect(measure).toHaveCount(0);
+    await expect.poll(() => voice.trackState()).toBe('live');
+
+    const midi = 55;
+    await voice.sing(midiToFrequency(midi));
+    await expect(page.getByRole('button', { name: en['onboarding.next'] })).toBeVisible();
+    await expect(page.getByText(noteName(midi, 'en'), { exact: true })).toBeVisible();
+  });
+
+  test('range check: the measured range is selected and persists', async ({ page, seed, voice }) => {
     const [low, high] = [55, 67]; // G3 and G4: where Alto and Tenor overlap
     const expected = voicesForRange(low, high);
     expect(expected.length).toBeGreaterThan(1);
@@ -65,9 +91,8 @@ test.describe('onboarding', () => {
     await next.click();
 
     await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
-    for (const v of VOICES) {
-      await expect(voiceCard(page, v)).toHaveAttribute('aria-checked', String(expected.includes(v)));
-    }
+    await expect(page.getByRole('checkbox', { name: new RegExp(en['voice.mine']) })).toBeChecked();
+    for (const v of VOICES) await expect(voiceCard(page, v)).not.toBeChecked();
     await expect.poll(() => voice.trackState()).toBe('ended');
 
     await next.click();
@@ -75,5 +100,86 @@ test.describe('onboarding', () => {
     await expect(home(page).tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
     expect(stored.settings.voices).toEqual(expected);
+    expect(stored.settings.measuredRange).toEqual({ low, high });
   });
+});
+
+test('placement in short landscape keeps both parts in view and leaves history untouched', async ({ page, seed, voice }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await seed({ settings: { onboarded: false, measuredRange: { low: 52, high: 70 }, autoPlay: false, tolerance: 15 } });
+  await page.goto('/');
+  await expect(page.getByRole('checkbox', { name: new RegExp(en['voice.mine']) })).toBeInViewport({ ratio: 1 });
+  const next = page.getByRole('button', { name: en['onboarding.next'] });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await page.getByRole('button', { name: en['placement.start'] }).click();
+
+  for (const [i, count] of [3, 5, 8, 12, 12].entries()) {
+    await expect(page.getByRole('img', { name: t('placement.ear.progress', { n: i + 1, total: 5 }) })).toBeVisible();
+    const play = page.getByRole('button', { name: en['exercise.play'] });
+    await expect(play).toBeFocused();
+    await play.click();
+    const answers = page.getByRole('group', { name: en['answers.group'] }).getByRole('button');
+    await expect(answers).toHaveCount(count);
+    await expect(answers.last()).toBeInViewport({ ratio: 1 });
+    await answers.first().click();
+  }
+
+  for (let n = 1; n <= 3; n++) {
+    await expect(page.getByRole('img', { name: t('placement.voice.progress', { n, total: 3 }) })).toBeVisible();
+    const record = page.getByRole('button', { name: en['sing.record'] });
+    await expect(record).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: en['sing.listen'] }).click();
+    await record.click();
+    const stop = page.getByRole('button', { name: en['sing.stop'] });
+    await expect(stop).toBeVisible();
+    await voice.sing(midiToFrequency(60));
+    await page.waitForTimeout(SING_MS);
+    await stop.click();
+    await voice.silence();
+  }
+
+  await expect(page.getByRole('heading', { name: en['placement.result'] })).toBeFocused();
+  const use = page.getByRole('button', { name: en['placement.use'] });
+  await expect(use).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => voice.trackState()).toBe('ended');
+  await use.click();
+  await expect(home(page).startButton).toBeFocused();
+  const result = await page.evaluate(({ settings, history }) => ({
+    settings: JSON.parse(localStorage.getItem(settings) ?? 'null').settings,
+    history: history.map((key) => localStorage.getItem(key)),
+  }), { settings: STORAGE_KEY, history: [STATS_KEY, ADAPTIVE_KEY, FUNCTIONAL_KEY] });
+  expect(result.settings).toMatchObject({ onboarded: true, tolerance: 15, measuredRange: { low: 52, high: 70 } });
+  expect(result.history).toEqual([null, null, null]);
+});
+
+test('denied measurement offers Choose a voice and hand entry', async ({ page, seed, voice }) => {
+  await seed({ settings: { onboarded: false } });
+  await page.goto('/');
+  await voice.deny();
+  await page.getByRole('button', { name: en['onboarding.measure'] }).click();
+  await expect(page.getByRole('alert')).toHaveText(en['sing.micDenied']);
+  await page.getByRole('button', { name: en['onboarding.chooseVoice'] }).click();
+  await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeFocused();
+  await page.getByRole('button', { name: en['onboarding.measure'] }).click();
+  await page.getByRole('button', { name: en['onboarding.setRange'] }).click();
+  const sheet = page.getByRole('dialog', { name: en['voice.mine'] });
+  await sheet.getByRole('button', { name: en['common.done'] }).click();
+  await expect(page.getByRole('checkbox', { name: new RegExp(en['voice.mine']) })).toBeChecked();
+});
+
+test('the voice choices fit and the range check has reachable controls @layout', async ({ page, seed }) => {
+  await seed({ settings: { onboarded: false } });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
+  for (const voice of VOICES) {
+    const box = await voiceCard(page, voice).boundingBox();
+    if (!box) throw new Error('The voice control has no bounds');
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  await page.getByRole('button', { name: en['onboarding.measure'] }).click();
+  await expect(page.getByRole('heading', { name: en['onboarding.low'] })).toBeInViewport();
+  await expect(page.getByRole('progressbar', { name: en['sing.noteHeld'] })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 });

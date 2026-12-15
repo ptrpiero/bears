@@ -1,3 +1,8 @@
+/** Nominal SATB ranges and validation for measured ranges. A measured range takes precedence when selected. */
+import { FIRST_KEY, LAST_KEY } from './piano';
+
+export const MIN_MEASURED_SPAN = 7;
+
 export type Voice = 'S' | 'A' | 'T' | 'B';
 export const VOICES: readonly Voice[] = ['S', 'A', 'T', 'B'];
 
@@ -15,6 +20,15 @@ export const VOICE_RANGES: Readonly<Record<Voice, NoteRange>> = {
   T: { low: 48, high: 67 }, // C3–G4
   B: { low: 40, high: 62 }, // E2–D4
 };
+
+export function sanitizeNoteRange(value: unknown): NoteRange | null {
+  if (!value || typeof value !== 'object') return null;
+  const { low, high } = value as Record<string, unknown>;
+  return typeof low === 'number' && typeof high === 'number'
+    && Number.isInteger(low) && Number.isInteger(high)
+    && low >= FIRST_KEY && high <= LAST_KEY && high - low >= MIN_MEASURED_SPAN
+    ? { low, high } : null;
+}
 
 export function isVoice(value: unknown): value is Voice {
   return VOICES.some((v) => v === value);
@@ -34,6 +48,11 @@ export function isVoiceList(value: unknown): value is Voice[] {
 export function toggleVoice(current: readonly Voice[], voice: Voice): Voice[] {
   const next = current.includes(voice) ? current.filter((v) => v !== voice) : [...current, voice];
   return next.length === 0 ? [...current] : VOICES.filter((v) => next.includes(v));
+}
+
+/** The active measured or hand-set range takes precedence over the nominal voice range. */
+export function singingRange({ measuredRange, voices }: { measuredRange: NoteRange | null; voices: readonly Voice[] }): NoteRange {
+  return measuredRange ?? rangeForVoices(voices);
 }
 
 /** Range covering all the chosen voices (the ranges overlap, so it is continuous). */

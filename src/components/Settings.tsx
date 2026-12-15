@@ -1,17 +1,18 @@
 import { useId, useState, type ReactNode } from 'react';
-import { playOptions } from '../app/usePlayback';
+import { playOptions } from '../logic/settings';
 import { playNote } from '../audio/engine';
 import { useI18n } from '../i18n';
-import { formatDecimal, formatPercent } from '../i18n/format';
+import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../i18n/format';
 import { modeLabel } from '../i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
 import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
 import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
-import { useInstallPrompt } from '../useInstallPrompt';
+import type { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
 import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
 import Modal from './Modal';
+import RangeLabel from './RangeLabel';
 import { ModeIcon } from './ModeIcon';
 import Privacy from './Privacy';
 import Segmented from './Segmented';
@@ -21,6 +22,8 @@ interface SettingsProps {
   settings: SettingsT;
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
+  onMeasureAgain?: () => void;
+  installation: ReturnType<typeof useInstallPrompt>;
 }
 
 const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
@@ -36,22 +39,25 @@ function Fieldset({ legend, children }: { legend: string; children: ReactNode })
   );
 }
 
-export default function Settings({ open, settings, onChange, onClose }: SettingsProps) {
+export default function Settings({ open, settings, onChange, onClose, onMeasureAgain, installation }: SettingsProps) {
   const { t, language } = useI18n();
   const volumeId = useId();
   const durationId = useId();
   const toleranceId = useId();
   const autoPlayId = useId();
   const nameBase = useId();
-  const { canInstall, install } = useInstallPrompt();
+  const spellingHelpId = `${nameBase}-spelling-help`;
+  const toleranceHelpId = `${nameBase}-tolerance-help`;
+  const { canInstall, install } = installation;
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   const durationText = formatDecimal(language, settings.noteDuration, 1);
   const singing = settings.practice === 'sing';
+  const tolerance = effectiveTolerance(settings.tolerance, settings.singLevel);
+  const automaticTolerance = settings.tolerance === 'auto';
   const modes = singing ? SING_MODES : MODES;
   const activeMode = modeForPractice(settings.mode, singing);
-  // Singing: with the numbered levels the level decides the direction; only the custom level lets the user choose it.
-  const showMode = !singing || settings.singLevel === 'custom';
+  const showMode = (singing ? settings.singLevel : settings.level) === 'custom';
 
   function testSound(): void {
     void playNote(60, playOptions(settings)).catch(() => undefined);
@@ -91,6 +97,7 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
           {/* Auto first, then each language by its own name, in its own language (lang). */}
           <Segmented
             name={`${nameBase}-language`}
+            label={t('settings.language')}
             value={settings.language}
             layout="grid"
             options={LANGUAGE_CHOICES.map((id) =>
@@ -100,6 +107,21 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
             )}
             onChange={(next) => onChange({ language: next })}
           />
+          <div className="space-y-2 pt-1">
+            <p className="text-sm font-medium">{t('settings.noteNames')}</p>
+            <p id={spellingHelpId} className="text-sm text-muted">{t('settings.noteNamesHelp')}</p>
+            <Segmented
+              name={`${nameBase}-accidentals`}
+              label={t('settings.noteNames')}
+              describedBy={spellingHelpId}
+              value={settings.accidentals}
+              options={ACCIDENTAL_PREFERENCES.map((id) => ({
+                id,
+                label: t(id === 'auto' ? 'settings.accidentalsAuto' : id === 'sharp' ? 'settings.sharps' : 'settings.flats'),
+              }))}
+              onChange={(next) => onChange({ accidentals: next })}
+            />
+          </div>
         </Fieldset>
 
         {showMode && (
@@ -121,23 +143,50 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
 
         {singing && (
           <Fieldset legend={t('settings.singing')}>
-            <div className="space-y-1">
-              <div className="flex justify-between text-sm">
+            {settings.measuredRange && onMeasureAgain && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">{t('voice.mine')}</p>
+                  <RangeLabel {...settings.measuredRange} />
+                </div>
+                <button type="button" onClick={onMeasureAgain} className="min-h-11 px-2 text-sm font-semibold text-accent-text">
+                  {t('settings.measure')}
+                </button>
+              </div>
+            )}
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2 text-sm">
                 <label htmlFor={toleranceId} className="font-medium">
                   {t('settings.tolerance')}
                 </label>
-                <output htmlFor={toleranceId}>{t('settings.toleranceValue', { n: settings.tolerance })}</output>
+                <output htmlFor={toleranceId} className="shrink-0 tabular-nums">{t('settings.toleranceValue', { n: tolerance })}</output>
               </div>
+              <p id={toleranceHelpId} className="text-sm text-muted">
+                {t('settings.toleranceHelp', { n: TOLERANCE_DEFAULT })}
+              </p>
+              <Segmented
+                name={`${nameBase}-tolerance`}
+                label={t('settings.tolerance')}
+                describedBy={toleranceHelpId}
+                value={automaticTolerance ? 'auto' : 'manual'}
+                options={[
+                  { id: 'auto', label: t('settings.toleranceAuto') },
+                  { id: 'manual', label: t('settings.toleranceManual') },
+                ]}
+                onChange={(mode) => onChange({ tolerance: mode === 'auto' ? 'auto' : tolerance })}
+              />
               <input
                 id={toleranceId}
                 type="range"
                 min={TOLERANCE_MIN}
                 max={TOLERANCE_MAX}
                 step={5}
-                value={settings.tolerance}
-                aria-valuetext={t('settings.toleranceValue', { n: settings.tolerance })}
+                value={tolerance}
+                disabled={automaticTolerance}
+                aria-describedby={toleranceHelpId}
+                aria-valuetext={t('settings.toleranceValue', { n: tolerance })}
                 onChange={(e) => onChange({ tolerance: Number(e.target.value) })}
-                className="h-11 w-full accent-accent-strong"
+                className="h-11 w-full accent-accent-strong disabled:opacity-50"
               />
             </div>
             <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>

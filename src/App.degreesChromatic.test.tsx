@@ -1,7 +1,7 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
+import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
 import { engine } from './test/audio';
 import { COMPARE_GUARD_MS, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, resolutionDegrees, resolutionSpoken, voiceCadence, WIDE_RANGE } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
@@ -13,19 +13,9 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const keys = () => within(degreeGroup()).getAllByRole('button');
 const visible = (text: string) => screen.getByText(text, { selector: ':not([aria-live])' });
 
-// happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
-function swipeTo(index: number): void {
-  const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
-  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
-  act(() => {
-    scroller.scrollLeft = index * 100;
-    fireEvent.scroll(scroller);
-  });
-}
-
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   await user.click(degreesStart());
   return user;
 }
