@@ -359,7 +359,7 @@ describe('listening flow', () => {
   it('says when audio cannot play, and the replay button recovers', async () => {
     seedSettings({ practice: 'choose', level: 1 });
     questions.push(question('M3', 60));
-    engine.playInterval.mockRejectedValueOnce(new Error('NotAllowedError'));
+    engine.playInterval.mockRejectedValueOnce(new Error('audio-blocked'));
     const { user } = renderApp();
     await user.click(trainingStart());
     const alert = await screen.findByRole('alert');

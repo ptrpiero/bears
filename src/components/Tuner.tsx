@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import { isMicSupported, useMicPitch } from '../audio/useMicPitch';
+import { useMicPitch } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { formatSignedCents } from '../i18n/format';
 import { micMessage } from '../logic/mic';
@@ -27,8 +27,6 @@ interface TunerProps {
   /** False when the page is out of view: the microphone stops. */
   active: boolean;
 }
-
-const micSupported = isMicSupported();
 
 /** Distance of "now" (the voice dot) from the right edge of the chart, in CSS pixels. */
 const HEAD_PX = 28;
@@ -226,7 +224,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
     };
   }, [listening]);
 
-  const notice = micMessage(micSupported ? mic.status : 'unsupported');
+  const notice = micMessage(mic.status);
 
   const band = (Math.min(tolerance, TUNER_RANGE_CENTS) / TUNER_RANGE_CENTS) * 50;
 
@@ -274,7 +272,7 @@ export default function Tuner({ tolerance, active }: TunerProps) {
             requestedFocus.current = true;
             void mic.start();
           }}
-          disabled={!micSupported || mic.status === 'requesting'}
+          disabled={mic.status === 'unsupported' || mic.status === 'requesting'}
           aria-label={t('tuner.startLabel')}
           className="group/start relative grid size-36 shrink-0 place-items-center rounded-full outline-offset-8 disabled:opacity-60 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:size-32 short-landscape:self-end"
         >

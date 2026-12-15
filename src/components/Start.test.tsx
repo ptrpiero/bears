@@ -6,6 +6,7 @@ import { toggleVoice, VOICES } from '../logic/voices';
 import { loadSettings } from '../storage';
 import { dialog, homePage, renderApp } from '../test/app';
 import { en, escapeRegExp, t } from '../test/i18n';
+import { mic } from '../test/mic';
 import { seedSettings } from '../test/seed';
 
 const training = () => within(homePage(en['pager.train']));
@@ -63,6 +64,14 @@ const voiceChip = (v: (typeof VOICES)[number]) =>
 const modeChip = (mode: (typeof MODES)[number]) => training().queryByRole('button', { name: en[`mode.${mode}`] });
 
 describe('training page', () => {
+  it('warns about unsupported microphone capture when Sing is selected', () => {
+    mic.unsupported = true;
+    seedSettings({ practice: 'sing' });
+    renderApp();
+    expect(training().getByRole('alert')).toHaveTextContent(en['sing.micUnsupported']);
+    expect(mic.starts).toBe(0);
+  });
+
   it('the practice cards switch between listening and singing and persist the choice', async () => {
     seedSettings({ practice: 'choose' });
     const { user } = renderApp();

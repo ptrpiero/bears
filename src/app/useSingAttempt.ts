@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FrameHandler } from '../audio/useMicPitch';
 import {
   evaluateAttempt,
@@ -78,6 +78,11 @@ export function useSingAttempt({
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [quietId, setQuietId] = useState(-1);
   const recordingRef = useRef(-1);
+  const roundRef = useRef<number | null>(roundId);
+  useLayoutEffect(() => {
+    roundRef.current = roundId;
+    return () => { roundRef.current = null; };
+  }, [roundId]);
   const samples = useRef<Sample[]>([]);
   const quietUntil = useRef(0);
   const reset = useRef(onReset);
@@ -111,23 +116,24 @@ export function useSingAttempt({
     if (isAttemptOver(items, time, targetMidi, tolerance, judgeOptions)) finish(items);
   };
 
-  // The microphone stopped during a recording (app in the background, device lost): no more frames
-  // will come, so the attempt is dropped without evaluating it and does not cost an attempt.
+  // A round change or a stopped microphone drops the attempt without scoring it.
   const micStatus = mic.status;
   useEffect(() => {
-    if (micStatus === 'listening' || recordingRef.current === -1) return;
+    if (recordingRef.current === -1 || (micStatus === 'listening' && recordingRef.current === roundId)) return;
     recordingRef.current = -1;
     samples.current = [];
     setRecordingId(-1);
     reset.current();
-  }, [micStatus]);
+  }, [micStatus, roundId]);
 
   async function toggle(): Promise<void> {
     if (recording) {
       finish(samples.current);
       return;
     }
+    const forRound = roundId;
     if (mic.status !== 'listening' && !(await mic.start())) return;
+    if (roundRef.current !== forRound || recordingRef.current === forRound) return;
     onRecordStart();
     samples.current = [];
     quietUntil.current = performance.now() + QUIET_AFTER_START_MS;

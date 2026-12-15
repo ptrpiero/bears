@@ -1,11 +1,10 @@
+import { useState } from 'react';
 import { isMicSupported } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import { PRACTICES, type Practice, type Settings } from '../logic/settings';
 import { toggleVoice, VOICES } from '../logic/voices';
 import { chipBase } from './chips';
 import { CheckIcon, MicIcon, SpeakerIcon } from './icons';
-
-const micSupported = isMicSupported();
 
 /**
  * The Listen / Sing toggle of the Start screens (Training and Degrees, the same place and style on both): two
@@ -49,6 +48,7 @@ export function PracticeToggle({ value, onChange }: { value: Practice; onChange:
  */
 export function SingSetup({ voices, onChange }: { voices: Settings['voices']; onChange: (voices: Settings['voices']) => void }) {
   const { t } = useI18n();
+  const [supported] = useState(isMicSupported);
   return (
     <>
       <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={t('start.voice')}>
@@ -73,7 +73,7 @@ export function SingSetup({ voices, onChange }: { voices: Settings['voices']; on
           );
         })}
       </div>
-      {!micSupported && (
+      {!supported && (
         <p role="alert" className="text-xs text-danger">
           {t('sing.micUnsupported')}
         </p>

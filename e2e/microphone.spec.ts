@@ -77,6 +77,28 @@ test.describe('microphone stopped while the permission is pending', () => {
     expect(await voice.liveTracks()).toBe(1);
   });
 
+  test('singing: permission arriving after Skip leaves the new round ready to record', async ({ page, seed, voice }) => {
+    await seed({ settings: { practice: 'sing' } });
+    await page.goto('/');
+    await home(page).start();
+    await expect.poll(() => voice.trackState()).toBe('live');
+    await sendToBackground(page);
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    await bringToForeground(page);
+
+    const round = singRound(page, voice);
+    await voice.holdPermission();
+    await round.record.click();
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+    await page.getByRole('button', { name: en['sing.skip'] }).click();
+    await voice.grant();
+    await expect(round.record).toBeEnabled();
+    await expect(round.stop).toHaveCount(0);
+    expect(await voice.liveTracks()).toBe(1);
+    await round.attempt(OFF_PITCH);
+    await expect(round.result('sing.miss')).toBeVisible();
+  });
+
   test('onboarding: skipping the range check', async ({ page, seed, voice }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');

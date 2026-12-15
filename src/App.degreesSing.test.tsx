@@ -258,6 +258,26 @@ describe('Degrees: Sing', () => {
     expect(ring).toHaveAttribute('aria-valuenow', String(HOLD_RING_LENGTH));
   });
 
+  it('leaves the new cadence and round alone when permission arrives after Skip', async () => {
+    const { user } = await startSinging();
+    const next = fq('3', { tonic: 64 });
+    functionalQuestions.push(next);
+    mic.interrupt();
+    mic.defer = true;
+    await user.click(recordButton());
+    expect(recordButton()).toBeDisabled();
+    await user.click(button(new RegExp(en['sing.skip'])));
+    expect(singHeading('3')).toBeInTheDocument();
+    expect(lastSchedule()).toEqual(scheduledNotes.cadence(next, settings));
+    const stops = engine.stopAll.mock.calls.length;
+
+    await mic.grant();
+
+    expect(engine.stopAll).toHaveBeenCalledTimes(stops);
+    expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
+    expect(recordButton()).toBeEnabled();
+  });
+
   it('a denied microphone says so', async () => {
     mic.deny = true;
     await startSinging();

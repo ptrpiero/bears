@@ -33,7 +33,7 @@ test('singing: after the background, recording asks for the microphone again and
   await round.attempt(OFF_PITCH);
   await expect.poll(() => voice.trackState()).toBe('live');
   const { target } = await round.readStrip();
-  // The audio engine was suspended in the background: playback resumes on the next tap.
+  // Foreground playback should work after the engine resumes.
   await page.getByRole('button', { name: new RegExp(`^${en['sing.listen']}`) }).click();
   await round.attempt(target);
   await expect(round.result('sing.hit')).toBeVisible();

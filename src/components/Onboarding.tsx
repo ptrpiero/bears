@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useFrameHandler, useMicFrames, type RegisterFrameHandler } from '../app/useMicFrames';
-import { isMicSupported, type FrameHandler } from '../audio/useMicPitch';
+import type { FrameHandler } from '../audio/useMicPitch';
 import { useI18n } from '../i18n';
 import NoteText from './NoteText';
 import { micMessage, type MicStatus } from '../logic/mic';
@@ -34,8 +34,6 @@ type Edge = 'low' | 'high';
 const PROGRESS: readonly Step[] = ['voice', 'level'];
 /** Vibration when the range check captures a held note (ms). */
 const CAPTURE_VIBRATION_MS = 30;
-
-const micSupported = isMicSupported();
 
 const cardClass = (active: boolean) =>
   `flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-3 font-semibold transition-colors ${
@@ -154,7 +152,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
             })}
           </div>
           <div className="flex w-full flex-col items-center gap-3 short-landscape:flex-row short-landscape:justify-center">
-            {micSupported && (
+            {mic.status !== 'unsupported' && (
               <button
                 type="button"
                 onClick={() => {
@@ -180,6 +178,7 @@ export default function Onboarding({ settings, onDone }: OnboardingProps) {
       {step === 'range' && (
         <RangeCheck
           micStatus={mic.status}
+          onRestart={() => void mic.start()}
           titleRef={titleRef}
           registerFrameHandler={registerFrameHandler}
           onMeasured={(low, high) => {
@@ -256,11 +255,13 @@ function RangeLabel({ low, high }: { low: number; high: number }) {
  */
 function RangeCheck({
   micStatus,
+  onRestart,
   titleRef,
   registerFrameHandler,
   onMeasured,
 }: {
   micStatus: MicStatus;
+  onRestart: () => void;
   titleRef: RefObject<HTMLHeadingElement | null>;
   registerFrameHandler: RegisterFrameHandler;
   onMeasured: (low: number, high: number) => void;
@@ -304,6 +305,9 @@ function RangeCheck({
     listeningFor.current = next;
     setEdge(next);
     setNotes((prev) => ({ ...prev, [next]: undefined }));
+    if (liveEl.current) liveEl.current.textContent = '–';
+    if (micStatus !== 'listening') onRestart();
+    titleRef.current?.focus();
   }
 
   function next(): void {
@@ -341,6 +345,15 @@ function RangeCheck({
         </p>
       )}
       <div className="flex min-h-14 flex-wrap justify-center gap-2">
+        {captured === undefined && (micStatus === 'idle' || micStatus === 'error') && (
+          <button
+            type="button"
+            onClick={() => listen(edge)}
+            className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-accent px-6 font-semibold text-accent-ink hover:bg-accent-hover"
+          >
+            <MicIcon /> {t('onboarding.measure')}
+          </button>
+        )}
         {captured !== undefined && (
           <>
             <button
