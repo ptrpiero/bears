@@ -1,3 +1,4 @@
+/** Offers a level after evaluating practice history, with lower-level offers taking priority and dismissals kept for the session. */
 import { useState } from 'react';
 import { levelDownFor, levelUpFor, type LevelSuggestion } from '../logic/mastery';
 import { poolDirections } from '../logic/modes';

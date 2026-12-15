@@ -1,23 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COMPOUND_IDS } from '../logic/intervals';
 import { PIANO_COMPOUND_STEPS } from '../logic/piano';
-import {
-  createT,
-  DEFAULT_LANGUAGE,
-  DICTIONARIES,
-  isLanguagePreference,
-  LANGUAGE_CHOICES,
-  LANGUAGE_NAMES,
-  LANGUAGES,
-  LOCALES,
-  pluralCategory,
-  resolveLanguage,
-  translate,
-  translatePlural,
-  type Language,
-  type PluralBase,
-  type TranslationKey,
-} from './translations';
+import { createT, DEFAULT_LANGUAGE, isLanguagePreference, LANGUAGE_CHOICES, LANGUAGE_NAMES, LANGUAGES, LOCALES, pluralCategory, resolveLanguage, translate, translatePlural, type Language, type PluralBase, type TranslationKey } from './translations';
+import { DICTIONARIES } from '../test/dictionaries';
 
 const REFERENCE = DICTIONARIES.en;
 const KEYS = Object.keys(REFERENCE) as TranslationKey[];
@@ -74,7 +59,7 @@ describe('dictionaries', () => {
       expect(locale.spokenNoteNames[pc]).not.toMatch(/[♯♭#]/);
       expect(locale.spokenNoteNamesFlat[pc]).not.toMatch(/[♯♭#]/);
     }
-    expect(locale.dictionary['tuner.startLabel'].toLowerCase()).toContain(locale.dictionary['tuner.start'].toLowerCase());
+    expect(DICTIONARIES[locale.id]['tuner.startLabel'].toLowerCase()).toContain(DICTIONARIES[locale.id]['tuner.start'].toLowerCase());
   });
 
   it.each(LANGUAGES)('has the Piano-specific compound names in %s', language => {

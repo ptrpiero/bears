@@ -1,3 +1,4 @@
+/** Eight cumulative levels per practice. Each level defines its new intervals and usable directions; custom sets need two intervals. */
 import { COMPOUND_IDS, sortIntervalIds, type IntervalId } from './intervals';
 import { DIRECTIONS, modeForPractice, SING_DIRECTIONS, type Direction, type Mode } from './modes';
 

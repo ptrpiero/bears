@@ -1,3 +1,4 @@
+/** Level offers use recent results from the current numbered stint. The windows scale with the practice and number of intervals. */
 import type { IntervalId } from './intervals';
 import { LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, intervalsForLevel, intervalsForSingLevel, type LevelNumber, type LevelSetting } from './levels';
 import type { Direction } from './modes';

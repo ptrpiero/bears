@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrameHandler, type RegisterFrameHandler } from '../../app/useMicFrames';
 import { useSingAttempt } from '../../app/useSingAttempt';
 import { CadenceIcon, CheckIcon, DroneIcon, MicIcon } from '../../components/icons';
+import SingLiveStatus from '../../components/SingLiveStatus';
 import RecordBar from '../../components/RecordBar';
 import SessionBar from '../../components/SessionBar';
 import { AidButton } from '../../components/SingAids';
@@ -212,7 +213,6 @@ export default function FunctionalSingExercise({
   const resultTitle = result ? t(`sing.${result.grade}`) : t('sing.noVoice');
   const sung = result && !result.hit ? sungOtherDegree(result.foldedMidi, question.tonic, question.degree) : null;
   const resultText = sung ? `${resultTitle} ${t('functional.sung', { degree: spokenDegree(sung) })}` : resultTitle;
-  const announced = recording ? t('sing.listening') : finished ? resultText : '';
 
   return (
     <section aria-labelledby="functional-sing-title" className="flex flex-1 flex-col gap-3 py-3 lg:gap-6 lg:py-6">
@@ -298,12 +298,13 @@ export default function FunctionalSingExercise({
             />
           )}
 
-          {/* Screen readers: state and result, without values that change all the time. */}
-          <p aria-live="polite" className="sr-only">
-            {announced}
-          </p>
-          {/* Screen readers, guided recording: the voice against the band (written by useVoiceMeters). */}
-          <p ref={liveRef} aria-live="polite" className="sr-only" />
+          <SingLiveStatus
+            micStatus={mic.status}
+            recording={recording}
+            noVoice={attempt.noVoice}
+            result={finished ? resultText : ''}
+            guideRef={liveRef}
+          />
 
           <RecordBar
             notice={micMessage(mic.status)}

@@ -1,7 +1,8 @@
 import { chordQuality } from '../functional/logic/chords';
 import { degreeAccidental, type DegreeId, type Mode } from '../functional/logic/degrees';
 import { spokenNoteName as formatSpokenNoteName, type AccidentalPreference } from '../i18n/format';
-import { createT, DICTIONARIES } from '../i18n/translations';
+import { createT } from '../i18n/translations';
+import { DICTIONARIES } from './dictionaries';
 
 /** English dictionary: tests read the UI strings from here instead of hard-coding them. */
 export const en = DICTIONARIES.en;

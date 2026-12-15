@@ -45,6 +45,7 @@ export default function RecordBar({
   onNext: () => void;
 }) {
   const { t } = useI18n();
+  const alert = notice?.key === 'sing.micDenied' || notice?.key === 'sing.micUnsupported';
   const recordRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
 
@@ -58,7 +59,8 @@ export default function RecordBar({
     <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0 short-landscape:static short-landscape:m-0 short-landscape:mt-auto short-landscape:bg-none short-landscape:p-0">
       {(notice || noVoice) && (
         <p
-          role="status"
+          role={alert ? 'alert' : undefined}
+          aria-hidden={alert ? undefined : true}
           className={`flex items-center justify-center gap-2 text-center text-sm short-landscape:text-xs ${
             notice?.tone === 'error' ? 'text-danger' : 'text-muted'
           }`}

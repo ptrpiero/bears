@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
-import { DICTIONARIES, LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../i18n/translations';
+import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../i18n/translations';
+import { DICTIONARIES } from '../test/dictionaries';
 import { MODES, SING_MODES } from '../logic/modes';
 import { loadSettings } from '../storage';
 import { SOURCE_URL } from './Privacy';

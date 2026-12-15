@@ -1,3 +1,4 @@
+/** Schedules a missed interval and the interval chosen in its place for review within the next few rounds. */
 import { sameItem, type Item } from './adaptive';
 import type { IntervalId } from './intervals';
 import type { Rng } from './question';

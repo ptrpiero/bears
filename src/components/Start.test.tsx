@@ -26,7 +26,8 @@ describe('custom level', () => {
     sheet = dialog(intervalsTitle(MIN_CUSTOM_INTERVALS));
     expect(loadSettings().customIntervals).toEqual(['M3', 'P5']);
     const third = within(sheet).getByRole('checkbox', { name: t('interval.M3.name') });
-    expect(third).toBeDisabled();
+    expect(third).toBeEnabled();
+    expect(third).toHaveAttribute('aria-disabled', 'true');
     await user.click(third);
     expect(loadSettings().customIntervals).toEqual(['M3', 'P5']);
 

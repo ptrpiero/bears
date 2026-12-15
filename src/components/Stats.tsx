@@ -15,6 +15,8 @@ import {
   isEmptyHistory,
   keyToDate,
   practiceTotals,
+  perDirectionTotals,
+  UNKNOWN_DIRECTION,
   scorePercent,
   type StatsHistory,
 } from '../logic/stats';
@@ -22,6 +24,8 @@ import { PRACTICES, type Practice } from '../logic/settings';
 import ConfirmDialog from './ConfirmDialog';
 import { MicIcon, SpeakerIcon, StarIcon } from './icons';
 import Modal from './Modal';
+import { DIRECTIONS, type Direction } from '../logic/modes';
+import { ModeIcon } from './ModeIcon';
 import Segmented from './Segmented';
 import { Card, Empty, GrowthChart, Tile } from './statsParts';
 
@@ -74,7 +78,7 @@ function PracticeSwitch({ name, value, onChange }: { name: string; value: Practi
  * domains are never merged). The Listen / Sing switch sits under it in both domains (designer §8, story #145): one
  * choice for the open sheet, starting on the practice of the domain shown first (Training's or the Degrees page's).
  * The intervals section is, per practice: totals, the best day, a 30-day cumulative chart of
- * points (the shared `GrowthChart` of `statsParts.tsx`: hand-made SVG, no chart library) and the score per interval, with directions summed. The reset
+ * points (the shared `GrowthChart` of `statsParts.tsx`) and the score per interval, with an optional direction filter. The reset
  * button shows when either domain has data and sits behind `ConfirmDialog`; it clears statistics and adaptive
  * scores, never the settings.
  */
@@ -92,12 +96,14 @@ export default function Stats({
   const [chosen, setChosen] = useState<Practice | null>(null);
   const [chosenDomain, setChosenDomain] = useState<StatsDomain | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [direction, setDirection] = useState<Direction | 'all'>('all');
   const open = openedAt !== null;
 
   function close(): void {
     setChosen(null);
     setChosenDomain(null);
     setConfirming(false);
+    setDirection('all');
     onClose();
   }
 
@@ -117,7 +123,11 @@ export default function Stats({
   // Listening: right answers; singing: stars out of the maximum (3 per round).
   const score = scorePercent(totals);
   const series = dailySeries(history, practice, today);
-  const byInterval = intervalTotals(history, practice);
+  const directionTotals = perDirectionTotals(history, practice);
+  const directions = DIRECTIONS.filter(id => directionTotals[id].attempts > 0);
+  const showDirections = directions.length + Number(directionTotals[UNKNOWN_DIRECTION].attempts > 0) > 1;
+  const selectedDirection = showDirections && direction !== 'all' && directions.includes(direction) ? direction : 'all';
+  const byInterval = intervalTotals(history, practice, selectedDirection === 'all' ? undefined : selectedDirection);
   const empty = isEmptyHistory(history);
 
   return (
@@ -192,6 +202,20 @@ export default function Stats({
                     <GrowthChart series={series} label={(n) => t.plural(`stats.correct.${practice}`, n)} />
 
                     <Card title={t('stats.byInterval')}>
+                      {showDirections && (
+                        <div className="mb-3">
+                          <Segmented<Direction | 'all'>
+                            name={`${nameBase}-direction`}
+                            label={t('start.direction')}
+                            value={selectedDirection}
+                            options={[
+                              { id: 'all', label: t('stats.direction.all') },
+                              ...directions.map(id => ({ id, label: <ModeIcon mode={id} />, ariaLabel: t(`mode.${id}`) })),
+                            ]}
+                            onChange={setDirection}
+                          />
+                        </div>
+                      )}
                       <ul className="space-y-2.5">
                         {byInterval.map((row) => {
                           const pct = scorePercent(row) ?? 0;
@@ -201,13 +225,13 @@ export default function Stats({
                             : t('stats.intervalValue', { name, correct: row.correct, n: row.attempts });
                           let detail = '';
                           let spoken = '';
-                          if (practice === 'choose') {
+                          if (selectedDirection === 'all' && practice === 'choose') {
                             const other = confusedWith(history, row.id, 1)[0];
                             if (other && other.count >= CONFUSED_MIN) {
                               detail = t('stats.confused', { name: intervalShort(t, other.id) });
                               spoken = t('stats.confused', { name: intervalName(t, other.id) });
                             }
-                          } else {
+                          } else if (selectedDirection === 'all') {
                             const drift = driftOf(history, row.id);
                             if (drift && Math.abs(drift.mean) >= TREND_THRESHOLD) {
                               const trend = t(drift.mean < 0 ? 'stats.trend.flat' : 'stats.trend.sharp');

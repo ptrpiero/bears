@@ -253,7 +253,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
   const announcement = announceBase ? t('piano.base', { note: spokenNoteName(baseC) }) : reading;
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-3 py-6 short-landscape:max-w-none short-landscape:gap-1 short-landscape:py-1">
+    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-3 py-6 short-landscape:max-w-none short-landscape:gap-1 short-landscape:py-1 short-portrait:justify-center-safe short-portrait:py-3">
       <div className="flex min-h-12 items-center gap-1 px-1">
         <div role={active ? "status" : undefined} aria-live={active ? "polite" : undefined} aria-atomic={active ? true : undefined}
           className="min-w-0 flex-1 tabular-nums">
@@ -288,7 +288,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="h-[clamp(14rem,55dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
+        className="h-[clamp(14rem,55dvh,28rem)] shrink-0 short-portrait:h-[clamp(11rem,45dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
       >
         <div className="relative h-full bg-line" style={{ width: `${PIANO_WIDTH_REM}rem` }}>
           {PIANO_KEYS.map(note => (

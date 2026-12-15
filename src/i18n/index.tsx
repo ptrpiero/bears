@@ -1,6 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { DEFAULT_ACCIDENTALS, noteName, spokenNoteName, type AccidentalPreference } from './format';
-import { createT, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
+import { createT, DEFAULT_LANGUAGE, isLocaleLoaded, loadLocale, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
 
 export type { TFunction } from './translations';
 
@@ -34,7 +34,14 @@ export function I18nProvider({ preference, accidentals = DEFAULT_ACCIDENTALS, ch
 }) {
   // With 'system' ("Auto") the app follows the browser languages, also when they change while open.
   const browser = useSyncExternalStore(subscribeLanguage, browserLanguages, () => '');
-  const language = resolveLanguage(preference, browser ? browser.split(',') : []);
+  const preferred = resolveLanguage(preference, browser ? browser.split(',') : []);
+  const [settled, setSettled] = useState(() => isLocaleLoaded(preferred) ? preferred : DEFAULT_LANGUAGE);
+  const language = isLocaleLoaded(preferred) ? preferred : settled;
+  useEffect(() => {
+    let current = true;
+    void loadLocale(preferred).then(() => { if (current) setSettled(preferred); }, () => undefined);
+    return () => { current = false; };
+  }, [preferred]);
   const t = useMemo(() => createT(language), [language]);
   const locale = localeOf(language).tag;
   const value = useMemo<I18nValue>(() => ({

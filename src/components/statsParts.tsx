@@ -104,7 +104,7 @@ export function GrowthChart({ series, label }: { series: readonly ChartDay[]; la
             )}
           </p>
           <div
-            className="relative h-32 touch-none select-none"
+            className="relative h-32 touch-pan-y select-none"
             onPointerDown={pick}
             onPointerMove={pick}
             onPointerLeave={() => setActive(null)}

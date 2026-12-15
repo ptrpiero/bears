@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatDecimal, formatPercent, noteName } from '../format';
-import { DICTIONARIES, pluralCategory, resolveLanguage, translate, translatePlural } from '../translations';
+import { pluralCategory, resolveLanguage, translate, translatePlural } from '../translations';
+import { DICTIONARIES } from '../../test/dictionaries';
 
 describe('French (fr)', () => {
   it('serves every French browser tag', () => {

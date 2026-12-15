@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playInterval, playNote, playSequence, stopAll, type ScheduleResult } from '../audio/engine';
-import { intervalNotes, type PlacedNote } from '../audio/envelope';
+import { audibleTimbre, intervalNotes, type PlacedNote } from '../audio/envelope';
 import { litPlan } from '../logic/playbackPlan';
 import type { IntervalId } from '../logic/intervals';
 import type { Question } from '../logic/question';
@@ -88,14 +88,15 @@ export function usePlayback(): Playback {
 
   function play(question: Question, s: Settings, part: PlayPart = 'interval'): void {
     const options = playOptions(s);
-    const long = { ...options, duration: s.noteDuration * 1.6 };
     const { startMidi, endMidi, direction, intervalId } = question;
+    const timbre = audibleTimbre(options.timbre, Math.min(startMidi, endMidi));
+    const long = { ...options, timbre, duration: s.noteDuration * 1.6 };
     if (part === 'reference' || part === 'target') {
       const midi = part === 'reference' ? startMidi : endMidi;
       start(playNote(midi, long), part === 'reference' ? [{ midi, at: 0, duration: long.duration }] : []);
     } else if (part === 'scale') {
       const notes = passingScale(intervalId, startMidi, endMidi);
-      if (notes) start(playSequence(notes, { ...options, duration: Math.max(0.3, s.noteDuration * 0.6) }));
+      if (notes) start(playSequence(notes, { ...options, timbre, duration: Math.max(0.3, s.noteDuration * 0.6) }));
     } else {
       start(
         playInterval(startMidi, endMidi, direction, options),

@@ -1,3 +1,4 @@
+/** Tracks hints and attempts for the current round ID. Leaving a round with an unscored attempt records zero points. */
 import { useState } from 'react';
 import type { Round } from './round';
 import type { Question } from '../logic/question';

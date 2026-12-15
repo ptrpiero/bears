@@ -1,3 +1,4 @@
+import { LOCALE_METADATA } from '../localeMetadata';
 import type { Dictionary, Locale } from '../types';
 
 /**
@@ -154,6 +155,7 @@ const dictionary: Dictionary = {
   'stats.total': 'Gesamt',
   'stats.today': 'Heute',
   'stats.day': 'Tag',
+  'stats.direction.all': 'Alle',
   'stats.byInterval': 'Nach Intervall',
   'stats.confused': 'Verwechselt mit {name}',
   'stats.trend.flat': 'Du singst eher zu tief',
@@ -226,6 +228,7 @@ const dictionary: Dictionary = {
   'stats.resetConfirm': 'Gesamte Statistik zurücksetzen?',
   'stats.resetCancel': 'Abbrechen',
   'stats.resetAccept': 'Zurücksetzen',
+  'intervals.min': 'Mindestens {n} Intervalle.',
   'intervals.title': 'Ausgewählte Intervalle ({n})',
   'settings.sound': 'Audio',
   'settings.volume': 'Lautstärke',
@@ -379,16 +382,6 @@ const dictionary: Dictionary = {
   'interval.P12.short': 'r12',
 };
 
-const de: Locale<'de'> = {
-  id: 'de',
-  name: 'Deutsch',
-  tag: 'de',
-  browserTags: ['de'],
-  noteNames: ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'H'],
-  noteNamesFlat: ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B', 'H'],
-  spokenNoteNames: ['C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'Ais', 'H'],
-  spokenNoteNamesFlat: ['C', 'Des', 'D', 'Es', 'E', 'F', 'Ges', 'G', 'As', 'A', 'B', 'H'],
-  dictionary,
-};
+const de: Locale<'de'> = { ...LOCALE_METADATA.de, dictionary };
 
 export default de;

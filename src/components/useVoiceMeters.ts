@@ -36,7 +36,7 @@ export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }
   const voiceRingRef = useRef<HTMLSpanElement>(null);
   const holdRingRef = useRef<SVGSVGElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
-  const liveRef = useRef<HTMLParagraphElement>(null);
+  const liveRef = useRef<HTMLSpanElement>(null);
   const dotState = useRef<{ pos: number | null; lastVoice: number }>({ pos: null, lastVoice: 0 });
   const cue = useRef<Cue>(NO_CUE);
 
@@ -84,7 +84,7 @@ export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }
     let announced = current.announced;
     const next = nextAnnouncement(announced, label, time);
     if (next && liveRef.current) {
-      liveRef.current.textContent = label;
+      liveRef.current.textContent = ' ' + label;
       announced = next;
     }
     cue.current = { announced, inBand, buzzAt };

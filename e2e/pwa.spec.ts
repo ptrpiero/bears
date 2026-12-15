@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { en } from './helpers';
+import { en, it } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
+import { LANGUAGE_NAMES } from '../src/i18n/translations';
 
 /** Whether the self-hosted display font (Nunito) has been downloaded and is in use on the page. */
 function displayFontLoaded(page: Page): Promise<boolean> {
@@ -47,6 +48,22 @@ test('a Degrees round works offline: the cadence and the note play, the answer i
   await ex.keys.first().click();
   await ex.answer();
   await expect(ex.next).toBeVisible();
+});
+
+test('opens a deferred sheet and changes to a language never selected before while offline', async ({ page, context, seed }) => {
+  await seed({ settings: { language: 'en' } });
+  await page.goto('/');
+  await expect(home(page).startButton).toBeVisible();
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await context.setOffline(true);
+  await page.reload();
+  await home(page).headerButton(en['app.settings']).click();
+  const sheet = page.getByRole('dialog', { name: en['settings.title'] });
+  await sheet.getByText(LANGUAGE_NAMES.it, { exact: true }).click();
+  await expect(page.getByRole('dialog', { name: it['settings.title'] })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+  await page.reload();
+  await expect(page.getByRole('tab', { name: it['pager.train'] })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('serves a valid manifest', async ({ page, seed }) => {

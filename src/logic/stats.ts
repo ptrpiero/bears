@@ -1,3 +1,4 @@
+/** History stores listening and singing tallies by local day, interval and direction, plus a bounded recent log. */
 import { isLevelNumber, type LevelNumber } from './levels';
 import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, isSingIntervalId, type IntervalId } from './intervals';
 import { DIRECTIONS, type Direction } from './modes';
@@ -202,9 +203,9 @@ function entryTotals(
 }
 
 /** Totals of one day per interval, for a practice (every direction). */
-function byInterval(day: DayRecord | undefined, practice: Practice): [IntervalId, Totals][] {
+function byInterval(day: DayRecord | undefined, practice: Practice, directions?: readonly DirectionKey[]): [IntervalId, Totals][] {
   const entries = Object.entries(day?.[practice] ?? {}) as [IntervalId, ByDirection<ChooseTally | SingTally>][];
-  return entries.map(([id, entry]) => [id, entryTotals(practice, entry)]);
+  return entries.map(([id, entry]) => [id, entryTotals(practice, entry, directions)]);
 }
 
 /** Totals of one interval in one day, for a practice, over the given directions (all of them by default). */
@@ -267,15 +268,30 @@ export function dailySeries(history: StatsHistory, practice: Practice, today: Da
 }
 
 /** Totals per interval over the whole history, in order of size; only the intervals tried. */
-export function intervalTotals(history: StatsHistory, practice: Practice): IntervalPoint[] {
+export function intervalTotals(history: StatsHistory, practice: Practice, direction?: DirectionKey): IntervalPoint[] {
   const sums = new Map<IntervalId, Totals>();
+  const directions = direction === undefined ? undefined : [direction];
   for (const day of Object.values(history.days)) {
-    for (const [id, t] of byInterval(day, practice)) sums.set(id, sum(sums.get(id) ?? ZERO, t));
+    for (const [id, t] of byInterval(day, practice, directions)) sums.set(id, sum(sums.get(id) ?? ZERO, t));
   }
   return INTERVAL_IDS.filter((id) => (sums.get(id)?.attempts ?? 0) > 0).map((id) => ({
     id,
     ...(sums.get(id) as Totals),
   }));
+}
+
+/** Totals by recorded direction, including older results whose direction was unavailable. */
+export function perDirectionTotals(history: StatsHistory, practice: Practice): Record<DirectionKey, Totals> {
+  const totals: Record<DirectionKey, Totals> = { ascending: ZERO, descending: ZERO, harmonic: ZERO, [UNKNOWN_DIRECTION]: ZERO };
+  for (const day of Object.values(history.days)) {
+    for (const entry of Object.values(day[practice] ?? {})) {
+      for (const [direction, tally] of Object.entries(entry) as [DirectionKey, ChooseTally | SingTally][]) {
+        const result = practice === 'choose' ? chooseTotals(tally as ChooseTally) : singTotals(tally as SingTally);
+        totals[direction] = sum(totals[direction], result);
+      }
+    }
+  }
+  return totals;
 }
 
 export function practiceTotals(history: StatsHistory, practice: Practice): Totals {

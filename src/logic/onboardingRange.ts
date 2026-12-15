@@ -1,3 +1,4 @@
+/** Validates measured endpoints against the supported pitch and span limits of the onboarding range check. */
 import { MIN_MEASURED_SPAN, type NoteRange } from './voices';
 
 export const RANGE_FLOOR = 38;

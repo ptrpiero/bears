@@ -1,3 +1,4 @@
+/** Loads and persists settings, interval history and adaptive scores separately, using the validated storage API. */
 import { useCallback, useEffect, useState } from 'react';
 import { decayScores, emptyScores, updateScore, type AdaptiveScores } from '../logic/adaptive';
 import type { LevelNumber } from '../logic/levels';

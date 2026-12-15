@@ -16,6 +16,7 @@ import { effectiveTolerance, singJudge } from '../logic/singing';
 import { sungInterval } from '../logic/sungInterval';
 import { ArrowDownIcon, ArrowUpIcon, SpeakerIcon, StackIcon } from './icons';
 import { exerciseShortcuts } from './exerciseShortcuts';
+import SingLiveStatus from './SingLiveStatus';
 import RecordBar from './RecordBar';
 import SessionBar from './SessionBar';
 import SingAids from './SingAids';
@@ -250,12 +251,14 @@ export default function SingExercise({
             />
           )}
 
-          {/* Screen readers: state and result, without values that change all the time. */}
-          <p role={result && result.placement !== 'ok' ? 'status' : undefined} aria-live="polite" className="sr-only">
-            {recording ? t('sing.listening') : finished ? [resultTitle, resultDetail].filter(Boolean).join(' ') : ''}
-          </p>
-          {/* Screen readers, guided recording: the voice against the band (written by useVoiceMeters). */}
-          <p ref={liveRef} aria-live="polite" className="sr-only" />
+          <SingLiveStatus
+            micStatus={mic.status}
+            recording={recording}
+            noVoice={attempt.noVoice}
+            result={finished ? [resultTitle, resultDetail].filter(Boolean).join(' ') : ''}
+            guideRef={liveRef}
+            resultStatus={Boolean(result && result.placement !== 'ok')}
+          />
 
           <RecordBar
             notice={micMessage(mic.status)}
