@@ -140,7 +140,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   await expect(ex.keys.first()).toBeEnabled();
 
   await ex.home.click();
-  await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+  await expect(home(page).degreesChoice).toBeChecked();
 });
 
 /** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */

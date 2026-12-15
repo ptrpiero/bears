@@ -37,7 +37,7 @@ test('without microphone support the Degrees page says so in Sing', async ({ pag
   await seed({ functional: { practice: 'sing' } });
   await page.goto('/');
   const h = home(page);
-  await h.tab(en['pager.degrees']).click();
+  await h.degreesChoice.locator('..').click();
   await expect(h.degrees.getByRole('alert')).toHaveText(en['sing.micUnsupported']);
   await h.degrees.getByRole('button', { name: en['practice.choose'], exact: true }).click();
   await expect(h.degrees.getByRole('alert')).toHaveCount(0);

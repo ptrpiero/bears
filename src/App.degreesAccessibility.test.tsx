@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import type { Settings } from './logic/settings';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -35,22 +35,12 @@ function seedMasteredLevel1(): void {
   seedFunctional({ answers: Array.from({ length: rounds }, () => LEVEL_1.map((d) => rightAnswer(d))).flat() });
 }
 
-// happy-dom has no layout: give the pager's scroller a width and scroll it, as a swipe does.
-function swipeTo(index: number, language: Language): void {
-  const scroller = screen.getByRole('tabpanel', { name: createT(language)('pager.train'), hidden: true }).parentElement as HTMLElement;
-  Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
-  act(() => {
-    scroller.scrollLeft = index * 100;
-    fireEvent.scroll(scroller);
-  });
-}
-
 /** Renders the app, brings the Degrees page into view and starts its exercise (the page's names in `language`). */
 async function startDegrees(language: Language = 'en'): Promise<UserEvent> {
   const tl = createT(language);
   const { user } = renderApp();
-  swipeTo(1, language);
-  const page = screen.getByRole('tabpanel', { name: tl('pager.degrees') });
+  await user.click(screen.getByRole('radio', { name: tl('pager.degrees') }));
+  const page = screen.getByRole('tabpanel', { name: tl('pager.train') });
   await user.click(within(page).getByRole('button', { name: tl('start.begin') }));
   return user;
 }

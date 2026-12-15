@@ -8,7 +8,7 @@ import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from './logic/attempt
 import { MAX_POINTS } from './logic/points';
 import type { Settings } from './logic/settings';
 import { rangeForVoices } from './logic/voices';
-import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, swipeTo } from './test/app';
+import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from './test/app';
 import { engine } from './test/audio';
 import { degreeSymbol, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
@@ -19,7 +19,7 @@ import { dayKey } from './logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const practiceButton = (key: 'practice.choose' | 'practice.sing') =>
-  within(homePage(en['pager.degrees'])).getByRole('button', { name: en[key] });
+  within(homePage(en['pager.train'])).getByRole('button', { name: en[key] });
 const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
 const recordButton = () => button(en['sing.record']);
 const nextButton = () => button(new RegExp(en['exercise.next']));
@@ -42,7 +42,7 @@ const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.day
 /** Renders the app with the Degrees page in view. */
 function openDegrees(): UserEvent {
   const { user } = renderApp();
-  swipeTo(1);
+  selectDegrees();
   return user;
 }
 
@@ -69,7 +69,7 @@ describe('Degrees: Sing', () => {
     expect(practiceButton('practice.sing')).toHaveAttribute('aria-pressed', 'true');
     expect(loadFunctional().practice).toBe('sing');
     // The voice chips of Training follow the level chip.
-    expect(within(homePage(en['pager.degrees'])).getByRole('group', { name: en['start.voice'] })).toBeInTheDocument();
+    expect(within(homePage(en['pager.train'])).getByRole('group', { name: en['start.voice'] })).toBeInTheDocument();
     expect(mic.starts).toBe(0);
 
     const q = fq('b3', { tonic: 57, mode: 'minor' });
@@ -300,7 +300,7 @@ describe('Degrees: Sing', () => {
     expect(mic.listening.size).toBe(1);
     await user.click(button(en['exercise.home']));
     expect(mic.listening.size).toBe(0);
-    expect(screen.getByRole('tab', { name: en['pager.degrees'] })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('radio', { name: en['pager.degrees'] })).toBeChecked();
     expect(practiceButton('practice.sing')).toHaveAttribute('aria-pressed', 'true');
   });
 

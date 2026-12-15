@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deferredView, useIdlePreload } from './app/deferredViews';
 import { PlayIcon } from './components/icons';
+import { useTrainingBack } from './app/useTrainingBack';
 import HomeScreen from './components/HomeScreen';
 import type { PianoReplay } from './components/Piano';
 import { useIntervalTraining } from './app/useIntervalTraining';
@@ -45,9 +46,7 @@ export default function App() {
   );
 }
 
-/** Pager pages by index: the app opens on Intervals (Training), then Degrees, then the free tools Piano and Tuner. */
-const TRAINING_PAGE = 0;
-const DEGREES_PAGE = 1;
+const TRAINING_PAGE = 1;
 
 function AppContent({
   store,
@@ -70,10 +69,8 @@ function AppContent({
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>();
   const viewsReady = useIdlePreload();
   const installation = useInstallPrompt();
-  // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
-  // itself opens on Intervals). A functional exercise started from Degrees therefore returns there.
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
-  const [homePage, setHomePage] = useState(TRAINING_PAGE);
+  const domain = settings.trainingDomain;
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
   // A functional answer or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
@@ -94,7 +91,7 @@ function AppContent({
   const { round, lastQuestion, updateSettings, home: goHome } = training;
   useTheme(settings.theme, settings.palette);
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = activePage === DEGREES_PAGE || degreesRunning;
+  const degreesContext = (activePage === TRAINING_PAGE && domain === 'degrees') || degreesRunning;
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay: PianoReplay | null =
@@ -109,8 +106,14 @@ function AppContent({
         onStop: training.stopReplay,
       };
   const exerciseActive = round !== null || degreesRunning;
+  const exitExercise = round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null;
+  useTrainingBack(exerciseActive || activePage !== TRAINING_PAGE || measureAgain, () => {
+    if (exitExercise) exitExercise();
+    else if (measureAgain) setMeasureAgain(false);
+    else setActivePage(TRAINING_PAGE);
+  });
+
   function handleStart(): void {
-    setHomePage(activePage);
     setLastDomain('intervals');
     degrees.stopReplay();
     training.start();
@@ -121,7 +124,6 @@ function AppContent({
    * asked here, inside the tap; the Piano chip keeps replaying the last listening question.
    */
   function handleStartDegrees(): void {
-    setHomePage(activePage);
     if (functional.practice === 'sing') {
       degrees.stopReplay();
       degreesSing.start();
@@ -151,7 +153,7 @@ function AppContent({
         palette={settings.palette}
         dayStreak={dayStreak}
         flamePops={flamePops}
-        onHome={round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null}
+        onHome={exitExercise}
         actionsHidden={onboarding}
         onStats={() => setStatsOpenedAt(new Date())}
         onThemes={() => setThemesOpen(true)}
@@ -219,7 +221,7 @@ function AppContent({
             rangeOnly={measureAgain}
             onDone={(patch) => {
               if (!measureAgain) {
-                setHomePage(TRAINING_PAGE);
+                setActivePage(TRAINING_PAGE);
                 focusAfterOnboarding.current = true;
               }
               updateSettings({ ...patch, onboarded: true });
@@ -228,7 +230,8 @@ function AppContent({
           />
         ) : (
           <HomeScreen
-            initialPage={homePage}
+            page={activePage}
+            onDomainChange={(trainingDomain) => updateSettings({ trainingDomain })}
             onPageChange={setActivePage}
             settings={settings}
             pianoReplay={pianoReplay}
@@ -266,9 +269,8 @@ function AppContent({
         onClose={() => setSettingsOpen(false)}
         onMeasureAgain={() => {
           setSettingsOpen(false);
-          if (round) goHome();
-          else if (degreesSing.round) degreesSing.home();
-          else if (degrees.round) degrees.home();
+          exitExercise?.();
+          setActivePage(TRAINING_PAGE);
           setMeasureAgain(true);
         }}
       />}

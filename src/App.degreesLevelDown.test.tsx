@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeKey, degreesStart, renderApp } from './test/app';
+import { selectDegrees, degreeKey, degreesStart, renderApp } from './test/app';
 import {
   LEVEL_DOWN_MIN_WRONG,
   LEVEL_DOWN_WINDOW,
@@ -46,6 +46,7 @@ describe('Degrees level-down suggestion', () => {
     });
     functionalQuestions.push(fq('2', { mode: 'minor' }));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     expect(banner()).toHaveTextContent(t('exercise.suggestionMode', { n: 4, mode: en['functional.mode.major'] }));
@@ -66,6 +67,7 @@ describe('Degrees level-down suggestion', () => {
       });
       functionalQuestions.push(fq('#4'));
       const { user } = renderApp();
+      selectDegrees();
       await user.click(degreesStart());
       await user.click(degreeKey('4'));
       expect(banner()).toHaveTextContent(t('exercise.suggestion', { n: lower }));
@@ -79,6 +81,7 @@ describe('Degrees level-down suggestion', () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);
     functionalQuestions.push(fq('3'), fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     expect(banner()).toBeNull();
 
@@ -98,6 +101,7 @@ describe('Degrees level-down suggestion', () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 2);
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     expect(banner()).toBeNull();
@@ -107,6 +111,7 @@ describe('Degrees level-down suggestion', () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     await user.click(accept(1) as HTMLElement);
@@ -124,6 +129,7 @@ describe('Degrees level-down suggestion', () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);
     functionalQuestions.push(fq('3'), fq('3'));
     const first = renderApp();
+    selectDegrees();
     await first.user.click(degreesStart());
     await first.user.click(degreeKey('1'));
     await first.user.click(stay() as HTMLElement);
@@ -138,6 +144,7 @@ describe('Degrees level-down suggestion', () => {
 
     functionalQuestions.push(fq('3'));
     const second = renderApp();
+    selectDegrees();
     await second.user.click(degreesStart());
     await second.user.click(degreeKey('1'));
     expect(banner()).toHaveTextContent(t('exercise.suggestion', { n: 1 }));
@@ -147,6 +154,7 @@ describe('Degrees level-down suggestion', () => {
     seedFunctional({ level: 1, answers: Array.from({ length: LEVEL_DOWN_WINDOW }, () => wrongAnswer('3', '1')) });
     functionalQuestions.push(fq('3'));
     const one = renderApp();
+    selectDegrees();
     await one.user.click(degreesStart());
     await one.user.click(degreeKey('1'));
     expect(banner()).toBeNull();
@@ -155,6 +163,7 @@ describe('Degrees level-down suggestion', () => {
     seedFunctional({ level: 2, answers: Array.from({ length: LEVEL_DOWN_WINDOW }, () => ({ ...wrongAnswer('3', '1'), level: 1 })) });
     functionalQuestions.push(fq('3'));
     const two = renderApp();
+    selectDegrees();
     await two.user.click(degreesStart());
     await two.user.click(degreeKey('1'));
     expect(banner()).toBeNull();
@@ -164,6 +173,7 @@ describe('Degrees level-down suggestion', () => {
     seedStruggling(LEVEL_DOWN_MIN_WRONG - 1);
     functionalQuestions.push(fq('3'), fq('3'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     await user.click(accept(1) as HTMLElement);
@@ -183,6 +193,7 @@ describe('Degrees level-down suggestion', () => {
     });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     expect(banner()).toHaveTextContent(t('exercise.suggestion', { n: 1 }));
@@ -201,6 +212,7 @@ describe('Degrees level-down suggestion', () => {
     });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('1'));
     await user.click(stay() as HTMLElement);
@@ -216,6 +228,7 @@ describe('Degrees level-down suggestion', () => {
     });
     functionalQuestions.push(fq('5'));
     const { user } = renderApp();
+    selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
     expect(banner()).toHaveTextContent(t('exercise.levelUp', { n: 3 }));

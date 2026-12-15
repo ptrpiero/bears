@@ -96,7 +96,7 @@ test.describe('Degrees: Sing', () => {
 
     await round.home.click();
     await expect.poll(() => voice.liveTracks()).toBe(0);
-    await expect(home(page).tab(en['pager.degrees'])).toHaveAttribute('aria-selected', 'true');
+    await expect(home(page).degreesChoice).toBeChecked();
   });
 });
 
