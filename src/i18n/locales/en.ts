@@ -42,6 +42,8 @@ export const dictionary = {
   'tuner.stop': 'Stop',
   'tuner.flat': 'Flat',
   'tuner.in': 'In tune',
+  'tuner.reference': 'Reference note',
+  'tuner.referenceShort': 'Reference',
   'tuner.sharp': 'Sharp',
   'tuner.lane': 'Pitch of your voice',
 

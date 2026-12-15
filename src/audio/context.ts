@@ -19,10 +19,12 @@ export function getAudioContextCtor(): AudioContextCtor | null {
  * Safari 16.4+ (`navigator.audioSession`): "playback" makes Web Audio ignore the iOS silent switch;
  * recording and playing together needs "play-and-record". Other browsers do not have the property.
  */
-export function setAudioSession(type: 'play-and-record' | 'playback'): void {
+export function setAudioSession(type: 'play-and-record' | 'playback', preserveCapture = false): void {
   try {
     const nav = navigator as Navigator & { audioSession?: AudioSessionLike };
-    if (nav.audioSession) nav.audioSession.type = type;
+    if (nav.audioSession && !(preserveCapture && nav.audioSession.type === 'play-and-record')) {
+      nav.audioSession.type = type;
+    }
   } catch {
     // not supported: nothing to do
   }

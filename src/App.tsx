@@ -37,7 +37,6 @@ import FunctionalExercise from './functional/components/FunctionalExercise';
 import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
 import { useFunctionalSing } from './functional/app/useFunctionalSing';
 import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
-import { effectiveTolerance } from './logic/singing';
 import { rangeForVoices } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
@@ -431,7 +430,7 @@ function AppContent({
               {
                 label: t('pager.tuner'),
                 icon: <TunerIcon />,
-                render: (active) => <Tuner tolerance={effectiveTolerance(settings.tolerance)} active={active} />,
+                render: (active) => <Tuner volume={settings.volume} active={active} />,
               },
             ]}
           />

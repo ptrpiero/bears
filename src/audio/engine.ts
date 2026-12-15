@@ -201,8 +201,8 @@ function getContext(): AudioContext {
   if (ctx) return ctx;
   const Ctor = getAudioContextCtor();
   if (!Ctor) throw new Error('Web Audio API not supported');
-  // With "playback" Web Audio ignores the iOS silent switch.
-  setAudioSession('playback');
+  // With "playback" Web Audio ignores the iOS silent switch. The tuner can already be capturing.
+  setAudioSession('playback', true);
   ctx = new Ctor();
 
   const compressor = ctx.createDynamicsCompressor();
@@ -433,7 +433,7 @@ function scheduleNote(
   peak: number,
   timbre: Timbre,
   maxPartials?: number,
-): void {
+): Voice {
   const { sustain } = ENVELOPES[timbre];
   const gain = context.createGain();
   const g = gain.gain;
@@ -449,7 +449,7 @@ function scheduleNote(
   g.exponentialRampToValueAtTime(MIN_GAIN, schedule.end);
   gain.connect(destination);
 
-  startVoice(buildSources(context, gain, midi, timbre, start, maxPartials), gain, start, schedule.end + STOP_AFTER_FADE);
+  return startVoice(buildSources(context, gain, midi, timbre, start, maxPartials), gain, start, schedule.end + STOP_AFTER_FADE);
 }
 
 /** Single notes use the same lead, cancellation and speaker clock as intervals. */
@@ -525,10 +525,17 @@ export async function playSchedule(
   };
 }
 
-/** A note held until it is released (piano keyboard). */
+/** A note that can be released before or after it starts. */
 export interface HeldNote {
   /** Idempotent. */
   release(): void;
+}
+
+interface TimedHold {
+  /** Sustain in seconds, before the timbre's release. */
+  duration: number;
+  /** Speaker timing once scheduled, or null if recovery fails. */
+  onScheduled: (timing: ScheduleResult | null) => void;
 }
 
 /** Dynamic headroom for multi-finger chords. */
@@ -538,10 +545,14 @@ const HELD_RELEASE = 0.35;
 const HELD_MIN_SOUND = 0.45;
 
 /**
- * Starts a note that sounds until `release()` is called. To be used from a user event handler.
+ * Starts a held key or a fixed reference note. To be used from a user event handler.
  * Returns null if Web Audio is not available.
  */
-export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' | 'timbre'>): HeldNote | null {
+export function startHeldNote(
+  midi: number,
+  options: Pick<PlayOptions, 'volume' | 'timbre'>,
+  fixed?: TimedHold,
+): HeldNote | null {
   if (!isAudioSupported() || audioIsHidden()) return null;
   const context = getContext();
   const destination = master;
@@ -550,10 +561,19 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
   const { timbre } = options;
   let voice: Voice | undefined;
   let start = 0;
+  let released = false;
   const begin = (): void => {
     start = context.currentTime + 0.01;
-    const gain = context.createGain();
     const peak = peakGain(options.volume, HELD_HEADROOM);
+    if (fixed) {
+      voice = scheduleNote(context, destination, midi, start, fixed.duration, peak, timbre);
+      fixed.onScheduled({
+        total: Math.max(fixed.duration, ENVELOPES[timbre].attack) + noteRelease(timbre, midi),
+        startsInMs: (start - context.currentTime + outputLatency(context)) * 1000,
+      });
+      return;
+    }
+    const gain = context.createGain();
     // The piano decays by itself in the partials even while the key is held (no decayEnd).
     applyAttack(gain.gain, attackSchedule(timbre, start), peak, ENVELOPES[timbre].sustain);
     gain.connect(destination);
@@ -562,10 +582,13 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
   if (context.state === 'running') begin();
   else {
     waitingKeys.add(begin);
-    void recover(context);
+    void recover(context).then((running) => {
+      if (running || !fixed || released || voice) return;
+      waitingKeys.delete(begin);
+      fixed.onScheduled(null);
+    });
   }
 
-  let released = false;
   const doRelease = (): void => {
     if (!voice || voice.stopped || !voices.has(voice)) return;
     const now = context.currentTime;
@@ -578,7 +601,15 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
       if (released) return;
       released = true;
       waitingKeys.delete(begin);
-      if (!voice) return;
+      if (!voice || voice.stopped || !voices.has(voice)) return;
+      if (fixed) {
+        voice.stopped = true;
+        const now = context.currentTime;
+        const fade = now >= start && context.state === 'running' && !audioIsHidden();
+        fadeOutVoice(voice, now, fade ? now + STOP_ALL_FADE : now, fade ? now + STOP_ALL_END : now);
+        if (!fade) releaseVoice(voice);
+        return;
+      }
       // A very short touch still lets the note sound for a minimum time.
       const wait = (start + HELD_MIN_SOUND - context.currentTime) * 1000;
       if (wait > 0) window.setTimeout(doRelease, wait);

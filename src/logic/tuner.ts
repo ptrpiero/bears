@@ -1,7 +1,17 @@
 /**
  * Vocal tuner: nearest note, cents error, smoothing of the reading and detection of a held note.
- * Pure functions fed with the fractional MIDI pitch of each microphone frame (null = no voice).
+ * Pure functions for a free or fixed-reference reading, fed with the fractional MIDI pitch of each microphone frame (null = no voice).
  */
+
+import { foldCents } from './singing';
+
+/** The tuner has its own threshold and hysteresis, independent of singing. */
+export const TUNER_IN_TUNE_CENTS = 10;
+export const TUNER_LEAVE_IN_TUNE_CENTS = 13;
+/** Fixed reference sustain (s), post-playback microphone mask (ms), and target release (cents). */
+export const TUNER_REFERENCE_S = 2;
+export const TUNER_REFERENCE_QUIET_MS = 300;
+export const TUNER_REFERENCE_LEAVE_CENTS = 300;
 
 /** Weight of the new reading in the smoothing of the displayed pitch. */
 export const TUNER_SMOOTHING = 0.35;
@@ -55,12 +65,23 @@ export function nearestNote(midi: number): NearestNote {
   return { note, cents };
 }
 
+/** A fixed reference follows pitch class, while a free reading follows the nearest note. */
+export function tunerReading(midi: number, target: number | null): NearestNote {
+  return target === null ? nearestNote(midi) : { note: target, cents: foldCents((midi - target) * 100) };
+}
+
 export type TuneStatus = 'flat' | 'in' | 'sharp';
 
 /** In tune within ±tolerance cents, otherwise flat (too low) or sharp (too high). */
 export function tuneStatus(cents: number, tolerance: number): TuneStatus {
   if (Math.abs(cents) <= tolerance) return 'in';
   return cents < 0 ? 'flat' : 'sharp';
+}
+
+/** Keep the in-tune state through small excursions on the same note. */
+export function tunerTuneStatus(cents: number, previous: TuneStatus | null): TuneStatus {
+  // Conversion to fractional MIDI can put an exact boundary a few ulps over the limit.
+  return tuneStatus(Math.round(cents * 1e9) / 1e9, previous === 'in' ? TUNER_LEAVE_IN_TUNE_CENTS : TUNER_IN_TUNE_CENTS);
 }
 
 export interface TunerState {
@@ -87,11 +108,11 @@ export function tunerPosition(cents: number, range = TUNER_RANGE_CENTS): number 
   return Math.min(1, Math.max(0, 0.5 + cents / (2 * range)));
 }
 
-/* Pitch trail: the recent readings, as cents from their nearest note, drawn as a line over time. */
+/* Pitch trail: the recent cents readings, drawn as a line over time. */
 
 export interface TrailSample {
   time: number;
-  /** Nearest note of the reading, or null when there was no voice. */
+  /** The note the reading is relative to, or null when there was no voice. */
   note: number | null;
   cents: number;
 }
@@ -108,8 +129,9 @@ export function pushTrail(
   midi: number | null,
   time: number,
   windowMs = TUNER_TRAIL_MS,
+  target: number | null = null,
 ): TrailSample[] {
-  const sample: TrailSample = midi === null ? { time, note: null, cents: 0 } : { time, ...nearestNote(midi) };
+  const sample: TrailSample = midi === null ? { time, note: null, cents: 0 } : { time, ...tunerReading(midi, target) };
   // One sample older than the window is kept, so the line reaches the left edge.
   let first = 0;
   while (first + 1 < trail.length && (trail[first + 1] as TrailSample).time <= time - windowMs) first += 1;

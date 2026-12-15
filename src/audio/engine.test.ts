@@ -141,6 +141,48 @@ describe('playback interruption', () => {
   });
 });
 
+describe('timed held note', () => {
+  const duration = 2;
+  const reference = { volume: 0.6, timbre: 'triangle' } as const;
+
+  it('schedules the release in the audio clock and reports when it ends at the speaker', () => {
+    const audioSession = { type: 'play-and-record' };
+    vi.stubGlobal('navigator', { audioSession });
+    const onScheduled = vi.fn();
+    const key = engine.startHeldNote(60, reference, { duration, onScheduled });
+    expect(key).not.toBeNull();
+    expect(audioSession.type).toBe('play-and-record');
+    const [source] = context().oscillators;
+    const release = noteRelease(reference.timbre, 60);
+    expect(source?.type).toBe('triangle');
+    expect(source?.frequency.value).toBeCloseTo(midiToFrequency(60));
+    expect(onScheduled).toHaveBeenCalledWith({ startsInMs: 10, total: duration + release });
+    expect(source?.stop.mock.calls.at(-1)?.[0]).toBeCloseTo(0.01 + duration + release + 0.02);
+  });
+
+  it('can stop an old reference before it sounds when replaced immediately', () => {
+    const key = engine.startHeldNote(60, reference, { duration, onScheduled: vi.fn() });
+    const [source] = context().oscillators;
+    key?.release();
+    expect(source?.stop).toHaveBeenLastCalledWith(0);
+    expect(source?.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('abandons a reference if recovery times out', async () => {
+    await engine.unlockAudio();
+    const audio = context();
+    audio.resume.mockImplementation(() => new Promise(() => undefined));
+    audio.setState('interrupted');
+    const onScheduled = vi.fn();
+    engine.startHeldNote(60, reference, { duration, onScheduled });
+    await vi.advanceTimersByTimeAsync(RESUME_TIMEOUT_MS);
+    expect(onScheduled).toHaveBeenCalledOnce();
+    expect(onScheduled).toHaveBeenCalledWith(null);
+    audio.setState('running');
+    expect(audio.oscillators).toHaveLength(0);
+  });
+});
+
 describe('playback scheduling', () => {
   it('schedules the interval at its note offsets with the expected envelope', async () => {
     await engine.unlockAudio();

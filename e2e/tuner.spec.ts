@@ -1,14 +1,14 @@
-import { TUNER_HOLD_MS } from '../src/logic/tuner';
-import { TOLERANCE_DEFAULT } from '../src/logic/singing';
+import { TUNER_HOLD_MS, TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS } from '../src/logic/tuner';
+import { DICTIONARIES } from '../src/i18n/translations';
 import { noteName, spokenNoteName } from '../src/i18n/format';
 import { midiToFrequency } from '../src/audio/midi';
 import { test, expect } from './fixtures';
-import { en } from './helpers';
+import { bringToForeground, en, sendToBackground } from './helpers';
 import { home } from './pages/home';
 
 const A4 = 440;
-/** Outside the default tolerance on either side, inside the ±50 cents of the nearest note. */
-const OFF_CENTS = TOLERANCE_DEFAULT + 15;
+/** Outside the tuner band on either side, inside the ±50 cents of the nearest note. */
+const OFF_CENTS = TUNER_LEAVE_IN_TUNE_CENTS + 15;
 const cents = (hz: number, c: number) => hz * 2 ** (c / 1200);
 
 test('tuner: note, flat / in tune / sharp, stale after silence, mic off when leaving', async ({ page, seed, voice }) => {
@@ -104,3 +104,76 @@ test('tuner: reduced motion dims the idle example and leaves a stale altered not
   }, expected);
   await expect(readout).toHaveCSS('color', muted);
 });
+
+test('tuner: the reference masks capture, follows pitch class and stops in the background', async ({ page, seed, voice }) => {
+  await seed();
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.tuner']).click();
+  await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
+  await h.tuner.getByRole('button', { name: en['tuner.startLabel'] }).click();
+  const tuner = page.getByRole('region', { name: en['pager.tuner'] });
+  const reference = tuner.getByRole('button', { name: en['tuner.reference'] });
+
+  await expect(reference).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Tab');
+  await expect(reference).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(tuner).toHaveAttribute('data-status', 'idle');
+  const target = 60;
+  await voice.sing(midiToFrequency(target));
+  await expect(tuner).toHaveAttribute('data-status', 'in');
+  await expect(reference).toBeEnabled();
+  await page.keyboard.press('Enter');
+  await expect(reference).toBeFocused();
+  await expect(tuner).toHaveAttribute('data-reference', 'true');
+  await expect(tuner).toHaveAttribute('data-sounding', 'true');
+
+  await voice.sing(cents(midiToFrequency(target - 12), TUNER_IN_TUNE_CENTS + 9));
+  await expect(tuner).toHaveAttribute('data-status', 'reference');
+  await expect(tuner).toHaveAttribute('data-sounding', 'false');
+  await expect(tuner).toHaveAttribute('data-status', 'sharp');
+  await expect(tuner).toHaveAttribute('data-reference', 'true');
+  await expect(tuner.getByText(noteName(target, 'en'), { exact: true })).toBeVisible();
+
+  await voice.sing(midiToFrequency(target + 4));
+  await expect(tuner).toHaveAttribute('data-reference', 'false');
+  await expect(tuner).toHaveAttribute('data-status', 'in');
+  await reference.click();
+  await expect(tuner).toHaveAttribute('data-sounding', 'true');
+  await sendToBackground(page);
+  await expect.poll(() => voice.trackState()).toBe('ended');
+  await expect(tuner).toHaveAttribute('data-status', 'idle');
+  await expect(tuner).toHaveAttribute('data-reference', 'false');
+  await expect(reference).toHaveCount(0);
+  await bringToForeground(page);
+  await expect(tuner.getByRole('button', { name: en['tuner.startLabel'] })).toBeVisible();
+});
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
+  test(`tuner: Stop and Reference fit at ${viewport.width} × ${viewport.height}`, async ({ page, seed }) => {
+    const de = DICTIONARIES.de;
+    await page.setViewportSize(viewport);
+    await seed({ settings: { language: 'de' } });
+    await page.goto('/');
+    const tab = page.getByRole('tab', { name: de['pager.tuner'] });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    const tuner = page.getByRole('region', { name: de['pager.tuner'] });
+    await tuner.getByRole('button', { name: de['tuner.startLabel'] }).click();
+    const stop = tuner.getByRole('button', { name: de['tuner.stop'] });
+    const reference = tuner.getByRole('button', { name: de['tuner.reference'] });
+    const lane = tuner.getByRole('img', { name: de['tuner.lane'] });
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    await expect(reference).toBeInViewport({ ratio: 1 });
+    const stopBox = (await stop.boundingBox())!;
+    const referenceBox = (await reference.boundingBox())!;
+    const laneBox = (await lane.boundingBox())!;
+    expect(referenceBox.height).toBeGreaterThanOrEqual(44);
+    expect(referenceBox.width).toBeGreaterThanOrEqual(44);
+    expect(stopBox.x + stopBox.width).toBeLessThanOrEqual(referenceBox.x);
+    if (viewport.width > viewport.height) {
+      expect(referenceBox.x + referenceBox.width).toBeLessThanOrEqual(laneBox.x);
+    }
+  });
+}

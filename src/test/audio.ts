@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type * as Engine from '../audio/engine';
+import { noteRelease } from '../audio/envelope';
 
 /** Seconds the fake play functions resolve to: short, so `playing` ends almost at once. */
 export const FAKE_DURATION = 0.01;
@@ -17,5 +18,8 @@ export const engine = {
   playInterval: vi.fn<typeof Engine.playInterval>(async () => ({ total: FAKE_DURATION, startsInMs: 0 })),
   playSequence: vi.fn<typeof Engine.playSequence>(async () => ({ total: FAKE_DURATION, startsInMs: 0 })),
   playSchedule: vi.fn<typeof Engine.playSchedule>(async () => ({ total: FAKE_DURATION, startsInMs: 0 })),
-  startHeldNote: vi.fn<typeof Engine.startHeldNote>(() => ({ release: vi.fn() })),
+  startHeldNote: vi.fn<typeof Engine.startHeldNote>((midi, options, fixed) => {
+    fixed?.onScheduled({ startsInMs: 0, total: fixed.duration + noteRelease(options.timbre, midi) });
+    return { release: vi.fn() };
+  }),
 } satisfies typeof Engine;
