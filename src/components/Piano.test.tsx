@@ -1,16 +1,17 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n';
-import { FIRST_KEY, intervalBetween, LAST_KEY, MIDDLE_C } from '../logic/piano';
-import { noteName } from '../i18n/format';
+import { FIRST_KEY, HIGHEST_BASE_C, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../logic/piano';
+import * as format from '../i18n/format';
+import { pianoIntervalName } from '../i18n/labels';
 import { answerButton, homePage, renderApp } from '../test/app';
 import { engine } from '../test/audio';
 import { en, spokenNoteName, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
 import { sanitizeSettings } from '../logic/settings';
-import Piano from './Piano';
+import Piano, { type PianoReplay } from './Piano';
 
 const keyboard = () => within(within(homePage(en['pager.piano'])).getByRole('group', { name: en['piano.keyboard'] }));
 const key = (midi: number) => keyboard().getByRole('button', { name: spokenNoteName(midi) });
@@ -24,8 +25,7 @@ function pressTogether(a: number, b: number): void {
 function readout(a: number, b: number): string {
   const held = intervalBetween(a, b);
   if (!held) throw new Error('same key');
-  const name = t(`interval.${held.intervalId}.name`);
-  return held.octaves > 0 ? `${name} ${t('piano.plusOctaves', { n: held.octaves })}` : name;
+  return pianoIntervalName(t, held);
 }
 
 describe('piano', () => {
@@ -36,18 +36,19 @@ describe('piano', () => {
     pressTogether(60, 64);
     expect(engine.startHeldNote).toHaveBeenCalledTimes(2);
     const page = within(homePage(en['pager.piano']));
-    expect(page.getByText(`${noteName(60, 'en')}${en['piano.rangeSep']}${noteName(64, 'en')}`)).toBeInTheDocument();
+    expect(page.getByText(`${format.noteName(60, 'en')}${en['piano.rangeSep']}${format.noteName(64, 'en')}`)).toBeInTheDocument();
     expect(page.getByText(readout(60, 64))).toBeInTheDocument();
-    expect(key(60)).toHaveAttribute('aria-pressed', 'true');
+    expect(key(60)).not.toHaveAttribute('aria-pressed');
+    expect(key(60)).toHaveClass('bg-[color-mix(in_srgb,var(--accent)_40%,white)]');
   });
 
-  it('names compound intervals as interval plus octaves', () => {
+  it('names a compound with its own label', () => {
     seedSettings();
     renderApp();
-    pressTogether(60, 76);
+    pressTogether(60, 73);
     const page = within(homePage(en['pager.piano']));
-    expect(readout(60, 76)).toBe(t('interval.M10.name'));
-    expect(page.getByText(readout(60, 76))).toBeInTheDocument();
+    expect(readout(60, 73)).toBe(t('piano.compound.13'));
+    expect(page.getByText(readout(60, 73))).toBeInTheDocument();
   });
 
   it('replays the last question of the latest exercise from its chip', async () => {
@@ -62,12 +63,19 @@ describe('piano', () => {
     await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
     await user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
 
+    const scroller = homePage(en['pager.piano']).parentElement!;
+    Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
+    act(() => {
+      scroller.scrollLeft = 200;
+      fireEvent.scroll(scroller);
+    });
+
     const plays = engine.playInterval.mock.calls.length;
     await user.click(within(homePage(en['pager.piano'])).getByRole('button', { name: chipName }));
     expect(engine.playInterval).toHaveBeenCalledTimes(plays + 1);
     expect(engine.playInterval).toHaveBeenLastCalledWith(57, 53, 'descending', expect.anything());
     expect(
-      within(homePage(en['pager.piano'])).getByText(`${noteName(53, 'en')}${en['piano.rangeSep']}${noteName(57, 'en')}`),
+      within(homePage(en['pager.piano'])).getByText(`${format.noteName(53, 'en')}${en['piano.rangeSep']}${format.noteName(57, 'en')}`),
     ).toBeInTheDocument();
   });
 
@@ -81,8 +89,8 @@ describe('piano', () => {
 
     fireEvent.blur(window);
     for (const note of notes) expect(note?.release).toHaveBeenCalledTimes(1);
-    expect(key(60)).toHaveAttribute('aria-pressed', 'false');
-    expect(key(67)).toHaveAttribute('aria-pressed', 'false');
+    expect(key(60)).toHaveClass('bg-white');
+    expect(key(67)).toHaveClass('bg-white');
     expect(within(homePage(en['pager.piano'])).getByText(readout(60, 67))).toBeInTheDocument();
   });
 
@@ -94,7 +102,7 @@ describe('piano', () => {
     fireEvent.pointerUp(key(60), { pointerType: 'touch' });
     expect(first?.release).toHaveBeenCalledTimes(1);
     expect(second?.release).not.toHaveBeenCalled();
-    expect(key(64)).toHaveAttribute('aria-pressed', 'true');
+    expect(key(64)).toHaveClass('bg-[color-mix(in_srgb,var(--accent)_40%,white)]');
   });
 
   it('the keys are in pitch order and the keyboard is one tab stop', async () => {
@@ -129,7 +137,7 @@ describe('piano keyboard navigation', () => {
     render(
       <I18nProvider preference="en">
         <button type="button">{en['stats.open']}</button>
-        <Piano settings={sanitizeSettings({})} active lastQuestion={null} />
+        <Piano settings={sanitizeSettings({})} active />
         <button type="button">{en['themes.open']}</button>
       </I18nProvider>,
     );
@@ -145,11 +153,140 @@ describe('piano keyboard navigation', () => {
     const { user, key } = renderPiano();
     await user.tab();
     await user.tab();
+    expect(screen.getByRole('button', { name: en['piano.octaveDown'] })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: en['piano.octaveUp'] })).toHaveFocus();
+    await user.tab();
     expect(key(MIDDLE_C)).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: en['themes.open'] })).toHaveFocus();
     await user.tab({ shift: true });
     expect(key(MIDDLE_C)).toHaveFocus();
+  });
+
+  it('exposes a single named keyboard and gives every C a decorative octave label', () => {
+    const { key } = renderPiano();
+    expect(screen.getAllByRole('group', { name: en['piano.keyboard'] })).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: en['piano.keyboard'] })).toBeNull();
+    for (let midi = LOWEST_BASE_C; midi <= LAST_KEY; midi += 12) {
+      const button = key(midi);
+      expect(within(button).getByText(format.noteName(midi, 'en'))).toHaveAttribute('aria-hidden', 'true');
+      expect(button).not.toHaveAttribute('aria-pressed');
+    }
+    expect(key(MIDDLE_C)).toHaveClass('ring-zinc-900');
+    expect(key(MIDDLE_C + 12)).not.toHaveClass('ring-zinc-900');
+  });
+
+  it('plays physical positions on AZERTY and ignores modified keys and inputs', () => {
+    renderPiano();
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyQ' });
+    fireEvent.keyDown(window, { key: 'q', code: 'KeyA', ctrlKey: true });
+    const dialog = document.createElement('dialog');
+    const input = document.createElement('input');
+    dialog.append(input);
+    document.body.append(dialog);
+    try {
+      fireEvent.keyDown(input, { key: 'q', code: 'KeyA' });
+      fireEvent.keyDown(dialog, { key: 'z', code: 'KeyX' });
+      expect(engine.startHeldNote).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).not.toHaveTextContent(en['piano.base'].split('{note}')[0]!);
+    } finally {
+      dialog.remove();
+    }
+    fireEvent.keyDown(window, { key: 'q', code: 'KeyA' });
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
+    fireEvent.keyUp(window, { key: 'q', code: 'KeyA' });
+  });
+
+  it('moves the reference, announces it and keeps the old pitch until its key is released', async () => {
+    const { user, key } = renderPiano();
+    const up = screen.getByRole('button', { name: en['piano.octaveUp'] });
+    const down = screen.getByRole('button', { name: en['piano.octaveDown'] });
+    expect(up).toHaveAttribute('aria-keyshortcuts', 'X');
+    expect(down).toHaveAttribute('aria-keyshortcuts', 'Z');
+    fireEvent.keyDown(window, { key: 'q', code: 'KeyA' });
+    const old = engine.startHeldNote.mock.results[0]?.value;
+    await user.click(up);
+    expect(key(MIDDLE_C + 12)).toHaveClass('ring-zinc-900');
+    expect(key(MIDDLE_C)).not.toHaveClass('ring-zinc-900');
+    expect(screen.getByRole('status')).toHaveTextContent(t('piano.base', { note: spokenNoteName(MIDDLE_C + 12) }));
+    fireEvent.keyUp(window, { key: 'q', code: 'KeyA', shiftKey: true });
+    expect(old?.release).toHaveBeenCalledTimes(1);
+    await user.keyboard('[KeyA]');
+    expect(engine.startHeldNote).toHaveBeenLastCalledWith(MIDDLE_C + 12, expect.anything());
+    fireEvent.keyDown(window, { key: 'w', code: 'KeyZ' });
+    expect(key(MIDDLE_C)).toHaveClass('ring-zinc-900');
+    for (let i = MIDDLE_C; i <= HIGHEST_BASE_C; i += 12) await user.click(up);
+    expect(up).toHaveAttribute('aria-disabled', 'true');
+    expect(key(HIGHEST_BASE_C)).toHaveClass('ring-zinc-900');
+    for (let i = HIGHEST_BASE_C; i >= LOWEST_BASE_C; i -= 12) await user.click(down);
+    expect(down).toHaveAttribute('aria-disabled', 'true');
+    expect(key(LOWEST_BASE_C)).toHaveClass('ring-zinc-900');
+  });
+
+  it('announces one sentence for two sequential taps and replaces it on the third', () => {
+    const { key } = renderPiano();
+    const tap = (midi: number) => {
+      fireEvent.pointerDown(key(midi), { pointerType: 'touch' });
+      fireEvent.pointerUp(key(midi), { pointerType: 'touch' });
+    };
+    tap(61);
+    tap(64);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    const status = screen.getByRole('status');
+    expect(status).toHaveAttribute('aria-live', 'polite');
+    expect(status).toHaveAttribute('aria-atomic', 'true');
+    const visible = within(status).getByText([format.noteName(61, 'en'), format.noteName(64, 'en')].join(en['piano.rangeSep']));
+    expect(visible.parentElement).toHaveAttribute('aria-hidden', 'true');
+    const phrase = t('piano.reading', { low: spokenNoteName(61), high: spokenNoteName(64), interval: readout(61, 64) });
+    expect(within(status).getByText(phrase)).toHaveClass('sr-only');
+    tap(67);
+    expect(within(status).queryByText(phrase)).toBeNull();
+    expect(within(status).getByText(spokenNoteName(67))).toHaveClass('sr-only');
+  });
+
+  it('plays a momentary note on assistive activation without pointer or key events', () => {
+    const { key } = renderPiano();
+    fireEvent.click(key(MIDDLE_C), { detail: 0 });
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
+    expect(engine.startHeldNote.mock.results[0]?.value?.release).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent(spokenNoteName(MIDDLE_C));
+  });
+
+  it('stops the descriptor that started the replay when the Piano unmounts', async () => {
+    const user = userEvent.setup();
+    const start = vi.fn();
+    const stop = vi.fn();
+    const nextStop = vi.fn();
+    const replay: PianoReplay = {
+      label: t('interval.M3.name'), icon: null, onReplay: start, onStop: stop, keys: [MIDDLE_C, MIDDLE_C + 4],
+    };
+    const settings = sanitizeSettings({});
+    const piano = (descriptor: PianoReplay) => (
+      <I18nProvider preference="en"><Piano settings={settings} active replay={descriptor} /></I18nProvider>
+    );
+    const { rerender, unmount } = render(piano(replay));
+    await user.click(screen.getByRole('button', { name: t('piano.replayLast', { name: replay.label }) }));
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: spokenNoteName(MIDDLE_C) })).toHaveClass('ring-accent-key');
+    rerender(piano({ ...replay, onStop: nextStop }));
+    unmount();
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(nextStop).not.toHaveBeenCalled();
+  });
+
+  it('recomputes only the affected key labels when a note is pressed', () => {
+    const names = vi.spyOn(format, 'spokenNoteName');
+    const visibleNames = vi.spyOn(format, 'noteName');
+    const { key } = renderPiano();
+    const middleC = key(MIDDLE_C);
+    names.mockClear();
+    visibleNames.mockClear();
+    fireEvent.pointerDown(middleC, { pointerType: 'touch' });
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
+    expect(names).toHaveBeenCalled();
+    expect(names.mock.calls.map(([midi]) => midi)).toEqual([MIDDLE_C, MIDDLE_C]);
+    expect(visibleNames.mock.calls.map(([midi]) => midi)).toEqual([MIDDLE_C, MIDDLE_C]);
   });
 
   it('arrows move by semitone, Page Up/Down by octave, Home/End to the ends', async () => {

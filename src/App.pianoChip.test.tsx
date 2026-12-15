@@ -50,6 +50,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await home(user);
     engine.playSchedule.mockClear();
     await openPiano(user);
+    swipeTo(2);
     const chip = degreesChip();
     expect(chip).not.toBeNull();
     // The label gives away nothing of the question.
@@ -173,5 +174,45 @@ describe('Piano chip replaying the last Degrees question', () => {
     swipeTo(1);
     await user.click(degreesStart());
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('Piano chip replaying the last Interval', () => {
+  async function visit(): Promise<User> {
+    seedSettings({ practice: 'choose' });
+    questions.push(question('M3', 60, 'ascending'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    await home(user);
+    await openPiano(user);
+    swipeTo(2);
+    return user;
+  }
+
+  it('stops an interval replay once on page exit, even while audio is starting', async () => {
+    const user = await visit();
+    let finish!: (value: { total: number; startsInMs: number }) => void;
+    engine.playInterval.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    engine.stopAll.mockClear();
+    await user.click(chips()[0]!);
+    expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
+    swipeTo(0);
+    swipeTo(2);
+    swipeTo(0);
+    expect(engine.stopAll).toHaveBeenCalledTimes(1);
+    await act(async () => finish({ total: 1, startsInMs: 0 }));
+    swipeTo(2);
+    expect(pianoPage().getByRole('status').textContent).toBe('');
+  });
+
+  it('leaves autoplay alone when an idle Piano page was visited', async () => {
+    const user = await visit();
+    engine.stopAll.mockClear();
+    engine.playInterval.mockClear();
+    swipeTo(0);
+    expect(engine.stopAll).not.toHaveBeenCalled();
+    await user.click(trainingStart());
+    expect(engine.playInterval).toHaveBeenCalledTimes(1);
+    expect(engine.stopAll.mock.invocationCallOrder.every(call => call < engine.playInterval.mock.invocationCallOrder[0]!)).toBe(true);
   });
 });

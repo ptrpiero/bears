@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { unlockAudio } from './audio/engine';
+import { playInterval, stopAll, unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
-import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
+import { DegreeIcon, PianoIcon, PlayIcon, TunerIcon, WaveIcon } from './components/icons';
 import SingExercise from './components/SingExercise';
 import type { Aid } from './components/SingAids';
 import Settings from './components/Settings';
@@ -10,7 +10,8 @@ import Themes from './components/Themes';
 import Header from './components/Header';
 import HomePager from './components/HomePager';
 import DegreesPage from './functional/components/DegreesPage';
-import Piano from './components/Piano';
+import Piano, { type PianoReplay } from './components/Piano';
+import { ModeIcon } from './components/ModeIcon';
 import Tuner from './components/Tuner';
 import Onboarding from './components/Onboarding';
 import Start from './components/Start';
@@ -26,6 +27,7 @@ import { SHARE_WINDOW, type Item } from './logic/adaptive';
 import type { Settings as SettingsT } from './logic/settings';
 import { useTheme } from './theme';
 import { I18nProvider, useI18n } from './i18n';
+import { intervalName, intervalShort } from './i18n/labels';
 import { INITIAL_ROUND_STATE, roundReducer } from './app/round';
 import { useDayStreak } from './app/useDayStreak';
 import { useMicFrames } from './app/useMicFrames';
@@ -40,7 +42,7 @@ import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
 import { singingRange } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
-import { usePlayback } from './app/usePlayback';
+import { playOptions, usePlayback } from './app/usePlayback';
 import { useSingRound } from './app/useSingRound';
 
 /**
@@ -115,10 +117,23 @@ function AppContent({
   const degreesContext = activePage === DEGREES_PAGE || degreesRunning;
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
-  const pianoReplay =
+  const pianoReplay: PianoReplay | null =
     lastDomain === 'degrees' && degrees.hasLast
-      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
-      : null;
+      ? { label: t('pager.degrees'), icon: <PlayIcon className="text-accent-text" />, onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      : lastQuestion && {
+        label: intervalName(t, lastQuestion.intervalId),
+        shortLabel: intervalShort(t, lastQuestion.intervalId),
+        icon: <><PlayIcon className="text-accent-text" /><ModeIcon mode={lastQuestion.direction} className="text-accent-text" /></>,
+        keys: [lastQuestion.startMidi, lastQuestion.endMidi],
+        onReplay: async () => {
+          void unlockAudio();
+          const { total, startsInMs } = await playInterval(
+            lastQuestion.startMidi, lastQuestion.endMidi, lastQuestion.direction, playOptions(settings),
+          );
+          return total > 0 ? total * 1000 + startsInMs : undefined;
+        },
+        onStop: stopAll,
+      };
   const exerciseActive = round !== null || degreesRunning;
   /** Last items asked (oldest first), so the same one is not asked too many times in a row. */
   const draws = useRef({ key: '', recent: [] as Item[], queue: [] as Review[], round: 0 });
@@ -446,7 +461,7 @@ function AppContent({
               {
                 label: t('pager.piano'),
                 icon: <PianoIcon />,
-                render: (active) => <Piano settings={settings} active={active} lastQuestion={pianoReplay ? null : lastQuestion} replay={pianoReplay} />,
+                render: (active) => <Piano settings={settings} active={active} replay={pianoReplay} />,
               },
               {
                 label: t('pager.tuner'),
