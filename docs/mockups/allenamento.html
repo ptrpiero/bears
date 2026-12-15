@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bears · Prototipo di navigazione</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1118;color:#eef6fb;font:16px system-ui}
+#app{margin:auto;max-width:480px;display:flex;flex-direction:column;min-height:100dvh}
+header,nav,.row,.switch{display:flex;align-items:center}
+header{padding:18px 20px;gap:8px;font-size:23px;letter-spacing:-1px}
+header svg{width:38px;border-radius:12px}
+b span,.active{color:#33bbff}
+small{font-size:13px;font-weight:600;letter-spacing:0;color:#9aa9b6}
+header small{margin-left:auto}
+main{flex:1;padding:12px 20px 24px;display:flex;flex-direction:column}
+h1{font-size:28px;letter-spacing:-1px;margin:0 0 18px}
+button{color:#a7bacb;background:transparent;font:inherit;font-weight:650;border:0;cursor:pointer;min-height:46px;border-radius:13px}
+.switch{background:#1a2733;border-radius:17px;padding:4px}
+.switch button,nav button{flex:1}
+.switch .active{background:#33bbff;color:#062344}
+article{margin:22px 0;background:#111b25;border:1px solid #263646;border-radius:24px;padding:22px;text-align:center}
+figure{margin:0 auto 12px;width:210px;max-width:100%}
+h2{font-size:22px;margin:0;letter-spacing:-.6px}
+p{color:#a7bacb;font-size:15px;line-height:1.55;margin:6px auto 20px;max-width:28ch}
+.row{justify-content:space-between;border-top:1px solid #263646;padding:14px 0;font-size:14px;color:#a7bacb}
+strong{color:#eef6fb}
+.cta{background:#33bbff;color:#062344;width:100%;margin-top:10px;height:53px;font-size:17px}
+nav{background:#111b25;border-top:1px solid #263646;padding:10px 0 max(14px,env(safe-area-inset-bottom))}
+nav button{font-size:13px;padding:0}
+nav svg{display:block;width:64px;height:34px;padding:5px;margin:0 auto 4px;border-radius:20px}
+nav .active svg{background:#163854}
+</style>
+<div id="app">
+<header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="hc"><path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#F2F8FC"/>
+  <g transform="translate(0 32) scale(.8)">
+    <circle cx="248" cy="98" r="40" fill="#0B0B0C" stroke="#0B0B0C" stroke-width="10"/>
+    <circle cx="196" cy="128" r="49" fill="#0B0B0C" stroke="#F2F8FC" stroke-width="5"/>
+    <path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z" fill="#0B0B0C"/>
+    <g clip-path="url(#hc)"><path d="M448 232C408 275 405 335 428 380C440 402 458 400 470 392L620 360L620 250Z" fill="#FFF"/></g>
+    <path d="M150 490C60 440 45 330 82 240C120 150 210 100 310 105C390 110 430 160 450 215C470 250 520 262 553 285C578 302 574 337 550 352C520 372 490 372 470 392C455 450 400 495 320 505C250 512 190 506 150 490Z" fill="none" stroke="#0B0B0C" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M520 280C545 272 575 285 572 305C568 322 540 326 522 312C514 300 514 288 520 280Z" fill="#0B0B0C"/>
+    <path d="M484 340C496 354 518 356 532 344" fill="none" stroke="#0B0B0C" stroke-width="9" stroke-linecap="round"/>
+    <ellipse cx="394" cy="226" rx="23" ry="26" fill="#FFF"/>
+    <circle cx="400" cy="230" r="13" fill="#0B0B0C"/>
+    <circle cx="404" cy="224" r="4.5" fill="#FFF"/>
+    <g clip-path="url(#hc)"><path d="M240 300C232 225 255 150 318 92" fill="none" stroke="#00AEFF" stroke-width="34"/></g>
+    <rect x="180" y="285" width="120" height="170" rx="48" fill="#00AEFF" stroke="#0B0B0C" stroke-width="10"/>
+    <rect x="203" y="312" width="74" height="116" rx="30" fill="#0086D1"/>
+    <path d="M215 335C217 322 229 316 241 316" fill="none" stroke="#9BE3FF" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>
+<b>B<span>ears</span></b><small>Prototipo</small></header>
+<main></main><nav aria-label="Navigazione"></nav>
+</div>
+<script>
+const main=document.querySelector('main'),nav=document.querySelector('nav')
+const names=['Accordatore','Allenamento','Piano']
+const paths=['M6 3v7a6 6 0 0 0 12 0V3M12 16v6M9 22h6','M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4','M2 4h20v16H2zM9 12v8m6-8v8M8 4v8h2V4m4 0v8h2V4']
+let degree=false,sing=false
+const switcher=(labels,index,key)=>'<div class="switch">'+labels.map((x,i)=>`<button data-${key}="${i}" aria-pressed="${index===i}" class="${index===i?'active':''}">${x}</button>`).join('')+'</div>'
+function draw(){
+ const page=location.hash.slice(1)||names[1]
+ const running=page==='Esercizio'
+ nav.hidden=running
+ nav.style.display=running?'none':'flex'
+ nav.innerHTML=names.map((x,i)=>`<button data-page="${x}" ${x===page?'aria-current="page" class="active"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[i]}"/></svg>${x}</button>`).join('')
+ const title=degree?'Gradi':'Intervalli'
+ const notes=degree?[[32,76],[80,64],[128,52],[176,40]]:[[64,76],[146,52]]
+ const art=`<figure><svg viewBox="0 0 210 115" aria-hidden="true">
+ <path d="M5 28h200M5 40h200M5 52h200M5 64h200M5 76h200" stroke="#365268"/>
+ ${notes.map(([x,y],i)=>`<g fill="${i?'#33bbff':'#fbbf24'}"><ellipse cx="${x}" cy="${y}" rx="10" ry="7" transform="rotate(-22 ${x} ${y})"/><rect x="${x+7}" y="${y-36}" width="3" height="36" rx="1.5"/><text x="${x}" y="106" text-anchor="middle" font-weight="bold" font-size="14">${degree?i+1:i?'Sol':'Do'}</text></g>`).join('')}
+ </svg></figure>`
+ if(page!==names[1]){
+ main.innerHTML=`<h1>${running?title:page}</h1><article>${art}<h2>${running?(sing?'Canta':'Ascolta')+' · 1 / 10':page}</h2><p>Prova il gesto Indietro per tornare ad Allenamento.</p><button class="cta" data-page="Allenamento">Torna ad Allenamento</button></article>`
+ return
+ }
+ main.innerHTML=`<h1>Allenamento</h1>
+ ${switcher(['Intervalli','Gradi'],+degree,'degree')}
+ <article>${art}<h2>${sing?'Allena l’intonazione':'Allena l’ascolto'}</h2>
+ <p>${degree?(sing?'Canta il grado indicato nella tonalità di riferimento.':'Riconosci il grado di una nota nella tonalità di riferimento.'):(sing?'Canta la seconda nota a partire dall’intervallo indicato.':'Riconosci la distanza tra due note ascoltate in sequenza.')}</p>
+ ${switcher(['Ascolta','Canta'],+sing,'sing')}
+ <div style="height:20px"></div>
+ <div class="row">Livello<strong>Principiante</strong></div>
+ <div class="row">${degree?'Tonalità':'Direzione'}<strong>${degree?'Do maggiore':'Ascendente'}</strong></div>
+ <button class="cta" data-page="Esercizio">Inizia</button></article>`
+}
+document.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const d=b.dataset
+ if(d.degree!==undefined)degree=!!+d.degree
+ if(d.sing!==undefined)sing=!!+d.sing
+ if(d.page){
+ if(d.page===(location.hash.slice(1)||names[1]))return
+ if(d.page===names[1])history.back()
+ else if(location.hash)location.replace('#'+d.page)
+ else location.hash=d.page
+ return
+ }
+ draw()
+}
+window.onhashchange=draw
+draw()
+</script>
+</html>
