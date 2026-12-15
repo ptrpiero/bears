@@ -142,3 +142,8 @@ export function sanitizeSettings(raw: unknown): Settings {
     onboarded: typeof r.onboarded === 'boolean' ? r.onboarded : true,
   };
 }
+
+/** The playback options of the settings: volume, note duration and timbre. */
+export function playOptions(s: Pick<Settings, 'volume' | 'noteDuration' | 'timbre'>) {
+  return { volume: s.volume, duration: s.noteDuration, timbre: s.timbre };
+}

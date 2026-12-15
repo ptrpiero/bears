@@ -1,4 +1,5 @@
-import { TUNER_HOLD_MS, TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS } from '../src/logic/tuner';
+import { TUNER_HOLD_MS } from '../src/logic/hold';
+import { TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS } from '../src/logic/tuner';
 import { DICTIONARIES } from '../src/i18n/translations';
 import { noteName, spokenNoteName } from '../src/i18n/format';
 import { midiToFrequency } from '../src/audio/midi';

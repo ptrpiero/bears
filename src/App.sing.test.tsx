@@ -8,7 +8,7 @@ import { intervalsForSingLevel, singPool } from './logic/levels';
 import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
 import { effectiveTolerance, TOLERANCE_DEFAULT } from './logic/singing';
-import { ANNOUNCE_MS } from './logic/tuner';
+import { ANNOUNCE_MS } from './logic/announce';
 import { rangeForVoices } from './logic/voices';
 import { masteryWindow, levelDownWindow } from './logic/mastery';
 import { dayKey, type Attempt } from './logic/stats';

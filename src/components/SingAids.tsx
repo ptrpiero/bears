@@ -1,10 +1,9 @@
+import type { Aid } from '../logic/score';
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n';
 import { FlagIcon, GuideIcon, StairsIcon } from './icons';
 
 /** The singing hints: passing scale, live guide (when it is not always on) and target note. */
-export type Aid = 'scale' | 'guide' | 'target';
-
 /**
  * One hint button: an icon and a short visible label (touch has no tooltip); the accessible name is the longer form.
  * `active`: the hint is on (the guide) or sounding (the Degrees tonic drone).
