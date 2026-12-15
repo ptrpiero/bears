@@ -3,7 +3,7 @@
  * and a compressor; every sounding note is a voice in the `voices` set, so `stopAll` can silence them
  * all. `unlockAudio` must run inside a user gesture (mobile autoplay policy). Timbres are `sine`,
  * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
- * to stay light on mobile). Tested only end to end: component tests replace this module with a fake.
+ * to stay light on mobile). Engine unit tests use a fake context; end-to-end tests run Web Audio.
  *
  * `playSchedule` plays any set of overlapping notes (a cadence's chords, then the question note) with
  * one call; the caller builds the notes, the engine knows nothing about cadences. Its notes are voices
@@ -24,7 +24,16 @@
  * clamped to 0–1, so no note is louder than a single note.
  */
 import type { Timbre } from '../logic/settings';
-import { getAudioContextCtor, setAudioSession } from './context';
+import {
+  audioIsHidden,
+  getAudioContextCtor,
+  needsResume,
+  onContextStateChange,
+  onFirstGesture,
+  resumeForPlayback,
+  resumeWithin,
+  setAudioSession,
+} from './context';
 import {
   attackSchedule,
   ENVELOPES,
@@ -75,6 +84,7 @@ interface Voice {
   /** Intermediate nodes to disconnect when the note ends. */
   nodes: AudioNode[];
   gain: GainNode;
+  stopped?: boolean;
 }
 
 interface VoiceSources {
@@ -107,21 +117,83 @@ const voices = new Set<Voice>();
 let generation = 0;
 let lifecycleBound = false;
 let noiseBuffer: AudioBuffer | null = null;
+let suspendedByUs = false;
+let recovery = new AbortController();
+let resuming: Promise<boolean> | undefined;
+let cancelGesture: (() => void) | undefined;
+const waitingKeys = new Set<() => void>();
 
 export function isAudioSupported(): boolean {
   return getAudioContextCtor() !== null;
+}
+
+function clearGesture(): void {
+  cancelGesture?.();
+  cancelGesture = undefined;
+}
+
+function startWaitingKeys(): void {
+  clearGesture();
+  for (const start of waitingKeys) start();
+  waitingKeys.clear();
+}
+
+/** Bounded automatic recovery, shared by the lifecycle and the Piano. */
+function recover(context: AudioContext): Promise<boolean> {
+  if (resuming) return resuming;
+  const { signal } = recovery;
+  const attempt = resumeWithin(context, undefined, signal).then((running) => {
+    if (signal.aborted) return false;
+    resuming = undefined;
+    if (running && context.state === 'running' && !audioIsHidden()) {
+      startWaitingKeys();
+      return true;
+    }
+    if (needsResume(context) && !audioIsHidden()) armGesture(context);
+    return false;
+  });
+  resuming = attempt;
+  return attempt;
+}
+
+function armGesture(context: AudioContext): void {
+  if (cancelGesture) return;
+  cancelGesture = onFirstGesture(() => {
+    cancelGesture = undefined;
+    void resumeWithin(context, undefined, recovery.signal);
+  });
+}
+
+function watchPlayback(context: AudioContext): void {
+  let wasRunning = context.state === 'running';
+  onContextStateChange(context, () => {
+    const lost = wasRunning && needsResume(context);
+    wasRunning = context.state === 'running';
+    if (suspendedByUs || audioIsHidden()) return;
+    if (wasRunning) startWaitingKeys();
+    if (lost) {
+      stopAll();
+      void recover(context);
+    }
+  });
 }
 
 function bindLifecycle(): void {
   if (lifecycleBound || typeof document === 'undefined') return;
   lifecycleBound = true;
   document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
-    if (document.visibilityState === 'hidden') {
+    const context = ctx;
+    if (!context) return;
+    suspendedByUs = audioIsHidden();
+    if (suspendedByUs) {
       stopAll();
-      void ctx.suspend().catch(() => undefined);
+      // If returning before suspend settles, recover once it does.
+      void context.suspend().then(() => {
+        if (!audioIsHidden() && needsResume(context)) void recover(context);
+      }, () => undefined);
+    } else if (needsResume(context)) {
+      void recover(context);
     }
-    // On resume the context is reactivated by the first playInterval().
   });
 }
 
@@ -145,26 +217,22 @@ function getContext(): AudioContext {
   master.connect(compressor);
   compressor.connect(ctx.destination);
 
+  watchPlayback(ctx);
   bindLifecycle();
   return ctx;
 }
 
-/** Resumes the context if suspended or interrupted (iOS: "interrupted" state). */
-async function ensureRunning(context: AudioContext): Promise<void> {
-  if (context.state !== 'running') {
-    try {
-      await context.resume();
-    } catch {
-      // resume can fail without a user gesture; the next tap will retry
-    }
-  }
-}
-
-/** `ensureRunning`, then false when `stopAll` ran meanwhile (Home, background, a newer playback): schedule nothing. */
-async function resumeUnlessStopped(context: AudioContext): Promise<boolean> {
+async function resumeUnlessStopped(context: AudioContext): Promise<'stopped' | 'ready' | 'blocked'> {
   const current = generation;
-  await ensureRunning(context);
-  return current === generation;
+  if (audioIsHidden()) return 'stopped';
+  const ready = await resumeForPlayback(context, recovery.signal);
+  if (current !== generation || audioIsHidden()) return 'stopped';
+  if (!ready || context.state === 'interrupted' || context.state === 'closed') {
+    if (needsResume(context)) armGesture(context);
+    return 'blocked';
+  }
+  if (context.state === 'suspended') armGesture(context);
+  return 'ready';
 }
 
 /**
@@ -172,7 +240,7 @@ async function resumeUnlessStopped(context: AudioContext): Promise<boolean> {
  * the AudioContext. On iOS it also plays a silent buffer to unlock it.
  */
 export async function unlockAudio(): Promise<boolean> {
-  if (!isAudioSupported()) return false;
+  if (!isAudioSupported() || audioIsHidden()) return false;
   const context = getContext();
   try {
     const buffer = context.createBuffer(1, 1, context.sampleRate);
@@ -184,8 +252,7 @@ export async function unlockAudio(): Promise<boolean> {
   } catch {
     // ignored
   }
-  await ensureRunning(context);
-  return context.state === 'running';
+  return recover(context);
 }
 
 function releaseVoice(voice: Voice): void {
@@ -216,9 +283,24 @@ function fadeOutVoice(voice: Voice, now: number, end: number, stopAt: number): v
 /** Stops every note at once (with a short ramp to avoid clicks), and any playback not scheduled yet. */
 export function stopAll(): void {
   generation += 1;
+  recovery.abort();
+  recovery = new AbortController();
+  resuming = undefined;
+  clearGesture();
+  waitingKeys.clear();
   if (!ctx) return;
   const now = ctx.currentTime;
-  for (const voice of [...voices]) fadeOutVoice(voice, now, now + STOP_ALL_FADE, now + STOP_ALL_END);
+  const silent = ctx.state !== 'running' || audioIsHidden();
+  for (const voice of voices) {
+    voice.stopped = true;
+    if (silent) {
+      // A suspended audio clock cannot run a fade. Disconnect before it starts moving again.
+      fadeOutVoice(voice, now, now, now);
+      releaseVoice(voice);
+    } else {
+      fadeOutVoice(voice, now, now + STOP_ALL_FADE, now + STOP_ALL_END);
+    }
+  }
 }
 
 /** Shared white noise for the hammer knock (created only once). */
@@ -419,11 +501,15 @@ export async function playSchedule(
   notes: readonly ScheduledNote[],
   options: Pick<PlayOptions, 'volume' | 'timbre'>,
 ): Promise<ScheduleResult> {
+  if (audioIsHidden()) return { total: 0, startsInMs: 0 };
   const context = getContext();
   stopAll();
   const destination = master;
   const playable = playableNotes(notes);
-  if (!(await resumeUnlessStopped(context)) || !destination || playable.length === 0) return { total: 0, startsInMs: 0 };
+  if (!destination || playable.length === 0) return { total: 0, startsInMs: 0 };
+  const readiness = await resumeUnlessStopped(context);
+  if (readiness === 'stopped') return { total: 0, startsInMs: 0 };
+  if (readiness === 'blocked') throw new Error('audio-blocked');
 
   const timbreOf = (note: ScheduledNote): Timbre => note.timbre ?? options.timbre;
   const budgets = overlapBudget(playable, timbreOf);
@@ -456,24 +542,32 @@ const HELD_MIN_SOUND = 0.45;
  * Returns null if Web Audio is not available.
  */
 export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' | 'timbre'>): HeldNote | null {
-  if (!isAudioSupported()) return null;
+  if (!isAudioSupported() || audioIsHidden()) return null;
   const context = getContext();
-  if (context.state !== 'running') void ensureRunning(context);
-  if (!master) return null;
+  const destination = master;
+  if (!destination) return null;
 
   const { timbre } = options;
-  const peak = peakGain(options.volume, HELD_HEADROOM);
-  const start = context.currentTime + 0.01;
-
-  const gain = context.createGain();
-  // piano: the sound decays by itself in the partials even while the key is held (no decayEnd)
-  applyAttack(gain.gain, attackSchedule(timbre, start), peak, ENVELOPES[timbre].sustain);
-  gain.connect(master);
-
-  const voice = startVoice(buildSources(context, gain, midi, timbre, start), gain, start, null);
+  let voice: Voice | undefined;
+  let start = 0;
+  const begin = (): void => {
+    start = context.currentTime + 0.01;
+    const gain = context.createGain();
+    const peak = peakGain(options.volume, HELD_HEADROOM);
+    // The piano decays by itself in the partials even while the key is held (no decayEnd).
+    applyAttack(gain.gain, attackSchedule(timbre, start), peak, ENVELOPES[timbre].sustain);
+    gain.connect(destination);
+    voice = startVoice(buildSources(context, gain, midi, timbre, start), gain, start, null);
+  };
+  if (context.state === 'running') begin();
+  else {
+    waitingKeys.add(begin);
+    void recover(context);
+  }
 
   let released = false;
   const doRelease = (): void => {
+    if (!voice || voice.stopped || !voices.has(voice)) return;
     const now = context.currentTime;
     const end = now + Math.max(noteRelease(timbre, midi), HELD_RELEASE);
     fadeOutVoice(voice, now, end, end + STOP_AFTER_FADE);
@@ -483,7 +577,9 @@ export function startHeldNote(midi: number, options: Pick<PlayOptions, 'volume' 
     release() {
       if (released) return;
       released = true;
-      // A very short touch still lets the note sound for a minimum time, otherwise it would not be heard.
+      waitingKeys.delete(begin);
+      if (!voice) return;
+      // A very short touch still lets the note sound for a minimum time.
       const wait = (start + HELD_MIN_SOUND - context.currentTime) * 1000;
       if (wait > 0) window.setTimeout(doRelease, wait);
       else doRelease();

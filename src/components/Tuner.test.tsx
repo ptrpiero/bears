@@ -23,6 +23,16 @@ async function openTuner(user: ReturnType<typeof renderApp>['user']) {
 }
 
 describe('tuner', () => {
+  it('disables capture and explains when the microphone is unsupported', async () => {
+    mic.unsupported = true;
+    seedSettings();
+    const { user } = renderApp();
+    await openTuner(user);
+    expect(tunerPage().getByRole('button', { name: en['tuner.startLabel'] })).toBeDisabled();
+    expect(tunerPage().getByRole('alert')).toHaveTextContent(en['sing.micUnsupported']);
+    expect(mic.starts).toBe(0);
+  });
+
   it('the stop button turns the microphone off and brings back the start button', async () => {
     seedSettings();
     const { user } = renderApp();

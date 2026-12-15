@@ -223,11 +223,49 @@ describe('onboarding', () => {
     expect(onboardingTitle('onboarding.low')).toBeInTheDocument();
   });
 
-  it('the range check says when the microphone is refused', async () => {
+  it('omits measurement when the microphone is unsupported', () => {
+    mic.unsupported = true;
+    firstRun();
+    expect(screen.queryByRole('button', { name: en['onboarding.measure'] })).not.toBeInTheDocument();
+  });
+
+  it.each(['idle', 'error'] as const)('restarts measurement from %s and focuses the title', async (status) => {
+    mic.fail = status === 'error';
+    const { user } = firstRun();
+    const measure = () => screen.getByRole('button', { name: en['onboarding.measure'] });
+    await user.click(measure());
+    if (status === 'idle') mic.interrupt();
+    else expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micError']);
+    mic.fail = false;
+    await user.click(measure());
+    expect(mic.starts).toBe(2);
+    expect(mic.listening.size).toBe(1);
+    expect(screen.queryByRole('button', { name: en['onboarding.measure'] })).not.toBeInTheDocument();
+    expect(onboardingTitle('onboarding.low')).toHaveFocus();
+  });
+
+  it.each(['sing.retry', 'onboarding.next'] as const)('restarts the stopped microphone on %s', async (key) => {
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    mic.hold(midiToFrequency(50), HOLD_MS + FRAME_MS);
+    mic.interrupt();
+    await user.click(screen.getByRole('button', { name: en[key] }));
+    expect(mic.starts).toBe(2);
+    expect(mic.listening.size).toBe(1);
+    expect(onboardingTitle(key === 'sing.retry' ? 'onboarding.low' : 'onboarding.high')).toHaveFocus();
+    mic.hold(midiToFrequency(60), HOLD_MS + FRAME_MS);
+    expect(screen.getByText(noteName(60, 'en'))).toBeInTheDocument();
+  });
+
+  it('the range check offers Back and Skip after permission is refused', async () => {
     mic.deny = true;
     const { user } = firstRun();
     await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
     expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
+    expect(screen.queryByRole('button', { name: en['onboarding.measure'] })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en['onboarding.skip'] })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
+    expect(onboardingTitle('onboarding.voice')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
     expect(loadSettings().onboarded).toBe(true);
   });

@@ -475,6 +475,45 @@ describe('singing flow', () => {
     expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
   });
 
+  it.each(['grant', 'refuse'] as const)('ignores the old record request after Skip and permission %s', async (answer) => {
+    const { user } = await startSinging({ autoPlay: true });
+    const next = question('m2', 65);
+    questions.push(next);
+    mic.interrupt();
+    mic.defer = true;
+    await user.click(recordButton());
+    expect(recordButton()).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+    expect(engine.playNote).toHaveBeenLastCalledWith(next.startMidi, expect.anything());
+    const stops = engine.stopAll.mock.calls.length;
+
+    await mic[answer]();
+
+    expect(engine.stopAll).toHaveBeenCalledTimes(stops);
+    expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
+    expect(recordButton()).toBeEnabled();
+    expect(singStats()).toBeUndefined();
+    if (answer === 'refuse') expect(screen.getByRole('status')).toHaveTextContent(en['sing.micDenied']);
+    else expect(mic.listening.size).toBe(1);
+  });
+
+  it('discards a pending record request after Home', async () => {
+    const { user } = await startSinging();
+    mic.interrupt();
+    mic.defer = true;
+    await user.click(recordButton());
+    expect(recordButton()).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    const stops = engine.stopAll.mock.calls.length;
+
+    await mic.grant();
+
+    expect(engine.stopAll).toHaveBeenCalledTimes(stops);
+    expect(trainingStart()).toBeEnabled();
+    expect(mic.listening.size).toBe(0);
+    expect(singStats()).toBeUndefined();
+  });
+
   it('a microphone error is shown, and the record button asks again', async () => {
     mic.fail = true;
     const { user, q } = await startSinging();

@@ -4,7 +4,7 @@ import { noteName } from '../src/i18n/format';
 import { voicesForRange, VOICES, type Voice } from '../src/logic/voices';
 import { STORAGE_KEY } from '../src/storage';
 import { test, expect, type Page } from './fixtures';
-import { en } from './helpers';
+import { bringToForeground, en, sendToBackground } from './helpers';
 import { home } from './pages/home';
 
 const voiceCard = (page: Page, v: Voice) =>
@@ -35,6 +35,30 @@ test.describe('onboarding', () => {
     await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toHaveCount(0);
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
     expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], ...levelsForExperience('advanced') });
+  });
+
+  test('range check: Measure restarts capture after returning to the foreground', async ({ page, seed, voice }) => {
+    await seed({ settings: { onboarded: false } });
+    await page.goto('/');
+    const measure = page.getByRole('button', { name: en['onboarding.measure'] });
+    const low = page.getByRole('heading', { name: en['onboarding.low'] });
+    await measure.click();
+    await expect(low).toBeFocused();
+    await expect.poll(() => voice.trackState()).toBe('live');
+
+    await sendToBackground(page);
+    await expect.poll(() => voice.trackState()).toBe('ended');
+    await bringToForeground(page);
+    await expect(measure).toBeVisible();
+    await measure.click();
+    await expect(low).toBeFocused();
+    await expect(measure).toHaveCount(0);
+    await expect.poll(() => voice.trackState()).toBe('live');
+
+    const midi = 55;
+    await voice.sing(midiToFrequency(midi));
+    await expect(page.getByRole('button', { name: en['onboarding.next'] })).toBeVisible();
+    await expect(page.getByText(noteName(midi, 'en'), { exact: true })).toBeVisible();
   });
 
   test('range check: a held low and high note choose every voice that fits', async ({ page, seed, voice }) => {
