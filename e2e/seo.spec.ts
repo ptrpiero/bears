@@ -1,16 +1,19 @@
 import { test, expect, type Page } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';
+import { pages } from '../src/landing/render';
+import { LOCALE_METADATA } from '../src/i18n/localeMetadata';
+import { DICTIONARIES } from '../src/test/dictionaries';
 
-/**
- * Production origin, written out in index.html, en/index.html, it/index.html, public/sitemap.xml and
- * public/robots.txt: these tests check that they all agree with it.
- */
+// Independent expected production URLs and locale conventions.
 const SITE_URL = 'https://www.getbears.app';
-
-/** The indexable pages: the app and the presentation pages, one per language. */
-const PAGES = ['/', '/en/', '/de/', '/es/', '/fr/', '/it/', '/pt/'] as const;
-const LANDINGS = { en: '/en/', it: '/it/' } as const;
+const LANDINGS = {
+  en: ['en', 'en_GB'], de: ['de', 'de_DE'], es: ['es', 'es_ES'],
+  fr: ['fr', 'fr_FR'], it: ['it', 'it_IT'], pt: ['pt-BR', 'pt_BR'],
+} as const;
+const ids = Object.keys(LANDINGS) as (keyof typeof LANDINGS)[];
+const PAGES = ['/', ...ids.map(id => `/${id}/`)];
+const links = Object.fromEntries(ids.map(id => [LANDINGS[id][0], `${SITE_URL}/${id}/`]));
 
 function attr(page: Page, selector: string, name = 'content'): Promise<string | null> {
   return page.locator(selector).getAttribute(name);
@@ -43,12 +46,34 @@ test.describe('search engines and link previews @engines', () => {
       expect(served.headers()['content-type']).toBe('image/png');
 
       // Parsed without errors and not blocked by the CSP (the fixture fails the test on a violation).
-      const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '') as {
-        '@type'?: string;
-        url?: string;
-      };
-      expect(data['@type']).toBe('WebApplication');
-      expect(data.url).toBe(`${SITE_URL}/`);
+      const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '');
+      expect(data.url).toBe(url);
+      const app = path === '/' ? data : data.mainEntity;
+      expect(app).toMatchObject({
+        '@type': 'WebApplication', '@id': SITE_URL + '/#app', url: SITE_URL + '/',
+        isAccessibleForFree: true, offers: { price: '0', priceCurrency: 'EUR' },
+      });
+      expect(app.inLanguage.sort()).toEqual(Object.keys(links).sort());
+      if (path === '/') expect(await alternates(page)).toEqual({});
+      else {
+        const id = ids.find(key => path === `/${key}/`)!;
+        const [tag, locale] = LANDINGS[id];
+        const copy = pages[id];
+        expect(data).toMatchObject({
+          '@type': 'WebPage', name: copy.title, description: copy.description, inLanguage: tag, image,
+        });
+        expect(app.description).toBe(copy.description);
+        expect(image).toBe(SITE_URL + '/og-image' + (id === 'en' ? '' : '-' + id) + '.png');
+        expect(await attr(page, 'meta[property="og:locale"]')).toBe(locale);
+        const others = await page.locator('meta[property="og:locale:alternate"]').evaluateAll(
+          nodes => nodes.map(n => n.getAttribute('content')).sort(),
+        );
+        expect(others).toEqual(ids.filter(key => key !== id).map(key => LANDINGS[key][1]).sort());
+        for (const [field, value] of Object.entries({ title: copy.title, description: copy.description, 'image:alt': copy.imageAlt })) {
+          expect(await attr(page, `meta[property="og:${field}"]`)).toBe(value);
+          expect(await attr(page, `meta[name="twitter:${field}"]`)).toBe(value);
+        }
+      }
     });
   }
 
@@ -78,35 +103,70 @@ test.describe('search engines and link previews @engines', () => {
     expect(html).toContain(`<meta name="description" content="${en['app.description']}" />`);
   });
 
-  test('the presentation pages point to each other in both languages and lead to the app', async ({ page, seed }) => {
-    await seed();
-    const outline: Record<string, number[]> = {};
-    for (const [language, path] of Object.entries(LANDINGS)) {
-      await page.goto(path);
-      await expect(page.locator('html')).toHaveAttribute('lang', language);
-      expect(await alternates(page)).toEqual({
-        en: `${SITE_URL}${LANDINGS.en}`,
-        it: `${SITE_URL}${LANDINGS.it}`,
-        'x-default': `${SITE_URL}${LANDINGS.en}`,
-      });
-      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      outline[language] = [
-        await page.getByRole('heading', { level: 2 }).count(),
-        await page.getByRole('heading', { level: 3 }).count(),
-      ];
+  test('landing metadata is unique across all supported languages', () => {
+    expect(ids.sort()).toEqual(Object.keys(LOCALE_METADATA).sort());
+    for (const key of ['title', 'description', 'heading'] as const) {
+      expect(new Set(ids.map(id => pages[id][key])).size).toBe(ids.length);
     }
-    // Twins: the same sections in both languages.
-    expect(outline.it).toEqual(outline.en);
+  });
 
+  for (const id of ids) {
+    const copy = pages[id];
+    test(`${id}: both calls to action guide Auto for one visit`, async ({ page, seed }) => {
+      await seed({ settings: { language: 'system' } });
+      for (const name of [copy.open, copy.start]) {
+        await page.goto(`/${id}/`);
+        await page.getByRole('link', { name, exact: true }).click();
+        await expect(page).toHaveURL('/');
+        await expect(page.getByRole('tablist', { name: DICTIONARIES[id]['pager.label'] })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('lang', LANDINGS[id][0]);
+      }
+      await page.reload();
+      await expect(home(page).startButton).toBeVisible();
+    });
+  }
+
+  test('a first visit opens onboarding in the landing language', async ({ page, seed }) => {
+    await seed({ settings: null });
+    await page.goto('/pt/');
+    await page.getByRole('link', { name: pages.pt.open }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    await expect(page).toHaveTitle(DICTIONARIES.pt['app.title']);
+  });
+
+  test('an explicit language wins over a landing link', async ({ page, seed }) => {
+    await seed();
+    await page.goto('/it/');
     await page.getByRole('main').getByRole('link').first().click();
     await expect(page).toHaveURL('/');
+    await expect(home(page).startButton).toBeVisible();
+  });
+
+  test('invalid hints preserve browser detection, unrelated parameters and fragments', async ({ page, seed }) => {
+    await seed({ settings: { language: 'system' } });
+    await page.goto('/?lang=invalid&ref=test#section');
+    await expect(page).toHaveURL('/?ref=test#section');
     await expect(home(page).startButton).toBeVisible();
   });
 
   test('sitemap and robots.txt list the indexable pages', async ({ page }) => {
     const sitemap = await (await page.request.get('/sitemap.xml')).text();
     const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    expect(locations).toEqual(PAGES.map((path) => `${SITE_URL}${path}`));
+    expect(locations.sort()).toEqual(PAGES.map((path) => `${SITE_URL}${path}`).sort());
+
+    const groups = await page.evaluate(xml => {
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      return [...doc.querySelectorAll('url')].map(node => ({
+        url: node.querySelector('loc')?.textContent,
+        alternatives: Object.fromEntries([...node.getElementsByTagNameNS('http://www.w3.org/1999/xhtml', 'link')]
+          .map(link => [link.getAttribute('hreflang'), link.getAttribute('href')])),
+      }));
+    }, sitemap);
+    expect(groups).toHaveLength(7);
+    for (const group of groups) {
+      expect(group.alternatives).toEqual(group.url === SITE_URL + '/' ? {} : { ...links, 'x-default': links.en });
+    }
 
     const robots = await (await page.request.get('/robots.txt')).text();
     expect(robots).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
@@ -127,17 +187,64 @@ test('the installed app does not answer the presentation pages, the sitemap or r
   await page.reload();
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 
-  await page.goto(LANDINGS.it);
-  await expect(page.locator('html')).toHaveAttribute('lang', 'it');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('tab', { name: en['pager.train'] })).toHaveCount(0);
+  for (const id of ids) {
+    for (const suffix of ['', '?ref=test', 'index.html']) {
+      await page.goto(`/${id}/${suffix}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', LANDINGS[id][0]);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(pages[id].heading);
+      await expect(page.getByRole('tab', { name: en['pager.train'] })).toHaveCount(0);
+    }
+  }
 
   // Opened in the browser (a navigation), files come from the server, not the app's index.html.
   for (const [path, type] of [
     ['/sitemap.xml', 'xml'],
     ['/robots.txt', 'text/plain'],
+    ['/robots.txt?ref=/test', 'text/plain'],
+    ['/sitemap.xml?ref=/test', 'xml'],
   ] as const) {
     const response = await page.goto(path);
     expect(response?.headers()['content-type'], path).toContain(type);
+  }
+});
+
+test.describe('static pages without JavaScript @layout @engines', () => {
+  test.use({ javaScriptEnabled: false });
+  for (const id of ids) {
+    test(`${id}: content, accessible navigation and reciprocal links`, async ({ page }) => {
+      const copy = pages[id];
+      const route = `/${id}/`;
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(200);
+      expect(response?.request().redirectedFrom()).toBeNull();
+      await expect(page.locator('html')).toHaveAttribute('lang', LANDINGS[id][0]);
+      await expect(page).toHaveTitle(copy.title);
+      expect(await attr(page, 'meta[name="description"]')).toBe(copy.description);
+      expect(await alternates(page)).toEqual({ ...links, 'x-default': links.en });
+      await expect(page.locator('link[hreflang]')).toHaveCount(7);
+      await expect(page.locator('h1')).toHaveText([copy.heading]);
+      await expect(page.locator('h2')).toHaveText([...Object.values(copy.sections).map(([name]) => name), copy.questions]);
+      await expect(page.locator('main summary')).toHaveText(Object.values(copy.faq).map(([name]) => name));
+      await expect(page.locator('main details p')).toHaveText(Object.values(copy.faq).map(([, answer]) => answer));
+      await expect(page.locator('main section p').first()).toHaveText(copy.intro);
+      await expect(page.locator('main .grid p')).toHaveText(Object.values(copy.sections).map(([, text]) => text));
+      expect(await page.content()).not.toMatch(/undefined|\[object Object\]|__SITE_|\{\{|https:\/\/getbears\.app/);
+      await page.locator('main summary').first().press('Enter');
+      await expect(page.locator('main details p').first()).toBeVisible();
+      const nav = page.getByRole('navigation', { name: copy.languages });
+      for (const other of ids.filter(key => key !== id)) {
+        await nav.locator('summary').press('Enter');
+        await expect(nav.getByRole('link')).toHaveCount(5);
+        const name = other === 'pt' ? 'Português (Brasil)' : LOCALE_METADATA[other].name;
+        const link = nav.getByRole('link', { name, exact: true });
+        await expect(link).toHaveAttribute('lang', LANDINGS[other][0]);
+        await expect(link).toHaveAttribute('hreflang', LANDINGS[other][0]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/${other}/`);
+        await expect(page.locator('h1')).toHaveText(pages[other].heading);
+        await page.goto(route);
+      }
+    });
   }
 });

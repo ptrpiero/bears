@@ -1,4 +1,4 @@
-import { locales, origin, tags } from '../../scripts/seo.ts';
+import { alternates, locales, origin, tags } from '../../scripts/seo.ts';
 import type { Landing } from './content';
 import en from './locales/en.ts';
 import it from './locales/it.ts';
@@ -45,8 +45,7 @@ export function renderLanding({ id, tag }: (typeof locales)[number]) {
     <meta name="description" content="${description}" />
     <meta name="theme-color" content="#f2f8fc" />
     <link rel="canonical" href="${url}" />
-    ${locales.map(l => `<link rel="alternate" hreflang="${l.tag}" href="${origin}/${l.id}/" />`).join('\n    ')}
-    <link rel="alternate" hreflang="x-default" href="${origin}/en/" />
+    ${alternates.map(l => `<link rel="alternate" hreflang="${l.tag}" href="${l.url}" />`).join('\n    ')}
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon-small.svg" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
