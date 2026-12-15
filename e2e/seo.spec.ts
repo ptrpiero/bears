@@ -249,24 +249,29 @@ test.describe('static pages without JavaScript @layout @engines', () => {
   }
 });
 
-test('all landing assets resolve and all languages fit at 320px', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  const assets = new Set<string>();
-  for (const id of ids) {
-    await page.goto(`/${id}/`);
-    await page.evaluate(() => document.fonts.ready);
-    await page.locator('nav summary').click();
-    for (const summary of await page.locator('main summary').all()) await summary.click();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(320);
-    await expect(page.locator('header a').first()).toHaveAttribute('href', '/?lang=' + id);
-    const paths = await page.locator('[src], link[href^="/"]').evaluateAll(
-      nodes => nodes.map(n => n.getAttribute('src') ?? n.getAttribute('href')),
-    );
-    for (const path of paths) if (path) assets.add(path);
-  }
-  for (const path of assets) {
-    const response = await page.request.get(path, { maxRedirects: 0 });
-    expect(response.status(), path).toBe(200);
-    expect(response.headers()['content-type'], path).not.toContain('text/html');
-  }
+test.describe('assets shipped in the static build', () => {
+  // Analytics injects extra scripts at runtime that only exist on Vercel.
+  test.use({ javaScriptEnabled: false });
+
+  test('all landing assets resolve and all languages fit at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const assets = new Set<string>();
+    for (const id of ids) {
+      await page.goto(`/${id}/`);
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator('nav summary').click();
+      for (const summary of await page.locator('main summary').all()) await summary.click();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(320);
+      await expect(page.locator('header a').first()).toHaveAttribute('href', '/?lang=' + id);
+      const paths = await page.locator('[src], link[href^="/"]').evaluateAll(
+        nodes => nodes.map(n => n.getAttribute('src') ?? n.getAttribute('href')),
+      );
+      for (const path of paths) if (path) assets.add(path);
+    }
+    for (const path of assets) {
+      const response = await page.request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(200);
+      expect(response.headers()['content-type'], path).not.toContain('text/html');
+    }
+  });
 });
