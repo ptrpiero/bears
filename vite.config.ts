@@ -6,6 +6,33 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+import { files, origin, tags } from './scripts/seo';
+
+function sitePages(): Plugin {
+  return {
+    name: 'bears-site-pages',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        return html.replaceAll('__SITE_ORIGIN__', origin).replace('__APP_LANGUAGES__', JSON.stringify(tags));
+      },
+    },
+    configureServer(server) {
+      for (const [file, body] of Object.entries(files)) {
+        server.middlewares.use('/' + file, (_req, res) => {
+          res.setHeader('Content-Type', file.endsWith('.xml') ? 'application/xml' : 'text/plain');
+          res.end(body);
+        });
+      }
+    },
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(files)) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
+    },
+  };
+}
+
 interface VercelConfig {
   headers: { source: string; headers: { key: string; value: string }[] }[];
 }
@@ -74,6 +101,7 @@ export default defineConfig({
     },
   },
   plugins: [
+    sitePages(),
     react(),
     tailwindcss(),
     previewHeaders(),
