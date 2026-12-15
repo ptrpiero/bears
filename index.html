@@ -5,11 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Title and description: `app.title` / `app.description` (en) in src/i18n/translations.ts, which replace them
          at runtime in the UI language; the manifest's name and description in vite.config.ts are the same. -->
-    <meta name="description" content="Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline." />
+    <meta name="description" content="Practise intervals and scale degrees by ear or sing with live pitch feedback. Free ear training with a piano and voice tuner. No account, works offline." />
     <meta name="theme-color" content="#f2f8fc" />
-    <!-- SEO: the production origin is written out here, in en/ and it/index.html, public/sitemap.xml and
-         public/robots.txt (e2e/seo.spec.ts checks they agree). -->
-    <link rel="canonical" href="https://getbears.app/" />
+    <link rel="canonical" href="__SITE_ORIGIN__/" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon-small.svg" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
@@ -20,41 +18,42 @@
     <meta name="apple-mobile-web-app-title" content="Bears" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Bears" />
-    <meta property="og:url" content="https://getbears.app/" />
-    <meta property="og:title" content="Bears – Ear training for musical intervals" />
-    <meta property="og:description" content="Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline." />
-    <meta property="og:image" content="https://getbears.app/og-image.png" />
+    <meta property="og:url" content="__SITE_ORIGIN__/" />
+    <meta property="og:title" content="Bears – Ear training for intervals, scale degrees and singing" />
+    <meta property="og:description" content="Practise intervals and scale degrees by ear or sing with live pitch feedback. Free ear training with a piano and voice tuner. No account, works offline." />
+    <meta property="og:image" content="__SITE_ORIGIN__/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Bears logo: a bear with headphones. Ear training for musical intervals." />
+    <meta property="og:image:alt" content="Bears logo: a bear with headphones. Ear training and relative pitch." />
     <meta property="og:locale" content="en_US" />
-    <meta property="og:locale:alternate" content="it_IT" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Bears – Ear training for musical intervals" />
-    <meta name="twitter:description" content="Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline." />
-    <meta name="twitter:image" content="https://getbears.app/og-image.png" />
-    <title>Bears – Ear training for musical intervals</title>
+    <meta name="twitter:title" content="Bears – Ear training for intervals, scale degrees and singing" />
+    <meta name="twitter:description" content="Practise intervals and scale degrees by ear or sing with live pitch feedback. Free ear training with a piano and voice tuner. No account, works offline." />
+    <meta name="twitter:image" content="__SITE_ORIGIN__/og-image.png" />
+    <meta name="twitter:image:alt" content="Bears logo: a bear with headphones. Ear training and relative pitch." />
+    <title>Bears – Ear training for intervals, scale degrees and singing</title>
     <!-- Structured data: a data block, never executed, so the CSP's script-src does not apply to it. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "@id": "https://getbears.app/#app",
+        "@id": "__SITE_ORIGIN__/#app",
         "name": "Bears",
         "alternateName": "Bears – Ear training",
-        "url": "https://getbears.app/",
-        "description": "Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline.",
-        "image": "https://getbears.app/og-image.png",
+        "url": "__SITE_ORIGIN__/",
+        "description": "Practise intervals and scale degrees by ear or sing with live pitch feedback. Free ear training with a piano and voice tuner. No account, works offline.",
+        "image": "__SITE_ORIGIN__/og-image.png",
         "applicationCategory": "EducationalApplication",
         "applicationSubCategory": "Ear training",
         "operatingSystem": "Any (web browser)",
         "browserRequirements": "Requires a browser with the Web Audio API; singing and the tuner need a microphone.",
-        "inLanguage": ["en", "it"],
+        "inLanguage": __APP_LANGUAGES__,
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "featureList": [
           "Interval recognition by ear",
           "Interval singing with live pitch feedback",
+          "Scale degree recognition and singing in major and minor keys",
           "Adaptive questions and levels",
           "88-key piano",
           "Voice tuner",

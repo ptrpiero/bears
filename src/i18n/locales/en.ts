@@ -6,9 +6,9 @@ import type { Locale } from '../types';
  * dictionary is the reference: its keys define `TranslationKey` for every other language.
  */
 export const dictionary = {
-  'app.title': 'Bears – Ear training for musical intervals',
+  'app.title': 'Bears – Ear training for intervals, scale degrees and singing',
   'app.description':
-    'Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline.',
+    'Practise intervals and scale degrees by ear or sing with live pitch feedback. Free ear training with a piano and voice tuner. No account, works offline.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – back to home',
   'app.settings': 'Settings',

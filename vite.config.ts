@@ -5,6 +5,35 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { files, locales, origin, tags } from './scripts/seo.ts';
+import { renderLanding } from './src/landing/render.ts';
+
+function sitePages(): Plugin {
+  return {
+    name: 'bears-site-pages',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, ctx) {
+        const locale = locales.find(l => ctx.path === `/${l.id}/index.html`);
+        if (locale) return renderLanding(locale);
+        return html.replaceAll('__SITE_ORIGIN__', origin).replace('__APP_LANGUAGES__', JSON.stringify(tags));
+      },
+    },
+    configureServer(server) {
+      for (const [file, body] of Object.entries(files)) {
+        server.middlewares.use('/' + file, (_req, res) => {
+          res.setHeader('Content-Type', file.endsWith('.xml') ? 'application/xml' : 'text/plain');
+          res.end(body);
+        });
+      }
+    },
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(files)) {
+        this.emitFile({ type: 'asset', fileName, source });
+      }
+    },
+  };
+}
 
 interface VercelConfig {
   headers: { source: string; headers: { key: string; value: string }[] }[];
@@ -65,15 +94,14 @@ function previewHeaders(): Plugin {
 export default defineConfig({
   build: {
     rollupOptions: {
-      // The app, plus the static presentation pages for search engines (en/index.html, it/index.html).
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
-        en: fileURLToPath(new URL('./en/index.html', import.meta.url)),
-        it: fileURLToPath(new URL('./it/index.html', import.meta.url)),
+        ...Object.fromEntries(locales.map(({ id }) => [id, fileURLToPath(new URL(`./${id}/index.html`, import.meta.url))])),
       },
     },
   },
   plugins: [
+    sitePages(),
     react(),
     tailwindcss(),
     previewHeaders(),
@@ -84,10 +112,10 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'favicon-small.svg', 'favicon.ico', 'favicon-48.png', 'favicon-192.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Bears – Ear training for musical intervals',
+        name: 'Bears – Ear training for intervals, scale degrees and singing',
         short_name: 'Bears',
         description:
-          'Free ear training for musical intervals: recognise them by ear and sing them with live pitch feedback, with a piano and a tuner. No account, works offline.',
+          'Practise intervals and scale degrees by ear or sing with live pitch feedback. Free ear training with a piano and voice tuner. No account, works offline.',
         categories: ['education', 'music'],
         // One static manifest cannot follow the UI language: its strings are English and say so.
         lang: 'en',
@@ -105,11 +133,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
-        // The presentation pages (/en/, /it/) and their link preview images are for new visitors and crawlers:
-        // not precached. The navigation fallback answers every other navigation with the app's index.html, so it
-        // skips them and any path to a file (a last segment with an extension: /sitemap.xml, /robots.txt, images).
-        globIgnores: ['**/node_modules/**/*', 'en/**', 'it/**', 'og-image*.png'],
-        navigateFallbackDenylist: [/^\/(en|it)(\/|$)/, /\/[^/]+\.[^/]+$/],
+        // Landing pages and social previews are network-only. Never serve the app for these or crawler files.
+        globIgnores: ['**/node_modules/**/*', ...locales.map(l => l.id + '/**'), 'og-image*.png'],
+        navigateFallbackDenylist: [
+          new RegExp('^/(' + locales.map(l => l.id).join('|') + ')(/|[?]|$)'),
+          /\/[^/?]+\.[^/?]+(?:\?.*)?$/,
+        ],
       },
     }),
   ],

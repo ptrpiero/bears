@@ -7,9 +7,9 @@ import type { Dictionary, Locale } from '../types';
  * punctuation never wraps alone onto a new line; typographic apostrophe (’).
  */
 const dictionary: Dictionary = {
-  'app.title': 'Bears – Entraîne ton oreille aux intervalles musicaux',
+  'app.title': 'Bears – Formation de l’oreille et chant',
   'app.description':
-    'Entraînement auditif gratuit aux intervalles musicaux\u202f: reconnais-les à l’oreille et chante-les avec un retour de justesse en direct. Piano et accordeur inclus. Sans compte, fonctionne hors ligne.',
+    'Reconnais et chante les intervalles et les degrés de la gamme avec un suivi de justesse en direct. Piano et accordeur inclus. Gratuit, sans compte, même hors ligne.',
   'app.name': 'Bears',
   'app.homeLabel': 'Bears – retour à l’accueil',
   'app.settings': 'Réglages',
