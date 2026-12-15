@@ -12,6 +12,7 @@ import { useInstallPrompt } from '../useInstallPrompt';
 import { logoSrc } from '../logic/palettes';
 import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
 import Modal from './Modal';
+import RangeLabel from './RangeLabel';
 import { ModeIcon } from './ModeIcon';
 import Privacy from './Privacy';
 import Segmented from './Segmented';
@@ -21,6 +22,7 @@ interface SettingsProps {
   settings: SettingsT;
   onChange: (patch: Partial<SettingsT>) => void;
   onClose: () => void;
+  onMeasureAgain?: () => void;
 }
 
 const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
@@ -36,7 +38,7 @@ function Fieldset({ legend, children }: { legend: string; children: ReactNode })
   );
 }
 
-export default function Settings({ open, settings, onChange, onClose }: SettingsProps) {
+export default function Settings({ open, settings, onChange, onClose, onMeasureAgain }: SettingsProps) {
   const { t, language } = useI18n();
   const volumeId = useId();
   const durationId = useId();
@@ -134,6 +136,17 @@ export default function Settings({ open, settings, onChange, onClose }: Settings
 
         {singing && (
           <Fieldset legend={t('settings.singing')}>
+            {settings.measuredRange && onMeasureAgain && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium">{t('voice.mine')}</p>
+                  <RangeLabel {...settings.measuredRange} />
+                </div>
+                <button type="button" onClick={onMeasureAgain} className="min-h-11 px-2 text-sm font-semibold text-accent-text">
+                  {t('settings.measure')}
+                </button>
+              </div>
+            )}
             <div className="space-y-1">
               <div className="flex justify-between text-sm">
                 <label htmlFor={toleranceId} className="font-medium">

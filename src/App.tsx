@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from './audio/engine';
 import Exercise from './components/Exercise';
 import { DegreeIcon, PianoIcon, TunerIcon, WaveIcon } from './components/icons';
@@ -37,7 +37,7 @@ import FunctionalExercise from './functional/components/FunctionalExercise';
 import FunctionalSingExercise from './functional/components/FunctionalSingExercise';
 import { useFunctionalSing } from './functional/app/useFunctionalSing';
 import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
-import { rangeForVoices } from './logic/voices';
+import { singingRange } from './logic/voices';
 import { practiceDays } from './logic/stats';
 import { usePersistentState, type PersistentState } from './app/usePersistentState';
 import { usePlayback } from './app/usePlayback';
@@ -86,6 +86,9 @@ function AppContent({
   const { t } = useI18n();
   const [{ round, lastQuestion }, dispatch] = useReducer(roundReducer, INITIAL_ROUND_STATE);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [measureAgain, setMeasureAgain] = useState(false);
+  const trainingStartRef = useRef<HTMLButtonElement>(null);
+  const focusAfterOnboarding = useRef(false);
   const [themesOpen, setThemesOpen] = useState(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>(null);
   // The page in view and the one the pager reopens on after an exercise: the page it started from (the app
@@ -106,7 +109,7 @@ function AppContent({
     },
   };
   const degrees = useFunctionalTraining({ settings, store: degreesStore });
-  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: rangeForVoices(settings.voices) });
+  const degreesSing = useFunctionalSing({ settings, store: degreesStore, singRange: singingRange(settings) });
   const degreesRunning = degrees.round !== null || degreesSing.round !== null;
   // Stats opens on Degrees from the Degrees page and during a functional exercise.
   const degreesContext = activePage === DEGREES_PAGE || degreesRunning;
@@ -257,7 +260,13 @@ function AppContent({
   }
 
   // First run: a short setup before the home screen (also re-run from Settings).
-  const onboarding = !settings.onboarded && !exerciseActive;
+  const onboarding = (measureAgain || !settings.onboarded) && !exerciseActive;
+  useEffect(() => {
+    if (!onboarding && focusAfterOnboarding.current) {
+      focusAfterOnboarding.current = false;
+      trainingStartRef.current?.focus();
+    }
+  }, [onboarding]);
 
   function goHome(): void {
     sing.leave();
@@ -381,7 +390,18 @@ function AppContent({
             onDismissSuggestion={dismissSuggestion}
           />
         ) : onboarding ? (
-          <Onboarding settings={settings} onDone={(patch) => updateSettings({ ...patch, onboarded: true })} />
+          <Onboarding
+            settings={settings}
+            rangeOnly={measureAgain}
+            onDone={(patch) => {
+              if (!measureAgain) {
+                setHomePage(TRAINING_PAGE);
+                focusAfterOnboarding.current = true;
+              }
+              updateSettings({ ...patch, onboarded: true });
+              setMeasureAgain(false);
+            }}
+          />
         ) : (
           <HomePager
             // Intervals, Degrees, Piano and Tuner: it opens on Intervals, and back from an
@@ -394,6 +414,7 @@ function AppContent({
                 icon: <WaveIcon />,
                 render: () => (
                   <Start
+                    buttonRef={trainingStartRef}
                     settings={settings}
                     onStart={handleStart}
                     onChange={updateSettings}
@@ -444,6 +465,13 @@ function AppContent({
         settings={settings}
         onChange={updateSettings}
         onClose={() => setSettingsOpen(false)}
+        onMeasureAgain={() => {
+          setSettingsOpen(false);
+          if (round) goHome();
+          else if (degreesSing.round) degreesSing.home();
+          else if (degrees.round) degrees.home();
+          setMeasureAgain(true);
+        }}
       />
 
       <Themes

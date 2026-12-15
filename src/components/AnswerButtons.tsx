@@ -11,6 +11,7 @@ interface AnswerButtonsProps {
   correct: IntervalId;
   answer: IntervalId | null;
   onAnswer: (id: IntervalId) => void;
+  placement?: { selected: IntervalId | null; ready: boolean };
 }
 
 type State = 'idle' | 'correct' | 'wrong' | 'muted';
@@ -31,10 +32,10 @@ function gridColumns(count: number): string {
   return `grid-cols-2 sm:grid-cols-3 ${spanOddLast} sm:[&>*:last-child:nth-child(odd)]:col-span-1`;
 }
 
-export default function AnswerButtons({ intervals: ids, correct, answer, comparing, onAnswer }: AnswerButtonsProps) {
+export default function AnswerButtons({ intervals: ids, correct, answer, comparing, onAnswer, placement }: AnswerButtonsProps) {
   const { t } = useI18n();
   const showSemitones = ids.length <= SEMITONE_LABEL_LIMIT;
-  const answered = answer !== null;
+  const answered = placement === undefined && answer !== null;
 
   // Three rows at most, including compound intervals. Span the full right column
   // and reserve 52 px plus an 8 px gap for the action, independent of the taller feedback row.
@@ -42,7 +43,7 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
     : ids.length <= 15 ? 'short-landscape:grid-cols-5' : 'short-landscape:grid-cols-6';
 
   return (
-    <div role="group" aria-label={t(answered ? 'answers.compare' : 'answers.group')} className={`grid gap-2 ${gridColumns(ids.length)} ${landscapeColumns} short-landscape:col-start-2 short-landscape:-row-start-4 short-landscape:-row-end-1 short-landscape:mb-15 short-landscape:auto-rows-fr short-landscape:gap-1.5 short-landscape:[&>*:last-child:nth-child(odd)]:col-span-1`}>
+    <div role="group" aria-label={t(answered ? 'answers.compare' : 'answers.group')} className={`grid gap-2 ${gridColumns(ids.length)} ${landscapeColumns} short-landscape:auto-rows-fr short-landscape:gap-1.5 short-landscape:[&>*:last-child:nth-child(odd)]:col-span-1 ${placement ? 'w-full short-landscape:col-start-2 short-landscape:row-start-1' : 'short-landscape:col-start-2 short-landscape:-row-start-4 short-landscape:-row-end-1 short-landscape:mb-15'}`}>
       {ids.map((id, index) => {
         const interval = getInterval(id);
         let state: State = 'idle';
@@ -51,8 +52,8 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
           else if (id === answer) state = 'wrong';
           else state = 'muted';
         }
-        const lit = comparing === id;
-        const style = lit && state === 'muted'
+        const lit = placement ? placement.selected === id : comparing === id;
+        const style = lit && (placement || state === 'muted')
           ? 'border-accent-strong bg-accent-soft text-accent-text'
           : STYLES[state] + (lit ? ' ring-2 ring-accent-strong ring-inset' : '');
         const suffix =
@@ -64,7 +65,8 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
           <button
             key={id}
             type="button"
-            aria-keyshortcuts={ANSWER_KEYS[index]}
+            aria-keyshortcuts={placement ? undefined : ANSWER_KEYS[index]}
+            disabled={placement && (!placement.ready || (placement.selected !== null && !lit))}
             aria-current={lit || undefined}
             onClick={(event) => {
               if (answered && answer === id && event.detail > 1) return;
