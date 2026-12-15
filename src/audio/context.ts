@@ -32,6 +32,8 @@ export function setAudioSession(type: 'play-and-record' | 'playback', preserveCa
 
 export const INTERRUPTION_GRACE_MS = 1500;
 export const RESUME_TIMEOUT_MS = 1500;
+/** Opening a suspended output can take longer than interruption recovery. */
+export const PLAYBACK_START_TIMEOUT_MS = 3000;
 
 export function audioIsHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -91,7 +93,8 @@ export function resumeWithin(context: AudioContext, ms = RESUME_TIMEOUT_MS, sign
 
 /** Playback can be scheduled when a browser acknowledges resume but remains suspended. */
 export function resumeForPlayback(context: AudioContext, signal?: AbortSignal): Promise<boolean> {
-  return resume(context, RESUME_TIMEOUT_MS, signal, true);
+  const timeout = context.state === 'suspended' ? PLAYBACK_START_TIMEOUT_MS : RESUME_TIMEOUT_MS;
+  return resume(context, timeout, signal, true);
 }
 
 /** Lets capture recover by itself, then makes one bounded resume attempt per interruption. */

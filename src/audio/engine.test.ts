@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudioContext } from '../test/audioContext';
-import { RESUME_TIMEOUT_MS } from './context';
+import { PLAYBACK_START_TIMEOUT_MS, RESUME_TIMEOUT_MS } from './context';
 import type * as Engine from './engine';
 import { intervalNotes, noteRelease, noteSchedule, overlapBudget, scheduleTotal, sequenceNotes } from './envelope';
 import { midiToFrequency } from './midi';
@@ -83,7 +83,34 @@ describe('playback interruption', () => {
     expect(context().oscillators).toHaveLength(1);
   });
 
-  it('waits at most RESUME_TIMEOUT_MS and rejects stalled playback', async () => {
+  it('waits for an explicit schedule after a slow audio output startup', async () => {
+    await engine.unlockAudio();
+    const audio = context();
+    audio.resume.mockImplementation(() => new Promise(() => undefined));
+    audio.setState('suspended');
+
+    // The output can finish opening just after the ordinary recovery deadline.
+    const playing = engine.playSequence([60, 62], options).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(RESUME_TIMEOUT_MS + 20);
+    expect(audio.oscillators).toHaveLength(0);
+    audio.setState('running');
+
+    expect(await playing).toMatchObject({ total: expect.any(Number) });
+    expect(audio.oscillators).toHaveLength(2);
+  });
+
+  it('rejects a stalled output startup at the playback deadline', async () => {
+    await engine.unlockAudio();
+    const audio = context();
+    audio.resume.mockImplementation(() => new Promise(() => undefined));
+    audio.setState('suspended');
+    const result = expect(engine.playSequence([60, 62], options)).rejects.toThrow('audio-blocked');
+    await vi.advanceTimersByTimeAsync(PLAYBACK_START_TIMEOUT_MS);
+    await result;
+    expect(audio.oscillators).toHaveLength(0);
+  });
+
+  it('waits at most RESUME_TIMEOUT_MS and rejects stalled interrupted playback', async () => {
     await engine.unlockAudio();
     const audio = context();
     audio.resume.mockImplementation(() => new Promise(() => undefined));
