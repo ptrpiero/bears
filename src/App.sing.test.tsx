@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { formatSignedCents, spokenNoteName } from './i18n/format';
 import { midiToFrequency } from './audio/midi';
-import { CLOSE_FACTOR, END_SILENCE_MS, HIT_HOLD_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS, QUIET_AFTER_START_MS } from './logic/attempt';
+import { CLOSE_FACTOR, END_SILENCE_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NOTE_HOLD_MS, NO_VOICE_HINT_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { intervalsForSingLevel, singPool } from './logic/levels';
 import type { IntervalId } from './logic/intervals';
 import { SING_DIRECTIONS } from './logic/modes';
@@ -12,7 +12,8 @@ import { ANNOUNCE_MS } from './logic/announce';
 import { rangeForVoices } from './logic/voices';
 import { masteryWindow, levelDownWindow } from './logic/mastery';
 import { dayKey, type Attempt } from './logic/stats';
-import type { Settings } from './logic/settings';
+import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings } from './logic/settings';
+import { HOLD_RING_LENGTH } from './components/holdRing';
 import { loadSettings, loadStats } from './storage';
 import { dialog, headerButton, renderApp, trainingStart } from './test/app';
 import { engine } from './test/audio';
@@ -93,11 +94,12 @@ describe('singing flow', () => {
     expect(mic.starts).toBe(1);
   });
 
-  it('asks for the microphone on Start and plays only the start note', async () => {
-    await startSinging();
+  it.each([NOTE_DURATION_MIN, NOTE_DURATION_MAX])('on Start asks for the mic and plays the reference with noteDuration %s', async (noteDuration) => {
+    await startSinging({ noteDuration });
     expect(mic.starts).toBe(1);
     expect(engine.playNote).toHaveBeenCalledTimes(1);
-    expect(engine.playNote).toHaveBeenCalledWith(62, expect.anything());
+    expect(engine.playNote).toHaveBeenCalledWith(62, expect.objectContaining({ duration: noteDuration * 1.6 }));
+    expect(screen.queryByRole('progressbar', { name: en['sing.noteHeld'] })).not.toBeInTheDocument();
     expect(engine.playInterval).not.toHaveBeenCalled();
     expect(recordButton()).toHaveClass('short-landscape:size-16');
     expect(stars(3)).toBeInTheDocument();
@@ -373,11 +375,11 @@ describe('singing flow', () => {
     expect(screen.queryByText(en['sing.quiet'])).not.toBeInTheDocument();
   });
 
-  it('the target note held for HIT_HOLD_MS finishes the round without waiting for silence', async () => {
+  it('the target note held for NOTE_HOLD_MS finishes the round without waiting for silence', async () => {
     const { user, q } = await startSinging();
     await user.click(recordButton());
     mic.advance(QUIET_AFTER_START_MS);
-    mic.hold(midiToFrequency(q.endMidi), HIT_HOLD_MS - FRAME_MS);
+    mic.hold(midiToFrequency(q.endMidi), NOTE_HOLD_MS - FRAME_MS);
     expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
     mic.hold(midiToFrequency(q.endMidi), 2 * FRAME_MS);
     expect(result(en['sing.hit'])).toBeInTheDocument();
@@ -386,13 +388,40 @@ describe('singing flow', () => {
     expect(nextButton()).toHaveFocus();
   });
 
-  it('a wrong note sung without pause ends after MAX_ATTEMPT_MS', async () => {
+  it('closes a held miss on the same frame that fills the ring and resets it on retry', async () => {
+    const { user, q } = await startSinging();
+    await user.click(recordButton());
+    const ring = screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
+    const frequency = midiToFrequency(q.endMidi + 4);
+    mic.advance(QUIET_AFTER_START_MS);
+    mic.hold(frequency, NOTE_HOLD_MS - FRAME_MS);
+    mic.advance(-1);
+    mic.emit(frequency);
+    expect(ring).toHaveAttribute('aria-valuenow', String(HOLD_RING_LENGTH - 1));
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
+
+    mic.advance(1);
+    mic.emit(frequency);
+    expect(ring).toHaveAttribute('aria-valuenow', String(HOLD_RING_LENGTH));
+    expect(ring).not.toBeInTheDocument();
+    expect(result(en['sing.miss'])).toBeInTheDocument();
+    expect(stars(2)).toBeInTheDocument();
+
+    await user.click(recordButton());
+    expect(screen.getByRole('progressbar', { name: en['sing.noteHeld'] })).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('times out when notes keep changing without a hold or a pause', async () => {
     const { user, q } = await startSinging();
     await user.click(recordButton());
     mic.advance(QUIET_AFTER_START_MS);
-    mic.hold(midiToFrequency(q.endMidi + 4), MAX_ATTEMPT_MS - 2 * FRAME_MS);
+    const segment = NOTE_HOLD_MS / 2;
+    for (let elapsed = 0; elapsed < MAX_ATTEMPT_MS; elapsed += segment) {
+      const midi = q.endMidi + 4 + 2 * ((elapsed / segment) % 2);
+      mic.hold(midiToFrequency(midi), segment - FRAME_MS);
+    }
     expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
-    mic.hold(midiToFrequency(q.endMidi + 4), 3 * FRAME_MS);
+    mic.emit(midiToFrequency(q.endMidi + 4));
     expect(result(en['sing.miss'])).toBeInTheDocument();
     expect(stars(2)).toBeInTheDocument();
   });
@@ -529,7 +558,7 @@ describe('singing flow', () => {
 
 describe('hold ring', () => {
   const holdRing = () => screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
-  const percent = (ms: number) => String(Math.round((Math.min(ms, MIN_NOTE_MS) / MIN_NOTE_MS) * 100));
+  const percent = (ms: number) => String(Math.round(ms / NOTE_HOLD_MS * HOLD_RING_LENGTH));
 
   it('fills while a note is held, starts again on a new note, and leaves with the attempt', async () => {
     const { user, q } = await startSinging();
@@ -546,12 +575,12 @@ describe('hold ring', () => {
     mic.emit(midiToFrequency(q.endMidi + 1));
     expect(holdRing()).toHaveAttribute('aria-valuenow', '0');
     mic.advance(FRAME_MS);
-    mic.hold(midiToFrequency(q.endMidi + 1), MIN_NOTE_MS);
-    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+    mic.hold(midiToFrequency(q.endMidi + 1), MIN_NOTE_MS - FRAME_MS);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', percent(MIN_NOTE_MS));
 
-    // Once the voice stops the captured note stays full until the attempt ends.
+    // Silence keeps the captured fraction until it ends the attempt.
     mic.hold(null, END_SILENCE_MS - 2 * FRAME_MS);
-    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+    expect(holdRing()).toHaveAttribute('aria-valuenow', percent(MIN_NOTE_MS));
     mic.hold(null, 2 * FRAME_MS);
     expect(result(en['sing.miss'])).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
@@ -567,17 +596,18 @@ describe('hold ring', () => {
     for (const midi of [q.endMidi + 0.5, q.endMidi]) {
       await user.click(screen.getByRole('button', { name: en['sing.record'] }));
       mic.advance(QUIET_AFTER_START_MS);
+      const ring = holdRing();
       const seen: string[] = [];
-      for (let i = 0; i < MIN_NOTE_MS / FRAME_MS + 2; i++) {
+      for (let elapsed = 0; elapsed <= NOTE_HOLD_MS; elapsed += FRAME_MS) {
         mic.emit(midiToFrequency(midi));
         mic.advance(FRAME_MS);
-        seen.push(holdRing().getAttribute('aria-valuenow') ?? '');
+        seen.push(ring.getAttribute('aria-valuenow') ?? '');
       }
       values.push(seen);
-      await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+      expect(ring).not.toBeInTheDocument();
     }
     expect(values[0]).toEqual(values[1]);
-    expect(values[0]?.at(-1)).toBe('100');
+    expect(values[0]?.at(-1)).toBe(String(HOLD_RING_LENGTH));
   });
 
   it('a short blip after a captured note does not empty it once the voice stops', async () => {
@@ -586,10 +616,10 @@ describe('hold ring', () => {
     mic.advance(QUIET_AFTER_START_MS);
     mic.hold(midiToFrequency(q.endMidi + 4), NOTE_MS);
     mic.hold(midiToFrequency(q.endMidi), FRAME_MS);
-    expect(Number(holdRing().getAttribute('aria-valuenow'))).toBeLessThan(100);
+    expect(holdRing()).toHaveAttribute('aria-valuenow', percent(FRAME_MS));
     mic.hold(null, 4 * FRAME_MS);
-    // The attempt will evaluate the earlier note, so the ring says a note was captured.
-    expect(holdRing()).toHaveAttribute('aria-valuenow', '100');
+    // The attempt will evaluate the earlier note, so the ring restores its hold fraction.
+    expect(holdRing()).toHaveAttribute('aria-valuenow', percent(NOTE_MS));
   });
 });
 
@@ -638,8 +668,8 @@ describe('singing without sight', () => {
     expect(vibrate).not.toHaveBeenCalled();
     mic.hold(midiToFrequency(q.endMidi), ANNOUNCE_MS);
     expect(vibrate).toHaveBeenCalledTimes(1);
-    // Staying in the band does not vibrate again (short of HIT_HOLD_MS, which ends the attempt).
-    mic.hold(midiToFrequency(q.endMidi), HIT_HOLD_MS - ANNOUNCE_MS - 2 * FRAME_MS);
+    // Staying in the band does not vibrate again (short of NOTE_HOLD_MS, which ends the attempt).
+    mic.hold(midiToFrequency(q.endMidi), NOTE_HOLD_MS - ANNOUNCE_MS - 2 * FRAME_MS);
     expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
     expect(vibrate).toHaveBeenCalledTimes(1);
   });

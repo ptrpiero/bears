@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../logic/attempt';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../logic/attempt';
 import { midiToFrequency } from '../audio/midi';
 import { levelsForExperience, EXPERIENCES } from '../logic/levels';
 import { HOLD_GAP_MS, HOLD_MS } from '../logic/hold';
@@ -407,8 +407,13 @@ describe('onboarding', () => {
       await user.click(screen.getByRole('button', { name: en['sing.record'] }));
       mic.advance(QUIET_AFTER_START_MS);
       // Both octave errors are in tune by pitch class. Only the first item allows the fold.
-      mic.hold(midiToFrequency(item.endMidi + (i === 1 ? 0 : -12)), MIN_NOTE_MS + 2 * FRAME_MS);
-      await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+      const frequency = midiToFrequency(item.endMidi + (i === 1 ? 0 : -12));
+      if (i === vocal.length - 1) {
+        mic.hold(frequency, NOTE_HOLD_MS);
+      } else {
+        mic.hold(frequency, MIN_NOTE_MS + 2 * FRAME_MS);
+        await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+      }
       expect(screen.getByText(en['placement.noted'])).toBeInTheDocument();
     }
     await screen.findByRole('heading', { name: en['placement.result'] });

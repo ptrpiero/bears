@@ -4,7 +4,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { midiToFrequency } from './audio/midi';
 import { HOLD_RING_LENGTH } from './components/holdRing';
-import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from './logic/attempt';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { MAX_POINTS } from './logic/points';
 import type { Settings } from './logic/settings';
 import { rangeForVoices } from './logic/voices';
@@ -13,7 +13,7 @@ import { engine } from './test/audio';
 import { degreeSymbol, loadFunctional } from './test/functional';
 import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
 import { en, spokenDegree, t } from './test/i18n';
-import { mic, NOTE_MS, singAttempt } from './test/mic';
+import { FRAME_MS, mic, NOTE_MS, singAttempt } from './test/mic';
 import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
 import { dayKey } from './logic/days';
 
@@ -247,15 +247,26 @@ describe('Degrees: Sing', () => {
     expect(stars(MAX_POINTS, true)).toBeInTheDocument();
   });
 
-  it('the hold ring shows how long the note has been held', async () => {
+  it('fills the ring and ends a held miss at NOTE_HOLD_MS', async () => {
     const { user, q } = await startSinging();
     await user.click(recordButton());
     mic.advance(QUIET_AFTER_START_MS);
     const ring = screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
     expect(ring).toHaveAttribute('aria-valuenow', '0');
-    // Off pitch: the ring fills all the same (it is not a hint).
-    mic.hold(midiToFrequency(q.midi + 3), MIN_NOTE_MS);
+
+    const frequency = midiToFrequency(q.midi + 3);
+    mic.hold(frequency, MIN_NOTE_MS);
+    expect(ring).toHaveAttribute('aria-valuenow', String(Math.round(MIN_NOTE_MS / NOTE_HOLD_MS * HOLD_RING_LENGTH)));
+    mic.hold(frequency, NOTE_HOLD_MS - MIN_NOTE_MS - 2 * FRAME_MS);
+    expect(ring).toBeInTheDocument();
+    expect(Number(ring.getAttribute('aria-valuenow'))).toBeLessThan(HOLD_RING_LENGTH);
+    expect(screen.getByRole('button', { name: en['sing.stop'] })).toBeInTheDocument();
+
+    mic.emit(frequency);
     expect(ring).toHaveAttribute('aria-valuenow', String(HOLD_RING_LENGTH));
+    expect(ring).not.toBeInTheDocument();
+    expect(visible(en['sing.miss'])).toBeInTheDocument();
+    expect(stars(MAX_POINTS - 1)).toBeInTheDocument();
   });
 
   it('leaves the new cadence and round alone when permission arrives after Skip', async () => {

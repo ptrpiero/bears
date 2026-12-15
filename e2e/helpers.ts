@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { createT, type Language, type TranslationKey } from '../src/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
-import { MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
 import { spokenNoteName, type AccidentalPreference } from '../src/i18n/format';
 import { midiToFrequency } from '../src/audio/midi';
 import { HOLD_RING_LENGTH } from '../src/components/holdRing';
@@ -79,12 +79,15 @@ export function parseKeyStrip(label: string, language: Language = 'en', accident
  */
 export const SING_MS = QUIET_AFTER_START_MS + 2 * MIN_NOTE_MS;
 
-/** Hold a simulated note until the capture pipeline has heard it, then let the exercise judge it. */
+/** Hold through the minimum captured duration, then let silence end the attempt. */
 export async function singStableNote(voice: FakeVoice, midi: number, holdRing: Locator, result: Locator): Promise<void> {
+  const captured = Math.ceil(MIN_NOTE_MS / NOTE_HOLD_MS * HOLD_RING_LENGTH);
   await voice.sing(midiToFrequency(midi));
-  const held = holdRing.and(holdRing.page().locator(`[aria-valuenow="${HOLD_RING_LENGTH}"]`));
   try {
-    await expect(held.or(result).first()).toBeVisible();
+    await expect.poll(async () => {
+      if (await result.isVisible()) return true;
+      return holdRing.evaluateAll(([ring], minimum) => Number(ring?.getAttribute('aria-valuenow')) >= minimum, captured);
+    }).toBe(true);
   } finally {
     await voice.silence();
   }

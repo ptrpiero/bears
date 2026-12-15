@@ -1,3 +1,4 @@
+/** Segments sung samples for the hold ring, attempt timing and pitch evaluation. */
 import { foldCents, frequencyToMidi, type SingJudge } from './singing';
 
 /** A microphone reading: pitch as fractional MIDI, or null when there is no voice. */
@@ -28,8 +29,8 @@ export const SPLIT_CENTS = 70;
 export const MAX_GAP_MS = 150;
 /** Silence that ends the attempt after a note. */
 export const END_SILENCE_MS = 900;
-/** The target note held this long, within the tolerance, ends the attempt at once as a hit. */
-export const HIT_HOLD_MS = 2000;
+/** A stable note held this long ends the attempt, whatever its pitch. */
+export const NOTE_HOLD_MS = 2000;
 /** Maximum duration of an attempt from the first useful sample. */
 export const MAX_ATTEMPT_MS = 15000;
 /** Up to how many times the tolerance a missed attempt counts as "close". */
@@ -126,19 +127,14 @@ export function segmentNotes(samples: readonly Sample[]): SungNote[] {
 }
 
 /**
- * How far the note being sung is towards counting as a note, from 0 to 1 (drawn as the hold ring
- * around the record button). Pitch-neutral, so it tells nothing about the target: it grows with the
- * current stretch of stable voice (the same rule as `segmentNotes`) and is 1 once that stretch has
- * lasted MIN_NOTE_MS. A new note (a jump beyond SPLIT_CENTS, a gap longer than MAX_GAP_MS) starts
- * again from 0; once the voice stops, it stays at 1 if a note was captured (the attempt will
- * evaluate it), else it is 0.
+ * Pitch-neutral fraction of the hold needed to finish the attempt. A pitch jump or long gap
+ * begins a new hold. During silence, keep the fraction of the last note that lasted MIN_NOTE_MS.
  */
 export function noteProgress(samples: readonly Sample[], now: number): number {
   const runs = stableRuns(samples);
-  const current = runs[runs.length - 1];
-  if (!current) return 0;
-  if (now - current.end <= MAX_GAP_MS) return Math.min(1, (current.end - current.start) / MIN_NOTE_MS);
-  return runs.some(isNote) ? 1 : 0;
+  const current = runs.at(-1);
+  const held = current && now - current.end <= MAX_GAP_MS ? current : runs.filter(isNote).at(-1);
+  return held ? Math.min(1, (held.end - held.start) / NOTE_HOLD_MS) : 0;
 }
 
 /** Time of the last voiced sample, or null if there was never any voice. */
@@ -227,25 +223,14 @@ export function evaluateAttempt(
   return note ? evaluateNote(note, targetMidi, tolerance, options) : null;
 }
 
-/**
- * The attempt is over: time is up, a note was followed by END_SILENCE_MS of silence, or the
- * last note has lasted HIT_HOLD_MS and is a hit (the user need not stop singing to get the result).
- * Ending on a held hit evaluates the same last note, so `evaluateAttempt` then returns a hit.
- */
-export function isAttemptOver(
-  samples: readonly Sample[],
-  now: number,
-  targetMidi: number,
-  tolerance: number,
-  options?: JudgeOptions,
-): boolean {
+/** Ends on a held note, silence after a captured note, or the overall time limit. */
+export function isAttemptOver(samples: readonly Sample[], now: number): boolean {
   const first = samples[0];
   if (!first) return false;
   if (now - first.time >= MAX_ATTEMPT_MS) return true;
-  const notes = segmentNotes(samples);
-  const last = notes[notes.length - 1];
+  const last = stableRuns(samples).filter(isNote).at(-1);
   if (!last) return false;
-  if (last.end - last.start >= HIT_HOLD_MS && evaluateNote(last, targetMidi, tolerance, options).hit) return true;
+  if (last.end - last.start >= NOTE_HOLD_MS) return true;
   const lastVoice = lastVoicedTime(samples);
   return lastVoice !== null && now - lastVoice >= END_SILENCE_MS;
 }
