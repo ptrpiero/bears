@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { shortcutFor } from '../logic/shortcuts';
+import { shortcutFor } from '../core/intervals/logic/shortcuts';
 
 /** Section-local only. Screen readers can consume keys in browse mode, so every action keeps its button. */
 export function exerciseShortcuts(actions: {

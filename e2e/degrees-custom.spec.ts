@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '../src/logic/settings';
+import { DEFAULT_SETTINGS } from '../src/core/settings/logic/settings';
 import { customSpec, degreeSymbol, longestCadenceMs, MIN_CUSTOM_DEGREES } from '../src/test/functional';
 import { degreeName } from '../src/test/i18n';
 import type { Locator } from '@playwright/test';

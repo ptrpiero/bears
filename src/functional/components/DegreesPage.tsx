@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useI18n } from '../../i18n';
+import { useI18n } from '../../core/i18n';
 import { useSpokenDegree } from './useDegreeName';
-import OptionSheet from '../../components/OptionSheet';
-import StartButton from '../../components/StartButton';
-import { chipClass } from '../../components/chips';
-import { PracticeToggle, SingSetup } from '../../components/PracticeChoice';
-import type { Practice, Settings } from '../../logic/settings';
+import OptionSheet from '../../core/ui/components/OptionSheet';
+import StartButton from '../../core/ui/components/StartButton';
+import { chipClass } from '../../core/ui/components/chips';
+import { PracticeToggle, SingSetup } from '../../core/ui/components/PracticeChoice';
+import type { Practice, Settings } from '../../core/settings/logic/settings';
 import CustomDegreesSheet from './CustomDegreesSheet';
 import { hasAltered, type DegreeId } from '../logic/degrees';
 import type { CustomSet } from '../logic/data';

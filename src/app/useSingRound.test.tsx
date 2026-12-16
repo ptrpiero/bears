@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { sanitizeSettings } from '../logic/settings';
+import { sanitizeSettings } from '../core/settings/logic/settings';
 import { question } from '../test/questions';
 import type { Round } from './round';
 import { useSingRound } from './useSingRound';

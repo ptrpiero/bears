@@ -1,21 +1,21 @@
 import { useId, useState, type ReactNode } from 'react';
-import { playOptions } from '../logic/settings';
-import { playNote } from '../audio/engine';
-import { useI18n } from '../i18n';
-import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../i18n/format';
-import { modeLabel } from '../i18n/labels';
-import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../i18n/translations';
-import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
-import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../logic/settings';
+import { playOptions } from '../core/settings/logic/settings';
+import { playNote } from '../core/audio/engine';
+import { useI18n } from '../core/i18n';
+import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../core/i18n/format';
+import { modeLabel } from '../core/i18n/labels';
+import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../core/i18n/translations';
+import { MODES, modeForPractice, SING_MODES, type Mode } from '../core/intervals/logic/modes';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../core/singing/logic/singing';
+import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../core/settings/logic/settings';
 import type { useInstallPrompt } from '../useInstallPrompt';
-import { logoSrc } from '../logic/palettes';
-import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from './icons';
-import Modal from './Modal';
-import RangeLabel from './RangeLabel';
-import { ModeIcon } from './ModeIcon';
+import { logoSrc } from '../core/theme/logic/palettes';
+import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from '../core/ui/components/icons';
+import Modal from '../core/ui/components/Modal';
+import RangeLabel from '../core/music/components/RangeLabel';
+import { ModeIcon } from '../core/intervals/components/ModeIcon';
 import Privacy from './Privacy';
-import Segmented from './Segmented';
+import Segmented from '../core/ui/components/Segmented';
 
 interface SettingsProps {
   open: boolean;

@@ -1,10 +1,10 @@
-import { useI18n } from '../../i18n';
-import { formatDecimal, formatPercent } from '../../i18n/format';
+import { useI18n } from '../../core/i18n';
+import { formatDecimal, formatPercent } from '../../core/i18n/format';
 import { dayKey, keyToDate } from '../../shared/logic/days';
-import { MAX_POINTS } from '../../logic/points';
-import type { Practice } from '../../logic/settings';
-import { Card, Empty, GrowthChart, Tile } from '../../components/statsParts';
-import { StarIcon } from '../../components/icons';
+import { MAX_POINTS } from '../../core/singing/logic/points';
+import type { Practice } from '../../core/settings/logic/settings';
+import { Card, Empty, GrowthChart, Tile } from '../../core/ui/components/statsParts';
+import { StarIcon } from '../../core/ui/components/icons';
 import type { FunctionalData } from '../logic/data';
 import { CHROMATIC_DEGREES, degreeSymbol, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
 import { chordRoots, romanNumeral } from '../logic/chords';

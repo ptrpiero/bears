@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import { useMicPitch } from '../audio/useMicPitch';
-import { useI18n } from '../i18n';
-import { formatSignedCents } from '../i18n/format';
+import { useMicPitch } from '../core/audio/useMicPitch';
+import { useI18n } from '../core/i18n';
+import { formatSignedCents } from '../core/i18n/format';
 import { nextAnnouncement, NO_ANNOUNCEMENT, type Announcement } from '../shared/logic/announce';
 import { EMPTY_HOLD, TUNER_HOLD_MS, updateHold } from '../shared/logic/hold';
-import { frequencyToMidi, splitNoteName } from '../logic/singing';
+import { frequencyToMidi, splitNoteName } from '../core/singing/logic/singing';
 import {
   EMPTY_TUNER, pushTrail, TUNER_RANGE_CENTS, TUNER_REFERENCE_LEAVE_CENTS, tunerReading,
   tunerPosition, tunerTuneStatus, updateTuner, type TrailSample, type TuneStatus, type TunerState,
-} from '../logic/tuner';
+} from '../core/singing/logic/tuner';
 import { watchTunerCanvas } from './tunerCanvas';
 import { useTunerReference } from './useTunerReference';
 

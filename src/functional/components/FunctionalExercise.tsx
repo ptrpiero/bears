@@ -1,9 +1,9 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode, type Ref } from 'react';
-import { ArrowRightIcon, CadenceIcon, CheckIcon, ChordIcon, CrossIcon, MelodyIcon, NoteIcon, PlayIcon } from '../../components/icons';
-import SessionBar from '../../components/SessionBar';
-import SuggestionBanner from '../../components/SuggestionBanner';
-import Waveform from '../../components/Waveform';
-import { useI18n } from '../../i18n';
+import { ArrowRightIcon, CadenceIcon, CheckIcon, ChordIcon, CrossIcon, MelodyIcon, NoteIcon, PlayIcon } from '../../core/ui/components/icons';
+import SessionBar from '../../core/ui/components/SessionBar';
+import SuggestionBanner from '../../core/ui/components/SuggestionBanner';
+import Waveform from '../../core/ui/components/Waveform';
+import { useI18n } from '../../core/i18n';
 import { isAnswered, type FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import { chordPath, chordSymbol, romanNumeral } from '../logic/chords';

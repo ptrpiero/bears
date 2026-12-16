@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { unlockAudio } from '../../audio/engine';
-import { useMicFrames } from '../../app/useMicFrames';
-import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../logic/points';
-import type { Settings } from '../../logic/settings';
+import { unlockAudio } from '../../core/audio/engine';
+import { useMicFrames } from '../../core/singing/app/useMicFrames';
+import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../core/singing/logic/points';
+import type { Settings } from '../../core/settings/logic/settings';
 import type { DegreeId } from '../logic/degrees';
 import { activeCustomSpec, playableLevel, specOf, type FunctionalLevel, type LevelRef } from '../logic/levels';
 import { pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';

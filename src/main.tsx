@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import App from './App';
-import { LANGUAGES, isLocaleLoaded, loadLocale, resolveLanguage } from './i18n/translations';
-import { loadSettings } from './storage';
+import { LANGUAGES, isLocaleLoaded, loadLocale, resolveLanguage } from './core/i18n/translations';
+import { loadSettings } from './core/storage/storage';
 // Display font, self-hosted (CSP `font-src 'self'`) and precached by the service worker: Nunito, latin
 // subset, the only weight used (bold). Text in `font-display` with another weight needs that weight's CSS here.
 import '@fontsource/nunito/latin-700.css';

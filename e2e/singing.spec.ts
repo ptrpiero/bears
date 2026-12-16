@@ -1,6 +1,6 @@
-import { OCTAVE_VERIFIED_FROM_LEVEL } from '../src/logic/singing';
+import { OCTAVE_VERIFIED_FROM_LEVEL } from '../src/core/singing/logic/singing';
 import { midiToFrequency } from '../src/shared/audio/midi';
-import { HOLD_RING_LENGTH } from '../src/components/holdRing';
+import { HOLD_RING_LENGTH } from '../src/core/singing/components/holdRing';
 import { test, expect } from './fixtures';
 import { en, OFF_PITCH, t } from './helpers';
 import { home } from './pages/home';

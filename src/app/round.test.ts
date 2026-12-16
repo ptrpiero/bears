@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Question } from '../logic/question';
+import type { Question } from '../core/intervals/logic/question';
 import { INITIAL_ROUND_STATE, roundReducer, type RoundState } from './round';
 
 const first: Question = { intervalId: 'M3', direction: 'ascending', startMidi: 60, endMidi: 64 };

@@ -1,5 +1,5 @@
 import type { useIntervalTraining } from '../app/useIntervalTraining';
-import type { Settings } from '../logic/settings';
+import type { Settings } from '../core/settings/logic/settings';
 import Exercise from './Exercise';
 import SingExercise from './SingExercise';
 

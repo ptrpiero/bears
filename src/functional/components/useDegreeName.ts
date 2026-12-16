@@ -1,4 +1,4 @@
-import { useI18n } from '../../i18n';
+import { useI18n } from '../../core/i18n';
 import { chordQuality } from '../logic/chords';
 import { degreeAccidental, type DegreeId, type Mode } from '../logic/degrees';
 

@@ -32,7 +32,7 @@
  * `ScheduledNote` is structurally the engine's type (story #121, `audio/engine.ts`), defined here so the domain
  * imports no engine code: the hooks pass the notes straight through.
  */
-import type { Timbre } from '../../logic/settings';
+import type { Timbre } from '../../core/settings/logic/settings';
 import { voiceCadence } from './cadences';
 import { chordPath, voiceChordPath, voiceNear, type VoicedChord } from './chords';
 import type { DegreeId, Mode } from './degrees';

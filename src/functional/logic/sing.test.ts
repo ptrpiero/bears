@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHROMATIC_DEGREES, DEGREE_SEMITONES } from './degrees';
-import { MAX_POINTS, type Points } from '../../logic/points';
+import { MAX_POINTS, type Points } from '../../core/singing/logic/points';
 import { FUNCTIONAL_LEVELS } from './levels';
 import { isSungLevelMastered, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, singLevelUpFor, sungDegree, sungOtherDegree } from './sing';
 import type { SungRound } from './sung';

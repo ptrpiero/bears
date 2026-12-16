@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '../../logic/settings';
+import { DEFAULT_SETTINGS } from '../../core/settings/logic/settings';
 import { engine } from '../../test/audio';
 import { fq, functionalQuestions, scheduledNotes } from '../../test/functionalQuestions';
 import { emptyFunctionalData } from '../logic/data';

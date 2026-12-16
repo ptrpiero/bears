@@ -1,14 +1,14 @@
 /** Free 88-key keyboard with physical shortcuts, octave navigation and a timed, live readout. */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { startHeldNote, unlockAudio, type HeldNote } from '../audio/engine';
-import { useI18n } from '../i18n';
-import { pianoIntervalName } from '../i18n/labels';
+import { startHeldNote, unlockAudio, type HeldNote } from '../core/audio/engine';
+import { useI18n } from '../core/i18n';
+import { pianoIntervalName } from '../core/i18n/labels';
 import {
   computerKeyOffset, FIRST_KEY, HIGHEST_BASE_C, intervalBetween, LOWEST_BASE_C, MIDDLE_C, PIANO_KEYS, PIANO_WIDTH_REM,
   orderedPair, readKey, readoutRemaining, shiftBaseC, type KeyReading, type PianoReading,
-} from '../logic/piano';
-import type { Settings } from '../logic/settings';
-import { ArrowLeftIcon, ArrowRightIcon } from './icons';
+} from '../core/music/logic/piano';
+import type { Settings } from '../core/settings/logic/settings';
+import { ArrowLeftIcon, ArrowRightIcon } from '../core/ui/components/icons';
 import PianoKey from './PianoKey';
 
 export interface PianoReplay {

@@ -1,6 +1,6 @@
-import { buildLayout, COMPUTER_CODES, FIRST_KEY, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../src/logic/piano';
-import { pianoIntervalName } from '../src/i18n/labels';
-import { noteName, spokenNoteName } from '../src/i18n/format';
+import { buildLayout, COMPUTER_CODES, FIRST_KEY, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../src/core/music/logic/piano';
+import { pianoIntervalName } from '../src/core/i18n/labels';
+import { noteName, spokenNoteName } from '../src/core/i18n/format';
 import { test, expect, type Page } from './fixtures';
 import { en, t, templatePattern } from './helpers';
 import { home } from './pages/home';

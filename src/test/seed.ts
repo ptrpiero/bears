@@ -1,7 +1,7 @@
-import { emptyHistory, recordAttempt, type Attempt, type StatsHistory } from '../logic/stats';
-import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../logic/adaptive';
-import { sanitizeSettings, type Practice, type Settings } from '../logic/settings';
-import { saveAdaptive, saveSettings, saveStats } from '../storage';
+import { emptyHistory, recordAttempt, type Attempt, type StatsHistory } from '../core/intervals/logic/stats';
+import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../core/intervals/logic/adaptive';
+import { sanitizeSettings, type Practice, type Settings } from '../core/settings/logic/settings';
+import { saveAdaptive, saveSettings, saveStats } from '../core/storage/storage';
 import type { FunctionalData } from '../functional/logic/data';
 import { saveFunctional } from '../functional/storage';
 import { functionalData, type FunctionalSeed } from './functional';

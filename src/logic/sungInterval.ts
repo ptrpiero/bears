@@ -1,5 +1,5 @@
-import { getInterval, SING_INTERVAL_IDS, type IntervalId } from './intervals';
-import type { Direction } from './modes';
+import { getInterval, SING_INTERVAL_IDS, type IntervalId } from '../core/intervals/logic/intervals';
+import type { Direction } from '../core/intervals/logic/modes';
 
 /** Recognize the nearest tuned interval from the reference note, folding compound distances to simple intervals. */
 export function sungInterval(

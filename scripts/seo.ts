@@ -1,4 +1,4 @@
-import { LOCALE_METADATA } from '../src/i18n/localeMetadata.ts';
+import { LOCALE_METADATA } from '../src/core/i18n/localeMetadata.ts';
 
 export const origin = 'https://www.getbears.app';
 export const locales = Object.values(LOCALE_METADATA);

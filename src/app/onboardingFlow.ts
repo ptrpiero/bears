@@ -1,7 +1,7 @@
 /** The choices and navigation shared by first-run setup and the range-only visit from Settings. */
-import { levelsForExperience, type Experience } from '../logic/levels';
-import type { Settings } from '../logic/settings';
-import { voicesForRange, type NoteRange, type Voice } from '../logic/voices';
+import { levelsForExperience, type Experience } from '../core/intervals/logic/levels';
+import type { Settings } from '../core/settings/logic/settings';
+import { voicesForRange, type NoteRange, type Voice } from '../core/music/logic/voices';
 
 type Step = 'voice' | 'range' | 'level' | 'placement';
 type Levels = Partial<Pick<Settings, 'level' | 'singLevel'>>;

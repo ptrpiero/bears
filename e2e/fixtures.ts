@@ -1,8 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test';
-import type { Attempt } from '../src/logic/stats';
-import { emptyHistory, recordAttempt } from '../src/logic/stats';
-import { sanitizeSettings, type Settings } from '../src/logic/settings';
-import { saveSettings, saveStats } from '../src/storage';
+import type { Attempt } from '../src/core/intervals/logic/stats';
+import { emptyHistory, recordAttempt } from '../src/core/intervals/logic/stats';
+import { sanitizeSettings, type Settings } from '../src/core/settings/logic/settings';
+import { saveSettings, saveStats } from '../src/core/storage/storage';
 import { saveFunctional } from '../src/functional/storage';
 import { functionalData, type FunctionalSeed } from '../src/test/functional';
 

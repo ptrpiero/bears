@@ -1,6 +1,6 @@
 import { memo, type KeyboardEvent, type PointerEvent } from 'react';
-import { useI18n } from '../i18n';
-import { navigateKey, WHITE_KEY_REM, type PIANO_KEYS } from '../logic/piano';
+import { useI18n } from '../core/i18n';
+import { navigateKey, WHITE_KEY_REM, type PIANO_KEYS } from '../core/music/logic/piano';
 
 interface PianoKeyProps {
   note: (typeof PIANO_KEYS)[number];

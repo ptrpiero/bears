@@ -2,7 +2,7 @@ import { test, expect, type Page } from './fixtures';
 import { en } from './helpers';
 import { home } from './pages/home';
 import { pages } from '../src/landing/render';
-import { LOCALE_METADATA } from '../src/i18n/localeMetadata';
+import { LOCALE_METADATA } from '../src/core/i18n/localeMetadata';
 import { DICTIONARIES } from '../src/test/dictionaries';
 
 // Independent expected production URLs and locale conventions.

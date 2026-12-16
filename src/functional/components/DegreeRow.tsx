@@ -1,5 +1,5 @@
-import { CheckIcon, CrossIcon } from '../../components/icons';
-import { useI18n } from '../../i18n';
+import { CheckIcon, CrossIcon } from '../../core/ui/components/icons';
+import { useI18n } from '../../core/i18n';
 import { romanNumeral } from '../logic/chords';
 import { degreeSymbol, hasAltered, type DegreeId, type Mode } from '../logic/degrees';
 import { SLOTS } from './degreeSlots';

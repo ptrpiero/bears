@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { unlockAudio } from '../../audio/engine';
-import type { Settings } from '../../logic/settings';
+import { unlockAudio } from '../../core/audio/engine';
+import type { Settings } from '../../core/settings/logic/settings';
 import { adaptiveOf } from '../logic/data';
 import { positionOf, type DegreeId } from '../logic/degrees';
 import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';

@@ -39,7 +39,7 @@
  * this module does not depend on the level definitions.
  */
 import { dayKey, isValidDayKey } from '../../shared/logic/days';
-import { isPractice, type Practice } from '../../logic/settings';
+import { isPractice, type Practice } from '../../core/settings/logic/settings';
 import { adaptiveFromRecent, isAdaptiveKind, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { CHROMATIC_DEGREES, isDegreeId, isMode, isPosition, isQuestionKind, MIN_CUSTOM_DEGREES, type DegreeId, type Position } from './degrees';
 import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';

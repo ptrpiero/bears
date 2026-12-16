@@ -1,7 +1,7 @@
-import { createT, LANGUAGES } from '../src/i18n/translations';
+import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
-import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/logic/levels';
-import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX } from '../src/logic/singing';
+import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/core/intervals/logic/levels';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX } from '../src/core/singing/logic/singing';
 import { test, expect } from './fixtures';
 import { escapeRegExp, waitForAppFont } from './helpers';
 

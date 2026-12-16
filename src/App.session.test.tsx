@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Attempt } from './logic/stats';
+import type { Attempt } from './core/intervals/logic/stats';
 import { dialog, headerButton, renderApp } from './test/app';
 import { en, t } from './test/i18n';
 import { FUNCTIONAL_KEY } from './test/functional';

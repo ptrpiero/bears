@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ADAPTIVE_KEY, STATS_KEY, STORAGE_KEY } from './storage';
+import { ADAPTIVE_KEY, STATS_KEY, STORAGE_KEY } from './core/storage/storage';
 import { answerButton, dialog, headerButton, renderApp, trainingStart } from './test/app';
 import { en } from './test/i18n';
 import { question, questions } from './test/questions';

@@ -1,8 +1,8 @@
 import { midiToFrequency } from '../src/shared/audio/midi';
-import { createT, type Language } from '../src/i18n/translations';
-import { intervalsForLevel, intervalsForSingLevel } from '../src/logic/levels';
-import { masteryWindow } from '../src/logic/mastery';
-import type { Attempt } from '../src/logic/stats';
+import { createT, type Language } from '../src/core/i18n/translations';
+import { intervalsForLevel, intervalsForSingLevel } from '../src/core/intervals/logic/levels';
+import { masteryWindow } from '../src/core/intervals/logic/mastery';
+import type { Attempt } from '../src/core/intervals/logic/stats';
 import { test, expect, type Page } from './fixtures';
 import { expectNotCovered, OFF_PITCH, parseKeyStrip, SING_MS, templatePattern } from './helpers';
 

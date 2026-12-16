@@ -1,6 +1,6 @@
-import { getInterval, type IntervalId } from '../logic/intervals';
-import type { Direction } from '../logic/modes';
-import type { GenerateOptions, Question } from '../logic/question';
+import { getInterval, type IntervalId } from '../core/intervals/logic/intervals';
+import type { Direction } from '../core/intervals/logic/modes';
+import type { GenerateOptions, Question } from '../core/intervals/logic/question';
 
 /** A question with its end note computed from the interval and direction. */
 export function question(intervalId: IntervalId, startMidi: number, direction: Direction = 'ascending'): Question {

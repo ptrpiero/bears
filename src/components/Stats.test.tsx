@@ -1,12 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Attempt } from '../logic/stats';
-import { I18nProvider } from '../i18n';
-import { formatDecimal, formatPercent } from '../i18n/format';
-import { MAX_POINTS } from '../logic/points';
+import type { Attempt } from '../core/intervals/logic/stats';
+import { I18nProvider } from '../core/i18n';
+import { formatDecimal, formatPercent } from '../core/i18n/format';
+import { MAX_POINTS } from '../core/singing/logic/points';
 import Stats from './Stats';
-import { emptyHistory, TREND_MIN, TREND_THRESHOLD, CONFUSED_MIN } from '../logic/stats';
-import { saveAdaptive, saveStats, loadAdaptive, loadSettings, loadStats } from '../storage';
+import { emptyHistory, TREND_MIN, TREND_THRESHOLD, CONFUSED_MIN } from '../core/intervals/logic/stats';
+import { saveAdaptive, saveStats, loadAdaptive, loadSettings, loadStats } from '../core/storage/storage';
 import { dialog, headerButton, renderApp, selectDegrees } from '../test/app';
 import { degreeName, en, t } from '../test/i18n';
 import { degreeSymbol, loadFunctional, rightAnswer, wrongAnswer } from '../test/functional';

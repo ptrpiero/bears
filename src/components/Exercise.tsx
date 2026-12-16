@@ -1,20 +1,20 @@
-import { comparisonQuestion } from '../logic/question';
+import { comparisonQuestion } from '../core/intervals/logic/question';
 import PianoStrip from './PianoStrip';
 import { useEffect, useRef } from 'react';
 import type { Round } from '../app/round';
-import { useI18n } from '../i18n';
-import { directionLabel, intervalName, levelLabel, modeLabel } from '../i18n/labels';
-import { sortIntervalIds, type IntervalId } from '../logic/intervals';
-import type { LevelSuggestion } from '../logic/mastery';
-import type { SessionTotals } from '../logic/session';
-import type { Settings } from '../logic/settings';
+import { useI18n } from '../core/i18n';
+import { directionLabel, intervalName, levelLabel, modeLabel } from '../core/i18n/labels';
+import { sortIntervalIds, type IntervalId } from '../core/intervals/logic/intervals';
+import type { LevelSuggestion } from '../core/intervals/logic/mastery';
+import type { SessionTotals } from '../core/intervals/logic/session';
+import type { Settings } from '../core/settings/logic/settings';
 import { exerciseShortcuts } from './exerciseShortcuts';
-import AnswerButtons from './AnswerButtons';
-import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from './icons';
-import { ModeIcon } from './ModeIcon';
-import SessionBar from './SessionBar';
-import SuggestionBanner from './SuggestionBanner';
-import Waveform from './Waveform';
+import AnswerButtons from '../core/intervals/components/AnswerButtons';
+import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from '../core/ui/components/icons';
+import { ModeIcon } from '../core/intervals/components/ModeIcon';
+import SessionBar from '../core/ui/components/SessionBar';
+import SuggestionBanner from '../core/ui/components/SuggestionBanner';
+import Waveform from '../core/ui/components/Waveform';
 
 interface ExerciseProps {
   round: Round;

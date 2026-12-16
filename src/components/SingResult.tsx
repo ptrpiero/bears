@@ -1,9 +1,9 @@
 import { useId } from 'react';
-import { useI18n } from '../i18n';
-import type { AttemptResult } from '../logic/attempt';
-import { CheckIcon, MicIcon, PlayIcon } from './icons';
+import { useI18n } from '../core/i18n';
+import type { AttemptResult } from '../core/singing/logic/attempt';
+import { CheckIcon, MicIcon, PlayIcon } from '../core/ui/components/icons';
 import PianoStrip from './PianoStrip';
-import { CentsGauge } from './SingFeedback';
+import { CentsGauge } from '../core/singing/components/SingFeedback';
 
 /**
  * The outcome card of the last attempt: its grade, the error against the tolerance, the three notes

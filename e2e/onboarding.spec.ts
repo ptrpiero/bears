@@ -1,9 +1,9 @@
 import { midiToFrequency } from '../src/shared/audio/midi';
-import { levelsForExperience } from '../src/logic/levels';
-import { noteName } from '../src/i18n/format';
-import { voicesForRange, VOICES, type Voice } from '../src/logic/voices';
+import { levelsForExperience } from '../src/core/intervals/logic/levels';
+import { noteName } from '../src/core/i18n/format';
+import { voicesForRange, VOICES, type Voice } from '../src/core/music/logic/voices';
 import { FUNCTIONAL_KEY } from '../src/test/functional';
-import { ADAPTIVE_KEY, STATS_KEY, STORAGE_KEY } from '../src/storage';
+import { ADAPTIVE_KEY, STATS_KEY, STORAGE_KEY } from '../src/core/storage/storage';
 import { test, expect, type Page } from './fixtures';
 import { bringToForeground, en, sendToBackground, SING_MS, t } from './helpers';
 import { home } from './pages/home';

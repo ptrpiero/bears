@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../logic/levels';
-import { MODES, SING_MODES } from '../logic/modes';
-import { toggleVoice, VOICES } from '../logic/voices';
-import { loadSettings } from '../storage';
+import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../core/intervals/logic/levels';
+import { MODES, SING_MODES } from '../core/intervals/logic/modes';
+import { toggleVoice, VOICES } from '../core/music/logic/voices';
+import { loadSettings } from '../core/storage/storage';
 import { dialog, homePage, renderApp } from '../test/app';
 import { en, escapeRegExp, t } from '../test/i18n';
 import { mic } from '../test/mic';

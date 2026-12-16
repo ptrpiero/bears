@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { intervalsForLevel } from '../logic/levels';
-import { levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from '../logic/mastery';
-import { poolDirections } from '../logic/modes';
-import { singingQuestionPool } from '../logic/pool';
-import { sanitizeSettings } from '../logic/settings';
-import type { Attempt } from '../logic/stats';
+import { intervalsForLevel } from '../core/intervals/logic/levels';
+import { levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from '../core/intervals/logic/mastery';
+import { poolDirections } from '../core/intervals/logic/modes';
+import { singingQuestionPool } from '../core/intervals/logic/pool';
+import { sanitizeSettings } from '../core/settings/logic/settings';
+import type { Attempt } from '../core/intervals/logic/stats';
 import { seedStats, TEST_NOW } from '../test/seed';
 import { useLevelSuggestion } from './useLevelSuggestion';
 

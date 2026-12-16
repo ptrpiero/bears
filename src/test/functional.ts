@@ -6,8 +6,8 @@ import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
 import { TONIC_MAX, TONIC_MIN } from '../functional/logic/keys';
 import type { FunctionalQuestion } from '../functional/logic/question';
 import { cadenceTimeline } from '../functional/logic/timeline';
-import { cadenceTimbre, noteRelease } from '../audio/envelope';
-import type { Practice, Settings } from '../logic/settings';
+import { cadenceTimbre, noteRelease } from '../core/audio/envelope';
+import type { Practice, Settings } from '../core/settings/logic/settings';
 
 /** What a test seeds into the functional key: the chosen level and the answers given (oldest first). */
 export interface FunctionalSeed {

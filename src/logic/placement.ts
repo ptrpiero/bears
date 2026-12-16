@@ -1,9 +1,9 @@
 /** The optional onboarding test places the two practices independently and has no history. */
-import { getInterval, type IntervalId } from './intervals';
-import { intervalsForLevel, type LevelNumber } from './levels';
-import { generateQuestion, type Question, type Rng } from './question';
-import type { SingJudge } from './singing';
-import type { NoteRange } from './voices';
+import { getInterval, type IntervalId } from '../core/intervals/logic/intervals';
+import { intervalsForLevel, type LevelNumber } from '../core/intervals/logic/levels';
+import { generateQuestion, type Question, type Rng } from '../core/intervals/logic/question';
+import type { SingJudge } from '../core/singing/logic/singing';
+import type { NoteRange } from '../core/music/logic/voices';
 
 export const PLACEMENT_PAUSE_MS = 700;
 

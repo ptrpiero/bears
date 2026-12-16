@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
-import { useI18n } from '../i18n';
-import { formatDecimal, formatPercent } from '../i18n/format';
-import { intervalName, intervalShort } from '../i18n/labels';
+import { useI18n } from '../core/i18n';
+import { formatDecimal, formatPercent } from '../core/i18n/format';
+import { intervalName, intervalShort } from '../core/i18n/labels';
 import {
   CONFUSED_MIN,
   TREND_THRESHOLD,
@@ -19,15 +19,15 @@ import {
   UNKNOWN_DIRECTION,
   scorePercent,
   type StatsHistory,
-} from '../logic/stats';
-import { PRACTICES, type Practice } from '../logic/settings';
+} from '../core/intervals/logic/stats';
+import { PRACTICES, type Practice } from '../core/settings/logic/settings';
 import ConfirmDialog from './ConfirmDialog';
-import { MicIcon, SpeakerIcon, StarIcon } from './icons';
-import Modal from './Modal';
-import { DIRECTIONS, type Direction } from '../logic/modes';
-import { ModeIcon } from './ModeIcon';
-import Segmented from './Segmented';
-import { Card, Empty, GrowthChart, Tile } from './statsParts';
+import { MicIcon, SpeakerIcon, StarIcon } from '../core/ui/components/icons';
+import Modal from '../core/ui/components/Modal';
+import { DIRECTIONS, type Direction } from '../core/intervals/logic/modes';
+import { ModeIcon } from '../core/intervals/components/ModeIcon';
+import Segmented from '../core/ui/components/Segmented';
+import { Card, Empty, GrowthChart, Tile } from '../core/ui/components/statsParts';
 
 export type StatsDomain = 'intervals' | 'degrees';
 

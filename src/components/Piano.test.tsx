@@ -1,16 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { I18nProvider } from '../i18n';
-import { FIRST_KEY, HIGHEST_BASE_C, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../logic/piano';
-import * as format from '../i18n/format';
-import { pianoIntervalName } from '../i18n/labels';
+import { I18nProvider } from '../core/i18n';
+import { FIRST_KEY, HIGHEST_BASE_C, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../core/music/logic/piano';
+import * as format from '../core/i18n/format';
+import { pianoIntervalName } from '../core/i18n/labels';
 import { answerButton, homePage, renderApp } from '../test/app';
 import { engine } from '../test/audio';
 import { en, spokenNoteName, t } from '../test/i18n';
 import { question, questions } from '../test/questions';
 import { seedSettings } from '../test/seed';
-import { sanitizeSettings } from '../logic/settings';
+import { sanitizeSettings } from '../core/settings/logic/settings';
 import Piano, { type PianoReplay } from './Piano';
 
 const keyboard = () => within(within(homePage(en['pager.piano'])).getByRole('group', { name: en['piano.keyboard'] }));

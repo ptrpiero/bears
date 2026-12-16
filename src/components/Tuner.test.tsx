@@ -1,18 +1,18 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { formatSignedCents, noteName, spokenNoteName } from '../i18n/format';
-import { noteRelease } from '../audio/envelope';
+import { formatSignedCents, noteName, spokenNoteName } from '../core/i18n/format';
+import { noteRelease } from '../core/audio/envelope';
 import { midiToFrequency } from '../shared/audio/midi';
 import { dialog, headerButton, homePage, renderApp, swipeTo } from '../test/app';
-import { LANGUAGE_NAMES } from '../i18n/translations';
+import { LANGUAGE_NAMES } from '../core/i18n/translations';
 import { DICTIONARIES } from '../test/dictionaries';
-import type { Settings } from '../logic/settings';
-import { TOLERANCE_MAX, TOLERANCE_MIN } from '../logic/singing';
+import type { Settings } from '../core/settings/logic/settings';
+import { TOLERANCE_MAX, TOLERANCE_MIN } from '../core/singing/logic/singing';
 import { engine } from '../test/audio';
 import { en, t } from '../test/i18n';
 import { ANNOUNCE_MS } from '../shared/logic/announce';
 import { HOLD_MS, TUNER_HOLD_MS } from '../shared/logic/hold';
-import { TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS, TUNER_REFERENCE_QUIET_MS, TUNER_REFERENCE_S } from '../logic/tuner';
+import { TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS, TUNER_REFERENCE_QUIET_MS, TUNER_REFERENCE_S } from '../core/singing/logic/tuner';
 import { FRAME_MS, mic } from '../test/mic';
 import { seedSettings } from '../test/seed';
 

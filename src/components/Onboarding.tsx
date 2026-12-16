@@ -1,16 +1,16 @@
 import { useEffect, useReducer, useRef } from 'react';
 import { initialFlow, onboardingFlow, type FlowAction } from '../app/onboardingFlow';
-import { useMicFrames } from '../app/useMicFrames';
-import { unlockAudio } from '../audio/engine';
-import { useI18n } from '../i18n';
-import { EXPERIENCES } from '../logic/levels';
-import type { Settings } from '../logic/settings';
-import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../logic/voices';
-import { ArrowLeftIcon, CheckIcon, MicIcon, NoteIcon } from './icons';
+import { useMicFrames } from '../core/singing/app/useMicFrames';
+import { unlockAudio } from '../core/audio/engine';
+import { useI18n } from '../core/i18n';
+import { EXPERIENCES } from '../core/intervals/logic/levels';
+import type { Settings } from '../core/settings/logic/settings';
+import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../core/music/logic/voices';
+import { ArrowLeftIcon, CheckIcon, MicIcon, NoteIcon } from '../core/ui/components/icons';
 import OnboardingPanel from './OnboardingPanel';
 import PlacementTest from './PlacementTest';
 import RangeCheck from './RangeCheck';
-import RangeLabel from './RangeLabel';
+import RangeLabel from '../core/music/components/RangeLabel';
 
 const card = (active: boolean) =>
   'relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-3 font-semibold short-landscape:min-h-14 short-landscape:py-1 ' +

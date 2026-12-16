@@ -1,4 +1,4 @@
-import { buildLayout, stripRange } from '../logic/piano';
+import { buildLayout, stripRange } from '../core/music/logic/piano';
 
 /** Listening outlines the current pair. Singing adds the voice dot and a static target at rest. */
 export default function PianoStrip({ start, target, sung, lit, label, className }: {

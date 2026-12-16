@@ -1,7 +1,7 @@
 import { useId } from 'react';
-import { useI18n } from '../../i18n';
-import { CheckIcon } from '../../components/icons';
-import Modal from '../../components/Modal';
+import { useI18n } from '../../core/i18n';
+import { CheckIcon } from '../../core/ui/components/icons';
+import Modal from '../../core/ui/components/Modal';
 import { CHROMATIC_DEGREES, degreeSymbol, MIN_CUSTOM_DEGREES, type DegreeId } from '../logic/degrees';
 import { toggleCustomDegree } from '../logic/levels';
 import { useDegreeName } from './useDegreeName';

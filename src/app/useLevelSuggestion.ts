@@ -1,11 +1,11 @@
 /** Offers a level after evaluating practice history, with lower-level offers taking priority and dismissals kept for the session. */
 import { useState } from 'react';
-import { levelDownFor, levelUpFor, type LevelSuggestion } from '../logic/mastery';
-import { poolDirections } from '../logic/modes';
-import { questionPool } from '../logic/pool';
-import { pickSuggestion } from '../logic/session';
-import type { StatsHistory } from '../logic/stats';
-import type { Settings } from '../logic/settings';
+import { levelDownFor, levelUpFor, type LevelSuggestion } from '../core/intervals/logic/mastery';
+import { poolDirections } from '../core/intervals/logic/modes';
+import { questionPool } from '../core/intervals/logic/pool';
+import { pickSuggestion } from '../core/intervals/logic/session';
+import type { StatsHistory } from '../core/intervals/logic/stats';
+import type { Settings } from '../core/settings/logic/settings';
 
 export function useLevelSuggestion({ settings, history, roundDone }: {
   settings: Settings;

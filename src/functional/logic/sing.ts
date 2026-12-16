@@ -18,7 +18,7 @@
  * evaluation is octave-folded) and no minimum besides the six rounds per degree. `singLevelUpFor` offers the next level
  * of the one chain (1 to 8), as listening does; there is no level-down offer in Sing.
  */
-import { MAX_POINTS } from '../../logic/points';
+import { MAX_POINTS } from '../../core/singing/logic/points';
 import type { DegreeId } from './degrees';
 import { degreeOfMidi } from './keys';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel } from './levels';

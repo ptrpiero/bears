@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { createT, type Language, type TranslationKey } from '../src/i18n/translations';
+import { createT, type Language, type TranslationKey } from '../src/core/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
-import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
-import { spokenNoteName, type AccidentalPreference } from '../src/i18n/format';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../src/core/singing/logic/attempt';
+import { spokenNoteName, type AccidentalPreference } from '../src/core/i18n/format';
 import { midiToFrequency } from '../src/shared/audio/midi';
-import { HOLD_RING_LENGTH } from '../src/components/holdRing';
+import { HOLD_RING_LENGTH } from '../src/core/singing/components/holdRing';
 import type { FakeVoice } from './fixtures';
 
 /** English dictionary: selectors read the UI strings from here, never hard-coded. */

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFunctionalData } from '../functional/logic/data';
 import { loadFunctional, saveFunctional } from '../functional/storage';
-import { sanitizeSettings } from '../logic/settings';
-import { emptyHistory, recordAttempt } from '../logic/stats';
-import { loadSettings, loadStats, saveSettings, saveStats, STATS_KEY, STORAGE_KEY, type StorageLike } from '../storage';
+import { sanitizeSettings } from '../core/settings/logic/settings';
+import { emptyHistory, recordAttempt } from '../core/intervals/logic/stats';
+import { loadSettings, loadStats, saveSettings, saveStats, STATS_KEY, STORAGE_KEY, type StorageLike } from '../core/storage/storage';
 import { functionalData, rightAnswer } from './functional';
 
 function memory(): StorageLike & { map: Map<string, string> } {

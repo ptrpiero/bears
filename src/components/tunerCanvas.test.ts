@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { pushTrail, TUNER_TRAIL_MS } from '../logic/tuner';
+import { pushTrail, TUNER_TRAIL_MS } from '../core/singing/logic/tuner';
 import { createTrailPainter } from './tunerCanvas';
 
 function painter() {

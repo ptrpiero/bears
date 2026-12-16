@@ -3,7 +3,7 @@
  * purpose, as for the other keys), version 1, on the shared `versionedStore`. Own key, so the interval keys
  * (settings, stats, adaptive) are never touched and resetting one domain cannot corrupt the other.
  */
-import { versionedStore, type Migrations, type StorageLike } from '../storage';
+import { versionedStore, type Migrations, type StorageLike } from '../core/storage/storage';
 import { emptyFunctionalData, sanitizeFunctionalData, type FunctionalData } from './logic/data';
 
 export const FUNCTIONAL_KEY = 'ear-training-intervalli:functional';

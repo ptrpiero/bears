@@ -1,8 +1,8 @@
 import { midiToFrequency } from '../src/shared/audio/midi';
-import { HOLD_RING_LENGTH } from '../src/components/holdRing';
+import { HOLD_RING_LENGTH } from '../src/core/singing/components/holdRing';
 import { test, expect } from './fixtures';
-import { formatPercent } from '../src/i18n/format';
-import { MAX_POINTS } from '../src/logic/points';
+import { formatPercent } from '../src/core/i18n/format';
+import { MAX_POINTS } from '../src/core/singing/logic/points';
 import { SING_MASTERY_ROUNDS } from '../src/test/functional';
 import { bringToForeground, en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, sendToBackground } from './helpers';
 import { degreesSing, openDegrees } from './pages/degrees';

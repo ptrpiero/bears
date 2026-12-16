@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { deferredView } from '../app/deferredViews';
-import { useI18n } from '../i18n';
-import type { Settings } from '../logic/settings';
+import { useI18n } from '../core/i18n';
+import type { Settings } from '../core/settings/logic/settings';
 import HomePager from './HomePager';
-import Segmented from './Segmented';
-import { PianoIcon, TunerIcon, WaveIcon } from './icons';
+import Segmented from '../core/ui/components/Segmented';
+import { PianoIcon, TunerIcon, WaveIcon } from '../core/ui/components/icons';
 import type { PianoReplay } from './Piano';
 
 const Piano = deferredView(() => import('./Piano'));

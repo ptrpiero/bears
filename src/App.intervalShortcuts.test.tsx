@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { intervalsForLevel } from './logic/levels';
-import { loadAdaptive, loadStats } from './storage';
+import { intervalsForLevel } from './core/intervals/logic/levels';
+import { loadAdaptive, loadStats } from './core/storage/storage';
 import { headerButton, renderApp, trainingStart } from './test/app';
 import { engine } from './test/audio';
 import { en } from './test/i18n';

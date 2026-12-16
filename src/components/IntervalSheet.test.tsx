@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
-import { I18nProvider } from '../i18n';
-import { CHOOSE_INTERVAL_IDS, type IntervalId } from '../logic/intervals';
-import { MIN_CUSTOM_INTERVALS } from '../logic/levels';
+import { I18nProvider } from '../core/i18n';
+import { CHOOSE_INTERVAL_IDS, type IntervalId } from '../core/intervals/logic/intervals';
+import { MIN_CUSTOM_INTERVALS } from '../core/intervals/logic/levels';
 import { en, t } from '../test/i18n';
 import IntervalSheet from './IntervalSheet';
 

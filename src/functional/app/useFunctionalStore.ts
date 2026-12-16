@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Practice } from '../../logic/settings';
+import type { Practice } from '../../core/settings/logic/settings';
 import {
   functionalPracticeDays,
   hasProgress,

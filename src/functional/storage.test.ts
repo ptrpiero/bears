@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type StorageLike } from '../storage';
+import { type StorageLike } from '../core/storage/storage';
 import { FUNCTIONAL_KEY, FUNCTIONAL_MIGRATIONS, FUNCTIONAL_VERSION, loadFunctional, saveFunctional } from './storage';
 import { functionalData, rightAnswer, wrongAnswer } from '../test/functional';
 import { emptyFunctionalData } from './logic/data';

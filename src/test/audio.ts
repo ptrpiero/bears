@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
-import type * as Engine from '../audio/engine';
-import { noteRelease } from '../audio/envelope';
+import type * as Engine from '../core/audio/engine';
+import { noteRelease } from '../core/audio/envelope';
 
 /** Seconds the fake play functions resolve to: short, so `playing` ends almost at once. */
 export const FAKE_DURATION = 0.01;

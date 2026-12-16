@@ -1,16 +1,16 @@
 import { useState, type RefObject } from 'react';
-import { useI18n, type TFunction } from '../i18n';
-import { intervalName, intervalShort, levelLabel, modeLabel } from '../i18n/labels';
-import type { IntervalId } from '../logic/intervals';
-import { LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, type LevelSetting } from '../logic/levels';
-import { MODES, modeForPractice, SING_MODES, type Mode } from '../logic/modes';
-import type { Settings } from '../logic/settings';
+import { useI18n, type TFunction } from '../core/i18n';
+import { intervalName, intervalShort, levelLabel, modeLabel } from '../core/i18n/labels';
+import type { IntervalId } from '../core/intervals/logic/intervals';
+import { LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, type LevelSetting } from '../core/intervals/logic/levels';
+import { MODES, modeForPractice, SING_MODES, type Mode } from '../core/intervals/logic/modes';
+import type { Settings } from '../core/settings/logic/settings';
 import IntervalSheet from './IntervalSheet';
-import { ModeIcon } from './ModeIcon';
-import OptionSheet from './OptionSheet';
-import StartButton from './StartButton';
-import { chipClass } from './chips';
-import { PracticeToggle, SingSetup } from './PracticeChoice';
+import { ModeIcon } from '../core/intervals/components/ModeIcon';
+import OptionSheet from '../core/ui/components/OptionSheet';
+import StartButton from '../core/ui/components/StartButton';
+import { chipClass } from '../core/ui/components/chips';
+import { PracticeToggle, SingSetup } from '../core/ui/components/PracticeChoice';
 
 interface StartProps {
   settings: Settings;

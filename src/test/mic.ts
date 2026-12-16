@@ -3,9 +3,9 @@ import { act, screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { midiToFrequency } from '../shared/audio/midi';
 import type { PitchResult } from '../shared/audio/pitch';
-import { END_SILENCE_MS, MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../logic/attempt';
-import type * as MicModule from '../audio/useMicPitch';
-import type { MicStatus } from '../logic/mic';
+import { END_SILENCE_MS, MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../core/singing/logic/attempt';
+import type * as MicModule from '../core/audio/useMicPitch';
+import type { MicStatus } from '../core/singing/logic/mic';
 import { en } from './i18n';
 
 type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;

@@ -1,8 +1,8 @@
 import { act, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import type { Settings } from './logic/settings';
+import type { Settings } from './core/settings/logic/settings';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LANGUAGES, createT, type Language } from './i18n/translations';
+import { LANGUAGES, createT, type Language } from './core/i18n/translations';
 import { DICTIONARIES } from './test/dictionaries';
 import { degreeGroup, degreeKey, renderApp } from './test/app';
 import { engine } from './test/audio';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { BackspaceIcon, CheckIcon, CrossIcon } from '../../components/icons';
-import { useI18n } from '../../i18n';
+import { BackspaceIcon, CheckIcon, CrossIcon } from '../../core/ui/components/icons';
+import { useI18n } from '../../core/i18n';
 import { degreeSymbol, type DegreeId } from '../logic/degrees';
 import { Spoken } from './Spoken';
 import { useSpokenDegree } from './useDegreeName';
