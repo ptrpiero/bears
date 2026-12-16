@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 import { micMessage, type MicStatus } from '../logic/mic';
 import { checkMeasuredRange, RANGE_CEIL, RANGE_FLOOR } from '../logic/onboardingRange';
 import { frequencyToMidi } from '../logic/singing';
-import { EMPTY_HOLD, holdProgress, updateHold, type HoldState } from '../logic/hold';
+import { EMPTY_HOLD, holdProgress, updateHold, type HoldState } from '../shared/logic/hold';
 import { EMPTY_TUNER, updateTuner, type TunerState } from '../logic/tuner';
 import type { NoteRange } from '../logic/voices';
 import { CheckIcon, MicIcon } from './icons';

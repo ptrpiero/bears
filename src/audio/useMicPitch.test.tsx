@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudioContext } from '../test/audioContext';
-import { INTERRUPTION_GRACE_MS } from './context';
+import { INTERRUPTION_GRACE_MS } from '../shared/audio/context';
 import type * as MicModule from './useMicPitch';
 
 // `setup.ts` replaces this hook in every component test: here the real one runs, on fake browser

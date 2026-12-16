@@ -1,6 +1,6 @@
 import { effectiveTolerance, singJudge } from './singing';
 import { describe, expect, it } from 'vitest';
-import { midiToFrequency } from '../audio/midi';
+import { midiToFrequency } from '../shared/audio/midi';
 import { foldCents, formatNote, frequencyToMidi, splitNoteName, type NoteNames } from './singing';
 
 describe('cents and octaves', () => {

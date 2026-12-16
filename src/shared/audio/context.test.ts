@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeAudioContext } from '../test/audioContext';
+import { FakeAudioContext } from '../../test/audioContext';
 import { INTERRUPTION_GRACE_MS, onFirstGesture, RESUME_TIMEOUT_MS, watchContext } from './context';
 
 beforeEach(() => vi.useFakeTimers());

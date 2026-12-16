@@ -1,4 +1,4 @@
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { HOLD_RING_LENGTH } from '../src/components/holdRing';
 import { test, expect } from './fixtures';
 import { formatPercent } from '../src/i18n/format';

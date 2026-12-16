@@ -3,7 +3,7 @@ import type { AttemptFrameHandler } from '../app/useSingAttempt';
 import { useI18n } from '../i18n';
 import { guideCents, guidePosition, noteProgress, voiceLevel } from '../logic/attempt';
 import { frequencyToMidi, type SingJudge } from '../logic/singing';
-import { ANNOUNCE_MS, nextAnnouncement, NO_ANNOUNCEMENT, type Announcement } from '../logic/announce';
+import { ANNOUNCE_MS, nextAnnouncement, NO_ANNOUNCEMENT, type Announcement } from '../shared/logic/announce';
 import { tuneStatus } from '../logic/tuner';
 import { setHoldRing } from './holdRing';
 

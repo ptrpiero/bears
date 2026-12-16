@@ -1,4 +1,4 @@
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { levelsForExperience } from '../src/logic/levels';
 import { noteName } from '../src/i18n/format';
 import { voicesForRange, VOICES, type Voice } from '../src/logic/voices';

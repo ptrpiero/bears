@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n';
 import { formatDecimal, formatPercent } from '../../i18n/format';
-import { dayKey, keyToDate } from '../../logic/days';
+import { dayKey, keyToDate } from '../../shared/logic/days';
 import { MAX_POINTS } from '../../logic/points';
 import type { Practice } from '../../logic/settings';
 import { Card, Empty, GrowthChart, Tile } from '../../components/statsParts';

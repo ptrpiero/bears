@@ -3,7 +3,7 @@ import { createT, type Language, type TranslationKey } from '../src/i18n/transla
 import { DICTIONARIES } from '../src/test/dictionaries';
 import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../src/logic/attempt';
 import { spokenNoteName, type AccidentalPreference } from '../src/i18n/format';
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { HOLD_RING_LENGTH } from '../src/components/holdRing';
 import type { FakeVoice } from './fixtures';
 

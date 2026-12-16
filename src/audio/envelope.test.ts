@@ -15,7 +15,7 @@ import {
   type PlacedNote,
 } from './envelope';
 import type { Timbre } from '../logic/settings';
-import { MAX_PIANO_PARTIALS, releaseTime } from './piano';
+import { MAX_PIANO_PARTIALS, releaseTime } from '../shared/audio/piano';
 
 /** Compares every number of a schedule or timing to 9 decimals (sums of seconds are not exact). */
 function expectClose(actual: object, expected: object): void {

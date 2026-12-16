@@ -1,4 +1,4 @@
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { noteName } from '../src/i18n/format';
 import { EXPERIENCES } from '../src/logic/levels';
 import { test, expect } from './fixtures';

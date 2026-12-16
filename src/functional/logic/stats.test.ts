@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, CHART_DAYS, dayKey } from '../../logic/days';
+import { addDays, CHART_DAYS, dayKey } from '../../shared/logic/days';
 import { dailySeries, emptyHistory, perChord, perDegree, recordInHistory, sanitizeHistory, totals, type Answer, type FunctionalHistory } from './stats';
 
 const TODAY = new Date(2026, 5, 15, 12);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUNER_HOLD_MS } from './hold';
+import { TUNER_HOLD_MS } from '../shared/logic/hold';
 import {
   EMPTY_TUNER,
   nearestNote,

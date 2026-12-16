@@ -2,7 +2,7 @@ import { effectiveTolerance } from './logic/singing';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { midiToFrequency } from './audio/midi';
+import { midiToFrequency } from './shared/audio/midi';
 import { HOLD_RING_LENGTH } from './components/holdRing';
 import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from './logic/attempt';
 import { MAX_POINTS } from './logic/points';
@@ -15,7 +15,7 @@ import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuesti
 import { en, spokenDegree, t } from './test/i18n';
 import { FRAME_MS, mic, NOTE_MS, singAttempt } from './test/mic';
 import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
-import { dayKey } from './logic/days';
+import { dayKey } from './shared/logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const practiceButton = (key: 'practice.choose' | 'practice.sing') =>

@@ -1,8 +1,8 @@
-import { TUNER_HOLD_MS } from '../src/logic/hold';
+import { TUNER_HOLD_MS } from '../src/shared/logic/hold';
 import { TUNER_IN_TUNE_CENTS, TUNER_LEAVE_IN_TUNE_CENTS } from '../src/logic/tuner';
 import { DICTIONARIES } from '../src/test/dictionaries';
 import { noteName, spokenNoteName } from '../src/i18n/format';
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { test, expect } from './fixtures';
 import { bringToForeground, en, sendToBackground } from './helpers';
 import { home } from './pages/home';

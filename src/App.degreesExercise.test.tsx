@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cadenceTimbre } from './audio/envelope';
-import { dayKey } from './logic/days';
+import { dayKey } from './shared/logic/days';
 import type { Settings } from './logic/settings';
 import { selectDegrees, degreeGroup, degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
 import { engine } from './test/audio';

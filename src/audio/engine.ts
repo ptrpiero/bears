@@ -33,7 +33,7 @@ import {
   resumeForPlayback,
   resumeWithin,
   setAudioSession,
-} from './context';
+} from '../shared/audio/context';
 import {
   attackSchedule,
   audibleTimbre,
@@ -49,8 +49,8 @@ import {
   type AttackSchedule,
   type PlacedNote,
 } from './envelope';
-import { midiToFrequency } from './midi';
-import { pianoVoice } from './piano';
+import { midiToFrequency } from '../shared/audio/midi';
+import { pianoVoice } from '../shared/audio/piano';
 
 export interface PlayOptions {
   /** 0–1 */

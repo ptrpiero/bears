@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MicStatus } from '../logic/mic';
-import { audioIsHidden, getAudioContextCtor, resumeWithin, setAudioSession, watchContext } from './context';
-import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from './pitch';
+import { audioIsHidden, getAudioContextCtor, resumeWithin, setAudioSession, watchContext } from '../shared/audio/context';
+import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from '../shared/audio/pitch';
 
 /**
  * Receives every analysis frame: the detected pitch (null when there is no voice), the time

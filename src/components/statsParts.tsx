@@ -1,6 +1,6 @@
 import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
-import { cumulativePoints, keyToDate } from '../logic/days';
+import { cumulativePoints, keyToDate } from '../shared/logic/days';
 
 /**
  * Building blocks of the statistics sheet, shared by the interval section (`Stats.tsx`) and the functional

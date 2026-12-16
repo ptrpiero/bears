@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../logic/attempt';
-import { midiToFrequency } from '../audio/midi';
+import { midiToFrequency } from '../shared/audio/midi';
 import { levelsForExperience, EXPERIENCES } from '../logic/levels';
-import { HOLD_GAP_MS, HOLD_MS } from '../logic/hold';
+import { HOLD_GAP_MS, HOLD_MS } from '../shared/logic/hold';
 import { noteName, spokenNoteName } from '../i18n/format';
 import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../logic/voices';
 import { DEFAULT_SETTINGS } from '../logic/settings';

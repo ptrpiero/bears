@@ -1,5 +1,5 @@
 import { AUDIBLE_MIN_MIDI } from '../src/audio/envelope';
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { START_MIN } from '../src/logic/question';
 import { intervalsForLevel } from '../src/logic/levels';
 import { test, expect } from './fixtures';

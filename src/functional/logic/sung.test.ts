@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHART_DAYS, dayKey } from '../../logic/days';
+import { CHART_DAYS, dayKey } from '../../shared/logic/days';
 import { MAX_POINTS } from '../../logic/points';
 import { isFunctionalLevelNumber } from './data';
 import { currentStint } from './mastery';

@@ -4,7 +4,7 @@
  */
 
 import { foldCents } from './singing';
-import { TUNER_HOLD_MS } from './hold';
+import { TUNER_HOLD_MS } from '../shared/logic/hold';
 
 /** The tuner has its own threshold and hysteresis, independent of singing. */
 export const TUNER_IN_TUNE_CENTS = 10;

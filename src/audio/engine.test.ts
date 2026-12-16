@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudioContext } from '../test/audioContext';
-import { PLAYBACK_START_TIMEOUT_MS, RESUME_TIMEOUT_MS } from './context';
+import { PLAYBACK_START_TIMEOUT_MS, RESUME_TIMEOUT_MS } from '../shared/audio/context';
 import type * as Engine from './engine';
 import { intervalNotes, noteRelease, noteSchedule, overlapBudget, scheduleTotal, sequenceNotes } from './envelope';
-import { midiToFrequency } from './midi';
-import { pianoVoice } from './piano';
+import { midiToFrequency } from '../shared/audio/midi';
+import { pianoVoice } from '../shared/audio/piano';
 
 class FakeDocument extends EventTarget {
   visibilityState: DocumentVisibilityState = 'visible';

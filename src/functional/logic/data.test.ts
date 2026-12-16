@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayKey } from '../../logic/days';
+import { dayKey } from '../../shared/logic/days';
 import {
   DEFAULT_LEVEL,
   MAX_LEVEL,

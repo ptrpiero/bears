@@ -13,7 +13,7 @@
  * entry after a dropped one loses its level, so the stint the mastery rule reads breaks there instead of joining its
  * neighbours).
  */
-import { CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
+import { CHART_DAYS, dayKey, isValidDayKey } from '../../shared/logic/days';
 import { MAX_POINTS, type Points } from '../../logic/points';
 import { isDegreeId, isMode, type DegreeId, type Mode } from './degrees';
 import { bestDayOf, cleanEntries, dailySeriesOf, isCount, isRecord, type BestDay, type DayPoint } from './stats';

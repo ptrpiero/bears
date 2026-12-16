@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_LEVEL } from './levels';
-import { CHART_DAYS, cumulativePoints, streakFromDays } from './days';
+import { CHART_DAYS, cumulativePoints, streakFromDays } from '../shared/logic/days';
 import {
   addDays,
   confusedWith, driftOf, recordPitch, RECENT_CAP, TREND_MIN, TREND_WINDOW,

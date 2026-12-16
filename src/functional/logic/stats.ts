@@ -5,7 +5,7 @@
  * totals and the day series count it as one answer, but `perDegree` leaves it out and `perChord` reads it alone. Pure; imports only the functional vocabulary and the
  * shared day helpers (never the interval domain's `logic/stats.ts`, decision D18).
  */
-import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../logic/days';
+import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../shared/logic/days';
 import { isDegreeId, isMode, isQuestionKind, type DegreeId, type Mode, type QuestionKind } from './degrees';
 
 /** Answers to one degree: how many were right out of how many. */

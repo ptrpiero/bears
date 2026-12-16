@@ -4,10 +4,10 @@ import { INTERVAL_IDS, isChooseIntervalId, isIntervalId, isSingIntervalId, type 
 import { DIRECTIONS, type Direction } from './modes';
 import { MAX_POINTS, type Points } from './score';
 import { PRACTICES, type Practice } from './settings';
-import { addDays, CHART_DAYS, dayKey, isValidDayKey } from './days';
+import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../shared/logic/days';
 
 // The day helpers live in `days.ts` (shared with the functional domain); re-exported for the interval code.
-export { addDays, dayKey, keyToDate, msUntilNextDay } from './days';
+export { addDays, dayKey, keyToDate, msUntilNextDay } from '../shared/logic/days';
 
 /** Listening: [attempts, correct] */
 export type ChooseTally = [attempts: number, correct: number];

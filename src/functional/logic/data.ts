@@ -38,7 +38,7 @@
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
  * this module does not depend on the level definitions.
  */
-import { dayKey, isValidDayKey } from '../../logic/days';
+import { dayKey, isValidDayKey } from '../../shared/logic/days';
 import { isPractice, type Practice } from '../../logic/settings';
 import { adaptiveFromRecent, isAdaptiveKind, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
 import { CHROMATIC_DEGREES, isDegreeId, isMode, isPosition, isQuestionKind, MIN_CUSTOM_DEGREES, type DegreeId, type Position } from './degrees';

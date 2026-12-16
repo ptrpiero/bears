@@ -1,4 +1,4 @@
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { createT, type Language } from '../src/i18n/translations';
 import { intervalsForLevel, intervalsForSingLevel } from '../src/logic/levels';
 import { masteryWindow } from '../src/logic/mastery';

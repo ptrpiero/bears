@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { dayKey } from './logic/days';
+import { dayKey } from './shared/logic/days';
 import type { Settings } from './logic/settings';
 import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from './test/app';
 import { engine } from './test/audio';

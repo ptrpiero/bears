@@ -5,7 +5,7 @@
  * planned up front), the notes a schedule can play, its total and the cadence timbre.
  */
 import type { Timbre } from '../logic/settings';
-import { MAX_PIANO_PARTIALS, releaseTime } from './piano';
+import { MAX_PIANO_PARTIALS, releaseTime } from '../shared/audio/piano';
 
 export interface Envelope {
   attack: number;
