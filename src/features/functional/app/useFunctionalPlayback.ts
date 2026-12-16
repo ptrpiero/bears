@@ -58,7 +58,7 @@ export interface FunctionalPlayback {
 
 /**
  * Playback of the functional rounds through `engine.playSchedule`, mirroring the token pattern of the interval
- * domain's `app/usePlayback.ts` (not imported: decision D18). Every playback interrupts the previous one (the engine
+ * domain's `core/intervals/app/usePlayback.ts` (not imported: decision D18). Every playback interrupts the previous one (the engine
  * stops what is playing: no queue) and gets a token; only the latest one may change `sounding` and `audioError`.
  *
  * `sounding` follows the timeline's segments: once the engine has scheduled the notes, one `setTimeout` per change of

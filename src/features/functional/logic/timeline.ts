@@ -29,7 +29,7 @@
  * inaudible on phone speakers (the hook passes the engine's choice); every other note plays in the user's timbre, except
  * the sing exercise's tonic drone (`DRONE_TIMBRE`, sustained).
  *
- * `ScheduledNote` is structurally the engine's type (story #121, `audio/engine.ts`), defined here so the domain
+ * `ScheduledNote` is structurally the engine's type (story #121, `core/audio/engine.ts`), defined here so the domain
  * imports no engine code: the hooks pass the notes straight through.
  */
 import type { Timbre } from '../../../core/settings/logic/settings';
@@ -95,7 +95,7 @@ export interface TimelineOptions {
   /** Held time of the question note (s): the user's `noteDuration`. Default `DEFAULT_NOTE_S`. */
   noteDuration?: number;
   /**
-   * Release time (s) of a cadence note in the timbre that plays it (`noteRelease` in `audio/envelope.ts`). A chord
+   * Release time (s) of a cadence note in the timbre that plays it (`noteRelease` in `core/audio/envelope.ts`). A chord
    * before the last is held `CHORD_S` minus its release, so its tails end as the next chord starts; the cadence
    * segment lasts until the final chord's longest release ends. Default: no release.
    */

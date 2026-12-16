@@ -2,7 +2,7 @@
  * Singing a degree (phase 4, musicologist §1.6; story #144). After the cadence the user sings the degree asked; the
  * question note (`FunctionalQuestion.midi`, inside the voice range: `generateFunctionalQuestion` with `singing`) is the
  * target. The attempt is segmented and judged by the neutral singing modules shared with the interval domain
- * (`logic/attempt.ts`: the last stable note, octave-folded against the target, within the user's tolerance), so the
+ * (`core/singing/logic/attempt.ts`: the last stable note, octave-folded against the target, within the user's tolerance), so the
  * degree is right in any octave the user sings it.
  *
  * `sungDegree` names what was sung: the sung note, moved into the target's octave (`AttemptResult.foldedMidi`), rounded

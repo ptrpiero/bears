@@ -6,7 +6,7 @@ Web app (PWA) for practising intervals, relative pitch and singing. The interfac
 Audio is generated with the native Web Audio API (no audio files, no audio libraries). There is no backend: the
 settings, the statistics and the adaptive scores are stored in `localStorage`.
 
-The piano timbre is synthesized (`src/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
+The piano timbre is synthesized (`src/shared/audio/piano.ts`): inharmonic partials (stretched like stiff strings, with the
 fundamental kept exactly in tune, inharmonicity capped so it does not sound bell-like), a spectrum and decay that
 depend on the register (richer and longer in the bass, soft roll-off above ~2.5 kHz so the treble is not shrill),
 higher partials that die out faster so the tone darkens over time, a two-stage decay, slightly detuned unison strings
@@ -31,7 +31,7 @@ from Settings.
 - **Sing**: the app plays the starting note and shows the requested interval (e.g. "Major third" with an up arrow,
   "=" for unison). You sing **only the target note**, in any octave. Recording starts when you tap the microphone
   button (before that you can listen again and hum freely) and ends after a moment of silence, with a second tap, or as soon as the right note has been held for a moment.
-  The microphone detects the pitch (YIN algorithm, in `src/audio/pitch.ts`); the last stable note is compared with
+  The microphone detects the pitch (YIN algorithm, in `src/shared/audio/pitch.ts`); the last stable note is compared with
   the target regardless of octave: it is right within the tolerance setting (default ±25 cents) and "almost" up to
   twice that.
   - **Levels** of their own, from close notes to leaps: 1 = unison and major second (ascending), 2 = + minor second
@@ -65,7 +65,7 @@ from Settings.
   Above the keys it names the notes you play and, with two keys, the interval between them; after an exercise a
   chip replays its last question and highlights its keys.
   On desktop you can also play with the computer keyboard (A S D F G H J K, black keys W E T Y U). The pages are
-  laid out side by side with native `scroll-snap` (`components/HomePager.tsx`) and the tab bar is hidden during exercises.
+  laid out side by side with native `scroll-snap` (`shell/components/HomePager.tsx`) and the tab bar is hidden during exercises.
 
 - **Adaptive questions**: intervals you get wrong come back more often, tracked separately for each practice and
   direction (a descending minor third can be weak while the ascending one is not). The boost is bounded (at most 3×,
@@ -157,7 +157,7 @@ version is used from that tap, or from the next launch once every window of the 
 
 ## Audio and tuning
 
-All pitches use twelve-tone equal temperament with A4 at 440 Hz. The Web Audio playback engine schedules synthesized notes from the timing and gain envelopes in `audio/envelope.ts`. `audio/context.ts` handles the browser AudioContext and interruption lifecycle. Capture has its own context in `audio/useMicPitch.ts`, which reads the microphone and reports pitch frames.
+All pitches use twelve-tone equal temperament with A4 at 440 Hz. The Web Audio playback engine schedules synthesized notes from the timing and gain envelopes in `core/audio/envelope.ts`. `shared/audio/context.ts` handles the browser AudioContext and interruption lifecycle. Capture has its own context in `core/audio/useMicPitch.ts`, which reads the microphone and reports pitch frames.
 
 ## Tests
 
@@ -193,8 +193,8 @@ src/
                useVoiceMeters), SingFeedback, AnswerButtons,
                SessionBar, SuggestionBanner, Stats, Settings, Themes, Privacy, IntervalSheet, OptionSheet, ConfirmDialog, Modal,
                UpdateNotice, SaveNotice, icons
-  storage.ts   versioned settings, statistics and adaptive scores in localStorage (keys, versions, migrations)
-  theme.ts     light/dark theme (system + override) and palette applied to the page
+  core/storage/storage.ts   versioned settings, statistics and adaptive scores in localStorage (keys, versions, migrations)
+  shell/theme.ts     light/dark theme (system + override) and palette applied to the page
   test/        component test setup and helpers (fake audio engine and microphone, seeded storage, queued questions)
 e2e/         Playwright tests: fixtures.ts (seeded storage, seeded Math.random, fake microphone, CSP and error guards), pages/
 public/logo-*.svg            the logo recoloured for each palette (public/favicon.svg is the sky blue one)

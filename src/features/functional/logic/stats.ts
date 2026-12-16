@@ -3,7 +3,7 @@
  * `{ right, total }` tallies. `mode` (major) and `kind` (degree) are stored from v1, so later phases (minor,
  * melodies, chords) add buckets instead of migrating. A chord (#143) is tallied under its root, kind `chord`: the
  * totals and the day series count it as one answer, but `perDegree` leaves it out and `perChord` reads it alone. Pure; imports only the functional vocabulary and the
- * shared day helpers (never the interval domain's `logic/stats.ts`, decision D18).
+ * shared day helpers (never the interval domain's `core/intervals/logic/stats.ts`, decision D18).
  */
 import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../../shared/logic/days';
 import { isDegreeId, isMode, isQuestionKind, type DegreeId, type Mode, type QuestionKind } from './degrees';

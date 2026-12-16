@@ -3,7 +3,7 @@ import type { FunctionalQuestion } from '../logic/question';
 
 /**
  * The running round of a functional (Degrees) exercise. Its own reducer, shaped like the interval domain's
- * `app/round.ts` but not shared with it (decision D18).
+ * `features/intervals/app/round.ts` but not shared with it (decision D18).
  *
  * A round is one `FunctionalQuestion` (key, cadence, note), fixed until Next: replays reuse it. `answer` takes the
  * first answer only (one answer per round; the keys then only compare, decision D8). `cadenceHeard` says whether the cadence has

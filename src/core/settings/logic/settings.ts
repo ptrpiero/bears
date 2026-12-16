@@ -1,6 +1,6 @@
 /**
  * The settings model: types, guards, defaults and `sanitizeSettings`, which validates whatever was
- * stored (or seeded) field by field. Pure: `storage.ts` only adds the `localStorage` key, the version
+ * stored (or seeded) field by field. Pure: `core/storage/storage.ts` only adds the `localStorage` key, the version
  * and the migrations around it.
  */
 import { DEFAULT_ACCIDENTALS, isAccidentalPreference, type AccidentalPreference } from '../../i18n/format';

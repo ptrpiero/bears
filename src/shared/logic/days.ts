@@ -1,7 +1,7 @@
 /**
  * Local-day helpers shared by both domains (intervals and functional): day keys (`YYYY-MM-DD`, local
  * date), date arithmetic and the day streak over a set of practice days. Pure and domain-neutral:
- * `logic/stats.ts` re-exports the key helpers, the functional domain imports this module directly.
+ * `core/intervals/logic/stats.ts` re-exports the key helpers, the functional domain imports this module directly.
  */
 
 const DAY_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;

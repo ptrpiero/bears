@@ -1,6 +1,6 @@
 /**
  * When a functional level counts as mastered (decision D5, musicologist §5.1, engineering §1.10) and the gentle
- * level-up and level-down offers built on it. Pure; its own copy of the idea in `logic/mastery.ts` (decision D18: no import).
+ * level-up and level-down offers built on it. Pure; its own copy of the idea in `core/intervals/logic/mastery.ts` (decision D18: no import).
  *
  * Read from the store's `recent` log (newest last), per degree `d` of the level:
  * - recall: at least `MASTERY_MIN_RIGHT` of the last `MASTERY_WINDOW` questions whose degree asked was `d` are right;

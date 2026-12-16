@@ -151,7 +151,7 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
   return { status, start, stop };
 }
 
-/** Module installed in place of `audio/useMicPitch.ts` by `setup.ts`. */
+/** Module installed in place of `core/audio/useMicPitch.ts` by `setup.ts`. */
 export const micModule = {
   useMicPitch: useFakeMicPitch,
   isMicSupported: () => !mic.unsupported,

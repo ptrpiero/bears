@@ -3,7 +3,7 @@
  * the functional data (`data.ts`), apart from the listening answers so the two practices never mix:
  *
  * - `history`: per local day → mode → degree asked, `{ rounds, points }`: the rounds recorded and the stars they earned
- *   (the shared sing scale of `logic/points.ts`, at most `MAX_POINTS` a round), what the Stats sheet's Sing view reads;
+ *   (the shared sing scale of `core/singing/logic/points.ts`, at most `MAX_POINTS` a round), what the Stats sheet's Sing view reads;
  * - `recent`: the newest rounds, newest last, capped at `SUNG_RECENT_CAP`, with their points, the day and the level they
  *   were sung at: what the sing mastery rule reads (`sing.ts`).
  *

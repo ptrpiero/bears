@@ -1,4 +1,4 @@
-/** State of the microphone (`audio/useMicPitch.ts`). */
+/** State of the microphone (`core/audio/useMicPitch.ts`). */
 export type MicStatus = 'idle' | 'requesting' | 'listening' | 'denied' | 'unsupported' | 'error';
 
 export type MicMessageKey = 'sing.micRequesting' | 'sing.micDenied' | 'sing.micUnsupported' | 'sing.micError';

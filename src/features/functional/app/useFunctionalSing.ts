@@ -78,7 +78,7 @@ export interface FunctionalSing {
  *   The level is shared with Listen.
  * - Start and Next play the cadence only with `autoPlay` on (the degree is never played before the answer); Cadence
  *   replays it, a recording stops it.
- * - Points (`logic/points.ts`, as in interval singing): 3 stars at the first attempt, 2 within three, 1 with a hint,
+ * - Points (`core/singing/logic/points.ts`, as in interval singing): 3 stars at the first attempt, 2 within three, 1 with a hint,
  *   else 0. Two hints (`afterHelp`): the resolution, which reveals the answer, and the tonic drone (story #145,
  *   musicologist §1.6: on request only, never the default context); played before the hit, either counts. At the first
  *   hit the round is over and, with `autoPlay` on, the resolution plays by itself (decision D10).

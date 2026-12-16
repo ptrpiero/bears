@@ -87,7 +87,7 @@ export function longestCadenceMs(timbre: Settings['timbre']): number {
   return longest * 1000;
 }
 
-// What tests outside src/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
+// What tests outside src/features/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
 export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../features/functional/app/useFunctionalTraining';
 export { FUNCTIONAL_KEY, loadFunctional } from '../features/functional/storage';
 export { listeningRange, NARROW_RANGE, WIDE_RANGE } from '../features/functional/logic/question';

@@ -34,7 +34,7 @@ export interface GenerateOptions {
   range?: NoteRange;
   /**
    * Adaptive learning: interval and direction are picked with weights from the user's error scores
-   * (`logic/adaptive.ts`); `recent` holds the last items asked, oldest first. Without it the choice
+   * (`core/intervals/logic/adaptive.ts`); `recent` holds the last items asked, oldest first. Without it the choice
    * is uniform.
    */
   adaptive?: { practice: Practice; scores: AdaptiveScores; recent: readonly Item[] };

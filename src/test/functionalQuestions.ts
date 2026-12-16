@@ -5,7 +5,7 @@ import type { ChordQuestion, ChordQuestionOptions, FunctionalQuestion, Functiona
 import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../features/functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../features/functional/app/useFunctionalPlayback';
 
-// Only types come from `functional/logic/question`: `setup.ts` wraps that module and imports this one.
+// Only types come from `features/functional/logic/question`: `setup.ts` wraps that module and imports this one.
 
 /**
  * A functional question: `degree` in the key of `tonic` (default C4, MIDI 60), played at its first narrow position

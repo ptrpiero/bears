@@ -19,7 +19,7 @@ export function attemptFor(question: Question, result: RoundResult, date: Date, 
     : { practice: 'sing', intervalId, direction, level, points: result.points, date };
 }
 
-/** The miss of a finished round for the adaptive scores (`logic/adaptive.ts`). */
+/** The miss of a finished round for the adaptive scores (`core/intervals/logic/adaptive.ts`). */
 export function missFor(result: RoundResult): number {
   return result.practice === 'choose' ? chooseMiss(result.correct) : singMiss(result.points);
 }

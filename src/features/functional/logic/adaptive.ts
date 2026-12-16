@@ -1,6 +1,6 @@
 /**
  * Adaptive degree selection and confusion memory of the functional domain (musicologist §5.2, decision D7).
- * Its own code, like the interval domain's `logic/adaptive.ts` (which it must not import, decision D18) but keyed by
+ * Its own code, like the interval domain's `core/intervals/logic/adaptive.ts` (which it must not import, decision D18) but keyed by
  * degree. Pure: time and randomness are injected.
  *
  * - **Error score.** Every `mode + degree` item keeps `e ∈ [0, 1]`, the exponential moving average (`ALPHA`) of the

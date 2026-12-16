@@ -4,7 +4,7 @@ import { cumulativePoints, keyToDate } from '../../../shared/logic/days';
 
 /**
  * Building blocks of the statistics sheet, shared by the interval section (`Stats.tsx`) and the functional
- * one (`functional/components/FunctionalStats.tsx`): a titled card, a figure tile, the empty card text and the
+ * one (`features/functional/components/FunctionalStats.tsx`): a titled card, a figure tile, the empty card text and the
  * 30-day `GrowthChart` (presentational: each domain feeds it its own per-day series and its own label for a
  * number of points, so the data of the two domains are never merged).
  */
