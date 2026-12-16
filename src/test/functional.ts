@@ -1,11 +1,11 @@
-import { emptyFunctionalData, recordAnswer, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../functional/logic/data';
-import type { SungResult } from '../functional/logic/sung';
-import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../functional/logic/degrees';
-import type { Answer } from '../functional/logic/stats';
-import { CADENCE_IDS, CADENCE_POSITIONS } from '../functional/logic/cadences';
-import { TONIC_MAX, TONIC_MIN } from '../functional/logic/keys';
-import type { FunctionalQuestion } from '../functional/logic/question';
-import { cadenceTimeline } from '../functional/logic/timeline';
+import { emptyFunctionalData, recordAnswer, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../features/functional/logic/data';
+import type { SungResult } from '../features/functional/logic/sung';
+import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../features/functional/logic/degrees';
+import type { Answer } from '../features/functional/logic/stats';
+import { CADENCE_IDS, CADENCE_POSITIONS } from '../features/functional/logic/cadences';
+import { TONIC_MAX, TONIC_MIN } from '../features/functional/logic/keys';
+import type { FunctionalQuestion } from '../features/functional/logic/question';
+import { cadenceTimeline } from '../features/functional/logic/timeline';
 import { cadenceTimbre, noteRelease } from '../core/audio/envelope';
 import type { Practice, Settings } from '../core/settings/logic/settings';
 
@@ -88,19 +88,19 @@ export function longestCadenceMs(timbre: Settings['timbre']): number {
 }
 
 // What tests outside src/functional/ read of the domain (ESLint lets only App.tsx and src/test/ import it).
-export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../functional/app/useFunctionalTraining';
-export { FUNCTIONAL_KEY, loadFunctional } from '../functional/storage';
-export { listeningRange, NARROW_RANGE, WIDE_RANGE } from '../functional/logic/question';
-export { CHORD_LEVELS, chordLevelHint, customSpec, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../functional/logic/levels';
-export { CHORD_PATHS, chordQuality, chordSymbol, romanNumeral } from '../functional/logic/chords';
-export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../functional/logic/sing';
-export { isDiatonic, MIN_CUSTOM_DEGREES, type DegreeId, type Mode } from '../functional/logic/degrees';
-export { voiceCadence } from '../functional/logic/cadences';
-export { RESOLUTION_TRIAD_OFFSETS } from '../functional/logic/timeline';
-export { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../functional/logic/resolution';
-export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../functional/logic/mastery';
-export { ALPHA as ADAPTIVE_ALPHA, CONFUSION_LAST, degreeKey as adaptiveKey, PRIOR as ADAPTIVE_PRIOR, scoreOf as adaptiveScoreOf } from '../functional/logic/adaptive';
-export { MAX_DEGREE_REPEATS } from '../functional/logic/question';
+export { COMPARE_GUARD_MS, MELODY_REPEAT_GUARD_MS } from '../features/functional/app/useFunctionalTraining';
+export { FUNCTIONAL_KEY, loadFunctional } from '../features/functional/storage';
+export { listeningRange, NARROW_RANGE, WIDE_RANGE } from '../features/functional/logic/question';
+export { CHORD_LEVELS, chordLevelHint, customSpec, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../features/functional/logic/levels';
+export { CHORD_PATHS, chordQuality, chordSymbol, romanNumeral } from '../features/functional/logic/chords';
+export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../features/functional/logic/sing';
+export { isDiatonic, MIN_CUSTOM_DEGREES, type DegreeId, type Mode } from '../features/functional/logic/degrees';
+export { voiceCadence } from '../features/functional/logic/cadences';
+export { RESOLUTION_TRIAD_OFFSETS } from '../features/functional/logic/timeline';
+export { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../features/functional/logic/resolution';
+export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../features/functional/logic/mastery';
+export { ALPHA as ADAPTIVE_ALPHA, CONFUSION_LAST, degreeKey as adaptiveKey, PRIOR as ADAPTIVE_PRIOR, scoreOf as adaptiveScoreOf } from '../features/functional/logic/adaptive';
+export { MAX_DEGREE_REPEATS } from '../features/functional/logic/question';
 
 /** How a degree is written on screen (`b3` is `♭3`), for any id string a test holds. */
 export function degreeSymbol(degree: string): string {

@@ -3,7 +3,7 @@ import type { Attempt } from '../src/core/intervals/logic/stats';
 import { emptyHistory, recordAttempt } from '../src/core/intervals/logic/stats';
 import { sanitizeSettings, type Settings } from '../src/core/settings/logic/settings';
 import { saveSettings, saveStats } from '../src/core/storage/storage';
-import { saveFunctional } from '../src/functional/storage';
+import { saveFunctional } from '../src/features/functional/storage';
 import { functionalData, type FunctionalSeed } from '../src/test/functional';
 
 /** Defaults of every seeded test: past the onboarding, in English, one fixed voice. */

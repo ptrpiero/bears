@@ -17,9 +17,9 @@ import { I18nProvider, useI18n } from './core/i18n';
 import { intervalName, intervalShort } from './core/i18n/labels';
 import { useDayStreak } from './shell/app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './shell/app/useSaveNotice';
-import { useFunctionalStore, type FunctionalStore } from './functional/app/useFunctionalStore';
-import { useFunctionalSing } from './functional/app/useFunctionalSing';
-import { useFunctionalTraining } from './functional/app/useFunctionalTraining';
+import { useFunctionalStore, type FunctionalStore } from './features/functional/app/useFunctionalStore';
+import { useFunctionalSing } from './features/functional/app/useFunctionalSing';
+import { useFunctionalTraining } from './features/functional/app/useFunctionalTraining';
 import { singingRange } from './core/music/logic/voices';
 import { practiceDays } from './core/intervals/logic/stats';
 import { usePersistentState, type PersistentState } from './core/storage/app/usePersistentState';
@@ -28,11 +28,11 @@ const IntervalExercise = deferredView(() => import('./features/intervals/compone
 const Settings = deferredView(() => import('./shell/components/Settings'));
 const Stats = deferredView(() => import('./features/stats/components/Stats'));
 const Themes = deferredView(() => import('./shell/components/Themes'));
-const DegreesPage = deferredView(() => import('./functional/components/DegreesPage'));
+const DegreesPage = deferredView(() => import('./features/functional/components/DegreesPage'));
 const Onboarding = deferredView(() => import('./features/onboarding/components/Onboarding'));
-const FunctionalStats = deferredView(() => import('./functional/components/FunctionalStats'));
-const FunctionalExercise = deferredView(() => import('./functional/components/FunctionalExercise'));
-const FunctionalSingExercise = deferredView(() => import('./functional/components/FunctionalSingExercise'));
+const FunctionalStats = deferredView(() => import('./features/functional/components/FunctionalStats'));
+const FunctionalExercise = deferredView(() => import('./features/functional/components/FunctionalExercise'));
+const FunctionalSingExercise = deferredView(() => import('./features/functional/components/FunctionalSingExercise'));
 
 /** App owns persistence, the home layout and the bridge between Intervals and Degrees (D18). */
 export default function App({ entryLanguage }: { entryLanguage?: Language }) {

@@ -2,8 +2,8 @@ import { emptyHistory, recordAttempt, type Attempt, type StatsHistory } from '..
 import { emptyScores, updateScore, type AdaptiveScores, type Item } from '../core/intervals/logic/adaptive';
 import { sanitizeSettings, type Practice, type Settings } from '../core/settings/logic/settings';
 import { saveAdaptive, saveSettings, saveStats } from '../core/storage/storage';
-import type { FunctionalData } from '../functional/logic/data';
-import { saveFunctional } from '../functional/storage';
+import type { FunctionalData } from '../features/functional/logic/data';
+import { saveFunctional } from '../features/functional/storage';
 import { functionalData, type FunctionalSeed } from './functional';
 
 /** A fixed local noon (the fake `Date` of every test): statistics are grouped by local day. */

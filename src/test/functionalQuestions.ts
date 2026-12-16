@@ -1,9 +1,9 @@
-import { DEGREE_SEMITONES, type DegreeId } from '../functional/logic/degrees';
-import { NARROW_POSITIONS } from '../functional/logic/levels';
-import { chordBass, closeVoicings } from '../functional/logic/chords';
-import type { ChordQuestion, ChordQuestionOptions, FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../functional/logic/question';
-import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../functional/logic/timeline';
-import { timelineOptions, type PlaybackSettings } from '../functional/app/useFunctionalPlayback';
+import { DEGREE_SEMITONES, type DegreeId } from '../features/functional/logic/degrees';
+import { NARROW_POSITIONS } from '../features/functional/logic/levels';
+import { chordBass, closeVoicings } from '../features/functional/logic/chords';
+import type { ChordQuestion, ChordQuestionOptions, FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../features/functional/logic/question';
+import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../features/functional/logic/timeline';
+import { timelineOptions, type PlaybackSettings } from '../features/functional/app/useFunctionalPlayback';
 
 // Only types come from `functional/logic/question`: `setup.ts` wraps that module and imports this one.
 

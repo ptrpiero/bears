@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyFunctionalData } from '../functional/logic/data';
-import { loadFunctional, saveFunctional } from '../functional/storage';
+import { emptyFunctionalData } from '../features/functional/logic/data';
+import { loadFunctional, saveFunctional } from '../features/functional/storage';
 import { sanitizeSettings } from '../core/settings/logic/settings';
 import { emptyHistory, recordAttempt } from '../core/intervals/logic/stats';
 import { loadSettings, loadStats, saveSettings, saveStats, STATS_KEY, STORAGE_KEY, type StorageLike } from '../core/storage/storage';

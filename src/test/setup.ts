@@ -20,8 +20,8 @@ vi.mock('../core/intervals/logic/question', async (importOriginal) => {
   const { wrapGenerateQuestion } = await import('./questions');
   return { ...real, generateQuestion: wrapGenerateQuestion(real.generateQuestion) };
 });
-vi.mock('../functional/logic/question', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../functional/logic/question')>();
+vi.mock('../features/functional/logic/question', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../features/functional/logic/question')>();
   const { wrapGenerateChordQuestion, wrapGenerateFunctionalQuestion, wrapGenerateMelodyQuestion } = await import('./functionalQuestions');
   return {
     ...real,

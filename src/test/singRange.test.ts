@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { voiceCadence } from '../functional/logic/cadences';
-import { MIN_KEY_DISTANCE, pitchClassDistance } from '../functional/logic/keys';
-import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS } from '../functional/logic/levels';
-import { generateFunctionalQuestion, MIN_BASS_MIDI, tonicsForRange, type FunctionalQuestion } from '../functional/logic/question';
+import { voiceCadence } from '../features/functional/logic/cadences';
+import { MIN_KEY_DISTANCE, pitchClassDistance } from '../features/functional/logic/keys';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS } from '../features/functional/logic/levels';
+import { generateFunctionalQuestion, MIN_BASS_MIDI, tonicsForRange, type FunctionalQuestion } from '../features/functional/logic/question';
 import { rangeForVoices, VOICES, type Voice } from '../core/music/logic/voices';
 import { seededRng } from './rng';
 
