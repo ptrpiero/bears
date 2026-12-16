@@ -5,7 +5,7 @@ import type { Settings } from '../../core/settings/logic/settings';
 import HomePager from './HomePager';
 import Segmented from '../../core/ui/components/Segmented';
 import { PianoIcon, TunerIcon, WaveIcon } from '../../core/ui/components/icons';
-import type { PianoReplay } from '../../features/piano/components/Piano';
+import type { PianoReplay } from '../../features/piano';
 
 const Piano = deferredView(() => import('../../features/piano/components/Piano'));
 const Tuner = deferredView(() => import('../../features/tuner/components/Tuner'));
