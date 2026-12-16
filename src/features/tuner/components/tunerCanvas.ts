@@ -1,4 +1,4 @@
-import { trailSegments, TUNER_TRAIL_MS, type TrailSample } from '../core/singing/logic/tuner';
+import { trailSegments, TUNER_TRAIL_MS, type TrailSample } from '../../../core/singing/logic/tuner';
 
 /** Distance of the voice dot from the right edge of the chart, in CSS pixels. */
 export const TUNER_HEAD_PX = 28;

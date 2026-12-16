@@ -1,7 +1,7 @@
-import { useI18n } from '../core/i18n';
-import { micMessage } from '../core/singing/logic/mic';
-import { TUNER_IN_TUNE_CENTS, TUNER_RANGE_CENTS } from '../core/singing/logic/tuner';
-import { CheckIcon, DroneIcon, FlagIcon, MicIcon, StopIcon } from '../core/ui/components/icons';
+import { useI18n } from '../../../core/i18n';
+import { micMessage } from '../../../core/singing/logic/mic';
+import { TUNER_IN_TUNE_CENTS, TUNER_RANGE_CENTS } from '../../../core/singing/logic/tuner';
+import { CheckIcon, DroneIcon, FlagIcon, MicIcon, StopIcon } from '../../../core/ui/components/icons';
 import { TUNER_HEAD_PX } from './tunerCanvas';
 import TunerGhost from './TunerGhost';
 import { useTuner } from './useTuner';

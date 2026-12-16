@@ -1,4 +1,4 @@
-import { useI18n } from '../core/i18n';
+import { useI18n } from '../../../core/i18n';
 
 /** Displays a musical spelling and exposes its spoken form as ordinary text to assistive technology. */
 export default function NoteText({ midi, className }: { midi: number; className?: string }) {

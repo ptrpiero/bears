@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
-import { startHeldNote, type HeldNote } from '../core/audio/engine';
-import { TUNER_REFERENCE_QUIET_MS, TUNER_REFERENCE_S } from '../core/singing/logic/tuner';
+import { startHeldNote, type HeldNote } from '../../../core/audio/engine';
+import { TUNER_REFERENCE_QUIET_MS, TUNER_REFERENCE_S } from '../../../core/singing/logic/tuner';
 
 interface ReferencePlayback {
   handle: HeldNote | null;

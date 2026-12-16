@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS } from '../core/settings/logic/settings';
+import { DEFAULT_SETTINGS } from '../../../core/settings/logic/settings';
 import { initialFlow, onboardingFlow } from './onboardingFlow';
 
 describe('onboarding flow', () => {

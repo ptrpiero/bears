@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seededRng } from '../test/rng';
+import { seededRng } from '../../../test/rng';
 import { earPlacement, placedEar, placedVoice, voicePlacement } from './placement';
 
 describe('placement', () => {

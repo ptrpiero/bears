@@ -1,20 +1,20 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../core/singing/logic/attempt';
-import { midiToFrequency } from '../shared/audio/midi';
-import { levelsForExperience, EXPERIENCES } from '../core/intervals/logic/levels';
-import { HOLD_GAP_MS, HOLD_MS } from '../shared/logic/hold';
-import { noteName, spokenNoteName } from '../core/i18n/format';
-import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../core/music/logic/voices';
-import { DEFAULT_SETTINGS } from '../core/settings/logic/settings';
-import { ADAPTIVE_KEY, loadSettings, STATS_KEY } from '../core/storage/storage';
-import { dialog, headerButton, homePage, renderApp } from '../test/app';
-import { en, t } from '../test/i18n';
-import { FRAME_MS, mic } from '../test/mic';
-import { FUNCTIONAL_KEY } from '../test/functional';
-import { question, questions } from '../test/questions';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../../../core/singing/logic/attempt';
+import { midiToFrequency } from '../../../shared/audio/midi';
+import { levelsForExperience, EXPERIENCES } from '../../../core/intervals/logic/levels';
+import { HOLD_GAP_MS, HOLD_MS } from '../../../shared/logic/hold';
+import { noteName, spokenNoteName } from '../../../core/i18n/format';
+import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../../../core/music/logic/voices';
+import { DEFAULT_SETTINGS } from '../../../core/settings/logic/settings';
+import { ADAPTIVE_KEY, loadSettings, STATS_KEY } from '../../../core/storage/storage';
+import { dialog, headerButton, homePage, renderApp } from '../../../test/app';
+import { en, t } from '../../../test/i18n';
+import { FRAME_MS, mic } from '../../../test/mic';
+import { FUNCTIONAL_KEY } from '../../../test/functional';
+import { question, questions } from '../../../test/questions';
 import { PLACEMENT_PAUSE_MS } from '../logic/placement';
-import { seedSettings } from '../test/seed';
+import { seedSettings } from '../../../test/seed';
 
 const voiceCard = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
 /** The voices whose card is checked, in S-A-T-B order. */

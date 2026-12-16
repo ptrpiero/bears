@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useI18n } from '../core/i18n';
-import { FIRST_KEY, LAST_KEY } from '../core/music/logic/piano';
-import { MIN_MEASURED_SPAN, type NoteRange } from '../core/music/logic/voices';
-import Modal from '../core/ui/components/Modal';
+import { useI18n } from '../../../core/i18n';
+import { FIRST_KEY, LAST_KEY } from '../../../core/music/logic/piano';
+import { MIN_MEASURED_SPAN, type NoteRange } from '../../../core/music/logic/voices';
+import Modal from '../../../core/ui/components/Modal';
 import NoteText from './NoteText';
 
 export default function RangeSheet({ initial, onDone, onClose }: {

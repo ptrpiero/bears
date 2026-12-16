@@ -1,4 +1,4 @@
-import Modal from '../core/ui/components/Modal';
+import Modal from '../../../core/ui/components/Modal';
 
 interface ConfirmDialogProps {
   open: boolean;

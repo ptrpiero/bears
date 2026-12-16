@@ -3,7 +3,7 @@ import { deferredView, useIdlePreload } from './shell/app/deferredViews';
 import { PlayIcon } from './core/ui/components/icons';
 import { useTrainingBack } from './shell/app/useTrainingBack';
 import HomeScreen from './shell/components/HomeScreen';
-import type { PianoReplay } from './components/Piano';
+import type { PianoReplay } from './features/piano/components/Piano';
 import { useIntervalTraining } from './features/intervals/app/useIntervalTraining';
 import Header from './shell/components/Header';
 import { ModeIcon } from './core/intervals/components/ModeIcon';
@@ -26,10 +26,10 @@ import { usePersistentState, type PersistentState } from './core/storage/app/use
 
 const IntervalExercise = deferredView(() => import('./features/intervals/components/IntervalExercise'));
 const Settings = deferredView(() => import('./shell/components/Settings'));
-const Stats = deferredView(() => import('./components/Stats'));
+const Stats = deferredView(() => import('./features/stats/components/Stats'));
 const Themes = deferredView(() => import('./shell/components/Themes'));
 const DegreesPage = deferredView(() => import('./functional/components/DegreesPage'));
-const Onboarding = deferredView(() => import('./components/Onboarding'));
+const Onboarding = deferredView(() => import('./features/onboarding/components/Onboarding'));
 const FunctionalStats = deferredView(() => import('./functional/components/FunctionalStats'));
 const FunctionalExercise = deferredView(() => import('./functional/components/FunctionalExercise'));
 const FunctionalSingExercise = deferredView(() => import('./functional/components/FunctionalSingExercise'));
