@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '../src/logic/settings';
+import { DEFAULT_SETTINGS } from '../src/core/settings/logic/settings';
 import { CHORD_LEVELS, CHORD_PATHS, longestCadenceMs, romanNumeral } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
 import { en, escapeRegExp, expectNotCovered, t } from './helpers';

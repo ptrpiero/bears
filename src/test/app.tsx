@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
-import { preloadViews } from '../app/deferredViews';
-import type { IntervalId } from '../logic/intervals';
+import { preloadViews } from '../shell/app/deferredViews';
+import type { IntervalId } from '../core/intervals/logic/intervals';
 import { degreeName, en, escapeRegExp, t } from './i18n';
 
 // Most component tests start at a ready screen. The deferred-view tests cover the cold path.

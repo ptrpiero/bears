@@ -1,12 +1,12 @@
 import { vi } from 'vitest';
-import type * as Engine from '../audio/engine';
-import { noteRelease } from '../audio/envelope';
+import type * as Engine from '../core/audio/engine';
+import { noteRelease } from '../core/audio/envelope';
 
 /** Seconds the fake play functions resolve to: short, so `playing` ends almost at once. */
 export const FAKE_DURATION = 0.01;
 
 /**
- * Stand-in for `audio/engine.ts` (no Web Audio in happy-dom): every call is recorded and the play
+ * Stand-in for `core/audio/engine.ts` (no Web Audio in happy-dom): every call is recorded and the play
  * functions resolve to a short schedule starting at once. Installed by
  * `setup.ts` with `vi.mock`.
  */

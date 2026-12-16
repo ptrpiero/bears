@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures';
 import { en, t } from './helpers';
-import { CHOOSE_INTERVAL_IDS } from '../src/logic/intervals';
+import { CHOOSE_INTERVAL_IDS } from '../src/core/intervals/logic/intervals';
 import { home } from './pages/home';
 
 test('reset dialog padding and a drag starting inside do not dismiss it @layout', async ({ page, seed }) => {

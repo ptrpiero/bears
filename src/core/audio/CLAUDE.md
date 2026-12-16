@@ -1,0 +1,4 @@
+Scope: `src/core/audio/` (the playback engine, its envelopes and the microphone hook) and `src/shared/audio/`. The rules for the whole app are in the root `CLAUDE.md`.
+
+- **Engine and microphone.** `src/core/audio/engine.ts` (playback: single notes, intervals, sequences, held piano notes, and `playSchedule` for any overlapping notes such as a cadence's chords, built by the caller) and `src/core/audio/useMicPitch.ts` (microphone, YIN) have focused lifecycle tests and use the real engine in E2E. Each owns its AudioContext and gets the constructor and set `navigator.audioSession` through `shared/audio/context.ts`.
+- **Playback startup.** An explicit schedule allows up to 3 seconds to resume a suspended output. Interrupted playback, automatic recovery and microphone resume use the 1.5-second resume deadline.

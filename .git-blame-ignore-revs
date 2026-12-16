@@ -1,0 +1,20 @@
+# Commits that only move files or rewrite import and path references (source layout, ADR 0001).
+# Use with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# refactor(layout): move app-agnostic modules to src/shared
+cf99ebd7cfeba7e77a49dd587533b6525287ec1c
+# refactor(layout): move app-specific shared modules to src/core
+59ac67e478d56f794859ea9775c6aa93679c5b73
+# refactor(layout): move the app chrome and wiring to src/shell
+c98c5ecc261d7299d3ba754c1e0df45b93e711c0
+# refactor(layout): move the interval exercises to src/features/intervals
+6e7ffa595427919985b5171b5fd4d6ee87586cd4
+# refactor(layout): move Piano, Tuner, Onboarding and Stats to src/features
+a1b74d19704aea155fbd17d66023788425c6453e
+# refactor(layout): move the Degrees domain to src/features/functional
+16d5d1daaf47e3d7733b2f434a935ccf48787f24
+# refactor(layout): add explicit feature entry files
+b628557af496334355abdec0f5b846f527b03b96
+# refactor(layout): move the App flow tests next to their feature
+e03799e0e60c4c0b973f9c20de99370564296ae3
+# docs: update source paths in CLAUDE.md, docs/ and module headers
+9850148cf2b3f94fe7e94101be79e3f360e134e2

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { DICTIONARIES } from '../src/test/dictionaries';
-import type { Attempt } from '../src/logic/stats';
+import type { Attempt } from '../src/core/intervals/logic/stats';
 import { test, expect, type Page } from './fixtures';
 import { expectNoHorizontalOverflow, waitForAppFont } from './helpers';
 

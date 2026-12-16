@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { act, screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { midiToFrequency } from '../audio/midi';
-import type { PitchResult } from '../audio/pitch';
-import { END_SILENCE_MS, MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../logic/attempt';
-import type * as MicModule from '../audio/useMicPitch';
-import type { MicStatus } from '../logic/mic';
+import { midiToFrequency } from '../shared/audio/midi';
+import type { PitchResult } from '../shared/audio/pitch';
+import { END_SILENCE_MS, MIN_NOTE_MS, QUIET_AFTER_START_MS } from '../core/singing/logic/attempt';
+import type * as MicModule from '../core/audio/useMicPitch';
+import type { MicStatus } from '../core/singing/logic/mic';
 import { en } from './i18n';
 
 type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;
@@ -151,7 +151,7 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
   return { status, start, stop };
 }
 
-/** Module installed in place of `audio/useMicPitch.ts` by `setup.ts`. */
+/** Module installed in place of `core/audio/useMicPitch.ts` by `setup.ts`. */
 export const micModule = {
   useMicPitch: useFakeMicPitch,
   isMicSupported: () => !mic.unsupported,

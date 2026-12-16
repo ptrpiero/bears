@@ -1,5 +1,5 @@
-import { intervalsForLevel, MAX_LEVEL } from '../src/logic/levels';
-import { levelDownWindow } from '../src/logic/mastery';
+import { intervalsForLevel, MAX_LEVEL } from '../src/core/intervals/logic/levels';
+import { levelDownWindow } from '../src/core/intervals/logic/mastery';
 import { test, expect, type Page } from './fixtures';
 import { en, expectNotCovered, OFF_PITCH } from './helpers';
 import { home } from './pages/home';

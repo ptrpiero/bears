@@ -1,5 +1,7 @@
 # Functional ear training (#109): engineering feasibility review and technical breakdown
 
+> Historical record of the epic's planning: paths are those of the code at the time of writing. The current layout is in [ADR 0001](../decisions/0001-source-layout.md).
+
 Author: senior front-end engineer (fourth expert, after PM, musicologist-pedagogue and designer).
 Base: `main` at `1d7b02b` (after the #110–#115 refactor). Every file, function and constant named here was checked
 against that code. Nothing in the repository was changed. The scratch experiments are in

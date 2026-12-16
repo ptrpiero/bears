@@ -1,4 +1,4 @@
-import { midiToFrequency } from '../src/audio/midi';
+import { midiToFrequency } from '../src/shared/audio/midi';
 import { test, expect } from './fixtures';
 import { bringToForeground, en, OFF_PITCH, sendToBackground, SING_MS } from './helpers';
 import { home } from './pages/home';
