@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import { useI18n } from '../core/i18n';
-import { logoSrc, type Palette } from '../core/theme/logic/palettes';
-import { ChartIcon, FlameIcon, GearIcon, PaletteIcon } from '../core/ui/components/icons';
+import { useI18n } from '../../core/i18n';
+import { logoSrc, type Palette } from '../../core/theme/logic/palettes';
+import { ChartIcon, FlameIcon, GearIcon, PaletteIcon } from '../../core/ui/components/icons';
 
 function Logo({ palette, crowded }: { palette: Palette; crowded: boolean }) {
   const { t } = useI18n();

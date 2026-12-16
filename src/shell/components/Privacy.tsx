@@ -1,5 +1,5 @@
-import { useI18n } from '../core/i18n';
-import Modal from '../core/ui/components/Modal';
+import { useI18n } from '../../core/i18n';
+import Modal from '../../core/ui/components/Modal';
 
 /** Points of the privacy notice, in reading order (keys `privacy.<id>` in translations.ts). */
 const POINTS = ['none', 'storage', 'mic', 'hosting', 'analytics'] as const;

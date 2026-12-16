@@ -1,11 +1,11 @@
 import { useId } from 'react';
-import { useI18n } from '../core/i18n';
-import { logoSrc, PALETTES, type Palette } from '../core/theme/logic/palettes';
-import type { Settings as SettingsT, ThemePreference } from '../core/settings/logic/settings';
+import { useI18n } from '../../core/i18n';
+import { logoSrc, PALETTES, type Palette } from '../../core/theme/logic/palettes';
+import type { Settings as SettingsT, ThemePreference } from '../../core/settings/logic/settings';
 import { THEME_CHOICES } from '../theme';
-import { AutoThemeIcon, CheckIcon, MoonIcon, SunIcon } from '../core/ui/components/icons';
-import Modal from '../core/ui/components/Modal';
-import Segmented from '../core/ui/components/Segmented';
+import { AutoThemeIcon, CheckIcon, MoonIcon, SunIcon } from '../../core/ui/components/icons';
+import Modal from '../../core/ui/components/Modal';
+import Segmented from '../../core/ui/components/Segmented';
 
 interface ThemesProps {
   open: boolean;

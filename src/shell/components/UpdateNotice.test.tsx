@@ -1,9 +1,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { renderApp, trainingStart } from '../test/app';
-import { en } from '../test/i18n';
-import { pwa } from '../test/pwa';
-import { seedSettings } from '../test/seed';
+import { renderApp, trainingStart } from '../../test/app';
+import { en } from '../../test/i18n';
+import { pwa } from '../../test/pwa';
+import { seedSettings } from '../../test/seed';
 
 const reloadButton = () => screen.queryByRole('button', { name: en['update.reload'] });
 

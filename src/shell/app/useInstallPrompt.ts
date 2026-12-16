@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { canOfferInstall } from './logic/install';
+import { canOfferInstall } from '../logic/install';
 
 /** Non-standard event exposed by Chromium. */
 interface BeforeInstallPromptEvent extends Event {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { useI18n } from '../core/i18n';
+import { useI18n } from '../../core/i18n';
 
 export interface PagerPage {
   label: string;

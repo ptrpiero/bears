@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type ComponentType } from 'react';
 import { expect, it, vi } from 'vitest';
-import { en } from '../test/i18n';
+import { en } from '../../test/i18n';
 import { deferredView } from './deferredViews';
 
 it('renders the deferred component once its import arrives and preserves its state', async () => {

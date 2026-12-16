@@ -1,6 +1,6 @@
 /** Tracks consecutive practice days across both domains and updates the streak at local midnight. */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { dayKey, keyToDate, msUntilNextDay, streakFromDays } from '../shared/logic/days';
+import { dayKey, keyToDate, msUntilNextDay, streakFromDays } from '../../shared/logic/days';
 
 export interface DayStreak {
   /** Consecutive practice days up to today (0 = none). */

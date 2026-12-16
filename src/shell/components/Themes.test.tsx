@@ -1,10 +1,10 @@
 import { act, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PALETTES } from '../core/theme/logic/palettes';
-import { loadSettings } from '../core/storage/storage';
-import { dialog, headerButton, renderApp } from '../test/app';
-import { en } from '../test/i18n';
-import { seedSettings } from '../test/seed';
+import { PALETTES } from '../../core/theme/logic/palettes';
+import { loadSettings } from '../../core/storage/storage';
+import { dialog, headerButton, renderApp } from '../../test/app';
+import { en } from '../../test/i18n';
+import { seedSettings } from '../../test/seed';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 

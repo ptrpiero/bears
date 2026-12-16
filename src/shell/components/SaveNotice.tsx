@@ -1,5 +1,5 @@
-import { useI18n } from '../core/i18n';
-import { CrossIcon } from '../core/ui/components/icons';
+import { useI18n } from '../../core/i18n';
+import { CrossIcon } from '../../core/ui/components/icons';
 
 /** Discreet note shown once per session when settings or progress cannot be saved on the device. */
 export default function SaveNotice({ onDismiss }: { onDismiss: () => void }) {

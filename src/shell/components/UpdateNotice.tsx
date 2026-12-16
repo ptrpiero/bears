@@ -1,6 +1,6 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { useI18n } from '../core/i18n';
-import { CrossIcon } from '../core/ui/components/icons';
+import { useI18n } from '../../core/i18n';
+import { CrossIcon } from '../../core/ui/components/icons';
 
 /** Checks for a new version when the app comes back to the foreground (an installed app may stay open for days). */
 function checkOnForeground(_url: string, registration: ServiceWorkerRegistration | undefined): void {

@@ -1,17 +1,17 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { describe, expect, it } from 'vitest';
-import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../core/i18n/translations';
-import { DICTIONARIES } from '../test/dictionaries';
-import { MODES, SING_MODES } from '../core/intervals/logic/modes';
-import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../core/singing/logic/singing';
-import { loadSettings } from '../core/storage/storage';
+import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../../core/i18n/translations';
+import { DICTIONARIES } from '../../test/dictionaries';
+import { MODES, SING_MODES } from '../../core/intervals/logic/modes';
+import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../../core/singing/logic/singing';
+import { loadSettings } from '../../core/storage/storage';
 import { SOURCE_URL } from './Privacy';
-import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../test/app';
-import { engine } from '../test/audio';
-import { en, t } from '../test/i18n';
-import { question, questions } from '../test/questions';
-import { seedSettings } from '../test/seed';
+import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../../test/app';
+import { engine } from '../../test/audio';
+import { en, t } from '../../test/i18n';
+import { question, questions } from '../../test/questions';
+import { seedSettings } from '../../test/seed';
 
 const it_ = DICTIONARIES.it;
 
