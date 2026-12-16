@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-const roots = ['src/logic', 'src/app', 'src/shell/logic', 'src/shell/app', 'src/shared/logic', 'src/shared/audio', 'src/core/audio', 'src/core/settings/logic', 'src/core/storage/app', 'src/core/theme/logic', 'src/core/music/logic', 'src/core/intervals/logic', 'src/core/intervals/app', 'src/core/singing/logic', 'src/core/singing/app'];
+const roots = ['src/logic', 'src/app', 'src/shell/logic', 'src/shell/app', 'src/features/intervals/logic', 'src/features/intervals/app', 'src/shared/logic', 'src/shared/audio', 'src/core/audio', 'src/core/settings/logic', 'src/core/storage/app', 'src/core/theme/logic', 'src/core/music/logic', 'src/core/intervals/logic', 'src/core/intervals/app', 'src/core/singing/logic', 'src/core/singing/app'];
 
 it('documents each logic, audio and application module before its first export', () => {
   const missing = roots.flatMap(root =>

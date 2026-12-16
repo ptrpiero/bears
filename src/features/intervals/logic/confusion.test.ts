@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { seededRng } from '../test/rng';
-import { emptyScores, isRepeatBlocked, MAX_SHARE, sameItem, SHARE_WINDOW, type Item } from '../core/intervals/logic/adaptive';
+import { seededRng } from '../../../test/rng';
+import { emptyScores, isRepeatBlocked, MAX_SHARE, sameItem, SHARE_WINDOW, type Item } from '../../../core/intervals/logic/adaptive';
 import { afterQuestion, CONFUSION_FIRST, CONFUSION_LAST, dueIntervals, scheduleConfusion } from './confusion';
-import { generateQuestion } from '../core/intervals/logic/question';
+import { generateQuestion } from '../../../core/intervals/logic/question';
 
 const asked: Item = { intervalId: 'P4', direction: 'descending' };
 const chosen: Item = { intervalId: 'TT', direction: 'descending' };

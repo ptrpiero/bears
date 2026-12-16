@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { emptyScores } from '../core/intervals/logic/adaptive';
-import { intervalsForLevel } from '../core/intervals/logic/levels';
-import { masteryWindow } from '../core/intervals/logic/mastery';
-import type { Settings } from '../core/settings/logic/settings';
-import { engine } from '../test/audio';
-import { mic } from '../test/mic';
-import { question, questions } from '../test/questions';
-import { seededRng } from '../test/rng';
-import { seedSettings, seedStats, TEST_NOW } from '../test/seed';
+import { emptyScores } from '../../../core/intervals/logic/adaptive';
+import { intervalsForLevel } from '../../../core/intervals/logic/levels';
+import { masteryWindow } from '../../../core/intervals/logic/mastery';
+import type { Settings } from '../../../core/settings/logic/settings';
+import { engine } from '../../../test/audio';
+import { mic } from '../../../test/mic';
+import { question, questions } from '../../../test/questions';
+import { seededRng } from '../../../test/rng';
+import { seedSettings, seedStats, TEST_NOW } from '../../../test/seed';
 import { useIntervalTraining } from './useIntervalTraining';
 
 function training(patch: Partial<Settings> = {}, history = seedStats([])) {

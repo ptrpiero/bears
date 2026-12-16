@@ -1,19 +1,19 @@
 import { useReducer, useRef, useState } from 'react';
-import { playInterval, stopAll, unlockAudio } from '../core/audio/engine';
-import { SHARE_WINDOW, type Item } from '../core/intervals/logic/adaptive';
+import { playInterval, stopAll, unlockAudio } from '../../../core/audio/engine';
+import { SHARE_WINDOW, type Item } from '../../../core/intervals/logic/adaptive';
 import { afterQuestion, dueIntervals, scheduleConfusion, type Review } from '../logic/confusion';
-import type { IntervalId } from '../core/intervals/logic/intervals';
-import { resolveIntervals } from '../core/intervals/logic/levels';
-import { poolKey, questionPool } from '../core/intervals/logic/pool';
-import { comparisonQuestion, generateQuestion, type Question, type Rng } from '../core/intervals/logic/question';
-import type { Aid } from '../core/intervals/logic/score';
-import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from '../core/intervals/logic/session';
-import { playOptions, type Settings } from '../core/settings/logic/settings';
+import type { IntervalId } from '../../../core/intervals/logic/intervals';
+import { resolveIntervals } from '../../../core/intervals/logic/levels';
+import { poolKey, questionPool } from '../../../core/intervals/logic/pool';
+import { comparisonQuestion, generateQuestion, type Question, type Rng } from '../../../core/intervals/logic/question';
+import type { Aid } from '../../../core/intervals/logic/score';
+import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from '../../../core/intervals/logic/session';
+import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import { INITIAL_ROUND_STATE, roundReducer } from './round';
 import { useLevelSuggestion } from './useLevelSuggestion';
-import { useMicFrames } from '../core/singing/app/useMicFrames';
-import type { PersistentState } from '../core/storage/app/usePersistentState';
-import { usePlayback } from '../core/intervals/app/usePlayback';
+import { useMicFrames } from '../../../core/singing/app/useMicFrames';
+import type { PersistentState } from '../../../core/storage/app/usePersistentState';
+import { usePlayback } from '../../../core/intervals/app/usePlayback';
 import { useSingRound } from './useSingRound';
 
 interface IntervalTrainingInputs extends Pick<PersistentState, 'settings' | 'setSettings' | 'history' | 'adaptive' | 'recordResult' | 'notePitch'> {

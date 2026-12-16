@@ -1,7 +1,7 @@
 /** Schedules a missed interval and the interval chosen in its place for review within the next few rounds. */
-import { sameItem, type Item } from '../core/intervals/logic/adaptive';
-import type { IntervalId } from '../core/intervals/logic/intervals';
-import type { Rng } from '../core/intervals/logic/question';
+import { sameItem, type Item } from '../../../core/intervals/logic/adaptive';
+import type { IntervalId } from '../../../core/intervals/logic/intervals';
+import type { Rng } from '../../../core/intervals/logic/question';
 
 export const CONFUSION_FIRST = [2, 3] as const;
 export const CONFUSION_LAST = 5;

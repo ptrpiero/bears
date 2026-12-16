@@ -1,10 +1,10 @@
 import { useId, useState } from 'react';
-import { useI18n } from '../core/i18n';
-import { intervalName, intervalShort } from '../core/i18n/labels';
-import { CHOOSE_INTERVAL_IDS, SING_INTERVAL_IDS, type IntervalId } from '../core/intervals/logic/intervals';
-import { MIN_CUSTOM_INTERVALS, toggleCustomInterval } from '../core/intervals/logic/levels';
-import { CheckIcon } from '../core/ui/components/icons';
-import Modal from '../core/ui/components/Modal';
+import { useI18n } from '../../../core/i18n';
+import { intervalName, intervalShort } from '../../../core/i18n/labels';
+import { CHOOSE_INTERVAL_IDS, SING_INTERVAL_IDS, type IntervalId } from '../../../core/intervals/logic/intervals';
+import { MIN_CUSTOM_INTERVALS, toggleCustomInterval } from '../../../core/intervals/logic/levels';
+import { CheckIcon } from '../../../core/ui/components/icons';
+import Modal from '../../../core/ui/components/Modal';
 
 interface IntervalSheetProps {
   open: boolean;

@@ -1,13 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../core/intervals/logic/levels';
-import { MODES, SING_MODES } from '../core/intervals/logic/modes';
-import { toggleVoice, VOICES } from '../core/music/logic/voices';
-import { loadSettings } from '../core/storage/storage';
-import { dialog, homePage, renderApp } from '../test/app';
-import { en, escapeRegExp, t } from '../test/i18n';
-import { mic } from '../test/mic';
-import { seedSettings } from '../test/seed';
+import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../../../core/intervals/logic/levels';
+import { MODES, SING_MODES } from '../../../core/intervals/logic/modes';
+import { toggleVoice, VOICES } from '../../../core/music/logic/voices';
+import { loadSettings } from '../../../core/storage/storage';
+import { dialog, homePage, renderApp } from '../../../test/app';
+import { en, escapeRegExp, t } from '../../../test/i18n';
+import { mic } from '../../../test/mic';
+import { seedSettings } from '../../../test/seed';
 
 const training = () => within(homePage(en['pager.train']));
 const intervalsTitle = (n: number) => t('intervals.title', { n });

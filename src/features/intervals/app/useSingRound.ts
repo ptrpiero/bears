@@ -1,15 +1,15 @@
 /** Tracks hints and attempts for the current round ID. Leaving a round with an unscored attempt records zero points. */
 import { useState } from 'react';
 import type { Round } from './round';
-import type { Question } from '../core/intervals/logic/question';
+import type { Question } from '../../../core/intervals/logic/question';
 import {
   afterAttempt,
   afterHelp,
   EMPTY_PROGRESS,
   type Points,
   type RoundProgress,
-} from '../core/intervals/logic/score';
-import type { Settings } from '../core/settings/logic/settings';
+} from '../../../core/intervals/logic/score';
+import type { Settings } from '../../../core/settings/logic/settings';
 
 export interface SingRound {
   /** Attempts, hints and points of the running round. */

@@ -1,5 +1,5 @@
-import type { IntervalId } from '../core/intervals/logic/intervals';
-import type { Question } from '../core/intervals/logic/question';
+import type { IntervalId } from '../../../core/intervals/logic/intervals';
+import type { Question } from '../../../core/intervals/logic/question';
 
 /** The running round of an exercise (listening or singing). */
 export interface Round {

@@ -1,12 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { intervalsForLevel } from '../core/intervals/logic/levels';
-import { levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from '../core/intervals/logic/mastery';
-import { poolDirections } from '../core/intervals/logic/modes';
-import { singingQuestionPool } from '../core/intervals/logic/pool';
-import { sanitizeSettings } from '../core/settings/logic/settings';
-import type { Attempt } from '../core/intervals/logic/stats';
-import { seedStats, TEST_NOW } from '../test/seed';
+import { intervalsForLevel } from '../../../core/intervals/logic/levels';
+import { levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from '../../../core/intervals/logic/mastery';
+import { poolDirections } from '../../../core/intervals/logic/modes';
+import { singingQuestionPool } from '../../../core/intervals/logic/pool';
+import { sanitizeSettings } from '../../../core/settings/logic/settings';
+import type { Attempt } from '../../../core/intervals/logic/stats';
+import { seedStats, TEST_NOW } from '../../../test/seed';
 import { useLevelSuggestion } from './useLevelSuggestion';
 
 it('keeps a listening promotion hidden until the round is done and remembers Stay here', () => {
