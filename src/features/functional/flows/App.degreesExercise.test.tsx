@@ -1,11 +1,11 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cadenceTimbre } from './core/audio/envelope';
-import { dayKey } from './shared/logic/days';
-import type { Settings } from './core/settings/logic/settings';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
-import { engine } from './test/audio';
+import { cadenceTimbre } from '../../../core/audio/envelope';
+import { dayKey } from '../../../shared/logic/days';
+import type { Settings } from '../../../core/settings/logic/settings';
+import { selectDegrees, degreeGroup, degreeKey, degreesStart, dialog, headerButton, renderApp } from '../../../test/app';
+import { engine } from '../../../test/audio';
 import {
   FUNCTIONAL_KEY,
   loadFunctional,
@@ -17,11 +17,11 @@ import {
   voiceCadence,
   WIDE_RANGE,
   wrongAnswer,
-} from './test/functional';
-import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { pwa } from './test/pwa';
-import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+} from '../../../test/functional';
+import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
+import { en, t } from '../../../test/i18n';
+import { pwa } from '../../../test/pwa';
+import { seedFunctional, seedSettings, TEST_NOW } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));

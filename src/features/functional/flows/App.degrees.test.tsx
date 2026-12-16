@@ -1,10 +1,10 @@
 import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { engine } from './test/audio';
-import { swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, trainingStart } from './test/app';
-import { en, spokenDegree, t } from './test/i18n';
-import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from './test/functional';
-import { seedFunctional, seedSettings } from './test/seed';
+import { engine } from '../../../test/audio';
+import { swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, trainingStart } from '../../../test/app';
+import { en, spokenDegree, t } from '../../../test/i18n';
+import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from '../../../test/functional';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
 

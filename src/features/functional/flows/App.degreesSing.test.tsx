@@ -1,21 +1,21 @@
-import { effectiveTolerance } from './core/singing/logic/singing';
+import { effectiveTolerance } from '../../../core/singing/logic/singing';
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { midiToFrequency } from './shared/audio/midi';
-import { HOLD_RING_LENGTH } from './core/singing/components/holdRing';
-import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from './core/singing/logic/attempt';
-import { MAX_POINTS } from './core/singing/logic/points';
-import type { Settings } from './core/settings/logic/settings';
-import { rangeForVoices } from './core/music/logic/voices';
-import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from './test/app';
-import { engine } from './test/audio';
-import { degreeSymbol, loadFunctional } from './test/functional';
-import { fq, functionalQuestions, scheduledNotes } from './test/functionalQuestions';
-import { en, spokenDegree, t } from './test/i18n';
-import { FRAME_MS, mic, NOTE_MS, singAttempt } from './test/mic';
-import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
-import { dayKey } from './shared/logic/days';
+import { midiToFrequency } from '../../../shared/audio/midi';
+import { HOLD_RING_LENGTH } from '../../../core/singing/components/holdRing';
+import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../../../core/singing/logic/attempt';
+import { MAX_POINTS } from '../../../core/singing/logic/points';
+import type { Settings } from '../../../core/settings/logic/settings';
+import { rangeForVoices } from '../../../core/music/logic/voices';
+import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { degreeSymbol, loadFunctional } from '../../../test/functional';
+import { fq, functionalQuestions, scheduledNotes } from '../../../test/functionalQuestions';
+import { en, spokenDegree, t } from '../../../test/i18n';
+import { FRAME_MS, mic, NOTE_MS, singAttempt } from '../../../test/mic';
+import { seedFunctional, seedSettings, TEST_NOW } from '../../../test/seed';
+import { dayKey } from '../../../shared/logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const practiceButton = (key: 'practice.choose' | 'practice.sing') =>

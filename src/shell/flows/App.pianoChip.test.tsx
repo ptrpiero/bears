@@ -1,12 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Settings } from './core/settings/logic/settings';
-import { swipeTo, selectDegrees, degreeGroup, degreeKey, dialog, degreesStart, headerButton, homePage, renderApp, trainingStart } from './test/app';
-import { engine } from './test/audio';
-import { fq, functionalQuestions, scheduledNotes, startsInCadenceGapMs } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { question, questions } from './test/questions';
-import { seedSettings } from './test/seed';
+import type { Settings } from '../../core/settings/logic/settings';
+import { swipeTo, selectDegrees, degreeGroup, degreeKey, dialog, degreesStart, headerButton, homePage, renderApp, trainingStart } from '../../test/app';
+import { engine } from '../../test/audio';
+import { fq, functionalQuestions, scheduledNotes, startsInCadenceGapMs } from '../../test/functionalQuestions';
+import { en, t } from '../../test/i18n';
+import { question, questions } from '../../test/questions';
+import { seedSettings } from '../../test/seed';
 
 const pianoPage = () => within(homePage(en['pager.piano']));
 const degreesChip = () => pianoPage().queryByRole('button', { name: t('piano.replayLast', { name: en['pager.degrees'] }) });

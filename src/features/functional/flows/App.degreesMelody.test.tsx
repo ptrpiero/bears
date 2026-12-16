@@ -1,15 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { dayKey } from './shared/logic/days';
-import type { Settings } from './core/settings/logic/settings';
-import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from './test/app';
-import { engine } from './test/audio';
-import { CHORD_LEVELS, COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from './test/functional';
-import { fm, fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { en, escapeRegExp, t } from './test/i18n';
-import { mic } from './test/mic';
-import { seedFunctional, seedSettings, TEST_NOW } from './test/seed';
+import { dayKey } from '../../../shared/logic/days';
+import type { Settings } from '../../../core/settings/logic/settings';
+import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { CHORD_LEVELS, COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from '../../../test/functional';
+import { fm, fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
+import { en, escapeRegExp, t } from '../../../test/i18n';
+import { mic } from '../../../test/mic';
+import { seedFunctional, seedSettings, TEST_NOW } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const melodyButton = () => button(new RegExp(`^${en['functional.melody']}( |$)`));

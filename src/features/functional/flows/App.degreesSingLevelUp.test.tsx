@@ -1,12 +1,12 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MAX_POINTS } from './core/singing/logic/points';
-import { degreesStart, renderApp, selectDegrees } from './test/app';
-import { loadFunctional, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, type SeedSung } from './test/functional';
-import { fq, functionalQuestions } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { singAttempt } from './test/mic';
-import { seedFunctional, seedSettings } from './test/seed';
+import { MAX_POINTS } from '../../../core/singing/logic/points';
+import { degreesStart, renderApp, selectDegrees } from '../../../test/app';
+import { loadFunctional, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, type SeedSung } from '../../../test/functional';
+import { fq, functionalQuestions } from '../../../test/functionalQuestions';
+import { en, t } from '../../../test/i18n';
+import { singAttempt } from '../../../test/mic';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 /** The fewest stars a round may average for the degree to count as mastered. */
 const PASS = Math.ceil(SING_MASTERY_SHARE * MAX_POINTS);

@@ -1,12 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
-import { engine } from './test/audio';
-import { degreeSymbol, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from './test/functional';
-import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { degreeName, en, spokenDegree, t } from './test/i18n';
-import { seedFunctional, seedSettings } from './test/seed';
+import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { degreeSymbol, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from '../../../test/functional';
+import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
+import { degreeName, en, spokenDegree, t } from '../../../test/i18n';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));

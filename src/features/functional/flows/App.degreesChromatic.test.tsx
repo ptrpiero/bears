@@ -1,13 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
-import { engine } from './test/audio';
-import { COMPARE_GUARD_MS, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, resolutionDegrees, resolutionSpoken, voiceCadence, WIDE_RANGE } from './test/functional';
-import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { degreeName, en, spokenDegree, t } from './test/i18n';
-import { mic } from './test/mic';
-import { seedFunctional, seedSettings } from './test/seed';
+import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { COMPARE_GUARD_MS, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, resolutionDegrees, resolutionSpoken, voiceCadence, WIDE_RANGE } from '../../../test/functional';
+import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
+import { degreeName, en, spokenDegree, t } from '../../../test/i18n';
+import { mic } from '../../../test/mic';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const keys = () => within(degreeGroup()).getAllByRole('button');

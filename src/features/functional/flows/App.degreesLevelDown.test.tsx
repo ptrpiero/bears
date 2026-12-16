@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { selectDegrees, degreeKey, degreesStart, renderApp } from './test/app';
+import { selectDegrees, degreeKey, degreesStart, renderApp } from '../../../test/app';
 import {
   LEVEL_DOWN_MIN_WRONG,
   LEVEL_DOWN_WINDOW,
@@ -8,10 +8,10 @@ import {
   MASTERY_MIN_RIGHT,
   rightAnswer,
   wrongAnswer,
-} from './test/functional';
-import { fq, functionalQuestions } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { seedFunctional, seedSettings } from './test/seed';
+} from '../../../test/functional';
+import { fq, functionalQuestions } from '../../../test/functionalQuestions';
+import { en, t } from '../../../test/i18n';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));

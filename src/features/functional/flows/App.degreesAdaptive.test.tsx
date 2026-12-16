@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { seededRng } from './test/rng';
-import { selectDegrees, degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
+import { seededRng } from '../../../test/rng';
+import { selectDegrees, degreeKey, degreesStart, dialog, headerButton, renderApp } from '../../../test/app';
 import {
   ADAPTIVE_ALPHA,
   ADAPTIVE_PRIOR,
@@ -13,10 +13,10 @@ import {
   MAX_DEGREE_REPEATS,
   rightAnswer,
   wrongAnswer,
-} from './test/functional';
-import { fq, functionalQuestions } from './test/functionalQuestions';
-import { en } from './test/i18n';
-import { seedFunctional, seedSettings } from './test/seed';
+} from '../../../test/functional';
+import { fq, functionalQuestions } from '../../../test/functionalQuestions';
+import { en } from '../../../test/i18n';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const next = () => screen.getByRole('button', { name: new RegExp(`${en['exercise.next']}|${en['exercise.skip']}`) });
 /** The degrees the app asked the generator to bring back for its latest question. */

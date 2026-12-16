@@ -1,13 +1,13 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from './test/app';
-import { engine } from './test/audio';
-import { COMPARE_GUARD_MS, FUNCTIONAL_KEY, loadFunctional, resolutionDegrees, resolutionSpoken, RESOLUTION_TRIAD_OFFSETS } from './test/functional';
-import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { mic } from './test/mic';
-import { seedFunctional, seedSettings } from './test/seed';
+import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { COMPARE_GUARD_MS, FUNCTIONAL_KEY, loadFunctional, resolutionDegrees, resolutionSpoken, RESOLUTION_TRIAD_OFFSETS } from '../../../test/functional';
+import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
+import { en, t } from '../../../test/i18n';
+import { mic } from '../../../test/mic';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));

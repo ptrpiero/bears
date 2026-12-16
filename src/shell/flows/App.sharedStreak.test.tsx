@@ -1,12 +1,12 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Attempt } from './core/intervals/logic/stats';
-import { loadAdaptive, loadSettings, loadStats } from './core/storage/storage';
-import { degreeKey, degreesStart, dialog, headerButton, renderApp } from './test/app';
-import { FUNCTIONAL_KEY, loadFunctional, rightAnswer } from './test/functional';
-import { fq, functionalQuestions } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { seedAdaptive, seedFunctional, seedSettings, seedStats, TEST_NOW } from './test/seed';
+import type { Attempt } from '../../core/intervals/logic/stats';
+import { loadAdaptive, loadSettings, loadStats } from '../../core/storage/storage';
+import { degreeKey, degreesStart, dialog, headerButton, renderApp } from '../../test/app';
+import { FUNCTIONAL_KEY, loadFunctional, rightAnswer } from '../../test/functional';
+import { fq, functionalQuestions } from '../../test/functionalQuestions';
+import { en, t } from '../../test/i18n';
+import { seedAdaptive, seedFunctional, seedSettings, seedStats, TEST_NOW } from '../../test/seed';
 
 /** TEST_NOW `days` days ahead (negative: in the past). */
 function onDay(days: number): Date {

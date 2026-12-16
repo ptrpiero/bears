@@ -1,13 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeGroup, degreeKey, degreesStart, headerButton, dialog, renderApp, selectDegrees } from './test/app';
-import { engine } from './test/audio';
-import { COMPARE_GUARD_MS } from './test/functional';
-import { mic } from './test/mic';
-import { fc, fm, fq, functionalQuestions } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { seedFunctional, seedSettings } from './test/seed';
+import { degreeGroup, degreeKey, degreesStart, headerButton, dialog, renderApp, selectDegrees } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { COMPARE_GUARD_MS } from '../../../test/functional';
+import { mic } from '../../../test/mic';
+import { fc, fm, fq, functionalQuestions } from '../../../test/functionalQuestions';
+import { en, t } from '../../../test/i18n';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const answeredGroup = () => expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.compare']);
 const openGroup = () => expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);

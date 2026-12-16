@@ -1,15 +1,15 @@
 import { act, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import type { Settings } from './core/settings/logic/settings';
+import type { Settings } from '../../../core/settings/logic/settings';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LANGUAGES, createT, type Language } from './core/i18n/translations';
-import { DICTIONARIES } from './test/dictionaries';
-import { degreeGroup, degreeKey, renderApp } from './test/app';
-import { engine } from './test/audio';
-import { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, resolutionSpoken, rightAnswer } from './test/functional';
-import { fq, functionalQuestions, scheduledNotes as notes } from './test/functionalQuestions';
-import { en, t } from './test/i18n';
-import { seedFunctional, seedSettings } from './test/seed';
+import { LANGUAGES, createT, type Language } from '../../../core/i18n/translations';
+import { DICTIONARIES } from '../../../test/dictionaries';
+import { degreeGroup, degreeKey, renderApp } from '../../../test/app';
+import { engine } from '../../../test/audio';
+import { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, resolutionSpoken, rightAnswer } from '../../../test/functional';
+import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
+import { en, t } from '../../../test/i18n';
+import { seedFunctional, seedSettings } from '../../../test/seed';
 
 /**
  * Degrees with a screen reader and with `autoPlay` off (story #131, designer §10): names, focus, one announcement
