@@ -8,7 +8,11 @@
  *   caused by the hammer's strike point (≈ 1/8 of the string) and a soft cut above ~2.5 kHz;
  * - a per-partial decay in two stages (fast prompt sound + slow aftersound), longer in the bass
  *   and faster for the upper partials, so the timbre darkens over time;
- * - slight beating between unison strings on the first partials (slightly detuned choirs).
+ * - slight beating between unison strings on the first partials (slightly detuned choirs);
+ * - inharmonicity capped in the treble, so a note never sounds like a bell;
+ * - a short band-pass-filtered noise burst for the hammer knock.
+ * With many notes sounding together, each note gets fewer than `MAX_PIANO_PARTIALS` partials (`partialBudget` in
+ * `envelope.ts`), to keep the load low on mobile.
  *
  * These functions are pure: the audio engine (`engine.ts`) turns them into Web Audio nodes.
  */
