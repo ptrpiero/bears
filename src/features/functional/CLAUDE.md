@@ -13,12 +13,12 @@ Details live in each module's header and JSDoc: read the header before changing 
 | The Listen exercise | `app/useFunctionalTraining.ts` (melody and chord rounds), `app/round.ts`, `components/FunctionalExercise.tsx` (layout, focus, shortcuts D32) |
 | The Sing exercise | `app/useFunctionalSing.ts`, `components/FunctionalSingExercise.tsx`, `logic/sung.ts`, shared pieces in `core/singing/` |
 | The Degrees page | `components/DegreesPage.tsx` |
-| Persisted data and statistics | `logic/data.ts` header (every field), `logic/stats.ts`, `storage.ts`, `app/useFunctionalStore.ts`, `components/FunctionalStats.tsx` |
+| Persisted data and statistics | `logic/data.ts` header (every field), `logic/record.ts` (what a round records), `logic/stats.ts`, `storage.ts`, `app/useFunctionalStore.ts`, `components/FunctionalStats.tsx` |
 
 ## Rules that span modules
 
 - **`mode` on everything.** Every answer, statistic, mastery check and level offer carries its `mode`; the tonic is always `1`.
-- **Round, answer, note.** A round is one question asked and answered; a melody round holds one answer per note. `history` and `recent` hold answers (per-degree breakdown, adaptive scores, mastery read them); `rounds` holds one result per round (Questions, Accuracy, best day and chart read it through `dayResults`, matching the session counter). A change to what gets recorded updates the `data.ts` header, the `stats.ts` header and the hook's JSDoc together.
+- **Round, answer, note.** A round is one question asked and answered; a melody round holds one answer per note. `history` and `recent` hold answers (per-degree breakdown, adaptive scores, mastery read them); `rounds` holds one result per round (Questions, Accuracy, best day and chart read it through `dayResults`, matching the session counter). What a listening round writes is decided in one place, `logic/record.ts` (`recordRound`: the answers, the round's one result, its verdict): the hook only hands it the finished round, and a change to what gets recorded updates that header, with `data.ts` (the shape) and `stats.ts` (the tallies) pointing to it.
 - **Chords stay out of degree learning.** A chord answer goes to `history` only (never `recent` nor `adaptive`), so it cannot move degree mastery or level offers; melody rounds make no level offer.
 - **Custom set.** Answers and sung rounds on it are logged without a level, so they join no stint.
 - **Sung rounds are their own data** (`sung`, stars), never merged with the answers; both mark the day for the streak.

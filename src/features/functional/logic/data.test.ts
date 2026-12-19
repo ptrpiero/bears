@@ -8,8 +8,6 @@ import {
   functionalPracticeDays,
   hasProgress,
   isFunctionalLevelNumber,
-  recordAnswer,
-  recordRound,
   recordSung,
   resetProgress,
   sanitizeFunctionalData,
@@ -21,6 +19,9 @@ import {
   setPractice,
 } from './data';
 import { scoreOf } from './adaptive';
+import { recordRound } from './record';
+import { fc, fm, fq } from '../../../test/functionalQuestions';
+import { functionalData, recordOneAnswer } from '../../../test/functional';
 import { bestDay, dayPoints, perChord, perDegree, practiceDays, roundTotals, totals, type Answer } from './stats';
 import { levelUpFor } from './mastery';
 
@@ -34,21 +35,21 @@ const wrong = (asked: Answer['asked'], answered: Answer['asked']): Answer => ({
   answered,
 });
 
-describe('recordAnswer', () => {
+describe('recording one answer', () => {
   it('tallies per day, mode, kind and degree asked, and logs the answer', () => {
     let data = emptyFunctionalData();
-    data = recordAnswer(data, right('5'), day1);
-    data = recordAnswer(data, wrong('5', '3'), day1);
+    data = recordOneAnswer(data, right('5'), day1);
+    data = recordOneAnswer(data, wrong('5', '3'), day1);
     expect(data.history[dayKey(day1)]).toEqual({ major: { degree: { '5': { right: 1, total: 2 } } } });
     expect(data.recent).toEqual([
-      { mode: 'major', kind: 'degree', asked: '5', answered: '5', right: true, day: dayKey(day1) },
-      { mode: 'major', kind: 'degree', asked: '5', answered: '3', right: false, day: dayKey(day1) },
+      { mode: 'major', kind: 'degree', asked: '5', answered: '5', right: true, day: dayKey(day1), position: 'low' },
+      { mode: 'major', kind: 'degree', asked: '5', answered: '3', right: false, day: dayKey(day1), position: 'low' },
     ]);
   });
 
   it('caps the recent log, newest last', () => {
     let data = emptyFunctionalData();
-    for (let i = 0; i < RECENT_CAP + 5; i++) data = recordAnswer(data, i % 2 ? right('1') : wrong('1', '2'), day1);
+    for (let i = 0; i < RECENT_CAP + 5; i++) data = recordOneAnswer(data, i % 2 ? right('1') : wrong('1', '2'), day1);
     expect(data.recent).toHaveLength(RECENT_CAP);
     expect(totals(data.history).total).toBe(RECENT_CAP + 5);
     expect(data.recent.at(-1)?.right).toBe(((RECENT_CAP + 4) % 2) === 1);
@@ -56,8 +57,8 @@ describe('recordAnswer', () => {
 });
 
 describe('stats helpers', () => {
-  const data = [right('1'), right('5'), wrong('5', '4')].reduce((d, a) => recordAnswer(d, a, day1), emptyFunctionalData());
-  const two = [right('3'), right('3'), wrong('7', '1')].reduce((d, a) => recordAnswer(d, a, day2), data);
+  const data = [right('1'), right('5'), wrong('5', '4')].reduce((d, a) => recordOneAnswer(d, a, day1), emptyFunctionalData());
+  const two = [right('3'), right('3'), wrong('7', '1')].reduce((d, a) => recordOneAnswer(d, a, day2), data);
 
   it('totals, per degree, practice days, day points', () => {
     expect(totals(two.history)).toEqual({ right: 4, total: 6 });
@@ -71,13 +72,13 @@ describe('stats helpers', () => {
   it('best day is the one with most right answers, the earliest on a tie', () => {
     expect(bestDay(two.history)).toEqual({ key: dayKey(day1), points: 2 });
     expect(bestDay(emptyFunctionalData().history)).toBeNull();
-    expect(bestDay(recordAnswer(emptyFunctionalData(), wrong('1', '2'), day1).history)).toBeNull();
+    expect(bestDay(recordOneAnswer(emptyFunctionalData(), wrong('1', '2'), day1).history)).toBeNull();
   });
 });
 
 describe('resetProgress', () => {
   it('clears history and the recent log and keeps the chosen level', () => {
-    const data = recordAnswer(setLevel(emptyFunctionalData(), 3), right('5'), day1);
+    const data = recordOneAnswer(setLevel(emptyFunctionalData(), 3), right('5'), day1);
     expect(hasProgress(data)).toBe(true);
     const reset = resetProgress(data);
     expect(reset).toEqual({ level: 3, history: {}, recent: [] });
@@ -97,7 +98,7 @@ describe('level', () => {
 });
 
 describe('sanitizeFunctionalData', () => {
-  const good = recordAnswer(setLevel(emptyFunctionalData(), 2), right('5'), day1);
+  const good = recordOneAnswer(setLevel(emptyFunctionalData(), 2), right('5'), day1);
 
   it('keeps valid data as it is', () => {
     expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(good)))).toEqual(good);
@@ -155,14 +156,13 @@ describe('sanitizeFunctionalData', () => {
   });
 
   it('logs the position of the question note of an answer', () => {
-    expect(recordAnswer(emptyFunctionalData(), right('5'), day1, 4, 'low').recent[0]).toMatchObject({ level: 4, position: 'low' });
-    expect('position' in (recordAnswer(emptyFunctionalData(), right('5'), day1, 4).recent[0] ?? {})).toBe(false);
+    expect(recordOneAnswer(emptyFunctionalData(), right('5'), day1, 4, 'low').recent[0]).toMatchObject({ level: 4, position: 'low' });
   });
 
   it('logs the level an answer was given at', () => {
-    const data = recordAnswer(emptyFunctionalData(), right('5'), day1, 2);
+    const data = recordOneAnswer(emptyFunctionalData(), right('5'), day1, 2);
     expect(data.recent[0]?.level).toBe(2);
-    expect('level' in (recordAnswer(emptyFunctionalData(), right('5'), day1).recent[0] ?? {})).toBe(false);
+    expect('level' in (recordOneAnswer(emptyFunctionalData(), right('5'), day1).recent[0] ?? {})).toBe(false);
   });
 
   it('drops invalid recent entries one by one, keeps the newest within the cap', () => {
@@ -198,13 +198,13 @@ describe('practice', () => {
     const empty = emptyFunctionalData();
     expect(practiceOf(empty)).toBe('choose');
     expect(setPractice(empty, 'choose')).toBe(empty);
-    const sung = setPractice(recordAnswer(empty, right('5'), day1), 'sing');
+    const sung = setPractice(recordOneAnswer(empty, right('5'), day1), 'sing');
     expect(practiceOf(sung)).toBe('sing');
     expect(resetProgress(sung)).toEqual({ ...emptyFunctionalData(), practice: 'sing' });
   });
 
   it('is sanitized: an unknown practice is dropped, the rest kept', () => {
-    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    const data = recordOneAnswer(emptyFunctionalData(), right('3'), day1);
     expect(sanitizeFunctionalData({ ...data, practice: 'sing' }).practice).toBe('sing');
     const invalid = sanitizeFunctionalData({ ...data, practice: 'hum' });
     expect(invalid).not.toHaveProperty('practice');
@@ -217,7 +217,7 @@ describe('melody', () => {
   it('is absent by default, set and cleared only when it changes, and kept by the reset', () => {
     const empty = emptyFunctionalData();
     expect(setMelody(empty, null)).toBe(empty);
-    const m2 = setMelody(recordAnswer(empty, right('5'), day1), 2);
+    const m2 = setMelody(recordOneAnswer(empty, right('5'), day1), 2);
     expect(m2.melody).toBe(2);
     expect(setMelody(m2, 2)).toBe(m2);
     expect(setMelody(m2, 4)).toBe(m2);
@@ -226,7 +226,7 @@ describe('melody', () => {
   });
 
   it('is sanitized: an invalid melody level is dropped, the rest kept', () => {
-    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    const data = recordOneAnswer(emptyFunctionalData(), right('3'), day1);
     expect(sanitizeFunctionalData({ ...data, melody: 3 }).melody).toBe(3);
     for (const melody of [0, 4, 1.5, '2']) {
       const invalid = sanitizeFunctionalData({ ...data, melody });
@@ -237,16 +237,16 @@ describe('melody', () => {
 
   it('records a melody note under its own kind, and the adaptive data learns from it as from a single degree', () => {
     const note: Answer = { mode: 'major', kind: 'melody', asked: '4', answered: '3' };
-    const data = recordAnswer(emptyFunctionalData(), note, day1, 3, 'high');
+    const data = recordOneAnswer(emptyFunctionalData(), note, day1, 3, 'high');
     expect(data.history[dayKey(day1)]).toEqual({ major: { melody: { '4': { right: 0, total: 1 } } } });
     expect(data.recent).toEqual([{ ...note, right: false, day: dayKey(day1), level: 3, position: 'high' }]);
-    const single = recordAnswer(emptyFunctionalData(), { ...note, kind: 'degree' }, day1);
+    const single = recordOneAnswer(emptyFunctionalData(), { ...note, kind: 'degree' }, day1);
     expect(data.adaptive && scoreOf(data.adaptive, 'major', '4')).toBe(single.adaptive && scoreOf(single.adaptive, 'major', '4'));
   });
 
   it('melody notes are listening answers, never sung rounds; the reset clears both and keeps the melody level', () => {
     const sungFirst = recordSung(setMelody(emptyFunctionalData(), 3), { mode: 'major', degree: '5', points: 2 }, day1, 1);
-    const data = recordAnswer(sungFirst, { mode: 'major', kind: 'melody', asked: '4', answered: '4' }, day1, 1, 'high');
+    const data = recordOneAnswer(sungFirst, { mode: 'major', kind: 'melody', asked: '4', answered: '4' }, day1, 1, 'high');
     expect(data.sung).toEqual(sungFirst.sung);
     expect(data.recent).toHaveLength(1);
     expect(resetProgress(data)).toEqual({ ...emptyFunctionalData(), melody: 3 });
@@ -258,7 +258,7 @@ describe('sung rounds', () => {
 
   it('are stored apart from the answers, absent until the first one', () => {
     expect(emptyFunctionalData()).not.toHaveProperty('sung');
-    const data = sung(recordAnswer(emptyFunctionalData(), right('3'), day1));
+    const data = sung(recordOneAnswer(emptyFunctionalData(), right('3'), day1));
     expect(data.recent).toHaveLength(1);
     expect(data.sung?.recent).toEqual([{ mode: 'major', degree: '5', points: 2, day: dayKey(day2), level: 1 }]);
     expect(totals(data.history)).toEqual({ right: 1, total: 1 });
@@ -268,18 +268,18 @@ describe('sung rounds', () => {
     const data = sung(setPractice(setLevel(emptyFunctionalData(), 2), 'sing'));
     expect(hasProgress(data)).toBe(true);
     expect(functionalPracticeDays(data)).toEqual([dayKey(day2)]);
-    expect(functionalPracticeDays(recordAnswer(data, right('3'), day2))).toEqual([dayKey(day2)]);
-    expect(functionalPracticeDays(recordAnswer(data, right('3'), day1)).sort()).toEqual([dayKey(day1), dayKey(day2)]);
+    expect(functionalPracticeDays(recordOneAnswer(data, right('3'), day2))).toEqual([dayKey(day2)]);
+    expect(functionalPracticeDays(recordOneAnswer(data, right('3'), day1)).sort()).toEqual([dayKey(day1), dayKey(day2)]);
     expect(resetProgress(data)).toEqual({ level: 2, history: {}, recent: [], practice: 'sing' });
   });
 
   it('are sanitized on load: kept when valid, the field dropped when it is not an object, older data without it unchanged', () => {
-    const data = sung(recordAnswer(emptyFunctionalData(), right('3'), day1));
+    const data = sung(recordOneAnswer(emptyFunctionalData(), right('3'), day1));
     expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(data)))).toEqual(data);
     const broken = sanitizeFunctionalData({ ...data, sung: 'many' });
     expect(broken).not.toHaveProperty('sung');
     expect(broken.recent).toHaveLength(1);
-    const older = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    const older = recordOneAnswer(emptyFunctionalData(), right('3'), day1);
     expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(older)))).toEqual(older);
   });
 });
@@ -287,7 +287,7 @@ describe('sung rounds', () => {
 describe('chord level (#143)', () => {
   it('is absent by default, set and kept by the reset, and never stored with a melody level', () => {
     const empty = emptyFunctionalData();
-    const c2 = setChord(setMelody(recordAnswer(empty, right('5'), day1), 2), 2);
+    const c2 = setChord(setMelody(recordOneAnswer(empty, right('5'), day1), 2), 2);
     expect(c2.chord).toBe(2);
     expect(c2).not.toHaveProperty('melody');
     expect(setChord(c2, 2)).toBe(c2);
@@ -300,7 +300,7 @@ describe('chord level (#143)', () => {
   });
 
   it('is sanitized: an invalid chord level is dropped, and with both stored the chords win', () => {
-    const data = recordAnswer(emptyFunctionalData(), right('3'), day1);
+    const data = recordOneAnswer(emptyFunctionalData(), right('3'), day1);
     expect(sanitizeFunctionalData({ ...data, chord: 5 }).chord).toBe(5);
     for (const chord of [0, 6, 2.5, '2']) expect(sanitizeFunctionalData({ ...data, chord })).not.toHaveProperty('chord');
     const both = sanitizeFunctionalData({ ...data, chord: 1, melody: 2 });
@@ -310,22 +310,22 @@ describe('chord level (#143)', () => {
 
   it('records a chord in the history only: counted in the totals and per chord, never in the recent log nor the adaptive data', () => {
     const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '4' };
-    const degree = recordAnswer(emptyFunctionalData(), right('5'), day1);
-    const data = recordAnswer(degree, chord, day1, 2);
+    const degree = recordOneAnswer(emptyFunctionalData(), right('5'), day1);
+    const data = recordOneAnswer(degree, chord, day1, 2);
     expect(totals(data.history)).toEqual({ right: 1, total: 2 });
     expect(perDegree(data.history)).toEqual({ '5': { right: 1, total: 1 } });
     expect(perChord(data.history)).toEqual({ '5': { right: 0, total: 1 } });
     expect(data.recent).toEqual(degree.recent);
     expect(data.adaptive).toEqual(degree.adaptive);
-    expect(functionalPracticeDays(recordAnswer(emptyFunctionalData(), chord, day2, 1))).toEqual([dayKey(day2)]);
-    expect(hasProgress(recordAnswer(emptyFunctionalData(), chord, day2, 1))).toBe(true);
+    expect(functionalPracticeDays(recordOneAnswer(emptyFunctionalData(), chord, day2, 1))).toEqual([dayKey(day2)]);
+    expect(hasProgress(recordOneAnswer(emptyFunctionalData(), chord, day2, 1))).toBe(true);
   });
 
   it('leaves the degree stint intact after RECENT_CAP chord answers (no eviction)', () => {
     const degrees = Array.from({ length: 30 }, (_, i) => right((['1', '3', '5'] as const)[i % 3] ?? '1'));
-    const withDegrees = degrees.reduce((d, a) => recordAnswer(d, a, day1, 1, 'high'), emptyFunctionalData());
+    const withDegrees = degrees.reduce((d, a) => recordOneAnswer(d, a, day1, 1, 'high'), emptyFunctionalData());
     const chord: Answer = { mode: 'major', kind: 'chord', asked: '5', answered: '5' };
-    const after = Array.from({ length: RECENT_CAP }, () => chord).reduce((d, a) => recordAnswer(d, a, day1, 1), withDegrees);
+    const after = Array.from({ length: RECENT_CAP }, () => chord).reduce((d, a) => recordOneAnswer(d, a, day1, 1), withDegrees);
     expect(after.recent).toEqual(withDegrees.recent);
     expect(levelUpFor(after.recent, 1)).toBe(levelUpFor(withDegrees.recent, 1));
     expect(levelUpFor(after.recent, 1)).toBe(2);
@@ -361,7 +361,7 @@ describe('custom degree set (#139, decision D33)', () => {
   });
 
   it('is kept by the statistics reset, and logs its answers without a level', () => {
-    const set = recordAnswer(setCustom(emptyFunctionalData(), ['1', '3', '5']), right('3'), day1, undefined);
+    const set = recordOneAnswer(setCustom(emptyFunctionalData(), ['1', '3', '5']), right('3'), day1, undefined);
     expect(set.recent[0]).not.toHaveProperty('level');
     expect(resetProgress(set)).toEqual({ ...emptyFunctionalData(), custom: { degrees: ['1', '3', '5'], active: true } });
   });
@@ -387,13 +387,9 @@ describe('rounds (review #09: one result per round, next to the one per note)', 
   // One missed degree, a melody of two notes with one right, one chord right: three rounds, four answers.
   function reviewRun() {
     let data = emptyFunctionalData();
-    data = recordAnswer(data, { mode: 'major', kind: 'degree', asked: '3', answered: '4' }, when, 1);
-    data = recordRound(data, { mode: 'major', kind: 'degree', right: false }, when);
-    data = recordAnswer(data, { mode: 'major', kind: 'melody', asked: '3', answered: '3' }, when, 1);
-    data = recordAnswer(data, { mode: 'major', kind: 'melody', asked: '1', answered: '5' }, when, 1);
-    data = recordRound(data, { mode: 'major', kind: 'melody', right: false }, when);
-    data = recordAnswer(data, { mode: 'major', kind: 'chord', asked: '4', answered: '4' }, when, 1);
-    data = recordRound(data, { mode: 'major', kind: 'chord', right: true }, when);
+    data = recordRound(data, { question: fq('3'), entries: ['4'], level: 1 }, when).data;
+    data = recordRound(data, { question: fm(['3', '1']), entries: ['3', '5'], level: 1 }, when).data;
+    data = recordRound(data, { question: fc('4'), entries: ['4'], level: 1 }, when).data;
     return data;
   }
 
@@ -404,9 +400,9 @@ describe('rounds (review #09: one result per round, next to the one per note)', 
   });
 
   it('has no rounds for data recorded before they existed, and the statistics reset clears them', () => {
-    const legacy = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'degree', asked: '3', answered: '3' }, when, 1);
+    const legacy = functionalData({ answers: [{ asked: '3', answered: '3', date: when }], level: 1, rounds: false });
     expect(legacy).not.toHaveProperty('rounds');
-    expect(roundTotals(legacy.rounds)).toEqual({ right: 0, total: 0 });
+    expect(roundTotals(undefined)).toEqual({ right: 0, total: 0 });
     expect(resetProgress(reviewRun())).not.toHaveProperty('rounds');
   });
 

@@ -3,7 +3,7 @@
  * `{ right, total }` tallies. `mode` (major) and `kind` (degree) are stored from v1, so later phases (minor,
  * melodies, chords) add buckets instead of migrating. A chord (#143) is tallied under its root, kind `chord`: the
  * totals and the day series count it as one answer, but `perDegree` leaves it out and `perChord` reads it alone. Beside
- * these per-answer tallies, `RoundHistory` (review #09) keeps one result per round, a melody once and right only when
+ * these per-answer tallies, `RoundHistory` (review #09; written by `recordRound` of `record.ts`) keeps one result per round, a melody once and right only when
  * every note is, as the session counter does; `dayResults` gives the Questions, Accuracy, best-day and chart figures
  * (the round tallies of a day, or its answers for a day recorded before rounds existed) and `melodyNoteTotals` the
  * notes apart. Pure; imports only the functional vocabulary and the

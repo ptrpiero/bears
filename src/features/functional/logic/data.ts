@@ -1,5 +1,6 @@
 /**
- * The functional domain's persisted data (storage key `ear-training-intervalli:functional`, v1):
+ * The functional domain's persisted data (storage key `ear-training-intervalli:functional`, v1). This header describes
+ * the shape; what a listening round writes into it, and why, is in the header of `record.ts` (`recordRound`).
  *
  * - `level`: the chosen level, a preference (1..`MAX_LEVEL`), kept by the reset;
  * - `history`: results per local day → mode → kind → degree (`stats.ts`);
@@ -43,9 +44,9 @@
  * history, invalid days, tallies and recent entries are dropped one by one. Pure; the level guard is local so
  * this module does not depend on the level definitions.
  */
-import { dayKey, isValidDayKey } from '../../../shared/logic/days';
+import { isValidDayKey } from '../../../shared/logic/days';
 import { isPractice, type Practice } from '../../../core/settings/logic/settings';
-import { adaptiveFromRecent, isAdaptiveKind, sanitizeAdaptive, updateAdaptive, type AdaptiveData } from './adaptive';
+import { adaptiveFromRecent, sanitizeAdaptive, type AdaptiveData } from './adaptive';
 import { CHROMATIC_DEGREES, isDegreeId, isMode, isPosition, isQuestionKind, MIN_CUSTOM_DEGREES, type DegreeId, type Position } from './degrees';
 import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';
 import {
@@ -53,13 +54,10 @@ import {
   isRecord,
   isRight,
   practiceDays,
-  recordInHistory,
-  recordInRounds,
   sanitizeHistory,
   sanitizeRounds,
   type Answer,
   type FunctionalHistory,
-  type RoundResult,
   type RoundHistory,
 } from './stats';
 
@@ -174,25 +172,6 @@ export function adaptiveOf(data: FunctionalData, now: Date): AdaptiveData {
 /** Adds an answer to the log, dropping the oldest beyond `RECENT_CAP`. */
 export function appendRecent(recent: readonly RecentAnswer[], entry: RecentAnswer): RecentAnswer[] {
   return [...recent, entry].slice(-RECENT_CAP);
-}
-
-/**
- * Records an answer given on `date` at `level`, on a question note in `position`: the day's tally under the degree asked,
- * and the recent log. A chord (#143) goes to the history only (D30): `level` and `position` are then unused.
- */
-export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, level?: number, position?: Position): FunctionalData {
-  if (answer.kind === 'chord') return { ...data, history: recordInHistory(data.history, answer, date) };
-  return {
-    ...data,
-    history: recordInHistory(data.history, answer, date),
-    ...(isAdaptiveKind(answer.kind) && { adaptive: updateAdaptive(adaptiveOf(data, date), answer, date) }),
-    recent: appendRecent(data.recent, { ...answer, right: isRight(answer), day: dayKey(date), ...(isFunctionalLevelNumber(level) && { level }), ...(position && { position }) }),
-  };
-}
-
-/** Records a round answered on `date`: one result per degree, melody or chord, beside the per-answer tallies of `recordAnswer`. */
-export function recordRound(data: FunctionalData, round: RoundResult, date: Date): FunctionalData {
-  return { ...data, rounds: recordInRounds(data.rounds, round, date) };
 }
 
 /** Records a round sung on `date` at `level` (`sung.ts`): its stars under the degree asked, and the sung log. */

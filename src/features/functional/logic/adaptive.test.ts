@@ -29,7 +29,8 @@ import {
   type AdaptiveData,
   type ConfusionQueue,
 } from './adaptive';
-import { adaptiveOf, emptyFunctionalData, recordAnswer, resetProgress, sanitizeFunctionalData } from './data';
+import { adaptiveOf, emptyFunctionalData, resetProgress, sanitizeFunctionalData } from './data';
+import { recordOneAnswer } from '../../../test/functional';
 import type { DegreeId } from './degrees';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, type FunctionalLevel } from './levels';
 import { generateFunctionalQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from './question';
@@ -377,7 +378,7 @@ describe('the functional data', () => {
     // A log written before the field existed.
     data = { ...data, recent: [{ mode: 'major', kind: 'degree', asked: '5', answered: '3', right: false }] };
     expect(scoreOf(adaptiveOf(data, NOW), 'major', '5')).toBeGreaterThan(PRIOR);
-    const next = recordAnswer(data, { mode: 'major', kind: 'degree', asked: '5', answered: '5' }, NOW, 1, 'high');
+    const next = recordOneAnswer(data, { mode: 'major', kind: 'degree', asked: '5', answered: '5' }, NOW, 1, 'high');
     // The earlier miss counts, then the hit lowers it.
     const expected = (1 - ALPHA) * ((1 - ALPHA) * PRIOR + ALPHA);
     expect(next.adaptive?.scores[key]).toBeCloseTo(expected);
@@ -391,14 +392,14 @@ describe('the functional data', () => {
   });
 
   it('updates the adaptive data for degree answers and melody notes, not for chords', () => {
-    const melody = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'melody', asked: '5', answered: '3' }, NOW);
+    const melody = recordOneAnswer(emptyFunctionalData(), { mode: 'major', kind: 'melody', asked: '5', answered: '3' }, NOW);
     expect(melody.adaptive && scoreOf(melody.adaptive, 'major', '5')).toBeGreaterThan(PRIOR);
-    const chord = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'chord', asked: '5', answered: '3' }, NOW);
+    const chord = recordOneAnswer(emptyFunctionalData(), { mode: 'major', kind: 'chord', asked: '5', answered: '3' }, NOW);
     expect(chord.adaptive).toBeUndefined();
   });
 
   it('is cleared by the statistics reset, which keeps the level', () => {
-    let data = recordAnswer({ ...emptyFunctionalData(), level: 3 }, { mode: 'major', kind: 'degree', asked: '5', answered: '3' }, NOW, 3, 'high');
+    let data = recordOneAnswer({ ...emptyFunctionalData(), level: 3 }, { mode: 'major', kind: 'degree', asked: '5', answered: '3' }, NOW, 3, 'high');
     expect(data.adaptive).toBeDefined();
     data = resetProgress(data);
     expect(data.adaptive).toBeUndefined();

@@ -74,12 +74,13 @@ function AppContent({
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const domain = settings.trainingDomain;
   const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
-  // A functional answer or sung round counts for the streak the moment it is recorded, like an interval result.
+  // A functional round or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
-    recordAnswer: (answer, date, level, position) => {
-      functional.recordAnswer(answer, date, level, position);
+    recordRound: (outcome, date) => {
+      const right = functional.recordRound(outcome, date);
       markDay(date);
+      return right;
     },
     recordSung: (result, date, level) => {
       functional.recordSung(result, date, level);

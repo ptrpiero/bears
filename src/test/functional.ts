@@ -1,7 +1,9 @@
-import { emptyFunctionalData, recordAnswer, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../features/functional/logic/data';
+import { emptyFunctionalData, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../features/functional/logic/data';
 import type { SungResult } from '../features/functional/logic/sung';
 import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../features/functional/logic/degrees';
+import { recordRound } from '../features/functional/logic/record';
 import type { Answer } from '../features/functional/logic/stats';
+import { fc, fm, fq } from './functionalQuestions';
 import { CADENCE_IDS, CADENCE_POSITIONS } from '../features/functional/logic/cadences';
 import { TONIC_MAX, TONIC_MIN } from '../features/functional/logic/keys';
 import type { FunctionalQuestion } from '../features/functional/logic/question';
@@ -15,6 +17,8 @@ export interface FunctionalSeed {
   answers?: readonly SeedAnswer[];
   /** `false`: store the answers without the adaptive field, as data saved before it existed. */
   adaptive?: false;
+  /** `false`: store the answers without the round results, as data saved before they existed (review #09). */
+  rounds?: false;
   /** The practice chosen on the Degrees page (default: none stored, i.e. `choose`). */
   practice?: Practice;
   /** Sung rounds (oldest first), recorded after the answers. */
@@ -43,8 +47,20 @@ export function wrongAnswer(asked: DegreeId, answered: DegreeId, date?: Date): S
   return { asked, answered, date };
 }
 
-/** Functional data built with the app's own functions (`recordAnswer`, `setLevel`), never hand-written JSON. */
-export function functionalData({ level, answers = [], adaptive, practice, sung = [], melody, chord, custom }: FunctionalSeed = {}): FunctionalData {
+/**
+ * One answer recorded as a round of its own, through `recordRound`: a degree round (its question note in `position`, or at
+ * its first narrow position), a one-note melody (kind `melody`) or a chord (kind `chord`, whose `level` is unused: it is
+ * logged at its chord level). A shorthand for tests that need a given log of answers, not a way around the module.
+ */
+export function recordOneAnswer(data: FunctionalData, { mode, kind, asked, answered }: Answer, date: Date, level?: number, position?: Position): FunctionalData {
+  const tonic = 60;
+  const midi = position === undefined ? undefined : position === 'low' ? tonic - 1 : tonic + 12;
+  const question = kind === 'chord' ? fc(asked, { mode }) : kind === 'melody' ? fm([asked], { mode, ...(midi !== undefined && { midis: [midi] }) }) : fq(asked, { mode, ...(midi !== undefined && { midi }) });
+  return recordRound(data, { question, entries: [answered], level }, date).data;
+}
+
+/** Functional data built with the app's own functions (`recordRound`, `setLevel`), never hand-written JSON. */
+export function functionalData({ level, answers = [], adaptive, rounds, practice, sung = [], melody, chord, custom }: FunctionalSeed = {}): FunctionalData {
   const chosen = practice === undefined ? emptyFunctionalData() : setPractice(emptyFunctionalData(), practice);
   const withMelody = melody === undefined ? chosen : setMelody(chosen, melody);
   const start = chord === undefined ? withMelody : setChord(withMelody, chord);
@@ -53,16 +69,16 @@ export function functionalData({ level, answers = [], adaptive, practice, sung =
   const withLevel = custom === undefined ? numbered : setCustom(numbered, custom);
   const data = answers.reduce(
     (acc, { date = new Date(), mode = 'major', kind = 'degree', asked, answered, level: answerLevel = withLevel.level, position }) =>
-      recordAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
+      recordOneAnswer(acc, { mode, kind, asked, answered }, date, answerLevel, position),
     withLevel,
   );
   const withSung = sung.reduce(
     (acc, { date = new Date(), mode = 'major', degree, points, level: roundLevel = withLevel.level }) => recordSung(acc, { mode, degree, points }, date, roundLevel),
     data,
   );
-  if (adaptive !== false) return withSung;
   const rest = { ...withSung };
-  delete rest.adaptive;
+  if (adaptive === false) delete rest.adaptive;
+  if (rounds === false) delete rest.rounds;
   return rest;
 }
 
