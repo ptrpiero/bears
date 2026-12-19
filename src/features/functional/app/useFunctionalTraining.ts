@@ -145,7 +145,7 @@ export function useFunctionalTraining({
   store,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level' | 'melody' | 'chord' | 'custom' | 'data' | 'recordAnswer' | 'recordPrompt' | 'setLevel'>;
+  store: Pick<FunctionalStore, 'level' | 'melody' | 'chord' | 'custom' | 'data' | 'recordAnswer' | 'recordRound' | 'setLevel'>;
 }): FunctionalTraining {
   const [{ round }, dispatch] = useReducer(functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE);
   const [totals, setTotals] = useState<FunctionalSessionTotals>(EMPTY_TOTALS);
@@ -262,7 +262,7 @@ export function useFunctionalTraining({
         store.recordAnswer(asked, date, loggedLevel, positionOf({ midi: note.midi, tonic: question.tonic }));
       });
       const correct = melodyResults(question, entries).every(Boolean);
-      store.recordPrompt({ mode: question.mode, kind: question.kind, right: correct }, date);
+      store.recordRound({ mode: question.mode, kind: question.kind, right: correct }, date);
       setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
       if (settings.autoPlay) void playback.playMelody(question, settings);
       return;
@@ -280,7 +280,7 @@ export function useFunctionalTraining({
       queue.current = scheduleConfusion(queue.current, given, Math.random);
     }
     const correct = isCorrect(question, degree);
-    store.recordPrompt({ mode: question.mode, kind: question.kind, right: correct }, new Date());
+    store.recordRound({ mode: question.mode, kind: question.kind, right: correct }, new Date());
     setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
     if (settings.autoPlay) void playback.playResolution(question, settings);
   }

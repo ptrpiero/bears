@@ -37,7 +37,7 @@ interface PracticeView {
 const percent = (part: number, whole: number) => (part / whole) * 100;
 
 interface FunctionalStatsProps {
-  data: Pick<FunctionalData, 'history' | 'prompts' | 'sung'>;
+  data: Pick<FunctionalData, 'history' | 'rounds' | 'sung'>;
   /** The practice chosen in the sheet's Listen / Sing switch. */
   practice: Practice;
   /** When the sheet was opened: fixes "today" for the best-day highlight. */
@@ -189,9 +189,9 @@ type T = ReturnType<typeof useI18n>['t'];
 type Num = (n: number) => string;
 
 /** Listen: the answers of `history`; the score is the share of right answers. */
-function chooseView({ history, prompts }: FunctionalStatsProps['data'], today: Date, t: T, num: Num): PracticeView {
-  // One result per prompt (a melody once), like the session counter; days recorded before prompts existed count their answers.
-  const days = dayResults(history, prompts);
+function chooseView({ history, rounds }: FunctionalStatsProps['data'], today: Date, t: T, num: Num): PracticeView {
+  // One result per round (a melody once), like the session counter; days recorded before rounds existed count their answers.
+  const days = dayResults(history, rounds);
   const all = Object.values(days).reduce((sum, day) => ({ right: sum.right + day.right, total: sum.total + day.total }), { right: 0, total: 0 });
   const notes = melodyNoteTotals(history);
   return {

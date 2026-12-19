@@ -9,7 +9,7 @@ import {
   hasProgress,
   isFunctionalLevelNumber,
   recordAnswer,
-  recordPrompt,
+  recordRound,
   recordSung,
   resetProgress,
   sanitizeFunctionalData,
@@ -21,7 +21,7 @@ import {
   setPractice,
 } from './data';
 import { scoreOf } from './adaptive';
-import { bestDay, dayPoints, perChord, perDegree, practiceDays, promptTotals, totals, type Answer } from './stats';
+import { bestDay, dayPoints, perChord, perDegree, practiceDays, roundTotals, totals, type Answer } from './stats';
 import { levelUpFor } from './mastery';
 
 const day1 = new Date(2026, 5, 14, 12);
@@ -381,43 +381,43 @@ describe('custom degree set (#139, decision D33)', () => {
   });
 });
 
-describe('prompts (review #09: one result per prompt, next to the one per note)', () => {
+describe('rounds (review #09: one result per round, next to the one per note)', () => {
   const when = new Date(2026, 11, 19, 12);
 
-  // One missed degree, a melody of two notes with one right, one chord right: three prompts, four answers.
+  // One missed degree, a melody of two notes with one right, one chord right: three rounds, four answers.
   function reviewRun() {
     let data = emptyFunctionalData();
     data = recordAnswer(data, { mode: 'major', kind: 'degree', asked: '3', answered: '4' }, when, 1);
-    data = recordPrompt(data, { mode: 'major', kind: 'degree', right: false }, when);
+    data = recordRound(data, { mode: 'major', kind: 'degree', right: false }, when);
     data = recordAnswer(data, { mode: 'major', kind: 'melody', asked: '3', answered: '3' }, when, 1);
     data = recordAnswer(data, { mode: 'major', kind: 'melody', asked: '1', answered: '5' }, when, 1);
-    data = recordPrompt(data, { mode: 'major', kind: 'melody', right: false }, when);
+    data = recordRound(data, { mode: 'major', kind: 'melody', right: false }, when);
     data = recordAnswer(data, { mode: 'major', kind: 'chord', asked: '4', answered: '4' }, when, 1);
-    data = recordPrompt(data, { mode: 'major', kind: 'chord', right: true }, when);
+    data = recordRound(data, { mode: 'major', kind: 'chord', right: true }, when);
     return data;
   }
 
   it('counts a melody once, right only when every note is, while the per-note history keeps its four answers', () => {
     const data = reviewRun();
-    expect(promptTotals(data.prompts)).toEqual({ right: 1, total: 3 });
+    expect(roundTotals(data.rounds)).toEqual({ right: 1, total: 3 });
     expect(totals(data.history)).toEqual({ right: 2, total: 4 });
   });
 
-  it('has no prompts for data recorded before they existed, and the statistics reset clears them', () => {
+  it('has no rounds for data recorded before they existed, and the statistics reset clears them', () => {
     const legacy = recordAnswer(emptyFunctionalData(), { mode: 'major', kind: 'degree', asked: '3', answered: '3' }, when, 1);
-    expect(legacy).not.toHaveProperty('prompts');
-    expect(promptTotals(legacy.prompts)).toEqual({ right: 0, total: 0 });
-    expect(resetProgress(reviewRun())).not.toHaveProperty('prompts');
+    expect(legacy).not.toHaveProperty('rounds');
+    expect(roundTotals(legacy.rounds)).toEqual({ right: 0, total: 0 });
+    expect(resetProgress(reviewRun())).not.toHaveProperty('rounds');
   });
 
   it('survives a save and reload, and is repaired field by field when stored damaged', () => {
     const data = reviewRun();
-    expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(data))).prompts).toEqual(data.prompts);
+    expect(sanitizeFunctionalData(JSON.parse(JSON.stringify(data))).rounds).toEqual(data.rounds);
 
     const key = dayKey(when);
     const damaged = {
       ...data,
-      prompts: {
+      rounds: {
         [key]: {
           major: { melody: { right: 1, total: 2 }, chord: { right: 3, total: 2 }, degree: 'x', bogus: { right: 1, total: 1 } },
           dorian: { degree: { right: 1, total: 1 } },
@@ -425,9 +425,9 @@ describe('prompts (review #09: one result per prompt, next to the one per note)'
         'not-a-day': { major: { degree: { right: 1, total: 1 } } },
       },
     };
-    expect(sanitizeFunctionalData(damaged).prompts).toEqual({ [key]: { major: { melody: { right: 1, total: 2 } } } });
-    for (const prompts of [null, 3, 'x', [], {}, { [key]: 4 }]) {
-      expect(sanitizeFunctionalData({ ...data, prompts })).not.toHaveProperty('prompts');
+    expect(sanitizeFunctionalData(damaged).rounds).toEqual({ [key]: { major: { melody: { right: 1, total: 2 } } } });
+    for (const rounds of [null, 3, 'x', [], {}, { [key]: 4 }]) {
+      expect(sanitizeFunctionalData({ ...data, rounds })).not.toHaveProperty('rounds');
     }
   });
 });

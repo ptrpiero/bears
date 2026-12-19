@@ -9,10 +9,10 @@
  *   below / at or above the tonic) are optional: entries logged before `level` existed lack it and count for no level
  *   in the mastery rule, entries without `position` count for neither side of the wide register's split.
  *
- * - `prompts` (optional, review #09, `stats.ts`): results per prompt, per day → mode → kind: a degree, a whole melody
+ * - `rounds` (optional, review #09, `stats.ts`): results per round, per day → mode → kind: a degree, a whole melody
  *   (right only when every note is) or a chord, each counted once, as the session counter does. `history` keeps one
  *   tally per answer (a melody's notes each), which the per-degree breakdown and the adaptive data read. Absent until
- *   the first prompt, and for everything answered before it existed (those days stay in `history` only); added without
+ *   the first round, and for everything answered before it existed (those days stay in `history` only); added without
  *   a version bump, cleared by the statistics reset.
  * - `adaptive` (optional, phase 2, `adaptive.ts`): the per-degree error scores and confusions that steer which degree
  *   comes up. Absent until read: `adaptiveOf` then builds it from `recent`, and the first recorded answer stores it.
@@ -54,13 +54,13 @@ import {
   isRight,
   practiceDays,
   recordInHistory,
-  recordInPrompts,
+  recordInRounds,
   sanitizeHistory,
-  sanitizePrompts,
+  sanitizeRounds,
   type Answer,
   type FunctionalHistory,
-  type Prompt,
-  type PromptHistory,
+  type RoundResult,
+  type RoundHistory,
 } from './stats';
 
 export const MIN_LEVEL = 1;
@@ -113,8 +113,8 @@ export interface FunctionalData {
   adaptive?: AdaptiveData;
   /** The Degrees practice; absent: `choose`. */
   practice?: Practice;
-  /** Results per prompt (a melody counted once), next to `history`'s per-answer tallies; absent until the first prompt (review #09). */
-  prompts?: PromptHistory;
+  /** Results per round (a melody counted once), next to `history`'s per-answer tallies; absent until the first round (review #09). */
+  rounds?: RoundHistory;
   /** The sung rounds (`sung.ts`); absent until the first one. */
   sung?: SungResults;
   /** The melody level (1–`MAX_MELODY`); absent: single degrees. */
@@ -151,12 +151,12 @@ export function sanitizeFunctionalData(raw: unknown): FunctionalData {
   const adaptive = sanitizeAdaptive(raw.adaptive);
   const sung = sanitizeSung(raw.sung, isFunctionalLevelNumber);
   const custom = sanitizeCustom(raw.custom);
-  const prompts = sanitizePrompts(raw.prompts);
+  const rounds = sanitizeRounds(raw.rounds);
   return {
     level: isFunctionalLevelNumber(raw.level) ? raw.level : DEFAULT_LEVEL,
     history: sanitizeHistory(raw.history),
     recent: sanitizeRecent(raw.recent),
-    ...(prompts && { prompts }),
+    ...(rounds && { rounds }),
     ...(adaptive && { adaptive }),
     ...(isPractice(raw.practice) && { practice: raw.practice }),
     ...(sung && { sung }),
@@ -190,9 +190,9 @@ export function recordAnswer(data: FunctionalData, answer: Answer, date: Date, l
   };
 }
 
-/** Records a prompt answered on `date`: one result per degree, melody or chord, beside the per-answer tallies of `recordAnswer`. */
-export function recordPrompt(data: FunctionalData, prompt: Prompt, date: Date): FunctionalData {
-  return { ...data, prompts: recordInPrompts(data.prompts, prompt, date) };
+/** Records a round answered on `date`: one result per degree, melody or chord, beside the per-answer tallies of `recordAnswer`. */
+export function recordRound(data: FunctionalData, round: RoundResult, date: Date): FunctionalData {
+  return { ...data, rounds: recordInRounds(data.rounds, round, date) };
 }
 
 /** Records a round sung on `date` at `level` (`sung.ts`): its stars under the degree asked, and the sung log. */
