@@ -151,6 +151,13 @@ describe('Degrees: Sing', () => {
     expect(loadFunctional().sung?.recent.map(({ degree }) => degree)).toEqual(['3']);
   });
 
+  it('shows what the tonic drone costs until a hint is used', async () => {
+    const { user } = await startSinging(fq('6', { tonic: 60 }));
+    expect(screen.getByText(en['sing.aidCost'])).toBeInTheDocument();
+    await user.click(droneButton());
+    expect(screen.queryByText(en['sing.aidCost'])).toBeNull();
+  });
+
   it('the tonic drone is a hint: the tonic nearest the note to sing, one star at most, disabled while recording', async () => {
     const { user, q } = await startSinging(fq('6', { tonic: 60 }));
     expect(droneButton()).toHaveClass('leading-4');

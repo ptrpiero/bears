@@ -3,6 +3,9 @@ import { type StorageLike } from '../../core/storage/storage';
 import { FUNCTIONAL_KEY, FUNCTIONAL_MIGRATIONS, FUNCTIONAL_VERSION, loadFunctional, saveFunctional } from './storage';
 import { functionalData, rightAnswer, wrongAnswer } from '../../test/functional';
 import { emptyFunctionalData } from './logic/data';
+import { recordRound } from './logic/record';
+import { fm, fq } from '../../test/functionalQuestions';
+import { roundTotals } from './logic/stats';
 
 function memory(): StorageLike & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -34,6 +37,22 @@ describe('functional storage', () => {
     saveFunctional(data, storage);
     expect(JSON.parse(storage.map.get(FUNCTIONAL_KEY) ?? '')).toMatchObject({ version: FUNCTIONAL_VERSION });
     expect(loadFunctional(storage)).toEqual(data);
+  });
+
+  it('round-trips the round results, an optional field of version 1 (no migration), and loads data saved without them untouched', () => {
+    const storage = memory();
+    const legacy = functionalData({ ...seed, rounds: false });
+    expect(legacy).not.toHaveProperty('rounds');
+    saveFunctional(legacy, storage);
+    expect(loadFunctional(storage)).toEqual(legacy);
+
+    const melody = recordRound(legacy, { question: fm(['1', '3']), entries: ['1', '5'], level: 1 }, day).data;
+    const data = recordRound(melody, { question: fq('5'), entries: ['5'], level: 1 }, day).data;
+    saveFunctional(data, storage);
+    expect(JSON.parse(storage.map.get(FUNCTIONAL_KEY) ?? '')).toMatchObject({ version: FUNCTIONAL_VERSION });
+    const loaded = loadFunctional(storage);
+    expect(loaded).toEqual(data);
+    expect(roundTotals(loaded.rounds)).toEqual({ right: 1, total: 2 });
   });
 
   it('starts empty without a key, without storage and on invalid JSON', () => {

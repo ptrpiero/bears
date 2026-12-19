@@ -4,7 +4,6 @@ import {
   functionalPracticeDays,
   hasProgress,
   practiceOf,
-  recordAnswer as recordAnswerIn,
   recordSung as recordSungIn,
   resetProgress as resetProgressOf,
   setLevel as setLevelOf,
@@ -15,8 +14,8 @@ import {
   type CustomSet,
   type FunctionalData,
 } from '../logic/data';
-import type { DegreeId, Position } from '../logic/degrees';
-import type { Answer } from '../logic/stats';
+import type { DegreeId } from '../logic/degrees';
+import { isRoundRight, recordRound as recordRoundIn, type RoundOutcome } from '../logic/record';
 import type { SungResult } from '../logic/sung';
 import { loadFunctional, saveFunctional } from '../storage';
 
@@ -40,8 +39,8 @@ export interface FunctionalStore {
   custom: CustomSet | null;
   /** Chooses the custom set with these degrees (at least `MIN_CUSTOM_DEGREES`) as the level asked. A numbered `setLevel` switches it off. */
   setCustom: (degrees: readonly DegreeId[]) => void;
-  /** Adds an answer given on `date` at `level` (none on a custom set; its question note in `position`) to the history and the recent log; a chord to the history only (D30). */
-  recordAnswer: (answer: Answer, date: Date, level: number | undefined, position?: Position) => void;
+  /** Records a finished listening round given on `date` (its answers, its one result; the rules are in `record.ts`) in one update, and returns whether it was right: the session counter reads the same verdict as Stats. */
+  recordRound: (outcome: RoundOutcome, date: Date) => boolean;
   /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` (none on a custom set) to the sung results. */
   recordSung: (round: SungResult, date: Date, level: number | undefined) => void;
   /** Clears the history, the recent log and the sung results, keeps the level, the custom set and the practice. */
@@ -73,10 +72,10 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
   const setMelody = useCallback((melody: number | null) => setData((prev) => setMelodyOf(prev, melody)), []);
   const setChord = useCallback((chord: number) => setData((prev) => setChordOf(prev, chord)), []);
   const setCustom = useCallback((degrees: readonly DegreeId[]) => setData((prev) => setCustomOf(prev, degrees)), []);
-  const recordAnswer = useCallback(
-    (answer: Answer, date: Date, level: number | undefined, position?: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
-    [],
-  );
+  const recordRound = useCallback((outcome: RoundOutcome, date: Date) => {
+    setData((prev) => recordRoundIn(prev, outcome, date).data);
+    return isRoundRight(outcome);
+  }, []);
   const recordSung = useCallback(
     (round: SungResult, date: Date, level: number | undefined) => setData((prev) => recordSungIn(prev, round, date, level)),
     [],
@@ -101,7 +100,7 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     setChord,
     custom: data.custom ?? null,
     setCustom,
-    recordAnswer,
+    recordRound,
     recordSung,
     resetProgress,
     resets,

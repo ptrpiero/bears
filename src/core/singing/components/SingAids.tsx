@@ -1,6 +1,7 @@
 import type { Aid } from '../../intervals/logic/score';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n';
+import { hintCostsStars, type RoundProgress } from '../logic/points';
 import { FlagIcon, GuideIcon, StairsIcon } from '../../ui/components/icons';
 
 /** The singing hints: passing scale, live guide (when it is not always on) and target note. */
@@ -46,6 +47,15 @@ export function AidButton({
       {short}
     </button>
   );
+}
+
+/**
+ * What a hint costs, a short line under the round's stars while one still would (`hintCostsStars`): every hint caps the
+ * round at one star. The line keeps its height when it goes, so nothing moves.
+ */
+export function AidCost({ progress }: { progress: RoundProgress }) {
+  const { t } = useI18n();
+  return <span className="block h-4 text-xs leading-4 font-semibold text-muted">{hintCostsStars(progress) && t('sing.aidCost')}</span>;
 }
 
 /** The hint buttons of a singing round, disabled while recording. */

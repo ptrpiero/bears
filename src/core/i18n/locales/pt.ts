@@ -220,6 +220,7 @@ const dictionary: Dictionary = {
   'functional.chords.n': 'Acordes {n}',
   'functional.chords.inversions': 'Inversões',
   'stats.byChord': 'Por acorde',
+  'stats.melodyNotes': 'Notas de melodia',
   'stats.byChordMode': 'Por acorde · {mode}',
   'functional.sing': 'Cante o grau {degree}',
   'functional.sung': 'Você cantou: {degree}.',
@@ -334,6 +335,8 @@ const dictionary: Dictionary = {
   'sing.aidScaleShort': 'Escala',
   'sing.aidGuideShort': 'Guia',
   'sing.aidTargetShort': 'Alvo',
+  'sing.task': 'Cantar a segunda nota',
+  'sing.aidCost': 'Dicas: máx. 1 ★',
   // Invariable wording: in Portuguese 0 takes the singular, and "0 de 3 estrelas disponível" would not read well.
   'sing.stars.one': 'Estrelas disponíveis: {n} de 3',
   'sing.stars.other': 'Estrelas disponíveis: {n} de 3',

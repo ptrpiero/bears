@@ -2,9 +2,8 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../../core/audio/engine';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { adaptiveOf } from '../logic/data';
-import { positionOf, type DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../logic/degrees';
 import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';
-import { isCorrect, melodyResults } from '../logic/evaluate';
 import { activeCustomSpec, CHORD_LEVELS, isChordLevel, isMelodyLevel, playableLevel, specOf, type ChordLevel, type FunctionalLevel, type LevelRef, type MelodyLevel } from '../logic/levels';
 import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { generateChordQuestion, generateFunctionalQuestion, generateMelodyQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
@@ -99,9 +98,9 @@ export interface FunctionalTraining {
  * - Replays (`cadence`, `note`) interrupt what is playing and change nothing in the score, the statistics, the totals
  *   or the recent log. The first Note of a round plays the cadence first until the engine has scheduled it, and
  *   again after a stop cut it short (the app in the background, an answer).
- * - `answer` takes the round's first answer only, stops what is playing and records
- *   it as `{ mode, kind: 'degree', asked, answered }` on today's date, with the level it was given at and the
- *   position of its note (`low` / `high`, `positionOf`). Then, right or wrong, with `autoPlay` on, the question
+ * - `answer` takes the round's first answer only, stops what is playing and hands the finished round (its question, the
+ *   degree entered, the logged level) to `store.recordRound`, which decides what is written (`record.ts`: the answer, its
+ *   position, the round's one result) and returns whether it was right, which the session totals count. Then, right or wrong, with `autoPlay` on, the question
  *   note goes home: its resolution path over the soft tonic triad (decision D10; after a wrong answer only the
  *   correct path, never the chosen degree's). With it off nothing plays by itself; `resolution` replays it at any
  *   time after the answer, interrupted like every playback by Cadence, Note, Next, Home, accepting the suggestion
@@ -120,8 +119,8 @@ export interface FunctionalTraining {
  *   confusion schedule and the degree-repeat rule are for single degrees only). `answer` enters the next note's degree
  *   (`entries`, mirrored in a ref so that two answers in one render complete the melody once), `undo` takes the last one
  *   back, and a repeat of the same key within `MELODY_REPEAT_GUARD_MS` is ignored (a bounce or double tap); nothing stops or is recorded until the last note is entered. Then
- *   what plays stops, each note is recorded as an answer of kind `melody` (degree asked, degree entered, at the level,
- *   with its own position), the session totals count the melody once (right only when every note is), and with
+ *   what plays stops, the round goes to `store.recordRound` once (one answer per note, `record.ts`), the session totals
+ *   count the melody once (right only when every note is, as the store's verdict says), and with
  *   `autoPlay` on the melody plays again with its keys lit (`playMelody`; `resolution` replays it). Compare works as
  *   after a single degree, around the last note. No level suggestion is shown in a melody round: the mastery rules
  *   read single degrees only.
@@ -131,7 +130,7 @@ export interface FunctionalTraining {
  * - Chords (#143, decisions D25, D29, D30): with a chord level chosen (`store.chord`, which wins over the level and the
  *   melodies), every round is a `ChordQuestion` (`generateChordQuestion`, uniform among the chord level's roots, at most
  *   `MAX_DEGREE_REPEATS` in a row, from the chords asked in this exercise) and the keys are its roots. Cadence, Chord (the
- *   Note button) and the answer work as for a degree; the answer is recorded as kind `chord` in the history only (D30),
+ *   Note button) and the answer work as for a degree; the round is recorded as kind `chord` in the history only (D30, `record.ts`),
  *   without adaptive data or a confusion schedule, and with `autoPlay` on the chord's continuation plays (`playResolution`; compare plays the chord
  *   tapped and its continuation). No level suggestion in a chord round.
  *
@@ -145,7 +144,7 @@ export function useFunctionalTraining({
   store,
 }: {
   settings: Settings;
-  store: Pick<FunctionalStore, 'level' | 'melody' | 'chord' | 'custom' | 'data' | 'recordAnswer' | 'setLevel'>;
+  store: Pick<FunctionalStore, 'level' | 'melody' | 'chord' | 'custom' | 'data' | 'recordRound' | 'setLevel'>;
 }): FunctionalTraining {
   const [{ round }, dispatch] = useReducer(functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE);
   const [totals, setTotals] = useState<FunctionalSessionTotals>(EMPTY_TOTALS);
@@ -256,13 +255,8 @@ export function useFunctionalTraining({
       if (entries.length < question.melody.length) return;
       playback.stop();
       answeredAt.current = performance.now();
-      const date = new Date();
-      question.melody.forEach((note, i) => {
-        const asked = { mode: question.mode, kind: question.kind, asked: note.degree, answered: entries[i] ?? degree };
-        store.recordAnswer(asked, date, loggedLevel, positionOf({ midi: note.midi, tonic: question.tonic }));
-      });
-      const correct = melodyResults(question, entries).every(Boolean);
-      setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
+      const right = store.recordRound({ question, entries, level: loggedLevel }, new Date());
+      setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (right ? 1 : 0) }));
       if (settings.autoPlay) void playback.playMelody(question, settings);
       return;
     }
@@ -270,16 +264,10 @@ export function useFunctionalTraining({
     playback.stop();
     answeredAt.current = performance.now();
     dispatch({ type: 'answer', answer: degree });
-    const given = { mode: question.mode, kind: question.kind, asked: question.degree, answered: degree };
-    if (question.kind === 'chord') {
-      // At the chord level it was asked at, without a position nor a confusion schedule.
-      store.recordAnswer(given, new Date(), question.chordLevel);
-    } else {
-      store.recordAnswer(given, new Date(), loggedLevel, positionOf(question));
-      queue.current = scheduleConfusion(queue.current, given, Math.random);
-    }
-    const correct = isCorrect(question, degree);
-    setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (correct ? 1 : 0) }));
+    const right = store.recordRound({ question, entries: [degree], level: loggedLevel }, new Date());
+    // A chord has no confusion schedule: it is not degree learning.
+    if (question.kind !== 'chord') queue.current = scheduleConfusion(queue.current, { mode: question.mode, asked: question.degree, answered: degree }, Math.random);
+    setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (right ? 1 : 0) }));
     if (settings.autoPlay) void playback.playResolution(question, settings);
   }
 

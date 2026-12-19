@@ -34,7 +34,7 @@ Write commit messages and code (identifiers, comments, test names, log and error
 
 ## Definition of done
 
-Before considering any change complete, run `npm run lint` and `npm test` (and `npm run build` when types, components or tests changed: it type-checks `e2e/` too) and fix every failure. `npm test` includes the component tests: they must pass whenever components, `App.tsx` or an `app/` folder change. Run `npm run test:e2e` before merging changes to flows, layout, CSP/headers or the PWA. When fixing a bug, add a regression test for it: a unit test when the logic is in the pure modules (keep it there when possible), a component or E2E test for UI bugs.
+Before considering any change complete, run `npm run lint` and `npm test` (and `npm run build` when types, components or tests changed: it type-checks `e2e/` too) and fix every failure. `npm test` includes the component tests: they must pass whenever components, `App.tsx` or an `app/` folder change. Run `npm run test:e2e` before merging changes to flows, layout, CSP/headers or the PWA (it builds first). After any change of a screen's text or layout, run `npx playwright test --grep "@landscape|@layout"` as soon as the change is written: it is the targeted check for overflow in short landscape (about 1.5 minutes). When fixing a bug, add a regression test for it: a unit test when the logic is in the pure modules (keep it there when possible), a component or E2E test for UI bugs.
 
 ## Tests
 
@@ -83,7 +83,7 @@ Module details (constants and their values, algorithms, props, data shapes) are 
   - `success` / `danger` = only the outcome of an answer or attempt and destructive actions (the tuner grades nothing: no `success`/`danger` there).
   - Neutrals (`bg`, `surface`, `surface-2`, `line`, `ink`, `muted`) for everything else.
 - **Short landscape** (`short-landscape:` variant, phones turned sideways): the main action of every screen must be visible without scrolling; lay sections side by side (Training: practice, Start, chips; onboarding: voice cards on one row) rather than stacking them.
-- **No didactic descriptions.** Don't add explanatory captions, instructions or helper paragraphs to the interface. Labels are short; the UI should be self-explanatory through layout, icons and state. Icon buttons whose meaning is not obvious (e.g. the sing hints) may carry a visible label of one or two words under the icon, since touch shows no tooltip; never a sentence. Apply this to the strings of every language. The accepted exceptions are legal text (the short privacy notice, `privacy.*`, opened from Settings) and the static presentation pages `/en/` and `/it/`, which are outside the app and describe it for search engines.
+- **Less text, clearer UI.** Prefer layout, icons and state to words, and short labels to sentences. Add text only when those cannot carry the meaning: then one short line (a sentence at most), next to the control it explains, never a paragraph, a list of steps or a tutorial that must be followed (an optional one-tap action, such as hearing examples, is fine). Icon buttons whose meaning is not obvious (e.g. the sing hints) may carry a visible label of one or two words under the icon, since touch shows no tooltip. Keep every string short in every language (German is the longest). The accepted exceptions are legal text (the short privacy notice, `privacy.*`, opened from Settings) and the static presentation pages `/en/` and `/it/`, which are outside the app and describe it for search engines.
 
 ## Nested CLAUDE.md files
 
