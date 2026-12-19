@@ -39,6 +39,11 @@ export function availablePoints(progress: RoundProgress): Points {
   return pointsFor(progress.attempts + 1, progress.helped);
 }
 
+/** Whether using a hint now would still cost stars: nothing is fixed yet, none was used, and more than one star is in reach. */
+export function hintCostsStars(progress: RoundProgress): boolean {
+  return progress.points === null && !progress.helped && availablePoints(progress) > 1;
+}
+
 /** Records an evaluated attempt. After the first hit, attempts no longer change the points. */
 export function afterAttempt(progress: RoundProgress, hit: boolean): RoundProgress {
   const attempts = progress.attempts + 1;

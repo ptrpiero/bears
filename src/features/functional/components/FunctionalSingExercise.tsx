@@ -5,7 +5,7 @@ import { CadenceIcon, CheckIcon, DroneIcon, MicIcon } from '../../../core/ui/com
 import SingLiveStatus from '../../../core/singing/components/SingLiveStatus';
 import RecordBar from '../../../core/singing/components/RecordBar';
 import SessionBar from '../../../core/ui/components/SessionBar';
-import { AidButton } from '../../../core/singing/components/SingAids';
+import { AidButton, AidCost } from '../../../core/singing/components/SingAids';
 import SuggestionBanner from '../../../core/ui/components/SuggestionBanner';
 import { CentsGauge, GuideLane, Stars, VoiceRing } from '../../../core/singing/components/SingFeedback';
 import { useVoiceMeters } from '../../../core/singing/components/useVoiceMeters';
@@ -253,7 +253,10 @@ export default function FunctionalSingExercise({
           </div>
 
           <div className="flex items-center justify-between gap-3 border-t border-line pt-3 short-landscape:pt-2">
-            <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
+            <div className="flex flex-col">
+              <Stars value={availablePoints(progress)} earned={resolved} className="text-2xl lg:text-3xl" />
+              <AidCost progress={progress} />
+            </div>
             <AidButton
               label={playing === 'drone' ? t('exercise.playing', { label: droneLabel }) : droneLabel}
               short={t('functional.droneShort')}

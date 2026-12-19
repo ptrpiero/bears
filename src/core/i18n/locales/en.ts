@@ -335,6 +335,8 @@ export const dictionary = {
   'sing.aidScaleShort': 'Scale',
   'sing.aidGuideShort': 'Guide',
   'sing.aidTargetShort': 'Target',
+  'sing.task': 'Sing the second note',
+  'sing.aidCost': 'Hints: max 1 ★',
   'sing.stars.one': '{n} of 3 stars available',
   'sing.stars.other': '{n} of 3 stars available',
   'sing.starsEarned.one': '{n} of 3 stars earned',

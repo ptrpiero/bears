@@ -334,6 +334,8 @@ const dictionary: Dictionary = {
   'sing.aidScaleShort': 'Tonleiter',
   'sing.aidGuideShort': 'Anzeige',
   'sing.aidTargetShort': 'Zielton',
+  'sing.task': 'Zweiten Ton singen',
+  'sing.aidCost': 'Hilfen: max. 1 ★',
   'sing.stars.one': '{n} von 3 Sternen möglich',
   'sing.stars.other': '{n} von 3 Sternen möglich',
   'sing.starsEarned.one': '{n} von 3 Sternen erreicht',

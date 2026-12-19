@@ -332,6 +332,8 @@ const dictionary: Dictionary = {
   'sing.aidScaleShort': 'Scala',
   'sing.aidGuideShort': 'Guida',
   'sing.aidTargetShort': 'Arrivo',
+  'sing.task': 'Canta la seconda nota',
+  'sing.aidCost': 'Aiuti: max 1 ★',
   'sing.stars.one': '{n} stella su 3 disponibile',
   'sing.stars.other': '{n} stelle su 3 disponibili',
   'sing.starsEarned.one': '{n} stella su 3 guadagnata',

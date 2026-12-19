@@ -163,6 +163,19 @@ describe('singing flow', () => {
     expect(singStats()).toEqual({ M3: { ascending: [1, 0, 0, 1] } });
   });
 
+  it('tells what to sing and what a hint costs until one is used, and a second hint costs nothing more', async () => {
+    const { user, q } = await startSinging({}, question('M3', 62));
+    expect(screen.getByText(en['sing.task'])).toBeInTheDocument();
+    expect(screen.getByText(en['sing.aidCost'])).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: en['sing.aidTarget'] }));
+    expect(screen.queryByText(en['sing.aidCost'])).toBeNull();
+    expect(stars(1)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: en['sing.aidScale'] }));
+    expect(stars(1)).toBeInTheDocument();
+    await attempt(user, q.endMidi);
+    expect(singStats()).toEqual({ M3: { ascending: [1, 0, 0, 1] } });
+  });
+
   it('the hints play the passing scale and the target note', async () => {
     const { user, q } = await startSinging({}, question('M3', 62));
     await user.click(screen.getByRole('button', { name: en['sing.aidScale'] }));
