@@ -34,7 +34,7 @@ Write commit messages and code (identifiers, comments, test names, log and error
 
 ## Definition of done
 
-Before considering any change complete, run `npm run lint` and `npm test` (and `npm run build` when types, components or tests changed: it type-checks `e2e/` too) and fix every failure. `npm test` includes the component tests: they must pass whenever components, `App.tsx` or an `app/` folder change. Run `npm run test:e2e` before merging changes to flows, layout, CSP/headers or the PWA. When fixing a bug, add a regression test for it: a unit test when the logic is in the pure modules (keep it there when possible), a component or E2E test for UI bugs.
+Before considering any change complete, run `npm run lint` and `npm test` (and `npm run build` when types, components or tests changed: it type-checks `e2e/` too) and fix every failure. `npm test` includes the component tests: they must pass whenever components, `App.tsx` or an `app/` folder change. Run `npm run test:e2e` before merging changes to flows, layout, CSP/headers or the PWA (it builds first). After any change of a screen's text or layout, run `npx playwright test --grep "@landscape|@layout"` as soon as the change is written: it is the targeted check for overflow in short landscape (about 1.5 minutes). When fixing a bug, add a regression test for it: a unit test when the logic is in the pure modules (keep it there when possible), a component or E2E test for UI bugs.
 
 ## Tests
 

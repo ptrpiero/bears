@@ -227,7 +227,7 @@ As a user who wants a fresh start, I want one reset to clear all my results, so 
 As a user in my language, I want the new page fully translated, so that it feels part of the app.
 - Every new string exists in en, it, es, pt, fr and de (`translations.test.ts` enforces keys and placeholders). Plurals use `t.plural`, numbers use `format.ts`.
 - Degrees are shown as numbers (optionally ^1–^7, decided with the musicologist and designer) and never as solfège syllables. Key names, if shown, go through `noteName()` (German H).
-- No didactic captions in any language. Labels are one or two words.
+- No didactic captions in any language. Labels are one or two words. (Softened later: the root `CLAUDE.md` rule "Less text, clearer UI" allows one short line next to a control that needs it, never a tutorial; row R2 below predates it.)
 - The tab label fits at 320 px in every language (shared with FE1-01).
 - Depends on: all phase 1 UI stories.
 
