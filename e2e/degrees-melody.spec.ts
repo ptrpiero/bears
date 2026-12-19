@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '../src/logic/settings';
+import { DEFAULT_SETTINGS } from '../src/core/settings/logic/settings';
 import { FUNCTIONAL_LEVELS, longestCadenceMs, MELODY_LEVELS } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
 import { degreeSymbol, en, expectNotCovered, t } from './helpers';

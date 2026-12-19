@@ -1,7 +1,7 @@
-import { AUDIBLE_MIN_MIDI } from '../src/audio/envelope';
-import { midiToFrequency } from '../src/audio/midi';
-import { START_MIN } from '../src/logic/question';
-import { intervalsForLevel } from '../src/logic/levels';
+import { AUDIBLE_MIN_MIDI } from '../src/core/audio/envelope';
+import { midiToFrequency } from '../src/shared/audio/midi';
+import { START_MIN } from '../src/core/intervals/logic/question';
+import { intervalsForLevel } from '../src/core/intervals/logic/levels';
 import { test, expect } from './fixtures';
 import { en, escapeRegExp, t, templatePattern } from './helpers';
 import { home } from './pages/home';

@@ -1,0 +1,113 @@
+# Features
+
+A tour of what the app does, for developers. Constants and rules are documented in the module headers linked
+below; when this page and a header disagree, the header is right.
+
+The home screen has three pages, side by side with native `scroll-snap` ([`HomePager`](../src/shell/components/HomePager.tsx)):
+**Tuner**, **Training** and **Piano**. A horizontal swipe or the tab bar switches between them. The app opens on
+Training, remembers the last exercise type, and returns to Training from a tool or an exercise. The tab bar is hidden
+during exercises.
+
+## First run
+
+A short, skippable setup ([`src/features/onboarding/`](../src/features/onboarding/)), the same for listening and singing.
+
+- **Voice.** Pick Soprano, Alto, Tenor or Bass (one or more), or measure your own range: hold your lowest, then your
+  highest comfortable note while a ring fills. The measured range is checked for plausible endpoints and span, and
+  can be set by hand. Intervals and Degrees singing both use it. The microphone is asked for only when you measure.
+- **Level.** Not sure, beginner, intermediate or advanced. An optional placement test asks five listening questions
+  and, with a range and a microphone, three sung notes. It sets only the starting levels of the two practices.
+- The setup can be run again from Settings.
+
+## Training: Intervals
+
+Two practices, **Listen** and **Sing**, chosen with the toggle above Start. Each question plays as soon as it
+appears; with *Play the question: On tap* (Settings) it waits for the play button, so a screen reader can finish first.
+
+- **Listen.** Hear the interval and choose the answer.
+- **Sing.** The app plays the starting note and names the interval (an arrow for the direction, "=" for unison).
+  You sing only the target note, in any octave. Recording starts when you tap the microphone and ends after a moment
+  of silence, with a second tap, or once the right note has been held. Pitch is detected with YIN
+  ([`shared/audio/pitch.ts`](../src/shared/audio/pitch.ts)); the last stable note is compared with the target
+  regardless of octave, against the tolerance setting (*By level* by default), and is "almost" up to twice that.
+  - *Feedback*: guided (default) shows a lane with the target band and a dot that follows your voice, announces
+    "go higher / go lower / in tune" to screen readers at most once a second and vibrates when the voice enters the
+    band; unguided shows only that the microphone hears you. The result shows a keyboard strip (start, target and
+    sung note), the error in cents, and a button that plays your note and then the right one.
+  - *Hints* (icons with a short label): passing scale, live guide, target note.
+  - *Score*: 3 stars at the first attempt without hints, 2 within three attempts, 1 with hints, 0 after the third
+    attempt or when skipped ([`core/intervals/logic/score.ts`](../src/core/intervals/logic/score.ts)).
+- **Levels.** Each practice has its own eight levels and a custom set
+  ([`core/intervals/logic/levels.ts`](../src/core/intervals/logic/levels.ts)): ascending intervals first, then
+  descending, melodic and (listening) compound ones. *Custom* opens a sheet with the intervals; the singing set may
+  include the unison.
+- **Level offers.** After repeated mistakes the app offers the previous level; once every interval of the level is
+  answered well over a recent window of the current stint, it offers the next one
+  ([`core/intervals/logic/mastery.ts`](../src/core/intervals/logic/mastery.ts),
+  [`session.ts`](../src/core/intervals/logic/session.ts)). Both can be ignored.
+- **Adaptive questions.** Intervals you get wrong come back more often, per practice and direction. The boost is
+  bounded (at most 3×, no item above 40% of the questions, never the same one more than twice in a row) and old
+  mistakes fade with a half-life of three days
+  ([`core/intervals/logic/adaptive.ts`](../src/core/intervals/logic/adaptive.ts)).
+- **Voice range.** Singing questions keep both notes inside the selected voices (S C4–G5, A G3–D5, T C3–G4, B E2–D4,
+  combined when several are selected) or the measured range
+  ([`core/music/logic/voices.ts`](../src/core/music/logic/voices.ts)). Listening does not depend on the voice: its
+  questions start between C3 and C5 and never go below A2.
+
+## Training: Degrees
+
+The *Intervals / Degrees* switch on Training opens the Degrees domain, with the same Listen / Sing toggle. A short
+cadence sets the key, then a note plays and you name or sing its scale degree (the tonic is always 1). Levels go from
+the first degrees to the whole major scale, then minor and the chromatic degrees, with a wide register, melodies,
+chords and a custom set. After every answer the note's path home can be replayed, and the degree keys let you compare.
+Degrees has its own statistics section and shares the day streak. Details and decisions:
+[`docs/functional/README.md`](functional/README.md).
+
+## Piano
+
+A polyphonic 88-key keyboard (A0–C8) that scrolls horizontally and opens on middle C
+([`src/features/piano/`](../src/features/piano/)). Notes last as long as the key is held, with a minimum length for
+short taps, and use the volume and timbre from Settings. Above the keys it names the notes played and, with two keys,
+the interval between them. After an exercise a chip replays its last question with its keys highlighted. On desktop
+the computer keyboard plays too (A S D F G H J K, black keys W E T Y U). The timbre is synthesized: see the header of
+[`shared/audio/piano.ts`](../src/shared/audio/piano.ts).
+
+## Tuner
+
+At rest a sample voice plays on the chart to show what it does ([`src/features/tuner/`](../src/features/tuner/)).
+Tap to start the microphone: it shows the nearest note, the error in cents, and a chart with the note as a line in the
+middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Your voice draws a trail over the last
+4 seconds. When you stop singing the last note stays, dimmed. Nothing is graded. It is meant for the voice
+(70–1200 Hz).
+
+## Statistics, streak and themes
+
+- **Statistics** (chart button in the header, [`src/features/stats/`](../src/features/stats/)): per practice,
+  exercises, accuracy or score, the best day, a 30-day chart and the score per interval; an *Intervals / Degrees*
+  switch selects the section. A reset clears statistics and progress.
+- **Streak.** The flame in the header counts consecutive days of practice from the first day.
+- **Themes** (palette button): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
+  Kiwi, Lemonade and Bubblegum, each with its own logo
+  ([`core/theme/logic/palettes.ts`](../src/core/theme/logic/palettes.ts)).
+- **Languages.** English, Italian, Spanish, Brazilian Portuguese, French and German; *Auto* (default) follows the
+  browser, with English for any other language.
+
+## Microphone
+
+The microphone needs HTTPS (or `localhost`) and consent. It starts only from a user action and stops on return home,
+when its page leaves the view, and when the app goes to the background. Its audio is analysed on the device and never
+saved or sent. Headphones keep the reference note out of the microphone.
+
+## Updates and offline use
+
+The app is a PWA. After a deploy an open app shows a "New version available – Reload" notice on the home screen,
+never during an exercise; the new version is used from that tap, or from the next launch once every window is closed.
+The service worker is registered only in the production build.
+
+## Audio
+
+All pitches use twelve-tone equal temperament with A4 = 440 Hz. The playback engine
+([`core/audio/engine.ts`](../src/core/audio/engine.ts)) schedules synthesized notes from the envelopes in
+[`core/audio/envelope.ts`](../src/core/audio/envelope.ts); [`shared/audio/context.ts`](../src/shared/audio/context.ts)
+handles the AudioContext and its interruptions. Capture has its own context in
+[`core/audio/useMicPitch.ts`](../src/core/audio/useMicPitch.ts).

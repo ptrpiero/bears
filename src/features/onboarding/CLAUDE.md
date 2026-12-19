@@ -1,0 +1,4 @@
+Scope: `src/features/onboarding/`, the first setup, the range check and the placement test. The rules for the whole app are in the root `CLAUDE.md`.
+
+- **Onboarding** (Onboarding, RangeCheck, PlacementTest, and features/onboarding/app/onboardingFlow.ts) starts with SATB or the exclusive My range card. It preserves touched choices on Skip. Held notes are announced, checked for plausible endpoints and span, and confirmed after a wide measurement. The same measuredRange is used by Intervals and Degrees singing. A voice chip returns to the nominal register. Singing Settings can reopen the range check by itself. The optional placement gives five ascending listening questions and, with an active range and microphone, three sung notes. It saves only the offered starting levels and leaves tolerance, history and adaptive scores alone.
+- **Timing.** The vocal placement test shares the singing timer. The range check uses `HOLD_MS` (`holdProgress`).

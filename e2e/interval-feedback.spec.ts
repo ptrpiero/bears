@@ -1,5 +1,5 @@
-import { createT } from '../src/i18n/translations';
-import { MAX_REPEATS } from '../src/logic/adaptive';
+import { createT } from '../src/core/i18n/translations';
+import { MAX_REPEATS } from '../src/core/intervals/logic/adaptive';
 import { test, expect } from './fixtures';
 import { waitForAppFont } from './helpers';
 

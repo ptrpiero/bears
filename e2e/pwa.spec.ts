@@ -3,7 +3,7 @@ import { test, expect } from './fixtures';
 import { en, it } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
-import { LANGUAGE_NAMES } from '../src/i18n/translations';
+import { LANGUAGE_NAMES } from '../src/core/i18n/translations';
 
 /** Whether the self-hosted display font (Nunito) has been downloaded and is in use on the page. */
 function displayFontLoaded(page: Page): Promise<boolean> {

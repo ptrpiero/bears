@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { createT, type Language } from '../../src/i18n/translations';
+import { createT, type Language } from '../../src/core/i18n/translations';
 import { DICTIONARIES } from '../../src/test/dictionaries';
 import { parseKeyStrip, singStableNote, templatePattern } from '../helpers';
 import type { FakeVoice } from '../fixtures';

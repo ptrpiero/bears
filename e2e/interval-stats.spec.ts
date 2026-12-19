@@ -1,10 +1,10 @@
-import { createT } from '../src/i18n/translations';
-import { CONFUSED_MIN, TREND_MIN } from '../src/logic/stats';
+import { createT } from '../src/core/i18n/translations';
+import { CONFUSED_MIN, TREND_MIN } from '../src/core/intervals/logic/stats';
 import { test, expect } from './fixtures';
 import { en, OFF_PITCH } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
-import { TOLERANCE_DEFAULT } from '../src/logic/singing';
+import { TOLERANCE_DEFAULT } from '../src/core/singing/logic/singing';
 
 test('German listening detail fits a 320px statistics card', async ({ page, seed }) => {
   const t = createT('de');

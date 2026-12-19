@@ -1,5 +1,7 @@
 # Functional ear training (epic #109): product requirements
 
+> Historical record of the epic's planning: paths are those of the code at the time of writing. The current layout is in [ADR 0001](../decisions/0001-source-layout.md).
+
 Author: product manager (one of three parallel experts). Scope: problem, phases, user stories, risks, phase 1 user test.
 Pedagogical content (which cadences, which degrees per level, key set, note range, mastery numbers) is the musicologist's;
 layout and interaction detail is the designer's. Where this document needs a value from them it says

@@ -1,7 +1,7 @@
-import { LANGUAGE_NAMES } from '../src/i18n/translations';
-import { faviconSrc, PALETTES } from '../src/logic/palettes';
-import type { Attempt } from '../src/logic/stats';
-import { STORAGE_KEY } from '../src/storage';
+import { LANGUAGE_NAMES } from '../src/core/i18n/translations';
+import { faviconSrc, PALETTES } from '../src/core/theme/logic/palettes';
+import type { Attempt } from '../src/core/intervals/logic/stats';
+import { STORAGE_KEY } from '../src/core/storage/storage';
 import { test, expect } from './fixtures';
 import { en, it as itDict } from './helpers';
 import { home } from './pages/home';

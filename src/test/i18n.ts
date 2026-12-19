@@ -1,7 +1,7 @@
-import { chordQuality } from '../functional/logic/chords';
-import { degreeAccidental, type DegreeId, type Mode } from '../functional/logic/degrees';
-import { spokenNoteName as formatSpokenNoteName, type AccidentalPreference } from '../i18n/format';
-import { createT } from '../i18n/translations';
+import { chordQuality } from '../features/functional/logic/chords';
+import { degreeAccidental, type DegreeId, type Mode } from '../features/functional/logic/degrees';
+import { spokenNoteName as formatSpokenNoteName, type AccidentalPreference } from '../core/i18n/format';
+import { createT } from '../core/i18n/translations';
 import { DICTIONARIES } from './dictionaries';
 
 /** English dictionary: tests read the UI strings from here instead of hard-coding them. */

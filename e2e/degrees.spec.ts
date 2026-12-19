@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, NOTE_DURATION_MAX } from '../src/logic/settings';
+import { DEFAULT_SETTINGS, NOTE_DURATION_MAX } from '../src/core/settings/logic/settings';
 import {
   FUNCTIONAL_LEVELS,
   isDiatonic,
