@@ -220,6 +220,7 @@ const dictionary: Dictionary = {
   'functional.chords.n': 'Accords {n}',
   'functional.chords.inversions': 'Renversements',
   'stats.byChord': 'Par accord',
+  'stats.melodyNotes': 'Notes de mélodie',
   'stats.byChordMode': 'Par accord · {mode}',
   'functional.sing': 'Chante le degré {degree}',
   'functional.sung': 'Tu as chanté\u202f: {degree}.',

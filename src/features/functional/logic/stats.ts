@@ -2,7 +2,11 @@
  * Functional statistics: results aggregated per local day → mode → question kind → degree, as
  * `{ right, total }` tallies. `mode` (major) and `kind` (degree) are stored from v1, so later phases (minor,
  * melodies, chords) add buckets instead of migrating. A chord (#143) is tallied under its root, kind `chord`: the
- * totals and the day series count it as one answer, but `perDegree` leaves it out and `perChord` reads it alone. Pure; imports only the functional vocabulary and the
+ * totals and the day series count it as one answer, but `perDegree` leaves it out and `perChord` reads it alone. Beside
+ * these per-answer tallies, `PromptHistory` (review #09) keeps one result per prompt, a melody once and right only when
+ * every note is, as the session counter does; `dayResults` gives the Questions, Accuracy, best-day and chart figures
+ * (the prompt tallies of a day, or its answers for a day recorded before prompts existed) and `melodyNoteTotals` the
+ * notes apart. Pure; imports only the functional vocabulary and the
  * shared day helpers (never the interval domain's `core/intervals/logic/stats.ts`, decision D18).
  */
 import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../../shared/logic/days';
@@ -29,6 +33,19 @@ export interface Answer {
   answered: DegreeId;
 }
 
+/** The prompts of one local day, per mode and kind: a melody counts once, right only when every note is (review #09). */
+export type PromptDay = Partial<Record<Mode, Partial<Record<QuestionKind, Tally>>>>;
+
+/** Results per prompt and local day (key: `YYYY-MM-DD`), next to the per-answer `FunctionalHistory`. */
+export type PromptHistory = Record<string, PromptDay>;
+
+/** One prompt answered: a degree, a whole melody or a chord. */
+export interface Prompt {
+  mode: Mode;
+  kind: QuestionKind;
+  right: boolean;
+}
+
 export function emptyHistory(): FunctionalHistory {
   return {};
 }
@@ -50,6 +67,54 @@ export function recordInHistory(history: FunctionalHistory, answer: Answer, date
     ...history,
     [key]: { ...day, [answer.mode]: { ...kinds, [answer.kind]: { ...degrees, [answer.asked]: tally } } },
   };
+}
+
+/** Adds a prompt to the day of `date`. Returns a new prompt history. */
+export function recordInPrompts(prompts: PromptHistory | undefined, prompt: Prompt, date: Date): PromptHistory {
+  const key = dayKey(date);
+  const day = prompts?.[key] ?? {};
+  const kinds = day[prompt.mode] ?? {};
+  const before = kinds[prompt.kind] ?? { right: 0, total: 0 };
+  const tally: Tally = { right: before.right + (prompt.right ? 1 : 0), total: before.total + 1 };
+  return { ...prompts, [key]: { ...day, [prompt.mode]: { ...kinds, [prompt.kind]: tally } } };
+}
+
+/** All prompts of the history (none when it is absent). */
+export function promptTotals(prompts: PromptHistory | undefined): Tally {
+  const sum: Tally = { right: 0, total: 0 };
+  for (const day of Object.values(prompts ?? {})) {
+    for (const kinds of Object.values(day)) {
+      for (const tally of Object.values(kinds)) {
+        sum.right += tally.right;
+        sum.total += tally.total;
+      }
+    }
+  }
+  return sum;
+}
+
+/**
+ * The results of each local day, one per prompt: the day's prompt tallies, or for a day recorded before prompts existed
+ * (no entry in `prompts`) its per-answer tallies, which equal the prompts as long as no melody was played that day.
+ * What the Questions and Accuracy tiles, the best day and the chart read.
+ */
+export function dayResults(history: FunctionalHistory, prompts: PromptHistory | undefined): Record<string, Tally> {
+  const out: Record<string, Tally> = {};
+  for (const key of Object.keys(history)) out[key] = dayTotals(history[key]);
+  for (const key of Object.keys(prompts ?? {})) out[key] = promptTotals({ [key]: prompts?.[key] ?? {} });
+  return out;
+}
+
+/** The melody notes of the history (every note of every melody answered), of one `mode` or of all: how many were right out of how many. */
+export function melodyNoteTotals(history: FunctionalHistory, mode?: Mode): Tally {
+  const sum: Tally = { right: 0, total: 0 };
+  for (const day of Object.values(history)) {
+    for (const [, tally] of tallies(day, mode, (kind) => kind === 'melody')) {
+      sum.right += tally.right;
+      sum.total += tally.total;
+    }
+  }
+  return sum;
 }
 
 /** Every degree tally of a day record, of one `mode` or of all, of the kinds `which` accepts (all by default). */
@@ -215,4 +280,12 @@ export function sanitizeHistory(raw: unknown): FunctionalHistory {
     ),
   );
   return (history ?? emptyHistory()) as FunctionalHistory;
+}
+
+/** Validates a stored prompt history: invalid days, modes, kinds and tallies are dropped one by one; undefined when nothing is left. */
+export function sanitizePrompts(raw: unknown): PromptHistory | undefined {
+  const prompts = cleanEntries(raw, isDay, (day) =>
+    cleanEntries(day, isModeKey, (kinds) => cleanEntries(kinds, isKindKey, (tally) => (isTally(tally) ? { right: tally.right, total: tally.total } : null))),
+  );
+  return (prompts ?? undefined) as PromptHistory | undefined;
 }

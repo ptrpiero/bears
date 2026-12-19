@@ -219,6 +219,7 @@ const dictionary: Dictionary = {
   'functional.chords.n': 'Akkorde {n}',
   'functional.chords.inversions': 'Umkehrungen',
   'stats.byChord': 'Nach Akkord',
+  'stats.melodyNotes': 'Melodietöne',
   'stats.byChordMode': 'Nach Akkord · {mode}',
   'functional.sing': 'Sing die Stufe {degree}',
   'functional.sung': 'Gesungen: Stufe {degree}.',

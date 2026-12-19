@@ -9,7 +9,7 @@ import type { FunctionalData } from '../logic/data';
 import { CHROMATIC_DEGREES, degreeSymbol, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
 import { chordRoots, romanNumeral } from '../logic/chords';
 import { useChordName, useDegreeName } from './useDegreeName';
-import { bestDay, dailySeries, dayPoints, perChord, perDegree, totals, type BestDay, type DayPoint, type DegreeTallies } from '../logic/stats';
+import { bestDayOf, dailySeriesOf, dayResults, melodyNoteTotals, perChord, perDegree, type BestDay, type DayPoint, type DegreeTallies, type Tally } from '../logic/stats';
 import { emptySung, sungBestDay, sungDailySeries, sungDayPoints, sungPerDegree, sungTotals } from '../logic/sung';
 
 /** One degree's score: what the bar and the percentage show, and its accessible value (null: untried). */
@@ -30,12 +30,14 @@ interface PracticeView {
   byDegree: (mode: Mode) => Partial<Record<DegreeId, DegreeScore>>;
   /** Listen only (#143): the chords answered, by root. */
   byChord?: (mode: Mode) => Partial<Record<DegreeId, DegreeScore>>;
+  /** Listen only (review #09): the notes of the melodies answered, which the question count tallies once per melody. Null without any. */
+  melodyNotes?: Tally | null;
 }
 
 const percent = (part: number, whole: number) => (part / whole) * 100;
 
 interface FunctionalStatsProps {
-  data: Pick<FunctionalData, 'history' | 'sung'>;
+  data: Pick<FunctionalData, 'history' | 'prompts' | 'sung'>;
   /** The practice chosen in the sheet's Listen / Sing switch. */
   practice: Practice;
   /** When the sheet was opened: fixes "today" for the best-day highlight. */
@@ -133,6 +135,20 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
               />
             </Card>
           ))}
+          {view.melodyNotes && (
+            <Card title={t('stats.melodyNotes')}>
+              <ScoreRows
+                rows={[
+                  {
+                    degree: '1',
+                    label: '♪',
+                    name: t('stats.melodyNotes'),
+                    score: { pct: percent(view.melodyNotes.right, view.melodyNotes.total), value: (name) => t('stats.degreeValue', { degree: name, correct: num(view.melodyNotes?.right ?? 0), n: num(view.melodyNotes?.total ?? 0) }) },
+                  },
+                ]}
+              />
+            </Card>
+          )}
           {chordModes.map((mode) => (
             <Card key={`chord-${mode}`} title={chordModes.length > 1 || mode === 'minor' ? t('stats.byChordMode', { mode: t(`functional.mode.${mode}`) }) : t('stats.byChord')}>
               <ScoreRows
@@ -173,14 +189,18 @@ type T = ReturnType<typeof useI18n>['t'];
 type Num = (n: number) => string;
 
 /** Listen: the answers of `history`; the score is the share of right answers. */
-function chooseView({ history }: FunctionalStatsProps['data'], today: Date, t: T, num: Num): PracticeView {
-  const all = totals(history);
+function chooseView({ history, prompts }: FunctionalStatsProps['data'], today: Date, t: T, num: Num): PracticeView {
+  // One result per prompt (a melody once), like the session counter; days recorded before prompts existed count their answers.
+  const days = dayResults(history, prompts);
+  const all = Object.values(days).reduce((sum, day) => ({ right: sum.right + day.right, total: sum.total + day.total }), { right: 0, total: 0 });
+  const notes = melodyNoteTotals(history);
   return {
     count: all.total,
     score: all.total === 0 ? null : percent(all.right, all.total),
-    best: bestDay(history),
-    todayPoints: dayPoints(history, today),
-    series: dailySeries(history, today),
+    best: bestDayOf(days, (day) => day?.right ?? 0),
+    todayPoints: days[dayKey(today)]?.right ?? 0,
+    series: dailySeriesOf(days, today, (day) => ({ attempts: day?.total ?? 0, points: day?.right ?? 0 })),
+    melodyNotes: notes.total > 0 ? notes : null,
     byDegree: (mode) => answerScores(perDegree(history, mode), t, num),
     byChord: (mode) => answerScores(perChord(history, mode), t, num),
   };

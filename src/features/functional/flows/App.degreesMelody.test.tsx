@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { formatPercent } from '../../../core/i18n/format';
 import { dayKey } from '../../../shared/logic/days';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { degreeGroup, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { degreeGroup, degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { CHORD_LEVELS, COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from '../../../test/functional';
 import { fm, fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
@@ -241,5 +242,25 @@ describe('Degrees melodies (#142)', () => {
     expect(screen.queryByRole('list', { name: en['functional.melody.strip'] })).toBeNull();
     expect(button(new RegExp(`^${en['functional.note']}`))).toBeInTheDocument();
     expect(functionalQuestions.melodyCalls).toEqual([]);
+  });
+
+  it('counts a melody once in Stats, as the session does, and shows its notes apart (review #09)', async () => {
+    seedFunctional({ melody: 2, level: 3 });
+    functionalQuestions.push(fm(['5', '4', '3']), fm(['1', '2', '3']));
+    const user = await startDegrees();
+    await enter(user, ['5', '3', '3']);
+    expect(sessionScore(0, 1)).toBeInTheDocument();
+    await user.click(next());
+    await enter(user, ['1', '2', '3']);
+    expect(sessionScore(1, 2)).toBeInTheDocument();
+
+    await user.click(button(en['exercise.home']));
+    await user.click(headerButton(en['stats.open']));
+    const stats = within(dialog(en['stats.title']));
+    const tile = (label: string) => stats.getByText(label).parentElement as HTMLElement;
+    // Two melodies: one right out of two, not the five of six notes the per-note history holds.
+    expect(tile(en['stats.answers'])).toHaveTextContent('2');
+    expect(tile(en['stats.accuracy'])).toHaveTextContent(formatPercent('en', 50));
+    expect(stats.getByLabelText(t('stats.degreeValue', { degree: en['stats.melodyNotes'], correct: '5', n: '6' }))).toBeInTheDocument();
   });
 });

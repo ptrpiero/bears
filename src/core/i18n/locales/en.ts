@@ -219,6 +219,7 @@ export const dictionary = {
   'functional.chords.n': 'Chords {n}',
   'functional.chords.inversions': 'Inversions',
   'stats.byChord': 'By chord',
+  'stats.melodyNotes': 'Melody notes',
   'stats.byChordMode': 'By chord · {mode}',
   'functional.sing': 'Sing degree {degree}',
   'functional.sung': 'You sang {degree}.',

@@ -5,6 +5,7 @@ import {
   hasProgress,
   practiceOf,
   recordAnswer as recordAnswerIn,
+  recordPrompt as recordPromptIn,
   recordSung as recordSungIn,
   resetProgress as resetProgressOf,
   setLevel as setLevelOf,
@@ -16,7 +17,7 @@ import {
   type FunctionalData,
 } from '../logic/data';
 import type { DegreeId, Position } from '../logic/degrees';
-import type { Answer } from '../logic/stats';
+import type { Answer, Prompt } from '../logic/stats';
 import type { SungResult } from '../logic/sung';
 import { loadFunctional, saveFunctional } from '../storage';
 
@@ -42,6 +43,8 @@ export interface FunctionalStore {
   setCustom: (degrees: readonly DegreeId[]) => void;
   /** Adds an answer given on `date` at `level` (none on a custom set; its question note in `position`) to the history and the recent log; a chord to the history only (D30). */
   recordAnswer: (answer: Answer, date: Date, level: number | undefined, position?: Position) => void;
+  /** Adds a prompt answered on `date` (a degree, a whole melody or a chord, counted once) to the per-prompt results, next to the per-answer history (review #09). */
+  recordPrompt: (prompt: Prompt, date: Date) => void;
   /** Adds a sung round (the degree asked in `mode`, its stars) sung on `date` at `level` (none on a custom set) to the sung results. */
   recordSung: (round: SungResult, date: Date, level: number | undefined) => void;
   /** Clears the history, the recent log and the sung results, keeps the level, the custom set and the practice. */
@@ -77,6 +80,7 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     (answer: Answer, date: Date, level: number | undefined, position?: Position) => setData((prev) => recordAnswerIn(prev, answer, date, level, position)),
     [],
   );
+  const recordPrompt = useCallback((prompt: Prompt, date: Date) => setData((prev) => recordPromptIn(prev, prompt, date)), []);
   const recordSung = useCallback(
     (round: SungResult, date: Date, level: number | undefined) => setData((prev) => recordSungIn(prev, round, date, level)),
     [],
@@ -102,6 +106,7 @@ export function useFunctionalStore(onSaved: (saved: boolean) => void): Functiona
     custom: data.custom ?? null,
     setCustom,
     recordAnswer,
+    recordPrompt,
     recordSung,
     resetProgress,
     resets,

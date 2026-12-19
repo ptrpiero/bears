@@ -216,6 +216,7 @@ const dictionary: Dictionary = {
   'functional.chords.n': 'Accordi {n}',
   'functional.chords.inversions': 'Rivolti',
   'stats.byChord': 'Per accordo',
+  'stats.melodyNotes': 'Note delle melodie',
   'stats.byChordMode': 'Per accordo · {mode}',
   'functional.sing': 'Canta il grado {degree}',
   'functional.sung': 'Hai cantato il grado {degree}.',
