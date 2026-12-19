@@ -36,7 +36,7 @@ Files referenced (all in ``):
 
 1. **Same app, new page.** Every element reuses an existing pattern: Start circle, chips + OptionSheet, question card, round play buttons, SessionBar, SuggestionBanner, feedback card, Next/Skip, Stats tiles/chart/bars. The only new control is the **degree row**.
 2. **Position = pitch.** Degree buttons sit in a fixed horizontal row from low to high, like a keyboard. A degree always appears in the same place, at every level and in every phase. This spatial memory is the main design idea, and it scales to 12 degrees and chords without a redesign.
-3. **No didactic text.** No explanations of "cadence", "degree" or "tonic", and no first-use tutorial. The labels are single words ("Cadence", "Note") and the state is shown through colour, icons and playback highlights.
+3. **No didactic text.** No explanations of "cadence", "degree" or "tonic", and no first-use tutorial. The labels are single words ("Cadence", "Note") and the state is shown through colour, icons and playback highlights. (Softened later: the root `CLAUDE.md` now allows one short line next to a control that needs it, "Less text, clearer UI"; a mandatory tutorial stays out.)
 4. **Colour roles strictly** (section 12).
 
 ## 4. Pager: fourth page
