@@ -33,6 +33,17 @@ export async function waitForAppFont(page: Page): Promise<void> {
     .toBe(true);
 }
 
+/**
+ * Draws the app's body text in a wide system font, as on CI's runners and many phones: call it after `page.goto` in a
+ * test of what fits. The body text is `system-ui`, so its width depends on the machine. Without DejaVu Sans installed
+ * the default font stays.
+ */
+export async function useWideFont(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--font-sans', '"DejaVu Sans", system-ui, sans-serif');
+  });
+}
+
 /** The element at the centre of `locator` is the locator itself or inside it: nothing covers it. */
 export async function expectNotCovered(locator: Locator): Promise<void> {
   const onTop = await locator.evaluate((el) => {

@@ -25,5 +25,5 @@ Details live in each module's header and JSDoc: read the header before changing 
 - **Sung rounds are their own data** (`sung`, stars), never merged with the answers; both mark the day for the streak.
 - **Playback.** A key lights only when its note reaches the speaker (`highlightPlan` timers, never per frame); compare taps are never scored nor stored; replays (Cadence, Note, Resolution) change nothing.
 - **First rounds.** The introductory rounds (`shared/logic/intro.ts`) add one line, the way home from the degree; nothing is stored for it.
-- **Layout.** Every control at least 44 px; the exercise has its own short-landscape grid and the feedback area keeps one height before and after the answer. Run `npx playwright test --grep "@landscape|@layout"` after any change of text or layout here.
+- **Layout.** Every control at least 44 px; the exercise has its own short-landscape grid and the feedback area keeps one height before and after the answer. Run `npx playwright test --grep "@landscape|@layout|@smallscreen"` after any change of text or layout here.
 - **Storage.** Fourth key `ear-training-intervalli:functional`, on `versionedStore`. A new field is optional and validated in `sanitizeFunctionalData`, with no version bump; saving waits for a change after load, so an unknown or future version is never overwritten and users who never open Degrees get no key.

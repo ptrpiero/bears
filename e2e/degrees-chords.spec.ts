@@ -1,7 +1,7 @@
 import { DEFAULT_SETTINGS } from '../src/core/settings/logic/settings';
 import { CHORD_LEVELS, CHORD_PATHS, longestCadenceMs, romanNumeral } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { en, escapeRegExp, expectNotCovered, t } from './helpers';
+import { en, escapeRegExp, expectNotCovered, t, useWideFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 
 /** Playwright's default `expect` timeout (the config does not change it). */
@@ -9,13 +9,6 @@ const EXPECT_TIMEOUT_MS = 5_000;
 
 /** The smallest key, each way (designer §10.4). */
 const MIN_KEY = 44;
-
-/** Uses the widest face of this container (the runners' and many phones' system font is wider than the default here). */
-async function useWideFont(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
-  });
-}
 
 /** The page neither scrolls vertically nor is wider than the screen. Polled: entry animations move controls for a moment. */
 async function expectNoScroll(page: Page): Promise<void> {

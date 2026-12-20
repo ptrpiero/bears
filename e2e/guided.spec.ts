@@ -1,7 +1,7 @@
 import { createT, LANGUAGES, type Language } from '../src/core/i18n/translations';
 import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
-import { en, expectNoHorizontalOverflow, expectNotCovered, t, waitForAppFont } from './helpers';
+import { en, expectNoHorizontalOverflow, expectNotCovered, t, waitForAppFont, useWideFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { SET_SIZE } from '../src/features/intervals/logic/set';
@@ -26,6 +26,7 @@ function startShows(): void {
       const tl = createT(language);
       await seed({ settings: { language } });
       await page.goto('/');
+      await useWideFont(page);
       await waitForAppFont(page);
       const training = page.getByRole('tabpanel', { name: tl('pager.train') });
       for (const domain of ['pager.intervals', 'pager.degrees'] as const) {
@@ -41,7 +42,7 @@ function startShows(): void {
 }
 
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
-  test.describe(`guided practice at ${width}x${height}`, () => {
+  test.describe(`guided practice at ${width}x${height} @smallscreen`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
 
     startShows();
@@ -49,6 +50,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     test('a miss shows what to do next; a full set ends in its recap', async ({ page, seed }) => {
       await seed({ settings: { level: 1, autoPlay: false } });
       await page.goto('/');
+      await useWideFont(page);
       await page.getByRole('button', { name: t('start.set', { n: SET_SIZE }) }).click();
       const next = page.getByRole('button', { name: en['exercise.next'] });
       let misses = 0;
@@ -72,6 +74,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     test('level 8 with full names: every answer can be reached and tapped', async ({ page, seed }) => {
       await seed({ settings: { level: 8, intervalNames: 'full', autoPlay: false } });
       await page.goto('/');
+      await useWideFont(page);
       await home(page).start();
       await waitForAppFont(page);
       for (const answer of await answers(page).all()) {
@@ -87,6 +90,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     test('a melody: Undo and Check are reachable, then the answer lines up with the target', async ({ page, seed }) => {
       await seed({ settings: { melodyCheck: true, autoPlay: false }, functional: { level: 3, melody: 2 } });
       await page.goto('/');
+      await useWideFont(page);
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
       for (const degree of ['1', '2', '3']) await ex.key(degree).click();
@@ -107,6 +111,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
           const tl = createT(language);
           await seed({ settings: { practice: 'sing', language, trainingDomain: domain }, functional: { practice: 'sing' } });
           await page.goto('/');
+          await useWideFont(page);
           await waitForAppFont(page);
           await voice.deny();
           await page.getByRole('button', { name: tl('start.begin'), exact: true }).click();
@@ -121,7 +126,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
   });
 }
 
-test.describe('the smallest phone sideways, 568x320', () => {
+test.describe('the smallest phone sideways, 568x320 @smallscreen', () => {
   test.use({ viewport: { width: 568, height: 320 }, reducedMotion: 'reduce' });
   startShows();
 });

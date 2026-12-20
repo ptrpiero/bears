@@ -2,19 +2,12 @@ import { DEFAULT_SETTINGS } from '../src/core/settings/logic/settings';
 import { customSpec, degreeSymbol, longestCadenceMs, MIN_CUSTOM_DEGREES } from '../src/test/functional';
 import { degreeName } from '../src/test/i18n';
 import type { Locator } from '@playwright/test';
-import { test, expect, type Page } from './fixtures';
-import { en, expectNotCovered, t } from './helpers';
+import { test, expect } from './fixtures';
+import { en, expectNotCovered, t, useWideFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 
 /** Playwright's default `expect` timeout (the config does not change it). */
 const EXPECT_TIMEOUT_MS = 5_000;
-
-/** Uses the widest face of this container (the runners' and many phones' system font is wider than the default here). */
-async function useWideFont(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
-  });
-}
 
 /** Taps a degree's toggle (the checkbox itself is visually hidden: its label is the target). */
 function toggle(sheet: Locator, degree: Parameters<typeof degreeName>[0]): Promise<void> {

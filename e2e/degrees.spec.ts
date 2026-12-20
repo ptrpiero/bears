@@ -10,7 +10,7 @@ import {
   rightAnswer,
 } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { degreeName, degreeSymbol, en, escapeRegExp, expectNotCovered, spokenDegree, t } from './helpers';
+import { degreeName, degreeSymbol, en, escapeRegExp, expectNotCovered, spokenDegree, t, useWideFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 
@@ -234,10 +234,7 @@ for (const viewport of [
         await seed({ functional: { level } });
         await page.goto('/');
         await (await openDegrees(page)).start.click();
-        // The widest face of this container (see the offer test below): the runners' and many phones' system font is wider than the default here.
-        await page.evaluate(() => {
-          document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
-        });
+        await useWideFont(page);
         await expectTwoRows(page, level);
         await expectRoundFits(page, level);
         await expectNoVerticalScroll(page);
@@ -259,12 +256,8 @@ for (const viewport of [
       });
       await page.goto('/');
       await (await openDegrees(page)).start.click();
-      // A wide face (the runners' and many phones' system font is wider than the default one here) wraps the banner to
-      // more lines: the offer spans the screen's width so that the page still does not scroll. DejaVu Sans is the widest
-      // face of this container; where it is missing the test just runs in the default one.
-      await page.evaluate(() => {
-        document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
-      });
+      // A wide face wraps the banner to more lines: the offer spans the screen's width so that the page still does not scroll.
+      await useWideFont(page);
       const ex = degreesExercise(page);
       // The worst case is a wrong answer, whose feedback has two lines: answer the first key until it is wrong (the
       // generator asks no degree more than twice in a row, so a few rounds are enough).
