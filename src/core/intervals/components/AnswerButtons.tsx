@@ -4,7 +4,7 @@ import { getInterval, type IntervalId } from '../logic/intervals';
 import { SEMITONE_LABEL_LIMIT } from '../logic/levels';
 import type { Settings } from '../../settings/logic/settings';
 import { ANSWER_KEYS } from '../logic/shortcuts';
-import { CheckIcon, CrossIcon, SpeakerIcon } from '../../ui/components/icons';
+import { CheckIcon, CrossIcon } from '../../ui/components/icons';
 
 interface AnswerButtonsProps {
   intervals: readonly IntervalId[];
@@ -88,8 +88,6 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-success" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-danger" />}
-            {/* Once answered, every choice is a sound to hear. */}
-            {answered && <SpeakerIcon className="absolute top-2 left-2 text-base text-accent-text short-landscape:top-0.5 short-landscape:left-0.5 short-landscape:text-xs" />}
             {/* The name is the visible text (WCAG 2.5.3: voice control users say what they see), then the
                 full interval name for screen readers when the short one is an abbreviation. */}
             {/* The system font, not the rounded one: "m" and "M" are the whole difference between two answers. */}

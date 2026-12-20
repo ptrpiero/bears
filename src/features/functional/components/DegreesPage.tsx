@@ -4,7 +4,7 @@ import { useSpokenDegree } from './useDegreeName';
 import OptionSheet from '../../../core/ui/components/OptionSheet';
 import StartButton from '../../../core/ui/components/StartButton';
 import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/icons';
-import { SetupChip, SetupDetails, setupSection, SetupStart } from '../../../core/ui/components/SetupDetails';
+import { SetupChip, SetupDetails, setupSection } from '../../../core/ui/components/SetupDetails';
 import { PracticeToggle, SingSetup } from '../../../core/ui/components/PracticeChoice';
 import type { Practice, Settings } from '../../../core/settings/logic/settings';
 import CustomDegreesSheet from './CustomDegreesSheet';
@@ -55,16 +55,15 @@ interface DegreesPageProps {
 }
 
 /**
- * The setup of the Degrees exercises, inside the column of `HomeScreen`, built like Training's `Start`: the Listen / Sing
- * switch (it never starts the microphone, Start does), one sentence on what the chosen exercise asks, the chips that open
- * the sheets, in Sing the voices (`SingSetup`), then Start. It keeps no state besides the open sheet: the choices live in
- * the functional store.
+ * The Start screen of the Degrees exercises, built like Training's `Start`: the Listen / Sing cards (they never start the
+ * microphone, Start does), Start, one sentence on what the chosen exercise asks, the chips that open the sheets and, in
+ * Sing, the voices (`SingSetup`). It keeps no state besides the open sheet: the choices live in the functional store.
  *
  * - "Exercise" (Listen only: Sing has neither melodies nor chords) opens the three kinds, each with a short example:
  *   single note, melody, chords. Choosing melody or chords applies its first level and opens that kind's own sheet, as
  *   "Custom" does among the levels: the melody levels hint their notes ("3 notes · Leaps"), the chord levels their chords as
  *   Roman numerals ("I IV V · Inversions"; screen readers hear the roots, "1, 4, 5").
- * - The level chip shows how many degrees it asks; its sheet hints them as numbers (`degreesHint`), plus one word for a
+ * - The level chip's sheet hints the degrees as numbers (`degreesHint`), plus one word for a
  *   minor or wide-register level. A chord level gives the chords and the mode on its own, so with chords it is hidden.
  * - "Custom" closes the level list (#139, decision D33): choosing it, also when it already is the level, makes the custom
  *   set the level asked and opens `CustomDegreesSheet`; a numbered level switches it off but keeps the degrees.
@@ -116,7 +115,6 @@ export default function DegreesPage({
   const customActive = custom?.active === true;
   const customDegrees = custom?.degrees ?? FUNCTIONAL_LEVELS[playableLevel(level)].degrees;
   const customLevel = customSpec(customDegrees);
-  const degreeCount = customActive ? customDegrees.length : FUNCTIONAL_LEVELS[playableLevel(level)].degrees.length;
   const levelOption = (value: string, label: string, spec: FunctionalLevelSpec) => ({
     value,
     label,
@@ -131,6 +129,8 @@ export default function DegreesPage({
 
       <PracticeToggle value={practice} onChange={onPracticeChange} />
 
+      <StartButton onStart={onStart} />
+
       <SetupDetails goal={t(`functional.goal.${practice === 'sing' ? 'sing' : kind === 'single' ? 'choose' : kind}`)}>
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {practice === 'choose' && (
@@ -139,17 +139,13 @@ export default function DegreesPage({
             </SetupChip>
           )}
           {!chords && (
-            <SetupChip summary={t.plural('functional.custom.count', degreeCount)} onClick={() => setSheet('level')}>
+            <SetupChip onClick={() => setSheet('level')}>
               {customActive ? t('level.custom') : levelName(level)}
             </SetupChip>
           )}
         </div>
         {practice === 'sing' && <SingSetup voices={voices} onChange={onVoicesChange} />}
       </SetupDetails>
-
-      <SetupStart>
-        <StartButton onStart={onStart} />
-      </SetupStart>
 
       <OptionSheet
         open={sheet === 'level'}

@@ -2,36 +2,28 @@ import type { ReactNode } from 'react';
 import { ChevronDownIcon } from './icons';
 import { chipClass } from './chips';
 
-/** Classes of a Start screen's section, inside the setup column of `HomeScreen` (a grid in short landscape). */
-export const setupSection = 'flex flex-col items-center gap-3 text-center short-portrait:gap-2 short-landscape:contents';
+/**
+ * Classes of a Start screen's section (Training and Degrees): the practice cards, the Start circle, then `SetupDetails`;
+ * side by side in short landscape, with Start in the middle.
+ */
+export const setupSection =
+  'mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center short-portrait:justify-center-safe short-portrait:gap-4 short-portrait:py-3 tiny-portrait:gap-3 short-landscape:max-w-2xl short-landscape:flex-row short-landscape:gap-8 short-landscape:py-2 short-landscape:max-[43rem]:gap-5 short-landscape:max-[40rem]:gap-4 short-landscape:max-[40rem]:py-1';
 
-/** What the chosen exercise asks, in one sentence, and the settings to change before Start. */
+/** Under Start: what the chosen exercise asks, as its caption, and the settings to change. */
 export function SetupDetails({ goal, children }: { goal: string; children: ReactNode }) {
   return (
-    <div className="flex w-full flex-col items-center gap-3 short-portrait:gap-2 short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:gap-2 short-landscape:self-center">
-      {/* Two lines kept, so the controls below stay put when the sentence changes. */}
-      <p className="flex min-h-10 items-center text-sm leading-5 text-balance text-muted">{goal}</p>
+    <div className="flex w-full flex-col items-center gap-3 short-portrait:gap-2 short-landscape:w-72 short-landscape:gap-2">
+      {/* Two lines kept, so the controls below stay put when the sentence changes. The shortest screens have room for the controls only. */}
+      <p className="flex min-h-10 max-w-xs items-center text-sm leading-5 text-balance text-muted short-landscape:[@media(height<22rem)]:hidden">{goal}</p>
       {children}
     </div>
   );
 }
 
-/** Start and what may follow it. */
-export function SetupStart({ children }: { children: ReactNode }) {
-  return (
-    <div className="mt-4 flex flex-col items-center gap-3 short-portrait:mt-1 short-portrait:gap-1 short-landscape:col-start-3 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:mt-0 short-landscape:gap-1 short-landscape:self-center">
-      {children}
-    </div>
-  );
-}
-
-/** A setting that opens a sheet: its value and, muted, what it holds. `label` names the setting when the value alone would not. */
-export function SetupChip({ label, icon, summary, summarySpoken, onClick, children }: {
+/** A setting that opens a sheet, shown by its value alone. `label` names the setting to screen readers when the value would not. */
+export function SetupChip({ label, icon, onClick, children }: {
   label?: string;
   icon?: ReactNode;
-  summary?: string;
-  /** What a screen reader says instead of `summary` ("flat 3" for "♭3"). */
-  summarySpoken?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -39,12 +31,10 @@ export function SetupChip({ label, icon, summary, summarySpoken, onClick, childr
     <button type="button" onClick={onClick} aria-haspopup="dialog" className={`${chipClass} max-w-full`}>
       {icon}
       <span className="min-w-0 text-left">
-        {label && <span className="font-normal text-muted">{label}: </span>}
+        {label && <span className="sr-only">{label}: </span>}
         {children}
-        {summary && <span aria-hidden={summarySpoken ? 'true' : undefined} className="font-normal text-muted"> · {summary}</span>}
-        {summarySpoken && <span className="sr-only">, {summarySpoken}</span>}
       </span>
-      <ChevronDownIcon className="shrink-0 text-muted" />
+      <ChevronDownIcon className="-mr-1 shrink-0 text-muted" />
     </button>
   );
 }

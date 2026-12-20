@@ -15,7 +15,8 @@ import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import OptionSheet from '../../../core/ui/components/OptionSheet';
 import StartButton from '../../../core/ui/components/StartButton';
 import { SpeakerIcon } from '../../../core/ui/components/icons';
-import { SetupChip, SetupDetails, setupSection, SetupStart } from '../../../core/ui/components/SetupDetails';
+import { chipClass } from '../../../core/ui/components/chips';
+import { SetupChip, SetupDetails, setupSection } from '../../../core/ui/components/SetupDetails';
 import { PracticeToggle, SingSetup } from '../../../core/ui/components/PracticeChoice';
 
 /** Outside the startup bundle. They stay mounted, closed: a dialog removed while open would not give the focus back. */
@@ -54,8 +55,8 @@ function gapText(t: TFunction, gap: MasteryGap): string {
 }
 
 /**
- * The setup of the interval exercises, inside the column of `HomeScreen`: the practice, what it asks, the level (and the
- * voices in Sing), then Start. In Listen the level can be heard first (`ExamplesSheet`) and practised in a short set.
+ * The Start screen of the interval exercises: the practice, Start, then what it asks and the level (and the voices in
+ * Sing). In Listen the level can be heard first (`ExamplesSheet`) and practised in a short set.
  */
 export default function Start({ settings, history, onStart, onStartSet, onChange, buttonRef, onPrepare }: StartProps) {
   const { t } = useI18n();
@@ -96,30 +97,28 @@ export default function Start({ settings, history, onStart, onStartSet, onChange
 
       <PracticeToggle value={settings.practice} onChange={(practice) => onChange({ practice })} />
 
+      <StartButton onStart={onStart} buttonRef={buttonRef} onPrepare={onPrepare} />
+
       <SetupDetails goal={t(sing ? 'start.goal.sing' : 'start.goal.choose')}>
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {showMode && (
             <SetupChip icon={<ModeIcon mode={mode} className="text-accent-text" />} onClick={() => setSheet('mode')}>{modeLabel(t, mode)}</SetupChip>
           )}
-          <SetupChip summary={t('start.intervalCount', { n: intervals.length })} onClick={() => setSheet('level')}>{levelLabel(t, level)}</SetupChip>
+          <SetupChip onClick={() => setSheet('level')}>{levelLabel(t, level)}</SetupChip>
           {!sing && (
-            <button type="button" onClick={() => setSheet('examples')} aria-haspopup="dialog"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-accent-text transition-colors hover:bg-accent-soft">
-              <SpeakerIcon /> {t('start.examples')}
+            <button type="button" onClick={() => setSheet('examples')} aria-haspopup="dialog" className={chipClass}>
+              <SpeakerIcon className="text-accent-text" /> {t('start.examples')}
             </button>
           )}
         </div>
-        {sing && <SingSetup voices={settings.voices} onChange={(voices) => onChange({ voices, voiceSet: true })} />}
-      </SetupDetails>
-
-      <SetupStart>
-        <StartButton onStart={onStart} buttonRef={buttonRef} onPrepare={onPrepare} />
-        {!sing && (
+        {sing ? (
+          <SingSetup voices={settings.voices} onChange={(voices) => onChange({ voices, voiceSet: true })} />
+        ) : (
           <button type="button" onClick={onStartSet} className="min-h-11 rounded-full px-4 text-sm font-semibold text-accent-text transition-colors hover:bg-accent-soft">
             {t('start.set', { n: SET_SIZE })}
           </button>
         )}
-      </SetupStart>
+      </SetupDetails>
 
       <OptionSheet
         open={showMode && sheet === 'mode'}

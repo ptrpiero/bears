@@ -26,7 +26,7 @@ const dictionary: Dictionary = {
   'start.intervalCount': '{n} Intervalle',
   'level.hint.updown': 'Auf und ab',
   'level.axis.compound': 'Über die Oktave hinaus',
-  'level.adds': 'Neu: {items} · {n} insgesamt',
+  'level.adds': '+ {items} · {n} insgesamt',
   'level.hint.octave': 'Genaue Oktave',
   'level.hint.tuning': 'Genauere Intonation',
   'level.next': 'Nächste Stufe: {need}',

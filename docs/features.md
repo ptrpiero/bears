@@ -27,7 +27,7 @@ Two practices, **Listen** and **Sing**, chosen with the toggle above Start. Each
 appears; with *Play the question: On tap* (Settings) it waits for the play button, so a screen reader can finish first.
 
 - **Listen.** Hear the interval and choose the answer. With up to three choices each shows its full name and symbol;
-  a setting shows full names everywhere. Above Start, *Hear examples* plays the intervals of the level from one note.
+  a setting shows full names everywhere. Under Start, *Hear examples* plays the intervals of the level from one note.
   - *After a miss*: the feedback names both intervals; *Compare* plays the two from the same note and *Try again*
     asks one of them on another note. Neither is scored.
   - *A set*: "5-question set" ends with what was right, attempted and skipped, and offers the pair mixed up most

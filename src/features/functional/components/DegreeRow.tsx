@@ -1,4 +1,4 @@
-import { CheckIcon, CrossIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, CrossIcon } from '../../../core/ui/components/icons';
 import { useI18n } from '../../../core/i18n';
 import { romanNumeral } from '../logic/chords';
 import { degreeSymbol, hasAltered, type DegreeId, type Mode } from '../logic/degrees';
@@ -160,7 +160,6 @@ export default function DegreeRow({ degrees, correct, answer, answered = answer 
             style={place}
             className={`relative ${shape} ${placed} motion-safe:transition ${fill} ${lit ? SOUNDING[state] : STYLES[state]}`}
           >
-            {answered && <SpeakerIcon className="absolute top-0.5 left-0.5 text-xs text-accent-text" />}
             {state === 'correct' && <CheckIcon className={`absolute ${mark} text-success`} />}
             {state === 'wrong' && <CrossIcon className={`absolute ${mark} text-danger`} />}
             <span className={`font-display font-bold ${chordMode ? 'text-xl tracking-tight lg:text-3xl' : 'text-3xl lg:text-4xl'}`}>{label(degree)}</span>

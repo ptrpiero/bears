@@ -5,27 +5,33 @@ import { PRACTICES, type Practice, type Settings } from '../../settings/logic/se
 import { toggleVoice, VOICES } from '../../music/logic/voices';
 import { chipBase } from './chips';
 import { CheckIcon, MicIcon, SpeakerIcon } from './icons';
-import Segmented from './Segmented';
 
 /**
- * The Listen / Sing switch of the Start screens (Training and Degrees): one choice of two, drawn like the domain switch
- * above it. Choosing a practice only changes the preference: the microphone starts with Start, never here.
+ * The Listen / Sing choice of the Start screens (Training and Degrees, the same place and style on both): two radio
+ * buttons drawn as cards above the Start circle; in short landscape a narrow column beside it. Choosing a practice only
+ * changes the preference: the microphone starts with Start, never here.
  */
 export function PracticeToggle({ value, onChange }: { value: Practice; onChange: (practice: Practice) => void }) {
   const { t } = useI18n();
   const name = useId();
   return (
-    <div className="w-full short-landscape:col-start-1 short-landscape:row-start-2 short-landscape:self-start">
-      <Segmented
-        name={name}
-        label={t('start.practice')}
-        value={value}
-        options={PRACTICES.map((id) => ({
-          id,
-          label: <span className="inline-flex items-center gap-2">{id === 'sing' ? <MicIcon /> : <SpeakerIcon />}{t(`practice.${id}`)}</span>,
-        }))}
-        onChange={onChange}
-      />
+    <div
+      role="radiogroup"
+      aria-label={t('start.practice')}
+      className="grid w-full max-w-xs grid-cols-2 gap-2 short-landscape:w-40 short-landscape:shrink-0 short-landscape:max-[40rem]:w-28 short-landscape:grid-cols-1"
+    >
+      {PRACTICES.map((id) => (
+        <label
+          key={id}
+          className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 text-sm font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-strong ${
+            value === id ? 'border-accent-strong bg-accent-soft text-accent-text' : 'border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink'
+          }`}
+        >
+          <input type="radio" name={name} className="sr-only" checked={value === id} onChange={() => onChange(id)} />
+          {id === 'sing' ? <MicIcon className="text-2xl" /> : <SpeakerIcon className="text-2xl" />}
+          {t(`practice.${id}`)}
+        </label>
+      ))}
     </div>
   );
 }
@@ -62,7 +68,7 @@ export function SingSetup({ voices, onChange }: { voices: Settings['voices']; on
         })}
       </div>
       {supported ? (
-        <p className="text-xs text-muted tiny-portrait:sr-only">{t('sing.micLocal')}</p>
+        <p className="text-xs text-muted short-portrait:hidden short-landscape:hidden">{t('sing.micLocal')}</p>
       ) : (
         <p role="alert" className="text-xs text-danger">
           {t('sing.micUnsupported')}

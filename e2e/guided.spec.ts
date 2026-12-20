@@ -19,27 +19,32 @@ async function expectReachable(...controls: Locator[]): Promise<void> {
 
 const answers = (page: Page) => page.getByRole('group', { name: en['answers.group'] }).getByRole('button');
 
+/** Start is whole and uncovered without scrolling, whatever is chosen above it. */
+function startShows(): void {
+  for (const language of ['en', 'de'] as Language[]) {
+    test(`${language}: Start shows in both domains and practices`, async ({ page, seed }) => {
+      const tl = createT(language);
+      await seed({ settings: { language } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const training = page.getByRole('tabpanel', { name: tl('pager.train') });
+      for (const domain of ['pager.intervals', 'pager.degrees'] as const) {
+        await page.getByRole('radio', { name: tl(domain), exact: true }).locator('..').click();
+        for (const practice of ['practice.choose', 'practice.sing'] as const) {
+          await training.getByRole('radio', { name: tl(practice), exact: true }).locator('..').click();
+          await expectReachable(training.getByRole('button', { name: tl('start.begin'), exact: true }));
+          await expectNoHorizontalOverflow(page);
+        }
+      }
+    });
+  }
+}
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`guided practice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
 
-    for (const language of ['en', 'de'] as Language[]) {
-      test(`${language}: Start shows in both domains and practices`, async ({ page, seed }) => {
-        const tl = createT(language);
-        await seed({ settings: { language } });
-        await page.goto('/');
-        await waitForAppFont(page);
-        const training = page.getByRole('tabpanel', { name: tl('pager.train') });
-        for (const domain of ['pager.intervals', 'pager.degrees'] as const) {
-          await page.getByRole('radio', { name: tl(domain), exact: true }).locator('..').click();
-          for (const practice of ['practice.choose', 'practice.sing'] as const) {
-            await training.getByRole('radio', { name: tl(practice), exact: true }).locator('..').click();
-            await expectReachable(training.getByRole('button', { name: tl('start.begin'), exact: true }));
-            await expectNoHorizontalOverflow(page);
-          }
-        }
-      });
-    }
+    startShows();
 
     test('a miss shows what to do next; a full set ends in its recap', async ({ page, seed }) => {
       await seed({ settings: { level: 1, autoPlay: false } });
@@ -115,3 +120,8 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     }
   });
 }
+
+test.describe('the smallest phone sideways, 568x320', () => {
+  test.use({ viewport: { width: 568, height: 320 }, reducedMotion: 'reduce' });
+  startShows();
+});

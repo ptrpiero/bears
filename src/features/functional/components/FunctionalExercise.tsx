@@ -343,7 +343,7 @@ export default function FunctionalExercise({
 
         <div className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 ${melody ? 'short-landscape:py-2' : 'short-landscape:py-3'} ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null || melody ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
-            <p className="text-sm font-medium text-muted">{levelBadge}</p>
+            <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
               {t(melody ? 'functional.melody.question' : chord ? 'functional.chord.question' : 'functional.question')}
             </h2>

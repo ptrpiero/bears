@@ -26,7 +26,7 @@ export const dictionary = {
   'start.intervalCount': '{n} intervals',
   'level.hint.updown': 'Up and down',
   'level.axis.compound': 'Beyond the octave',
-  'level.adds': 'Adds {items} · {n} total',
+  'level.adds': '+ {items} · {n} total',
   'level.hint.octave': 'Exact octave',
   'level.hint.tuning': 'More precise tuning',
   'level.next': 'Next level: {need}',
