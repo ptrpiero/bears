@@ -77,9 +77,9 @@ test.describe('Degrees: Sing', () => {
 
   test('the toggle never starts the microphone; Start does, and background and Home stop it', async ({ page, voice }) => {
     const degrees = await openDegrees(page);
-    await degrees.practice('practice.choose').click();
-    await degrees.practice('practice.sing').click();
-    await expect(degrees.practice('practice.sing')).toHaveAttribute('aria-pressed', 'true');
+    await degrees.practice('practice.choose').locator('..').click();
+    await degrees.practice('practice.sing').locator('..').click();
+    await expect(degrees.practice('practice.sing')).toBeChecked();
     expect(await voice.trackState()).toBeNull();
 
     await degrees.start.click();

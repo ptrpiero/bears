@@ -1,41 +1,68 @@
 import { useState, type RefObject } from 'react';
+import { effectiveTolerance } from '../../../core/singing/logic/singing';
+import { nextLevelGap, type MasteryGap } from '../../../core/intervals/logic/mastery';
+import { questionPool } from '../../../core/intervals/logic/pool';
+import type { StatsHistory } from '../../../core/intervals/logic/stats';
+import { SET_SIZE } from '../logic/set';
 import { useI18n, type TFunction } from '../../../core/i18n';
-import { intervalName, intervalShort, levelLabel, modeLabel } from '../../../core/i18n/labels';
+import { directionLabel, intervalName, intervalShort, levelLabel, modeLabel } from '../../../core/i18n/labels';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
-import { LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, type LevelSetting } from '../../../core/intervals/logic/levels';
-import { MODES, modeForPractice, SING_MODES, type Mode } from '../../../core/intervals/logic/modes';
+import { LEVEL_HINT_LIMIT, LEVEL_NUMBERS, LISTEN_LEVELS, resolveIntervals, resolveSingIntervals, SING_LEVELS, type LevelSetting } from '../../../core/intervals/logic/levels';
+import { MODES, modeForPractice, poolDirections, SING_MODES, type Mode } from '../../../core/intervals/logic/modes';
 import type { Settings } from '../../../core/settings/logic/settings';
-import IntervalSheet from './IntervalSheet';
+import { deferredView } from '../../../shared/app/deferredViews';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import OptionSheet from '../../../core/ui/components/OptionSheet';
 import StartButton from '../../../core/ui/components/StartButton';
+import { SpeakerIcon } from '../../../core/ui/components/icons';
 import { chipClass } from '../../../core/ui/components/chips';
+import { SetupChip, SetupDetails, setupSection } from '../../../core/ui/components/SetupDetails';
 import { PracticeToggle, SingSetup } from '../../../core/ui/components/PracticeChoice';
+
+/** Outside the startup bundle. They stay mounted, closed: a dialog removed while open would not give the focus back. */
+const ExamplesSheet = deferredView(() => import('./ExamplesSheet'));
+const IntervalSheet = deferredView(() => import('./IntervalSheet'));
 
 interface StartProps {
   settings: Settings;
+  /** Says what the next level still needs. */
+  history: StatsHistory;
   buttonRef?: RefObject<HTMLButtonElement | null>;
   onStart: () => void;
+  /** Starts a set of `SET_SIZE` listening questions. */
+  onStartSet: () => void;
   onPrepare?: () => void;
   onChange: (patch: Partial<Settings>) => void;
 }
 
-/** Speak full names in place of abbreviations. Numbered listening hints show new intervals. */
-function levelHint(t: TFunction, ids: readonly IntervalId[], axis?: string, prefix = '') {
+/** Speak full names in place of abbreviations. `total`: the hint lists what a level adds to the ones before. */
+function levelHint(t: TFunction, ids: readonly IntervalId[], axis?: string, total?: number) {
   if (!ids.length) return { hint: axis };
   const suffix = axis ? ` · ${axis}` : '';
   if (ids.length > LEVEL_HINT_LIMIT) return { hint: t('start.intervalCount', { n: ids.length }) + suffix };
+  const line = (items: string) => (total === undefined ? items : t('level.adds', { items, n: total })) + suffix;
   return {
-    hint: prefix + ids.map(id => intervalShort(t, id)).join(' ') + suffix,
-    hintSpoken: ids.map(id => intervalName(t, id)).join(', ') + suffix,
+    hint: line(ids.map(id => intervalShort(t, id)).join(' ')),
+    hintSpoken: line(ids.map(id => intervalName(t, id)).join(', ')),
   };
 }
 
-export default function Start({ settings, onStart, onChange, buttonRef, onPrepare }: StartProps) {
+function gapText(t: TFunction, gap: MasteryGap): string {
+  if (gap.kind === 'rounds') return t.plural('level.gap.rounds', gap.left);
+  if (gap.kind === 'interval') return t('level.gap.interval', { name: intervalName(t, gap.id) });
+  if (gap.kind === 'direction') return t('level.gap.direction', { direction: directionLabel(t, gap.direction) });
+  return t('level.gap.accuracy');
+}
+
+/**
+ * The Start screen of the interval exercises: the practice, Start, then what it asks and the level (and the voices in
+ * Sing). In Listen the level can be heard first (`ExamplesSheet`) and practised in a short set.
+ */
+export default function Start({ settings, history, onStart, onStartSet, onChange, buttonRef, onPrepare }: StartProps) {
   const { t } = useI18n();
-  const [sheet, setSheet] = useState<'mode' | 'level' | 'intervals' | null>(null);
+  const [sheet, setSheet] = useState<'mode' | 'level' | 'intervals' | 'examples' | null>(null);
   // Only closes the given sheet: picking "Custom" in the level sheet opens the intervals sheet as it closes.
-  const closeSheet = (which: 'mode' | 'level' | 'intervals') => setSheet((s) => (s === which ? null : s));
+  const closeSheet = (which: 'mode' | 'level' | 'intervals' | 'examples') => setSheet((s) => (s === which ? null : s));
   const sing = settings.practice === 'sing';
   const mode = modeForPractice(settings.mode, sing);
   const level = sing ? settings.singLevel : settings.level;
@@ -49,14 +76,21 @@ export default function Start({ settings, onStart, onChange, buttonRef, onPrepar
       7: '+ ' + t('mode.harmonic'),
       8: t('level.axis.compound'),
     };
+    const singAxis = () => {
+      if (l === 2) return t('level.hint.octave');
+      if (l <= 6) return axis[l];
+      // A tolerance set by hand is the same at every level: only its value is true then.
+      const value = t('settings.toleranceValue', { n: effectiveTolerance(settings.tolerance, l) });
+      return settings.tolerance === 'auto' ? `${t('level.hint.tuning')} · ${value}` : value;
+    };
     const spec = (sing ? SING_LEVELS : LISTEN_LEVELS)[l];
-    return levelHint(t, spec.adds, sing && l > 6 ? undefined : axis[l], l === 1 ? '' : '+ ');
+    return levelHint(t, spec.adds, sing ? singAxis() : axis[l], l === 1 ? undefined : (sing ? resolveSingIntervals : resolveIntervals)(l, []).length);
   };
+  const intervals = sing ? resolveSingIntervals(level, settings.singCustomIntervals) : resolveIntervals(level, settings.customIntervals);
+  const pool = questionPool(settings);
+  const gap = sheet === 'level' ? nextLevelGap(history.recent, settings.practice, level, poolDirections(pool.mode, pool.directions), pool.intervals) : null;
   return (
-    <section
-      aria-labelledby="start-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-8 short-landscape:max-w-2xl short-landscape:flex-row short-landscape:gap-8 short-landscape:py-2 short-portrait:justify-center-safe short-portrait:gap-4 short-portrait:py-3"
-    >
+    <section aria-labelledby="start-title" className={setupSection}>
       <h2 id="start-title" className="sr-only">
         {t(sing ? 'start.title.sing' : 'start.title.choose')}
       </h2>
@@ -65,20 +99,26 @@ export default function Start({ settings, onStart, onChange, buttonRef, onPrepar
 
       <StartButton onStart={onStart} buttonRef={buttonRef} onPrepare={onPrepare} />
 
-      <div className="flex w-full flex-col items-center gap-3 short-landscape:w-60">
+      <SetupDetails goal={t(sing ? 'start.goal.sing' : 'start.goal.choose')}>
         <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
           {showMode && (
-            <button type="button" onClick={() => setSheet('mode')} aria-haspopup="dialog" className={chipClass}>
-              <ModeIcon mode={mode} className="text-accent-text" />
-              {modeLabel(t, mode)}
+            <SetupChip icon={<ModeIcon mode={mode} className="text-accent-text" />} onClick={() => setSheet('mode')}>{modeLabel(t, mode)}</SetupChip>
+          )}
+          <SetupChip onClick={() => setSheet('level')}>{levelLabel(t, level)}</SetupChip>
+          {!sing && (
+            <button type="button" onClick={() => setSheet('examples')} aria-haspopup="dialog" className={chipClass}>
+              <SpeakerIcon className="text-accent-text" /> {t('start.examples')}
             </button>
           )}
-          <button type="button" onClick={() => setSheet('level')} aria-haspopup="dialog" className={chipClass}>
-            {levelLabel(t, level)}
-          </button>
         </div>
-        {sing && <SingSetup voices={settings.voices} onChange={(voices) => onChange({ voices })} />}
-      </div>
+        {sing ? (
+          <SingSetup voices={settings.voices} onChange={(voices) => onChange({ voices, voiceSet: true })} />
+        ) : (
+          <button type="button" onClick={onStartSet} className="min-h-11 rounded-full px-4 text-sm font-semibold text-accent-text transition-colors hover:bg-accent-soft">
+            {t('start.set', { n: SET_SIZE })}
+          </button>
+        )}
+      </SetupDetails>
 
       <OptionSheet
         open={showMode && sheet === 'mode'}
@@ -100,6 +140,7 @@ export default function Start({ settings, onStart, onChange, buttonRef, onPrepar
           value: String(l),
           label: levelLabel(t, l),
           ...hintFor(l),
+          ...(l === level && gap && { note: t('level.next', { need: gapText(t, gap) }) }),
         }))}
         onSelect={(v) => {
           const next: LevelSetting = v === 'custom' ? 'custom' : (Number(v) as LevelSetting);
@@ -115,6 +156,7 @@ export default function Start({ settings, onStart, onChange, buttonRef, onPrepar
         onChange={(ids) => onChange(sing ? { singCustomIntervals: ids } : { customIntervals: ids })}
         onClose={() => closeSheet('intervals')}
       />
+      <ExamplesSheet open={!sing && sheet === 'examples'} intervals={intervals} settings={settings} onClose={() => closeSheet('examples')} />
     </section>
   );
 }

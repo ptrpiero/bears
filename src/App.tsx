@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { deferredView, useIdlePreload } from './shell/app/deferredViews';
+import { deferredView, useIdlePreload } from './shared/app/deferredViews';
 import { PlayIcon } from './core/ui/components/icons';
 import { useTrainingBack } from './shell/app/useTrainingBack';
 import HomeScreen from './shell/components/HomeScreen';
@@ -64,7 +64,8 @@ function AppContent({
   const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays]), [history, functional.practiceDays]);
   const { t } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
-  const [measureAgain, setMeasureAgain] = useState(false);
+  /** A visit to one setup step: the range from Settings, the voice at the first Start in Sing. */
+  const [visit, setVisit] = useState<'range' | 'voice' | null>(null);
   const trainingStartRef = useRef<HTMLButtonElement>(null);
   const focusAfterOnboarding = useRef(false);
   const [themesOpen, setThemesOpen] = useState<boolean | null>(null);
@@ -110,13 +111,21 @@ function AppContent({
       };
   const exerciseActive = round !== null || degreesRunning;
   const exitExercise = round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null;
-  useTrainingBack(exerciseActive || activePage !== TRAINING_PAGE || measureAgain, () => {
+  useTrainingBack(exerciseActive || activePage !== TRAINING_PAGE || visit !== null, () => {
     if (exitExercise) exitExercise();
-    else if (measureAgain) setMeasureAgain(false);
+    else if (visit) setVisit(null);
     else setActivePage(TRAINING_PAGE);
   });
 
+  /** The first Start in Sing asks for a comfortable range, whatever the domain; Start then waits for the next tap. */
+  function askForVoice(): boolean {
+    if (settings.voiceSet) return false;
+    setVisit('voice');
+    return true;
+  }
+
   function handleStart(): void {
+    if (settings.practice === 'sing' && askForVoice()) return;
     setLastDomain('intervals');
     degrees.stopReplay();
     training.start();
@@ -128,6 +137,7 @@ function AppContent({
    */
   function handleStartDegrees(): void {
     if (functional.practice === 'sing') {
+      if (askForVoice()) return;
       degrees.stopReplay();
       degreesSing.start();
       return;
@@ -137,7 +147,7 @@ function AppContent({
   }
 
   // First run: a short setup before the home screen (also re-run from Settings).
-  const onboarding = (measureAgain || !settings.onboarded) && !exerciseActive;
+  const onboarding = (visit !== null || !settings.onboarded) && !exerciseActive;
   useEffect(() => {
     if (!onboarding && focusAfterOnboarding.current) {
       focusAfterOnboarding.current = false;
@@ -185,6 +195,10 @@ function AppContent({
             onCompare={degrees.compare}
             onAnswer={degrees.answer}
             onUndo={degrees.undo}
+            melodyCheck={settings.melodyCheck}
+            onCheck={degrees.check}
+            onStep={degrees.step}
+            intro={degrees.intro}
             onNext={degrees.next}
             onAcceptSuggestion={degrees.acceptSuggestion}
             onDismissSuggestion={degrees.dismissSuggestion}
@@ -210,6 +224,13 @@ function AppContent({
             suggestion={degreesSing.suggestion}
             onAcceptSuggestion={degreesSing.acceptSuggestion}
             onDismissSuggestion={degreesSing.dismissSuggestion}
+            onListen={() => {
+              // The same session goes on by ear.
+              degreesSing.home();
+              functional.setPractice('choose');
+              setLastDomain('degrees');
+              degrees.start();
+            }}
             onRecordStart={degreesSing.recordStart}
             onRecordEnd={degreesSing.recordEnd}
             onAttempt={degreesSing.attempt}
@@ -221,14 +242,14 @@ function AppContent({
         ) : onboarding ? (
           <Onboarding
             settings={settings}
-            rangeOnly={measureAgain}
+            only={visit}
             onDone={(patch) => {
-              if (!measureAgain) {
+              if (visit !== 'range') {
                 setActivePage(TRAINING_PAGE);
                 focusAfterOnboarding.current = true;
               }
               updateSettings({ ...patch, onboarded: true });
-              setMeasureAgain(false);
+              setVisit(null);
             }}
           />
         ) : (
@@ -239,7 +260,7 @@ function AppContent({
             settings={settings}
             pianoReplay={pianoReplay}
             viewsReady={viewsReady}
-            training={<Start buttonRef={trainingStartRef} settings={settings} onStart={handleStart} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
+            training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
             degrees={(
               <DegreesPage
                 // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
@@ -254,7 +275,7 @@ function AppContent({
                 chord={degrees.chordLevel}
                 onChordChange={functional.setChord}
                 voices={settings.voices}
-                onVoicesChange={(voices) => updateSettings({ voices })}
+                onVoicesChange={(voices) => updateSettings({ voices, voiceSet: true })}
                 onStart={handleStartDegrees}
               />
             )}
@@ -274,7 +295,7 @@ function AppContent({
           setSettingsOpen(false);
           exitExercise?.();
           setActivePage(TRAINING_PAGE);
-          setMeasureAgain(true);
+          setVisit('range');
         }}
       />}
 
@@ -295,6 +316,13 @@ function AppContent({
           hasData: functional.hasProgress,
           practice: functional.practice,
           content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
+        }}
+        onPractisePair={(pair) => {
+          setStatsOpenedAt(null);
+          if (degreesRunning) exitExercise?.();
+          setActivePage(TRAINING_PAGE);
+          setLastDomain('intervals');
+          training.startSet(pair);
         }}
         onReset={() => {
           // Both domains' data; the functional level is kept.

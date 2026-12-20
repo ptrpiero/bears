@@ -91,6 +91,13 @@ export function comparisonQuestion(question: Question, intervalId: IntervalId): 
   return { intervalId, direction, startMidi, endMidi: startMidi + delta };
 }
 
+/** Two intervals on one root, in the question's direction, for a comparison by ear. The root moves by octaves until both fit. */
+export function matchedPair(question: Question, first: IntervalId, second: IntervalId): [Question, Question] {
+  const opening = comparisonQuestion(question, first);
+  const other = comparisonQuestion(opening, second);
+  return [comparisonQuestion(other, first), other];
+}
+
 export function generateQuestion({
   intervals,
   mode,

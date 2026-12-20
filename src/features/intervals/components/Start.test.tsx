@@ -1,13 +1,15 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS } from '../../../core/intervals/logic/levels';
+import { LEVEL_NUMBERS, MAX_LEVEL, MIN_CUSTOM_INTERVALS, resolveIntervals, resolveSingIntervals, SING_LEVELS } from '../../../core/intervals/logic/levels';
+import { masteryWindow } from '../../../core/intervals/logic/mastery';
+import { effectiveTolerance } from '../../../core/singing/logic/singing';
 import { MODES, SING_MODES } from '../../../core/intervals/logic/modes';
 import { toggleVoice, VOICES } from '../../../core/music/logic/voices';
 import { loadSettings } from '../../../core/storage/storage';
-import { dialog, homePage, renderApp } from '../../../test/app';
+import { chipName, dialog, homePage, renderApp } from '../../../test/app';
 import { en, escapeRegExp, t } from '../../../test/i18n';
 import { mic } from '../../../test/mic';
-import { seedSettings } from '../../../test/seed';
+import { seedSettings, seedStats, TEST_NOW } from '../../../test/seed';
 
 const training = () => within(homePage(en['pager.train']));
 const intervalsTitle = (n: number) => t('intervals.title', { n });
@@ -16,7 +18,7 @@ describe('custom level', () => {
   it('"Custom" opens the interval sheet, which never goes below the minimum', async () => {
     seedSettings({ level: 1, customIntervals: ['M3', 'P5', 'P8'] });
     const { user } = renderApp();
-    await user.click(training().getByRole('button', { name: t('level.n', { n: 1 }) }));
+    await user.click(training().getByRole('button', { name: chipName(t('level.n', { n: 1 })) }));
     await user.click(within(dialog(en['start.level'])).getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) }));
 
     let sheet = dialog(intervalsTitle(3));
@@ -41,7 +43,7 @@ describe('custom level', () => {
     // Closed dialogs are not in the accessibility tree.
     const intervalSheet = () => screen.queryByRole('dialog', { name: intervalsTitle(3) });
     const pickCustom = async () => {
-      await user.click(training().getByRole('button', { name: en['level.custom'] }));
+      await user.click(training().getByRole('button', { name: chipName(en['level.custom']) }));
       await user.click(within(dialog(en['start.level'])).getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) }));
     };
     expect(intervalSheet()).not.toBeInTheDocument();
@@ -59,7 +61,7 @@ describe('custom level', () => {
 });
 
 const practiceCard = (key: 'practice.choose' | 'practice.sing') =>
-  within(training().getByRole('group', { name: en['start.practice'] })).getByRole('button', { name: en[key] });
+  within(training().getByRole('radiogroup', { name: en['start.practice'] })).getByRole('radio', { name: en[key] });
 const voiceChip = (v: (typeof VOICES)[number]) =>
   within(training().getByRole('group', { name: en['start.voice'] })).getByRole('button', { name: en[`voice.${v}.name`] });
 const modeChip = (mode: (typeof MODES)[number]) => training().queryByRole('button', { name: en[`mode.${mode}`] });
@@ -76,12 +78,12 @@ describe('training page', () => {
   it('the practice cards switch between listening and singing and persist the choice', async () => {
     seedSettings({ practice: 'choose' });
     const { user } = renderApp();
-    expect(practiceCard('practice.choose')).toHaveAttribute('aria-pressed', 'true');
+    expect(practiceCard('practice.choose')).toBeChecked();
     expect(training().queryByRole('group', { name: en['start.voice'] })).not.toBeInTheDocument();
 
     await user.click(practiceCard('practice.sing'));
-    expect(practiceCard('practice.sing')).toHaveAttribute('aria-pressed', 'true');
-    expect(practiceCard('practice.choose')).toHaveAttribute('aria-pressed', 'false');
+    expect(practiceCard('practice.sing')).toBeChecked();
+    expect(practiceCard('practice.choose')).not.toBeChecked();
     expect(loadSettings().practice).toBe('sing');
     expect(training().getByRole('heading', { name: en['start.title.sing'] })).toBeInTheDocument();
   });
@@ -141,7 +143,7 @@ describe('numbered interval levels', () => {
     seedSettings({ practice: 'choose', mode: 'descending' });
     const { user } = renderApp();
     expect(modeChip('descending')).not.toBeInTheDocument();
-    await user.click(training().getByRole('button', { name: t('level.n', { n: 1 }) }));
+    await user.click(training().getByRole('button', { name: chipName(t('level.n', { n: 1 })) }));
     const sheet = within(dialog(en['start.level']));
     expect(sheet.getAllByRole('radio')).toHaveLength(LEVEL_NUMBERS.length + 1);
     const level = (n: number) => sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('level.n', { n }))}\\s*,`) });
@@ -156,10 +158,31 @@ describe('numbered interval levels', () => {
     expect(loadSettings()).toMatchObject({ level: MAX_LEVEL, mode: 'descending' });
   });
 
+  it('says what each level adds, in full words to screen readers, and the tuning of the singing ones', async () => {
+    seedSettings({ practice: 'sing' });
+    const { user } = renderApp();
+    await user.click(training().getByRole('button', { name: chipName(t('level.n', { n: 1 })) }));
+    const sheet = within(dialog(en['start.level']));
+    const { adds } = SING_LEVELS[3];
+    const total = resolveSingIntervals(3, []).length;
+    expect(sheet.getByText(t('level.adds', { items: adds.map((id) => t(`interval.${id}.short`)).join(' '), n: total }), { exact: false })).toBeInTheDocument();
+    expect(sheet.getByText(t('level.adds', { items: adds.map((id) => t(`interval.${id}.name`)).join(', '), n: total }), { exact: false })).toHaveClass('sr-only');
+    expect(sheet.getByRole('radio', { name: new RegExp(escapeRegExp(`${en['level.hint.tuning']} · ${t('settings.toleranceValue', { n: effectiveTolerance('auto', 7) })}`)) })).toBeInTheDocument();
+  });
+
+  it('says what the next level still needs at the level in use, once it has answers', async () => {
+    seedSettings({ level: 1 });
+    seedStats([{ practice: 'choose', intervalId: 'M3', correct: true, direction: 'ascending', level: 1, date: TEST_NOW }]);
+    const { user } = renderApp();
+    await user.click(training().getByRole('button', { name: chipName(t('level.n', { n: 1 })) }));
+    const left = masteryWindow('choose', resolveIntervals(1, []).length) - 1;
+    expect(within(dialog(en['start.level'])).getByText(t('level.next', { need: t.plural('level.gap.rounds', left) }))).toBeInTheDocument();
+  });
+
   it('offers all eight singing levels and excludes compounds from custom singing', async () => {
     seedSettings({ practice: 'sing', singLevel: 1 });
     const { user } = renderApp();
-    await user.click(training().getByRole('button', { name: t('level.n', { n: 1 }) }));
+    await user.click(training().getByRole('button', { name: chipName(t('level.n', { n: 1 })) }));
     const sheet = within(dialog(en['start.level']));
     expect(sheet.getAllByRole('radio')).toHaveLength(LEVEL_NUMBERS.length + 1);
     await user.click(sheet.getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) }));

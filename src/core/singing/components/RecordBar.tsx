@@ -4,10 +4,14 @@ import type { MicMessage } from '../logic/mic';
 import { ArrowRightIcon, MicIcon, ReplayIcon, StopIcon } from '../../ui/components/icons';
 import { HoldRing } from './SingFeedback';
 
+/** The quieter ways on without a microphone. */
+const recoveryLink = 'min-h-11 rounded-xl px-2 text-sm leading-tight font-semibold text-balance text-accent-text hover:bg-surface-2';
+
 /**
  * Singing controls (in flow in short landscape, sticky on portrait phones): the microphone message (or "it hears nothing"),
  * then the record button (with its volume ring and, while recording, the hold ring) and Skip; once the round is resolved, Retry and
- * Next, which gets the focus.
+ * Next, which gets the focus. When the microphone cannot be used, `recovery` replaces the record button with what to do
+ * next: try again, go on by ear, or hear the answer (nothing is graded).
  */
 export default function RecordBar({
   shortcuts = false,
@@ -20,6 +24,7 @@ export default function RecordBar({
   canRecord,
   ringRef,
   holdRingRef,
+  recovery,
   onToggle,
   onNext,
 }: {
@@ -41,6 +46,8 @@ export default function RecordBar({
   ringRef: RefObject<HTMLSpanElement | null>;
   /** How long the note has been held, written by the live meters. */
   holdRingRef: RefObject<SVGSVGElement | null>;
+  /** The ways on without a microphone. */
+  recovery?: { onListen: () => void; onHear: () => void };
   onToggle: () => void;
   onNext: () => void;
 }) {
@@ -54,6 +61,13 @@ export default function RecordBar({
     if (shortcuts && recording) recordRef.current?.focus();
     else if (resolved) nextRef.current?.focus();
   }, [shortcuts, recording, resolved]);
+
+  const canRetry = notice?.key !== 'sing.micUnsupported';
+  const skip = (
+    <button type="button" onClick={onNext} className={recoveryLink}>
+      {t('sing.skip')}
+    </button>
+  );
 
   return (
     <div className="sticky bottom-0 -mx-4 mt-auto flex flex-col gap-2 bg-linear-to-t from-bg from-80% to-transparent px-4 pt-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:static lg:mx-0 lg:mt-2 lg:bg-none lg:px-0 lg:pt-2 lg:pb-0 short-landscape:static short-landscape:m-0 short-landscape:mt-auto short-landscape:bg-none short-landscape:p-0">
@@ -70,7 +84,32 @@ export default function RecordBar({
         </p>
       )}
 
-      {resolved && !recording ? (
+      {recovery && notice?.tone === 'error' && !resolved ? (
+        // Two rows at most, whatever the language and the system font: a taller bar would leave a short phone's screen.
+        <div className="flex flex-col gap-2">
+          {canRetry && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggle}
+                aria-keyshortcuts={shortcuts ? 'R' : undefined}
+                className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-4 leading-tight font-bold text-accent-ink short-landscape:min-h-11"
+              >
+                <MicIcon className="shrink-0" /> {t('sing.retry')}
+              </button>
+              {skip}
+            </div>
+          )}
+          <div className="flex items-center justify-center gap-2">
+            {([['sing.listenInstead', recovery.onListen], ['sing.hearAnswer', recovery.onHear]] as const).map(([key, onClick]) => (
+              <button key={key} type="button" onClick={onClick} className={`${recoveryLink} flex-1`}>
+                {t(key)}
+              </button>
+            ))}
+            {!canRetry && skip}
+          </div>
+        </div>
+      ) : resolved && !recording ? (
         <div className="flex gap-3">
           <button
             type="button"

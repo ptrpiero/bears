@@ -4,13 +4,14 @@ import { useEffect, useRef } from 'react';
 import type { Round } from '../app/round';
 import { useI18n } from '../../../core/i18n';
 import { directionLabel, intervalName, levelLabel, modeLabel } from '../../../core/i18n/labels';
-import { sortIntervalIds, type IntervalId } from '../../../core/intervals/logic/intervals';
+import { getInterval, sortIntervalIds, type IntervalId } from '../../../core/intervals/logic/intervals';
+import { SEMITONE_LABEL_LIMIT } from '../../../core/intervals/logic/levels';
 import type { LevelSuggestion } from '../../../core/intervals/logic/mastery';
 import type { SessionTotals } from '../../../core/intervals/logic/session';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { exerciseShortcuts } from './exerciseShortcuts';
 import AnswerButtons from '../../../core/intervals/components/AnswerButtons';
-import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon } from '../../../core/ui/components/icons';
+import { ArrowRightIcon, CheckIcon, CrossIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import SessionBar from '../../../core/ui/components/SessionBar';
 import SuggestionBanner from '../../../core/ui/components/SuggestionBanner';
@@ -26,8 +27,16 @@ interface ExerciseProps {
   lit: readonly number[];
   comparing: IntervalId | null;
   stats: SessionTotals;
+  /** One of the first rounds: a quiet hint uses the space kept for the result. */
+  intro: boolean;
+  /** Where the set is, or that the round is not scored; undefined: the session score. */
+  label?: string;
   onAnswer: (id: IntervalId) => void;
   onReplay: () => void;
+  /** The interval chosen and then the right one, from the same note. */
+  onCompare: () => void;
+  /** Another go at the two intervals on a new note, not scored. */
+  onRetry: () => void;
   onNext: () => void;
   onHome: () => void;
   onAcceptSuggestion: () => void;
@@ -35,7 +44,11 @@ interface ExerciseProps {
 }
 
 // The empty and answered cards reserve the same space, including wrapped translations.
-const feedbackHeight = 'min-h-24 max-[360px]:min-h-34 short-landscape:min-h-[5.5rem] short-landscape:[@media(height<21rem)]:min-h-18';
+const feedbackHeight = 'min-h-28 max-[360px]:min-h-34 short-landscape:min-h-22.5 short-landscape:[@media(height<21rem)]:min-h-18';
+
+/** What to do with a miss, beside Next: an icon over a short label. */
+const teachButton =
+  'flex min-h-16 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-line bg-surface px-1 text-xs leading-tight font-semibold transition-colors hover:bg-surface-2 short-landscape:min-h-13 short-landscape:gap-0';
 
 /** Each round focuses playback. Digits answer in display order, then compare without scoring.
  * Short landscape uses display: contents on the portrait wrappers to preserve tab order. */
@@ -49,8 +62,12 @@ export default function Exercise({
   lit,
   comparing,
   stats,
+  intro,
+  label,
   onAnswer,
   onReplay,
+  onCompare,
+  onRetry,
   onNext,
   onHome,
   onAcceptSuggestion,
@@ -87,7 +104,7 @@ export default function Exercise({
     <section onKeyDown={onKeyDown} aria-labelledby="exercise-title" className={`flex flex-1 flex-col gap-4 py-3 lg:gap-6 lg:py-6 short-landscape:grid short-landscape:gap-x-5 short-landscape:gap-y-2 short-landscape:py-2 ${
       suggestion ? 'short-landscape:grid-rows-[auto_auto_1fr_auto]' : 'short-landscape:grid-rows-[auto_1fr_auto]'
     } ${intervals.length > 12 ? 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(22rem,7fr)] short-landscape:[@media(height<21rem)]:gap-y-1.5' : 'short-landscape:grid-cols-[minmax(0,5fr)_minmax(20.75rem,7fr)]'}`}>
-      <SessionBar stats={stats} onHome={onHome} />
+      <SessionBar stats={stats} label={label} onHome={onHome} />
 
       {suggestion !== null && (
         <div className="short-landscape:col-span-2 short-landscape:row-start-1">
@@ -138,7 +155,7 @@ export default function Exercise({
               className={`grid size-20 place-items-center rounded-full border-2 transition group-active:scale-95 lg:size-32 ${suggestion ? 'short-landscape:size-12' : 'short-landscape:size-16'} ${
                 playing
                   ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
-                  : 'border-accent/50 bg-accent-soft text-accent-text group-hover:border-accent'
+                  : 'border-accent/50 bg-accent-soft text-accent-text group-hover:bg-accent/20'
               }`}
             >
               {playing ? (
@@ -163,6 +180,7 @@ export default function Exercise({
           <AnswerButtons
             intervals={ids}
             comparing={comparing}
+            names={settings.intervalNames}
             correct={question.intervalId}
             answer={answer}
             onAnswer={(id) => {
@@ -175,7 +193,10 @@ export default function Exercise({
             <div className={`grid rounded-2xl border short-landscape:col-start-1 short-landscape:-row-start-2 ${feedbackHeight} ${
               !answered ? 'border-transparent' : correct ? 'border-success/50 bg-surface' : 'border-danger/50 bg-surface'
             }`}>
-              <div aria-live="polite" aria-atomic="true" className="grid">
+              {!answered && intro && (
+                <p className="col-start-1 row-start-1 self-center text-center text-sm text-muted">{t('exercise.replayHint')}</p>
+              )}
+              <div aria-live="polite" aria-atomic="true" className="col-start-1 row-start-1 grid">
                 {answered && (
                   <div className="flex animate-rise items-center gap-3 p-3 pr-4 text-ink motion-reduce:animate-none short-landscape:gap-1 short-landscape:p-1 short-landscape:text-sm">
                     <span
@@ -193,9 +214,12 @@ export default function Exercise({
                       })}{' '}
                       {!correct && answer && (
                         <span className="block text-sm text-muted short-landscape:[@media(height<21rem)]:sr-only">
-                          {t('exercise.chosen', { name: intervalName(t, answer) })}
+                          {t('exercise.chosen', { name: intervalName(t, answer) })}{' '}
+                          {/* With few choices the answers already say their semitones. */}
+                          {ids.length > SEMITONE_LABEL_LIMIT && t.plural('exercise.gap', getInterval(question.intervalId).semitones, { chosen: getInterval(answer).semitones })}
                         </span>
                       )}
+                      {correct && intro && <span className="block text-sm text-muted short-landscape:[@media(height<21rem)]:sr-only">{t('exercise.tapToHear')}</span>}
                     </p>
                   </div>
                 )}
@@ -203,15 +227,35 @@ export default function Exercise({
             </div>
 
             {answered ? (
-              <button
-                ref={nextRef}
-                type="button"
-                onClick={onNext}
-                aria-keyshortcuts="N"
-                className="inline-flex min-h-16 short-landscape:col-start-2 short-landscape:-row-start-2 short-landscape:self-end short-landscape:min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
-              >
-                {t('exercise.next')} <ArrowRightIcon />
-              </button>
+              <div className="flex gap-2 short-landscape:col-start-2 short-landscape:-row-start-2 short-landscape:self-end">
+                {!correct && answer && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onCompare}
+                      aria-label={t('exercise.comparePair', { a: intervalName(t, answer), b: intervalName(t, question.intervalId) })}
+                      className={teachButton}
+                    >
+                      <SpeakerIcon className="text-xl text-accent-text short-landscape:text-base" />
+                      {t('sing.compare')}
+                    </button>
+                    <button type="button" onClick={onRetry} className={teachButton}>
+                      <ReplayIcon className="text-xl text-accent-text short-landscape:text-base" />
+                      {t('sing.retry')}
+                      <span className="sr-only">, {t('exercise.unscored')}</span>
+                    </button>
+                  </>
+                )}
+                <button
+                  ref={nextRef}
+                  type="button"
+                  onClick={onNext}
+                  aria-keyshortcuts="N"
+                  className="inline-flex min-h-16 min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-3 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
+                >
+                  {t('exercise.next')} <ArrowRightIcon />
+                </button>
+              </div>
             ) : (
               <button
                 type="button"

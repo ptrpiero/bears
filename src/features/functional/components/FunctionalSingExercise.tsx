@@ -12,7 +12,7 @@ import { useVoiceMeters } from '../../../core/singing/components/useVoiceMeters'
 import { useI18n } from '../../../core/i18n';
 import { effectiveTolerance } from '../../../core/singing/logic/singing';
 import type { AttemptResult } from '../../../core/singing/logic/attempt';
-import { micMessage, type MicStatus } from '../../../core/singing/logic/mic';
+import { isMicFailure, micMessage, type MicStatus } from '../../../core/singing/logic/mic';
 import { availablePoints, type RoundProgress } from '../../../core/singing/logic/points';
 import type { Settings } from '../../../core/settings/logic/settings';
 import type { FunctionalRound } from '../app/round';
@@ -53,6 +53,8 @@ interface FunctionalSingExerciseProps {
   suggestion: FunctionalSuggestion | null;
   onAcceptSuggestion: () => void;
   onDismissSuggestion: () => void;
+  /** Goes on by ear when the microphone cannot be used. */
+  onListen: () => void;
   /** A recording starts: playback must stop. */
   onRecordStart: () => void;
   /** The recording ended (evaluated, without a voice, or dropped). */
@@ -161,6 +163,7 @@ export default function FunctionalSingExercise({
   suggestion,
   onAcceptSuggestion,
   onDismissSuggestion,
+  onListen,
   onRecordStart,
   onRecordEnd,
   onAttempt,
@@ -267,7 +270,10 @@ export default function FunctionalSingExercise({
             />
           </div>
 
-          <DegreeMap degrees={degrees} target={question.degree} sounding={sounding?.degree ?? null} />
+          {/* The ways on take this space on a short phone. */}
+          <div className={isMicFailure(mic.status) ? 'short-portrait:hidden' : undefined}>
+            <DegreeMap degrees={degrees} target={question.degree} sounding={sounding?.degree ?? null} />
+          </div>
 
           {audioError && (
             <p role="alert" className="text-sm text-danger">
@@ -317,6 +323,7 @@ export default function FunctionalSingExercise({
             canRecord={mic.status !== 'requesting' && mic.status !== 'unsupported'}
             ringRef={ringRef}
             holdRingRef={holdRingRef}
+            recovery={{ onListen, onHear: onResolution }}
             onToggle={() => void attempt.toggle()}
             onNext={onNext}
           />

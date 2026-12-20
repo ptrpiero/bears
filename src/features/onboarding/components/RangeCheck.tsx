@@ -2,7 +2,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { useFrameHandler, type RegisterFrameHandler } from '../../../core/singing/app/useMicFrames';
 import type { FrameHandler } from '../../../core/audio/useMicPitch';
 import { useI18n } from '../../../core/i18n';
-import { micMessage, type MicStatus } from '../../../core/singing/logic/mic';
+import { isMicFailure, micMessage, type MicStatus } from '../../../core/singing/logic/mic';
 import { checkMeasuredRange, RANGE_CEIL, RANGE_FLOOR } from '../logic/onboardingRange';
 import { frequencyToMidi } from '../../../core/singing/logic/singing';
 import { EMPTY_HOLD, holdProgress, updateHold, type HoldState } from '../../../shared/logic/hold';
@@ -32,6 +32,7 @@ export default function RangeCheck({
   onMeasured,
   onChooseVoice,
   initialRange,
+  onPreview,
 }: {
   micStatus: MicStatus;
   onRestart: () => void;
@@ -40,6 +41,7 @@ export default function RangeCheck({
   onMeasured: (range: NoteRange) => void;
   onChooseVoice?: () => void;
   initialRange: NoteRange;
+  onPreview: (midis: readonly number[]) => void;
 }) {
   const { t, noteName, spokenNoteName } = useI18n();
   const [edge, setEdge] = useState<Edge>('low');
@@ -153,13 +155,13 @@ export default function RangeCheck({
                 {t('onboarding.chooseVoice')}
               </button>
             )}
-            {captured === undefined && (micStatus === 'idle' || micStatus === 'error') && (
+            {captured === undefined && (micStatus === 'idle' || (isMicFailure(micStatus) && micStatus !== 'unsupported')) && (
               <button
                 type="button"
                 onClick={() => listen(edge)}
                 className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-accent px-6 font-semibold text-accent-ink hover:bg-accent-hover"
               >
-                <MicIcon /> {t('onboarding.measure')}
+                <MicIcon /> {t(micStatus === 'idle' ? 'onboarding.measure' : 'sing.retry')}
               </button>
             )}
             {captured !== undefined && (
@@ -187,6 +189,7 @@ export default function RangeCheck({
           {manual && (
             <RangeSheet
               initial={initialRange}
+              onPreview={onPreview}
               onDone={onMeasured}
               onClose={() => {
                 setManual(false);

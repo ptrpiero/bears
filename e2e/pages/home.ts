@@ -13,6 +13,8 @@ export function home(page: Page) {
     piano: panel(en['pager.piano']),
     degrees: panel(en['pager.train']),
     degreesChoice: page.getByRole('radio', { name: en['pager.degrees'], exact: true }),
+    /** The Listen / Sing switch of either domain: click its label (`locator('..')`), the radio itself is visually hidden. */
+    practice: (key: 'practice.choose' | 'practice.sing') => panel(en['pager.train']).getByRole('radio', { name: en[key], exact: true }),
     startButton: panel(en['pager.train']).getByRole('button', { name: en['start.begin'] }),
     header: page.getByRole('banner'),
     headerButton: (label: string) => page.getByRole('banner').getByRole('button', { name: label }),

@@ -7,7 +7,7 @@ import { useI18n } from '../../../core/i18n';
 import { directionLabel as nameDirection, intervalName } from '../../../core/i18n/labels';
 import type { AttemptResult } from '../../../core/singing/logic/attempt';
 import type { LevelSuggestion } from '../../../core/intervals/logic/mastery';
-import { micMessage, type MicStatus } from '../../../core/singing/logic/mic';
+import { isMicFailure, micMessage, type MicStatus } from '../../../core/singing/logic/mic';
 import { availablePoints, type RoundProgress } from '../../../core/intervals/logic/score';
 import type { SessionTotals } from '../../../core/intervals/logic/session';
 import type { Settings } from '../../../core/settings/logic/settings';
@@ -50,6 +50,8 @@ interface SingExerciseProps {
   onRecordStart: () => void;
   /** Outcome of an attempt in which at least one note was heard. */
   onAttempt: (hit: boolean, result: AttemptResult) => void;
+  /** Goes on by ear when the microphone cannot be used. */
+  onListen: () => void;
   onNext: () => void;
   onHome: () => void;
   onAcceptSuggestion: () => void;
@@ -79,6 +81,7 @@ export default function SingExercise({
   onCompare,
   onRecordStart,
   onAttempt,
+  onListen,
   onNext,
   onHome,
   onAcceptSuggestion,
@@ -228,7 +231,10 @@ export default function SingExercise({
             <PianoStrip
               start={question.startMidi}
               lit={lit}
-              className="absolute inset-x-0 top-1/4 z-10 mx-auto h-14 max-w-xs [@media(max-height:26rem)]:hidden"
+              className={`absolute inset-x-0 top-1/4 z-10 mx-auto h-14 max-w-xs [@media(max-height:26rem)]:hidden ${
+                // The ways on take this space on a short phone.
+                isMicFailure(mic.status) ? 'short-portrait:hidden' : ''
+              }`}
             />
           )}
           {showLane && (
@@ -276,6 +282,7 @@ export default function SingExercise({
             compactResult={Boolean(resultDetail)}
             ringRef={ringRef}
             holdRingRef={holdRingRef}
+            recovery={{ onListen, onHear: () => onAid('target') }}
             onToggle={toggle}
             onNext={onNext}
           />

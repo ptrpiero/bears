@@ -28,13 +28,14 @@ type State = 'idle' | 'correct' | 'wrong' | 'muted';
 const POP = 'animate-pop motion-reduce:animate-none';
 const SHAKE = 'animate-shake motion-reduce:animate-none';
 
+/** Hover is a light fill only: a coloured border would read as a choice already made. */
 const STYLES: Record<State, string> = {
-  idle: 'border-line hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
+  idle: 'border-line hover:bg-surface-2 active:scale-[0.97]',
   // The outcome keys are compare buttons too: the same press feedback, the outcome border kept.
-  correct: `border-success ${POP} hover:bg-accent-soft active:scale-[0.97]`,
-  wrong: `border-danger ${SHAKE} hover:bg-accent-soft active:scale-[0.97]`,
+  correct: `border-success ${POP} hover:bg-surface-2 active:scale-[0.97]`,
+  wrong: `border-danger ${SHAKE} hover:bg-surface-2 active:scale-[0.97]`,
   // Enabled after the answer (compare): `text-muted` on the normal surface, never opacity (4.5:1, WCAG 1.4.3).
-  muted: 'border-line text-muted hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
+  muted: 'border-line text-muted hover:bg-surface-2 active:scale-[0.97]',
 };
 
 /**
@@ -112,7 +113,7 @@ export default function DegreeRow({ degrees, correct, answer, answered = answer 
   const group = chordMode ? (answered ? 'functional.chord.compare' : 'functional.chord.group') : answered ? 'functional.answers.compare' : 'functional.answers.group';
   const twoRows = hasAltered(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
-  const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
+  const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg max-[21.75rem]:top-0.5 max-[21.75rem]:right-1 max-[21.75rem]:text-sm short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
   const shape = `border-2 rounded-2xl flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;
   return (
     <div

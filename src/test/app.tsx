@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
-import { preloadViews } from '../shell/app/deferredViews';
+import { preloadViews } from '../shared/app/deferredViews';
 import type { IntervalId } from '../core/intervals/logic/intervals';
 import { degreeName, en, escapeRegExp, t } from './i18n';
 
@@ -14,6 +14,9 @@ export function renderApp() {
   const view = render(<App />);
   return { user, ...view };
 }
+
+/** The name of a setup chip: its value, then what it holds ("Level 1 · 3 intervals"); `label`: the setting it names. */
+export const chipName = (value: string, label?: string) => new RegExp(`^${label ? `${escapeRegExp(label)}: ` : ''}${escapeRegExp(value)}( |$)`);
 
 /** A page of the home pager, by its tab label. */
 export function homePage(label: string): HTMLElement {

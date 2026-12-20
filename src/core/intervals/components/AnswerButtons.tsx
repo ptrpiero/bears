@@ -2,6 +2,7 @@ import { useI18n } from '../../i18n';
 import { intervalName, intervalShort, semitoneLabel } from '../../i18n/labels';
 import { getInterval, type IntervalId } from '../logic/intervals';
 import { SEMITONE_LABEL_LIMIT } from '../logic/levels';
+import type { Settings } from '../../settings/logic/settings';
 import { ANSWER_KEYS } from '../logic/shortcuts';
 import { CheckIcon, CrossIcon } from '../../ui/components/icons';
 
@@ -11,16 +12,22 @@ interface AnswerButtonsProps {
   correct: IntervalId;
   answer: IntervalId | null;
   onAnswer: (id: IntervalId) => void;
+  /** Full names instead of "M3" (the setting); a few choices show both whatever it says. */
+  names?: Settings['intervalNames'];
   placement?: { selected: IntervalId | null; ready: boolean };
 }
 
 type State = 'idle' | 'correct' | 'wrong' | 'muted';
 
+/** Up to this many choices have room for the full name beside the symbol: the first levels, where symbols are new. */
+const FULL_NAME_LIMIT = 3;
+
+/** Hover is a light fill only: a coloured border would read as a choice already made. */
 const STYLES: Record<State, string> = {
-  idle: 'border-line bg-surface hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
+  idle: 'border-line bg-surface hover:bg-surface-2 active:scale-[0.97]',
   correct: 'border-success bg-surface animate-pop motion-reduce:animate-none',
   wrong: 'border-danger bg-surface animate-shake motion-reduce:animate-none',
-  muted: 'border-line bg-surface text-muted hover:border-accent hover:bg-accent-soft active:scale-[0.97]',
+  muted: 'border-line bg-surface text-muted hover:bg-surface-2 active:scale-[0.97]',
 };
 
 /** Columns based on the number of answers, to avoid orphan buttons. */
@@ -32,9 +39,10 @@ function gridColumns(count: number): string {
   return `grid-cols-2 sm:grid-cols-3 ${spanOddLast} sm:[&>*:last-child:nth-child(odd)]:col-span-1`;
 }
 
-export default function AnswerButtons({ intervals: ids, correct, answer, comparing, onAnswer, placement }: AnswerButtonsProps) {
+export default function AnswerButtons({ intervals: ids, correct, answer, comparing, onAnswer, names = 'short', placement }: AnswerButtonsProps) {
   const { t } = useI18n();
   const showSemitones = ids.length <= SEMITONE_LABEL_LIMIT;
+  const full = names === 'full' || ids.length <= FULL_NAME_LIMIT;
   const answered = placement === undefined && answer !== null;
 
   // Three rows at most, including compound intervals. Span the full right column
@@ -60,6 +68,10 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
           state === 'correct' ? t('answers.correctSuffix') : state === 'wrong' ? t('answers.wrongSuffix') : '';
         const short = intervalShort(t, id);
         const name = intervalName(t, id);
+        const details = [
+          full && name !== short && ids.length <= FULL_NAME_LIMIT ? short : null,
+          showSemitones ? semitoneLabel(t, interval.semitones) : null,
+        ].filter((detail) => detail !== null).join(' · ');
 
         return (
           <button
@@ -78,9 +90,10 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-danger" />}
             {/* The name is the visible text (WCAG 2.5.3: voice control users say what they see), then the
                 full interval name for screen readers when the short one is an abbreviation. */}
-            <span className={`font-display leading-tight font-bold ${ids.length > 12 ? 'text-sm sm:text-base short-landscape:text-sm' : 'text-lg'}`}>{short}</span>
-            {showSemitones && <span className="text-xs text-muted">{semitoneLabel(t, interval.semitones)}</span>}
-            {name !== short && <span className="sr-only">, {name}</span>}
+            {/* The system font, not the rounded one: "m" and "M" are the whole difference between two answers. */}
+            <span className={`max-w-full font-sans leading-tight font-bold hyphens-auto wrap-break-word ${ids.length > 12 ? (full ? 'text-xs sm:text-sm' : 'text-base') : full && ids.length > FULL_NAME_LIMIT ? 'text-base short-landscape:text-sm' : 'text-lg'}`}>{full ? name : short}</span>
+            {details && <span className="text-sm text-muted short-landscape:text-xs">{details}</span>}
+            {!full && name !== short && <span className="sr-only">, {name}</span>}
             {suffix && <span className="sr-only">{suffix}</span>}
           </button>
         );

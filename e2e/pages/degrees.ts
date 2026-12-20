@@ -15,12 +15,14 @@ export async function openDegrees(page: Page) {
     chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
     /** The level chip while the custom degree set is the level ("Custom", #139). */
     customChip: h.degrees.getByRole('button', { name: en['level.custom'] }),
-    /** The melody chip: "1 note" for single degrees, else "Melody n" (#142). */
-    melodyChip: (n: number | null) => h.degrees.getByRole('button', { name: n === null ? t.plural('functional.melody.notes', 1, { n: 1 }) : t('functional.melody.n', { n }) }),
+    /** The exercise chip: "Exercise: Single note", else "Exercise: Melody n" (#142). */
+    melodyChip: (n: number | null) => h.degrees.getByRole('button', { name: `${en['functional.exercise']}: ${n === null ? en['functional.kind.single'] : t('functional.melody.n', { n })}` }),
+    /** Chooses the kind of exercise in its open sheet; melody and chords then open their levels. */
+    pickKind: (kind: 'single' | 'melody' | 'chord') =>
+      page.getByRole('dialog', { name: en['functional.exercise'] }).getByText(en[`functional.kind.${kind}`], { exact: true }).click(),
     /** The chip set to a chord level ("Chords n", #143). */
     chordChip: (n: number) => h.degrees.getByRole('button', { name: t('functional.chords.n', { n }) }),
-    /** The Listen / Sing toggle's buttons. */
-    practice: (key: 'practice.choose' | 'practice.sing') => h.degrees.getByRole('button', { name: en[key], exact: true }),
+    practice: h.practice,
   };
 }
 

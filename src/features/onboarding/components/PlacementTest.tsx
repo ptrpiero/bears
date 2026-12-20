@@ -8,7 +8,7 @@ import { intervalName, intervalShort, levelLabel } from '../../../core/i18n/labe
 import { noteProgress } from '../../../core/singing/logic/attempt';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
 import { intervalsForLevel, type LevelNumber } from '../../../core/intervals/logic/levels';
-import { micMessage } from '../../../core/singing/logic/mic';
+import { isMicFailure, micMessage } from '../../../core/singing/logic/mic';
 import { earPlacement, placedEar, placedVoice, PLACEMENT_PAUSE_MS, voicePlacement, type EarQuestion, type VoiceQuestion } from '../logic/placement';
 import type { Settings } from '../../../core/settings/logic/settings';
 import type { NoteRange } from '../../../core/music/logic/voices';
@@ -20,6 +20,8 @@ import OnboardingPanel from './OnboardingPanel';
 import RecordBar from '../../../core/singing/components/RecordBar';
 
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };
+/** What the listening part found: the level it suggests and the intervals recognised, its reason. */
+interface EarResult { level: LevelNumber; recognised: readonly IntervalId[]; total: number }
 const heading = 'font-display text-3xl leading-tight font-bold text-balance short-landscape:text-2xl focus:outline-none';
 const retryClass = 'min-h-12 rounded-2xl border border-line bg-surface px-5 font-semibold hover:border-accent';
 
@@ -51,11 +53,12 @@ function usePause() {
 function EarPlacement({ questions, settings, onFinish }: {
   questions: readonly EarQuestion[];
   settings: Settings;
-  onFinish: (level: LevelNumber) => void;
+  onFinish: (result: EarResult) => void;
 }) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<IntervalId | null>(null);
+  const [unsure, setUnsure] = useState(false);
   const [played, setPlayed] = useState(settings.autoPlay);
   const entry = questions[index]!;
   const outcomes = useRef<boolean[]>([]);
@@ -74,15 +77,23 @@ function EarPlacement({ questions, settings, onFinish }: {
     autoplay();
   }, [index]);
 
-  function answer(interval: IntervalId): void {
+  /** Null: "Not sure", which counts as not recognised. */
+  function answer(interval: IntervalId | null): void {
     if (!played || outcomes.current.length !== index) return;
     outcomes.current.push(interval === entry.question.intervalId);
     setSelected(interval);
+    setUnsure(interval === null);
     playback.stop();
     pause(() => {
-      if (index + 1 === questions.length) onFinish(placedEar(outcomes.current));
-      else {
+      if (index + 1 === questions.length) {
+        onFinish({
+          level: placedEar(outcomes.current),
+          recognised: questions.filter((_, i) => outcomes.current[i]).map(({ question }) => question.intervalId),
+          total: questions.length,
+        });
+      } else {
         setSelected(null);
+        setUnsure(false);
         setPlayed(settings.autoPlay);
         setIndex(index + 1);
       }
@@ -100,8 +111,12 @@ function EarPlacement({ questions, settings, onFinish }: {
         </button>
         {playback.audioError && <p role="status" className="text-sm text-muted">{t('exercise.audioError', { label: t('exercise.replay') })}</p>}
       </div>
-      <AnswerButtons intervals={entry.answers} correct={entry.question.intervalId} answer={null} comparing={null}
-        placement={{ selected, ready: played }} onAnswer={answer} />
+      <AnswerButtons intervals={entry.answers} correct={entry.question.intervalId} answer={null} comparing={null} names={settings.intervalNames}
+        placement={{ selected, ready: played && !unsure }} onAnswer={answer} />
+      <button type="button" onClick={() => answer(null)} disabled={!played || selected !== null || unsure}
+        className="min-h-11 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-surface-2 disabled:opacity-50 short-landscape:col-start-1 short-landscape:row-start-2">
+        {t('placement.unsure')}
+      </button>
     </div>
   );
 }
@@ -154,7 +169,7 @@ function VoicePlacement({ questions, settings, onFinish }: {
     autoplay();
   }, [index]);
   useEffect(() => {
-    if (mic.status === 'denied' || mic.status === 'unsupported' || mic.status === 'error') unavailable();
+    if (isMicFailure(mic.status)) unavailable();
   }, [mic.status]);
 
   return (
@@ -198,8 +213,9 @@ function VoicePlacement({ questions, settings, onFinish }: {
   );
 }
 
-function PlacementResult({ levels, onPick, onUse }: {
+function PlacementResult({ levels, ear, onPick, onUse }: {
   levels: Levels;
+  ear: EarResult;
   onPick: () => void;
   onUse: (levels: Levels) => void;
 }) {
@@ -208,23 +224,31 @@ function PlacementResult({ levels, onPick, onUse }: {
   useEffect(() => { title.current?.focus(); }, []);
   return (
     <OnboardingPanel title={t('placement.result')} titleRef={title}>
-      <div className="w-full max-w-sm space-y-2 rounded-3xl border border-line bg-surface p-4 text-left">
-        <div className="flex items-start gap-3">
-          <SpeakerIcon className="shrink-0 text-lg text-accent-text" />
-          <div>
-            <p className="font-semibold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
-            <p className="text-sm text-muted">{intervalsForLevel(levels.level).map((id) => intervalShort(t, id)).join(' · ')}</p>
+      <p>
+        {t('placement.reason', { n: ear.recognised.length, total: ear.total })}
+        {ear.recognised.length > 0 && <span className="text-muted"> ({ear.recognised.map((id) => intervalShort(t, id)).join(', ')})</span>}
+      </p>
+      {/* Sideways the levels sit beside what to do with them. */}
+      <div className="flex w-full flex-col items-center gap-6 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-5 short-landscape:gap-y-2">
+        <div className="w-full max-w-sm space-y-2 rounded-3xl border border-line bg-surface p-4 text-left short-landscape:row-span-2 short-landscape:p-3">
+          <div className="flex items-start gap-3">
+            <SpeakerIcon className="shrink-0 text-lg text-accent-text" />
+            <div>
+              <p className="font-semibold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
+              <p className="text-sm text-muted">{intervalsForLevel(levels.level).map((id) => intervalShort(t, id)).join(' · ')}</p>
+            </div>
           </div>
+          {levels.singLevel !== undefined && (
+            <p className="flex items-center gap-3 font-semibold">
+              <MicIcon className="shrink-0 text-lg text-accent-text" />{t('practice.sing')} · {levelLabel(t, levels.singLevel)}
+            </p>
+          )}
         </div>
-        {levels.singLevel !== undefined && (
-          <p className="flex items-center gap-3 font-semibold">
-            <MicIcon className="shrink-0 text-lg text-accent-text" />{t('practice.sing')} · {levelLabel(t, levels.singLevel)}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => onUse(levels)} className="min-h-14 rounded-2xl bg-brand px-6 font-bold text-accent-ink">{t('placement.use')}</button>
-        <button type="button" onClick={onPick} className="min-h-11 px-4 text-sm font-semibold text-accent-text">{t('placement.pick')}</button>
+        <p className="text-sm text-muted">{t('placement.provisional')}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => onUse(levels)} className="min-h-14 rounded-2xl bg-brand px-6 font-bold text-accent-ink">{t('placement.use')}</button>
+          <button type="button" onClick={onPick} className="min-h-11 px-4 text-sm font-semibold text-accent-text">{t('placement.pick')}</button>
+        </div>
       </div>
     </OnboardingPanel>
   );
@@ -238,10 +262,10 @@ export default function PlacementTest({ settings, range, onPick, onUse }: {
 }) {
   const [ear] = useState(() => earPlacement(Math.random));
   const [voice] = useState(() => range && isMicSupported() ? voicePlacement(range, Math.random) : []);
-  const [earLevel, setEarLevel] = useState<LevelNumber | null>(null);
+  const [earResult, setEarResult] = useState<EarResult | null>(null);
   const [voiceLevel, setVoiceLevel] = useState<LevelNumber | null | undefined>(undefined);
-  if (earLevel === null) return <EarPlacement questions={ear} settings={settings} onFinish={setEarLevel} />;
+  if (earResult === null) return <EarPlacement questions={ear} settings={settings} onFinish={setEarResult} />;
   if (voice.length && voiceLevel === undefined) return <VoicePlacement questions={voice} settings={settings} onFinish={setVoiceLevel} />;
-  const levels = voiceLevel == null ? { level: earLevel } : { level: earLevel, singLevel: voiceLevel };
-  return <PlacementResult levels={levels} onPick={onPick} onUse={onUse} />;
+  const levels = voiceLevel == null ? { level: earResult.level } : { level: earResult.level, singLevel: voiceLevel };
+  return <PlacementResult levels={levels} ear={earResult} onPick={onPick} onUse={onUse} />;
 }

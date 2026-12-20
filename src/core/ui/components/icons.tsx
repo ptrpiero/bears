@@ -53,6 +53,12 @@ export const ArrowLeftIcon = (p: IconProps) => (
   </Base>
 );
 
+export const ChevronDownIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="m6 9 6 6 6-6" />
+  </Base>
+);
+
 export const GearIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="12" r="3" />

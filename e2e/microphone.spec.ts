@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { bringToForeground, en, OFF_PITCH, sendToBackground } from './helpers';
+import { bringToForeground, en, OFF_PITCH, sendToBackground, setUpSinging } from './helpers';
 import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
@@ -114,6 +114,7 @@ test.describe('microphone stopped while the permission is pending', () => {
   test('onboarding: skipping the range check', async ({ page, seed, voice }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
+    await setUpSinging(page);
     await voice.holdPermission();
     await page.getByRole('button', { name: en['onboarding.measure'] }).click();
     await expect.poll(() => voice.pendingRequests()).toBe(1);

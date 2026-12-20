@@ -12,7 +12,8 @@ import type { FunctionalQuestion } from '../logic/question';
  * cuts the cadence before its end (the app going to the background, an answer).
  *
  * A melody round (#142) fills `entries` instead, one degree per `answer`, in order, and `undo` takes the last one back;
- * it is answered once every note has an entry (`isAnswered`), and nothing changes after that.
+ * it is answered once every note has an entry and the answer is `submitted`: by the last entry itself or, when that one is
+ * on `hold` (the `melodyCheck` setting), by a `submit` (the Check button). Nothing changes after that.
  */
 export interface FunctionalRound {
   /** Identifies the round: changes with every new question. */
@@ -22,12 +23,14 @@ export interface FunctionalRound {
   answer: DegreeId | null;
   /** The degrees entered so far in a melody round, in order (empty for a single-degree round). */
   entries: readonly DegreeId[];
+  /** A melody round's full strip was handed in. */
+  submitted: boolean;
   cadenceHeard: boolean;
 }
 
-/** Whether the round is answered: its degree chosen, or every note of its melody entered. */
-export function isAnswered({ question, answer, entries }: FunctionalRound): boolean {
-  return question.kind === 'melody' ? entries.length === question.melody.length : answer !== null;
+/** Whether the round is answered: its degree chosen, or its melody submitted. */
+export function isAnswered({ question, answer, submitted }: FunctionalRound): boolean {
+  return question.kind === 'melody' ? submitted : answer !== null;
 }
 
 export interface FunctionalRoundState {
@@ -40,8 +43,10 @@ export interface FunctionalRoundState {
 export type FunctionalRoundAction =
   /** A new round (its cadence not heard yet). */
   | { type: 'new'; question: FunctionalQuestion }
-  /** The answer (only the first one counts); in a melody round, the next note's degree. */
-  | { type: 'answer'; answer: DegreeId }
+  /** The answer (only the first one counts); in a melody round, the next note's degree: the last one submits unless on `hold`. */
+  | { type: 'answer'; answer: DegreeId; hold?: boolean }
+  /** Hands in a melody round's full strip. */
+  | { type: 'submit' }
   /** Takes back the last degree entered in an unanswered melody round. */
   | { type: 'undo' }
   /** The cadence of `question` has been scheduled by the engine (ignored once another round runs). */
@@ -58,14 +63,20 @@ export function functionalRoundReducer(state: FunctionalRoundState, action: Func
   switch (action.type) {
     case 'new': {
       const id = state.lastId + 1;
-      return { lastId: id, round: { id, question: action.question, answer: null, entries: [], cadenceHeard: false } };
+      return { lastId: id, round: { id, question: action.question, answer: null, entries: [], submitted: false, cadenceHeard: false } };
     }
-    case 'answer':
+    case 'answer': {
       if (!round || isAnswered(round)) return state;
-      return {
-        ...state,
-        round: round.question.kind === 'melody' ? { ...round, entries: [...round.entries, action.answer] } : { ...round, answer: action.answer },
-      };
+      if (round.question.kind !== 'melody') return { ...state, round: { ...round, answer: action.answer } };
+      const { length } = round.question.melody;
+      if (round.entries.length >= length) return state;
+      const entries = [...round.entries, action.answer];
+      return { ...state, round: { ...round, entries, submitted: !action.hold && entries.length === length } };
+    }
+    case 'submit':
+      return round?.question.kind === 'melody' && round.entries.length === round.question.melody.length
+        ? { ...state, round: { ...round, submitted: true } }
+        : state;
     case 'undo':
       return round && round.entries.length > 0 && !isAnswered(round) ? { ...state, round: { ...round, entries: round.entries.slice(0, -1) } } : state;
     case 'cadenceHeard':

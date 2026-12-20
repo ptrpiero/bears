@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { deferredView } from '../app/deferredViews';
+import { deferredView } from '../../shared/app/deferredViews';
 import { useI18n } from '../../core/i18n';
 import type { Settings } from '../../core/settings/logic/settings';
 import HomePager from './HomePager';
@@ -37,7 +37,7 @@ export default function HomeScreen({ page, onDomainChange, onPageChange, trainin
         icon: <WaveIcon />,
         render: () => (
           <>
-            <div className="mx-auto w-full max-w-xs pt-4 short-landscape:pt-1 short-portrait:pt-2">
+            <div className="mx-auto w-full max-w-xs pt-4 short-portrait:pt-2 short-landscape:pt-1">
               <Segmented
                 name="training-domain"
                 label={t('pager.train')}

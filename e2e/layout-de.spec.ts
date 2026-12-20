@@ -59,8 +59,9 @@ async function checkTrainingSettingsAndStats(page: Page): Promise<void> {
   const training = page.getByRole('tabpanel', { name: de['pager.train'] });
   const header = page.getByRole('banner');
   for (const practice of ['practice.choose', 'practice.sing'] as const) {
-    await training.getByRole('button', { name: de[practice] }).click();
-    await expect(training.getByRole('button', { name: de[practice] })).toHaveAttribute('aria-pressed', 'true');
+    const choice = training.getByRole('radio', { name: de[practice] });
+    await choice.locator('..').click();
+    await expect(choice).toBeChecked();
     await expectNoHorizontalOverflow(page);
     await expectNoClippedLabels(header);
     await expectNoClippedLabels(page.getByRole('tablist'));

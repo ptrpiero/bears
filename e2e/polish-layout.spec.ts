@@ -44,7 +44,7 @@ for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [
       const panel = h.panel(label);
       for (const practice of name === en['pager.train'] || name === en['pager.degrees']
         ? [en['practice.choose'], en['practice.sing']] : [null]) {
-        if (practice) await panel.getByRole('button', { name: practice, exact: true }).click();
+        if (practice) await panel.getByRole('radio', { name: practice, exact: true }).locator('..').click();
         if (width === 320 && practice) {
           await expect(panel.getByRole('button', { name: en['start.begin'] })).toBeInViewport({ ratio: 1 });
         }
@@ -78,7 +78,8 @@ test('a vertical touch drag beginning on the growth chart scrolls statistics', a
   await page.setViewportSize({ width: 320, height: 568 });
   await seed({
     stats: CHOOSE_INTERVAL_IDS.map((intervalId, index) => ({
-      intervalId, practice: 'choose', date: new Date(), correct: true,
+      // Two days: the chart needs more than one.
+      intervalId, practice: 'choose', date: new Date(Date.now() - (index < 3 ? 86_400_000 : 0)), correct: true,
       direction: (['ascending', 'descending', 'harmonic'] as const)[index % 3]!,
     })),
   });
@@ -92,7 +93,7 @@ test('a vertical touch drag beginning on the growth chart scrolls statistics', a
   const before = await sheet.evaluate(el => el.scrollTop);
   const box = await chart.boundingBox();
   if (!box) throw new Error('The chart has no bounds');
-  const point = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * 0.8) };
+  const point = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * 0.3) };
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, x: Math.round(box.x + box.width - 2) }] });
@@ -102,11 +103,12 @@ test('a vertical touch drag beginning on the growth chart scrolls statistics', a
 
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
   for (const dy of [8, 20, 40, 65, 90, 115]) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, y: point.y - dy }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...point, y: point.y + dy }] });
     await page.evaluate(() => new Promise(requestAnimationFrame));
   }
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(() => sheet.evaluate(el => el.scrollTop)).toBeGreaterThan(before);
+  // The chart is the last card: the sheet is at its end and scrolls back up.
+  await expect.poll(() => sheet.evaluate(el => el.scrollTop)).toBeLessThan(before);
 
   const directions = sheet.getByRole('radiogroup', { name: en['start.direction'] });
   const radioLabels = [en['stats.direction.all'], en['mode.ascending'], en['mode.descending'], en['mode.harmonic']];

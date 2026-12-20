@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../../../core/singing/logic/attempt';
 import { midiToFrequency } from '../../../shared/audio/midi';
@@ -9,6 +9,7 @@ import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../../../core/
 import { DEFAULT_SETTINGS } from '../../../core/settings/logic/settings';
 import { ADAPTIVE_KEY, loadSettings, STATS_KEY } from '../../../core/storage/storage';
 import { dialog, headerButton, homePage, renderApp } from '../../../test/app';
+import { engine } from '../../../test/audio';
 import { en, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
 import { FUNCTIONAL_KEY } from '../../../test/functional';
@@ -23,22 +24,49 @@ const checkedVoices = () =>
 /** The range check's hold ring and its value in percent. */
 const holdRing = () => screen.getByRole('progressbar', { name: en['sing.noteHeld'] });
 const holdPercent = (ms: number) => String(Math.round((Math.min(ms, HOLD_MS) / HOLD_MS) * 100));
-const onboardingTitle = (key: 'onboarding.voice' | 'onboarding.level' | 'onboarding.low' | 'onboarding.high') =>
+const onboardingTitle = (key: 'onboarding.welcome' | 'onboarding.voice' | 'onboarding.level' | 'onboarding.low' | 'onboarding.high') =>
   screen.getByRole('heading', { name: en[key] });
+
+const path = (key: 'onboarding.listen' | 'onboarding.sing') => screen.getByRole('button', { name: new RegExp(`^${en[key]}`) });
+
+/** The app at the voice step of a first run: the welcome answered with "Set up singing". */
+function renderAtVoice() {
+  const view = renderApp();
+  fireEvent.click(path('onboarding.sing'));
+  return view;
+}
 
 /** A first run: no onboarding yet (the language is fixed so the strings are known). */
 function firstRun() {
   seedSettings({ onboarded: false });
-  return renderApp();
+  return renderAtVoice();
 }
 
 describe('onboarding', () => {
   it('replaces the home pager on a first run, with the header actions hidden', () => {
-    firstRun();
-    expect(onboardingTitle('onboarding.voice')).toBeInTheDocument();
+    seedSettings({ onboarded: false });
+    renderApp();
+    expect(onboardingTitle('onboarding.welcome')).toBeInTheDocument();
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     // `invisible` keeps the header layout while hiding its actions.
     expect(headerButton(en['stats.open']).parentElement).toHaveClass('invisible');
+  });
+
+  it('"Listen first" goes to the experience, with no voice and no microphone, and opens Listen', async () => {
+    seedSettings({ onboarded: false, practice: 'sing', voiceSet: false });
+    const { user } = renderApp();
+    await user.click(path('onboarding.listen'));
+    expect(onboardingTitle('onboarding.level')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: en['experience.beginner'] }));
+    expect(loadSettings()).toMatchObject({ onboarded: true, practice: 'choose', voiceSet: false });
+    expect(mic.starts).toBe(0);
+  });
+
+  it('"Hear this range" plays the ends of the chosen voices', async () => {
+    const { user } = firstRun();
+    await user.click(screen.getByRole('button', { name: en['onboarding.preview'] }));
+    const { low, high } = VOICE_RANGES.S;
+    expect(engine.playSequence).toHaveBeenLastCalledWith([low, high], expect.anything());
   });
 
   it.each(EXPERIENCES)('voice, then experience "%s", set voices and both levels', async (experience) => {
@@ -106,7 +134,7 @@ describe('onboarding', () => {
 
   it('shows an altered capture with the selected spelling and exposes its spoken form', async () => {
     seedSettings({ onboarded: false, accidentals: 'flat' });
-    const { user } = renderApp();
+    const { user } = renderAtVoice();
     await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
     mic.hold(midiToFrequency(61), HOLD_MS + FRAME_MS);
     expect(screen.getByText(noteName(61, 'en', 'flat'))).toHaveAttribute('aria-hidden', 'true');
@@ -191,7 +219,7 @@ describe('onboarding', () => {
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     await user.click(headerButton(en['app.settings']));
     await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.setup'] }));
-    expect(onboardingTitle('onboarding.voice')).toBeInTheDocument();
+    expect(onboardingTitle('onboarding.welcome')).toBeInTheDocument();
     expect(loadSettings().onboarded).toBe(false);
   });
 
@@ -202,6 +230,8 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
     expect(onboardingTitle('onboarding.voice')).toHaveFocus();
     expect(checkedVoices()).toEqual(['S', 'A']);
+    await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
+    expect(onboardingTitle('onboarding.welcome')).toHaveFocus();
     expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
     expect(loadSettings().onboarded).toBe(false);
   });
@@ -243,7 +273,7 @@ describe('onboarding', () => {
     if (status === 'idle') mic.interrupt();
     else expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micError']);
     mic.fail = false;
-    await user.click(measure());
+    await user.click(status === 'idle' ? measure() : screen.getByRole('button', { name: en['sing.retry'] }));
     expect(mic.starts).toBe(2);
     expect(mic.listening.size).toBe(1);
     expect(screen.queryByRole('button', { name: en['onboarding.measure'] })).not.toBeInTheDocument();
@@ -320,7 +350,7 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.setRange'] }));
     const sheet = within(dialog(en['voice.mine']));
     const low = within(sheet.getByRole('group', { name: en['onboarding.low'] }));
-    await user.click(low.getByRole('button', { name: en['onboarding.raiseNote'] }));
+    await user.click(low.getByRole('button', { name: en['onboarding.low.raise'] }));
     await user.click(sheet.getByRole('button', { name: en['common.done'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
     expect(loadSettings().measuredRange).toEqual({ low: 53, high: 70 });
@@ -336,10 +366,10 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.setRange'] }));
     const sheet = within(dialog(en['voice.mine']));
     const low = within(sheet.getByRole('group', { name: en['onboarding.low'] }));
-    const raise = low.getByRole('button', { name: en['onboarding.raiseNote'] });
+    const raise = low.getByRole('button', { name: en['onboarding.low.raise'] });
     expect(raise).toHaveAttribute('aria-disabled', 'true');
     await user.click(raise);
-    await user.click(low.getByRole('button', { name: en['onboarding.lowerNote'] }));
+    await user.click(low.getByRole('button', { name: en['onboarding.low.lower'] }));
     await user.click(sheet.getByRole('button', { name: en['common.done'] }));
     expect(loadSettings()).toMatchObject({ measuredRange: { low: 51, high: 59 }, singLevel: 4, onboarded: true });
     expect(homePage(en['pager.train'])).toBeInTheDocument();
@@ -348,7 +378,7 @@ describe('onboarding', () => {
   it('offers a private placement result, applies listening independently, and focuses Start', async () => {
     mic.unsupported = true;
     seedSettings({ onboarded: false, autoPlay: false, singLevel: 2, tolerance: 15 });
-    const { user } = renderApp();
+    const { user } = renderAtVoice();
     const asked = [question('M3', 60), question('P4', 59), question('M6', 58), question('m7', 57), question('TT', 56)];
     questions.push(...asked);
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
@@ -358,7 +388,7 @@ describe('onboarding', () => {
       const progress = t('placement.ear.progress', { n: index + 1, total: asked.length });
       expect(await screen.findByRole('img', { name: progress }, { timeout: PLACEMENT_PAUSE_MS * 3 })).toBeInTheDocument();
       const play = screen.getByRole('button', { name: en['exercise.play'] });
-      expect(play).toHaveFocus();
+      await waitFor(() => expect(play).toHaveFocus());
       const answer = within(screen.getByRole('group', { name: en['answers.group'] }))
         .getByRole('button', { name: new RegExp(en[`interval.${item.intervalId}.name`]) });
       expect(answer).toBeDisabled();
@@ -390,7 +420,7 @@ describe('onboarding', () => {
 
   it('scores the placement notes with their individual octave rules', { timeout: 10_000 }, async () => {
     seedSettings({ onboarded: false, measuredRange: { low: 48, high: 76 }, autoPlay: false });
-    const { user } = renderApp();
+    const { user } = renderAtVoice();
     const ear = [question('M3', 60), question('P4', 59), question('M6', 58), question('m7', 57), question('TT', 56)];
     const vocal = [question('M3', 62), question('P5', 60), question('m6', 58)];
     questions.push(...ear, ...vocal);
@@ -426,7 +456,7 @@ describe('onboarding', () => {
   it('skips singing when permission is denied and can discard the result', async () => {
     seedSettings({ onboarded: false, measuredRange: { low: 52, high: 70 }, level: 2, singLevel: 3 });
     mic.deny = true;
-    const { user } = renderApp();
+    const { user } = renderAtVoice();
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['placement.start'] }));
     for (let n = 1; n <= 5; n++) {

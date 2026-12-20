@@ -50,11 +50,12 @@ test('a melody round on the real engine: the melody plays, the strip fills and u
   for (const degree of entered) await ex.key(degree).click();
   const melody = await ex.melodyAnswer();
   expect(melody).toHaveLength(notes);
-  await expect(ex.undo).toBeDisabled();
+  await expect(ex.undo).toHaveCount(0);
   await expect(ex.row).toHaveAccessibleName(en['functional.answers.compare']);
-  // Each slot shows the degree entered, marked right where the melody has it.
+  // Each slot shows the degree entered above the right one, marked right where the melody has it.
   for (const [i, degree] of melody.entries()) {
-    await expect(ex.slots.nth(i)).toHaveText(entered[i] + (degree === entered[i] ? en['answers.correctSuffix'] : en['answers.wrongSuffix']));
+    await expect(ex.slots.nth(i)).toContainText(entered[i] + (degree === entered[i] ? en['answers.correctSuffix'] : en['answers.wrongSuffix']));
+    await expect(ex.slots.nth(i)).toContainText(new RegExp(`${entered[i]}${degreeSymbol(degree)}$`));
   }
   // The melody plays again with its keys lit in order (autoPlay), then nothing stays lit.
   await expect.poll(() => lit.read(), { timeout: notes * DEFAULT_SETTINGS.noteDuration * 1000 + EXPECT_TIMEOUT_MS }).toEqual(melody.map(degreeSymbol));
@@ -124,14 +125,15 @@ test('the melody chip picks a melody level, kept after a reload, and Sing hides 
   await page.goto('/');
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
+  await degrees.pickKind('melody');
   await page
-    .getByRole('dialog', { name: en['functional.melody.title'] })
+    .getByRole('dialog', { name: en['functional.kind.melody'] })
     .getByText(t('functional.melody.n', { n: 1 }), { exact: true })
     .click();
   await expect(degrees.melodyChip(1)).toBeVisible();
   await page.reload();
   degrees = await openDegrees(page);
   await expect(degrees.melodyChip(1)).toBeVisible();
-  await degrees.practice('practice.sing').click();
+  await degrees.practice('practice.sing').locator('..').click();
   await expect(degrees.melodyChip(1)).toHaveCount(0);
 });

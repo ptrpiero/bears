@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useI18n } from '../../../core/i18n';
 import { formatDecimal, formatPercent } from '../../../core/i18n/format';
-import { intervalName, intervalShort } from '../../../core/i18n/labels';
+import { intervalName, intervalShort, levelLabel } from '../../../core/i18n/labels';
 import {
   CONFUSED_MIN,
   TREND_THRESHOLD,
@@ -10,8 +10,9 @@ import {
   bestDay,
   dailySeries,
   dayKey,
-  dayPoints,
   intervalTotals,
+  levelTrend,
+  topConfusion,
   isEmptyHistory,
   keyToDate,
   practiceTotals,
@@ -20,9 +21,10 @@ import {
   scorePercent,
   type StatsHistory,
 } from '../../../core/intervals/logic/stats';
+import type { IntervalId } from '../../../core/intervals/logic/intervals';
 import { PRACTICES, type Practice } from '../../../core/settings/logic/settings';
 import ConfirmDialog from './ConfirmDialog';
-import { MicIcon, SpeakerIcon, StarIcon } from '../../../core/ui/components/icons';
+import { MicIcon, PlayIcon, SpeakerIcon, StarIcon } from '../../../core/ui/components/icons';
 import Modal from '../../../core/ui/components/Modal';
 import { DIRECTIONS, type Direction } from '../../../core/intervals/logic/modes';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
@@ -44,6 +46,8 @@ interface StatsProps {
    * visible when only functional data exist.
    */
   functional: { hasData: boolean; practice: Practice; content: (practice: Practice) => ReactNode };
+  /** Starts a set on the pair mixed up most. */
+  onPractisePair: (pair: readonly [IntervalId, IntervalId]) => void;
   onReset: () => void;
   onClose: () => void;
 }
@@ -77,8 +81,9 @@ function PracticeSwitch({ name, value, onChange }: { name: string; value: Practi
  * the Degrees section is the `functional` slot (nothing of the functional domain is imported here; the two
  * domains are never merged). The Listen / Sing switch sits under it in both domains (designer §8, story #145): one
  * choice for the open sheet, starting on the practice of the domain shown first (Training's or the Degrees page's).
- * The intervals section is, per practice: totals, the best day, a 30-day cumulative chart of
- * points (the shared `GrowthChart` of `statsParts.tsx`) and the score per interval, with an optional direction filter. The reset
+ * The intervals section is, per practice: totals and the most in a day, then the score per interval with its sample and an
+ * optional direction filter; in Listen, the pair mixed up most to practise and the latest answers against the ones before
+ * them at the same level (`levelTrend`); last, the 30-day chart of points (`GrowthChart` of `statsParts.tsx`). The reset
  * button shows when either domain has data and sits behind `ConfirmDialog`; it clears statistics and adaptive
  * scores, never the settings.
  */
@@ -88,6 +93,7 @@ export default function Stats({
   practice: initialPractice,
   initialDomain = 'intervals',
   functional,
+  onPractisePair,
   onReset,
   onClose,
 }: StatsProps) {
@@ -110,9 +116,8 @@ export default function Stats({
   const domain: StatsDomain = chosenDomain ?? initialDomain;
   const practice = chosen ?? (initialDomain === 'degrees' ? functional.practice : initialPractice);
   const today = openedAt ?? new Date(0);
-  // Record of the practice: the day with the most points; highlighted when today matches it.
+  // The day with the most points: a volume, not a better performance, so it stays neutral.
   const best = bestDay(history, practice);
-  const todayPoints = dayPoints(history, practice, today);
   const bestDate =
     best === null
       ? null
@@ -128,6 +133,8 @@ export default function Stats({
   const showDirections = directions.length + Number(directionTotals[UNKNOWN_DIRECTION].attempts > 0) > 1;
   const selectedDirection = showDirections && direction !== 'all' && directions.includes(direction) ? direction : 'all';
   const byInterval = intervalTotals(history, practice, selectedDirection === 'all' ? undefined : selectedDirection);
+  const pair = practice === 'choose' ? topConfusion(history) : null;
+  const trend = practice === 'choose' ? levelTrend(history.recent) : null;
   const empty = isEmptyHistory(history);
 
   return (
@@ -184,12 +191,9 @@ export default function Stats({
                     }
                     extra={
                       bestDate && (
-                        <span className={`truncate text-xs ${todayPoints === best?.points ? 'font-semibold text-secondary-text' : 'text-muted'}`}>
-                          {bestDate}
-                        </span>
+                        <span className="truncate text-xs text-muted">{bestDate}</span>
                       )
                     }
-                    highlight={best !== null && todayPoints === best.points}
                   />
                 </div>
 
@@ -199,8 +203,6 @@ export default function Stats({
                   </section>
                 ) : (
                   <>
-                    <GrowthChart series={series} label={(n) => t.plural(`stats.correct.${practice}`, n)} />
-
                     <Card title={t('stats.byInterval')}>
                       {showDirections && (
                         <div className="mb-3">
@@ -244,7 +246,7 @@ export default function Stats({
                           return (
                             <li
                               key={row.id}
-                              className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-x-3 gap-y-1 text-sm"
+                              className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-x-3 gap-y-1 text-sm"
                               aria-label={spoken ? `${label}. ${spoken}.` : label}
                             >
                               <span aria-hidden="true" className="truncate font-medium">
@@ -257,7 +259,8 @@ export default function Stats({
                                 />
                               </span>
                               <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-                                {formatPercent(language, pct)}
+                                {t('stats.of', { correct: formatDecimal(language, row.points, 0), n: formatDecimal(language, row.maxPoints, 0) })}
+                                {practice === 'sing' && ' ★'}
                               </span>
                               {detail && (
                                 <span aria-hidden="true" className="col-span-2 col-start-2 min-w-0 text-xs text-muted">
@@ -268,14 +271,40 @@ export default function Stats({
                           );
                         })}
                       </ul>
+                      {pair && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            onPractisePair(pair);
+                          }}
+                          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text transition-colors hover:bg-accent/20"
+                        >
+                          <PlayIcon /> {t('set.review', { a: intervalShort(t, pair[0]), b: intervalShort(t, pair[1]) })}
+                        </button>
+                      )}
                     </Card>
+                    {trend && (
+                      <Card title={t('stats.sameLevel', { level: levelLabel(t, trend.level) })}>
+                        <dl className="grid grid-cols-2 gap-2">
+                          {([['stats.before', trend.before], ['stats.latest', trend.latest]] as const).map(([key, value]) => (
+                            <div key={key} className="flex flex-col-reverse">
+                              <dt className="text-xs font-medium text-muted">{t(key, { n: trend.n })}</dt>
+                              <dd className="font-display text-xl font-bold tabular-nums">{formatPercent(language, value)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </Card>
+                    )}
+                    <GrowthChart series={series} label={(n) => t.plural(`stats.correct.${practice}`, n)} />
                   </>
                 )}
               </>
             )}
 
             {(!empty || functional.hasData) && (
-              <div className="flex justify-center pt-2">
+              <div className="flex flex-col items-center pt-2">
+                <p className="text-sm text-muted">{t('stats.local')}</p>
                 <button
                   type="button"
                   onClick={() => setConfirming(true)}

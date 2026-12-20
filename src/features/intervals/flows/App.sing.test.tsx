@@ -27,6 +27,8 @@ const downWindow = levelDownWindow(intervalsForSingLevel(2).length);
 const NOTE_MS = MIN_NOTE_MS + 350;
 
 const recordButton = () => screen.getByRole('button', { name: en['sing.record'] });
+/** In the place of Record while the microphone cannot be used. */
+const retryButton = () => screen.getByRole('button', { name: en['sing.retry'] });
 /** The round's stars: still available, or earned once the round is over. */
 const stars = (n: number, earned = false) => {
   const key = earned ? 'sing.starsEarned' : 'sing.stars';
@@ -89,7 +91,8 @@ describe('singing flow', () => {
   it.each(['requesting', 'unsupported'] as const)('leaves R alone when the microphone is %s', async (status) => {
     mic.blocked = status;
     await startSinging();
-    expect(recordButton()).toBeDisabled();
+    if (status === 'requesting') expect(recordButton()).toBeDisabled();
+    else expect(recordButton).toThrow();
     expect(fireEvent.keyDown(screen.getByRole('button', { name: new RegExp(en['sing.listen']) }), { key: 'r' })).toBe(true);
     expect(mic.starts).toBe(1);
   });
@@ -367,9 +370,9 @@ describe('singing flow', () => {
     mic.deny = true;
     const { user } = await startSinging();
     expect(screen.getByText(en['sing.micDenied'])).toBeInTheDocument();
-    await user.click(recordButton());
+    await user.click(retryButton());
     expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
-    expect(recordButton()).toBeInTheDocument();
+    expect(retryButton()).toBeInTheDocument();
   });
 
   it('says it cannot hear after NO_VOICE_HINT_MS of silence, until the voice comes', async () => {
@@ -534,7 +537,7 @@ describe('singing flow', () => {
 
     expect(engine.stopAll).toHaveBeenCalledTimes(stops);
     expect(screen.queryByRole('button', { name: en['sing.stop'] })).not.toBeInTheDocument();
-    expect(recordButton()).toBeEnabled();
+    expect(answer === 'refuse' ? retryButton() : recordButton()).toBeEnabled();
     expect(singStats()).toBeUndefined();
     if (answer === 'refuse') expect(screen.getByRole('alert')).toHaveTextContent(en['sing.micDenied']);
     else expect(mic.listening.size).toBe(1);
@@ -557,12 +560,28 @@ describe('singing flow', () => {
     expect(singStats()).toBeUndefined();
   });
 
-  it('a microphone error is shown, and the record button asks again', async () => {
+  it.each([['missing', 'sing.micMissing'], ['busy', 'sing.micBusy']] as const)('a %s microphone says so and leaves every way on', async (status, key) => {
+    mic.fail = status;
+    const { user, q } = await startSinging();
+    expect(screen.getByRole('status')).toHaveTextContent(en[key]);
+    expect(recordButton).toThrow();
+    await user.click(screen.getByRole('button', { name: en['sing.hearAnswer'] }));
+    expect(engine.playNote).toHaveBeenLastCalledWith(q.endMidi, expect.anything());
+    expect(singStats()).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: en['sing.listenInstead'] }));
+    expect(screen.getByRole('group', { name: en['answers.group'] })).toBeInTheDocument();
+    expect(loadSettings().practice).toBe('choose');
+  });
+
+  it('a microphone error is shown, and Try again asks again', async () => {
     mic.fail = true;
     const { user, q } = await startSinging();
     expect(screen.getByRole('status')).toHaveTextContent(en['sing.micError']);
     mic.fail = false;
-    await attempt(user, q.endMidi);
+    await user.click(retryButton());
+    mic.advance(QUIET_AFTER_START_MS);
+    mic.hold(midiToFrequency(q.endMidi), NOTE_MS);
+    mic.hold(null, END_SILENCE_MS + FRAME_MS);
     expect(mic.starts).toBe(2);
     expect(result(en['sing.hit'])).toBeInTheDocument();
     expect(screen.queryByText(en['sing.micError'])).not.toBeInTheDocument();

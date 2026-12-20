@@ -22,20 +22,13 @@ export function Tile({
   label,
   value,
   extra,
-  highlight = false,
 }: {
   label: string;
   value: ReactNode;
   extra?: ReactNode;
-  /** Discreet recognition (secondary colour), e.g. today matches the record. */
-  highlight?: boolean;
 }) {
   return (
-    <div
-      className={`relative flex min-w-0 flex-col rounded-2xl border px-3 py-3 max-[360px]:px-2 ${
-        highlight ? 'border-secondary/40 bg-secondary-soft' : 'border-line bg-surface'
-      }`}
-    >
+    <div className="relative flex min-w-0 flex-col rounded-2xl border border-line bg-surface px-3 py-3 max-[360px]:px-2">
       <span className="font-display text-2xl leading-tight font-bold tabular-nums">{value}</span>
       <span className="text-xs leading-tight font-medium text-muted">{label}</span>
       {extra}
@@ -55,6 +48,8 @@ export interface ChartDay {
   points: number;
 }
 
+const MIN_CHART_DAYS = 2;
+
 /* Internal size of the chart: the SVG stretches in width, the strokes stay 2px. */
 const W = 300;
 const H = 100;
@@ -62,15 +57,18 @@ const PAD_TOP = 6;
 
 /**
  * 30-day cumulative chart (hand-made SVG in `accent-strong`) with its `sr-only` table of the practised days.
- * `series` has one entry per day, oldest first; `label` words a number of points ("4 correct", "4 stars").
+ * Shown from `MIN_CHART_DAYS` practised days: one point is not a trend. `series` has one entry per day, oldest first; `label` words a number of points ("4 correct", "4 stars").
  */
-export function GrowthChart({ series, label }: { series: readonly ChartDay[]; label: (points: number) => string }) {
+export function GrowthChart(props: { series: readonly ChartDay[]; label: (points: number) => string }) {
+  return props.series.filter((day) => day.attempts > 0).length >= MIN_CHART_DAYS ? <Chart {...props} /> : null;
+}
+
+function Chart({ series, label }: { series: readonly ChartDay[]; label: (points: number) => string }) {
   const { t, locale } = useI18n();
   const [active, setActive] = useState<number | null>(null);
   const gradientId = useId();
   const values = cumulativePoints(series);
   const total = values.at(-1) ?? 0;
-  const practiced = series.some((p) => p.attempts > 0);
   const yMax = Math.max(total, 1);
   const last = series.length - 1;
   const xPct = (i: number) => (last > 0 ? (i / last) * 100 : 0);
@@ -93,10 +91,7 @@ export function GrowthChart({ series, label }: { series: readonly ChartDay[]; la
 
   return (
     <Card title={t('stats.month')}>
-      {!practiced ? (
-        <Empty />
-      ) : (
-        <>
+      <>
           <p className="-mt-1 mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums" aria-hidden="true">
             <span className="font-display text-lg font-bold">{label(values[shown] ?? 0)}</span>
             {active !== null && point && (
@@ -161,8 +156,7 @@ export function GrowthChart({ series, label }: { series: readonly ChartDay[]; la
               )}
             </tbody>
           </table>
-        </>
-      )}
+      </>
     </Card>
   );
 }

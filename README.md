@@ -51,7 +51,7 @@ src/
   shell/              app chrome: home pager, header, settings, themes, update notice
   features/<name>/    intervals, functional (Degrees), piano, tuner, onboarding, stats
   core/<name>/        app-specific modules shared by features: audio, i18n, storage, settings, intervals, singing, ui…
-  shared/<name>/      app-agnostic modules: audio (pitch, MIDI, piano model), logic (days, hold, announce)
+  shared/<name>/      app-agnostic modules: audio (pitch, MIDI, piano model), logic (days, hold, announce, intro), app (deferred views)
   landing/            static presentation pages
   test/               component-test helpers and fakes
 e2e/                  Playwright tests

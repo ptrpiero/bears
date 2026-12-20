@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../../../test/audio';
-import { swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, trainingStart } from '../../../test/app';
+import { chipName, swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, trainingStart } from '../../../test/app';
 import { en, spokenDegree, t } from '../../../test/i18n';
 import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from '../../../test/functional';
 import { seedFunctional, seedSettings } from '../../../test/seed';
@@ -112,14 +112,14 @@ describe('Degrees start page', () => {
     return { ...view, page: homePage(en['pager.train']) };
   }
 
-  const levelChip = (page: HTMLElement, n: number) => within(page).getByRole('button', { name: t('level.n', { n }) });
+  const levelChip = (page: HTMLElement, n: number) => within(page).getByRole('button', { name: chipName(t('level.n', { n })) });
 
-  it('shows the Start circle and the level 1 chip for a new user, with no helper text', async () => {
+  it('shows the Start circle and the level 1 chip for a new user, under one sentence on what it asks', async () => {
     const { page } = openDegrees();
     expect(within(page).getByRole('heading', { name: en['functional.title'] })).toBeInTheDocument();
     expect(within(page).getByRole('button', { name: en['start.begin'] })).toBeInTheDocument();
     expect(levelChip(page, 1)).toBeInTheDocument();
-    expect(page.querySelector('p')).toBeNull();
+    expect([...page.querySelectorAll('p')].map((p) => p.textContent)).toEqual([en['functional.goal.choose']]);
   });
 
   it('lists the eight levels with their degrees as hints, level 4 telling its wide register apart from level 3, the minor levels saying so, the chromatic ones with ♯ and ♭', async () => {

@@ -139,6 +139,7 @@ export default function Tuner({ volume, active }: TunerProps) {
             </button>
           </div>
         )}
+        {mic.status === 'idle' && <p className="text-center text-xs text-muted">{t('sing.micLocal')}</p>}
         {notice && (
           <p
             role={notice.tone === 'error' ? 'alert' : undefined}

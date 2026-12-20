@@ -1,12 +1,12 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { initialFlow, onboardingFlow, type FlowAction } from '../app/onboardingFlow';
+import { initialFlow, onboardingFlow, type FlowAction, type SetupVisit } from '../app/onboardingFlow';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
-import { unlockAudio } from '../../../core/audio/engine';
+import { playSequence, unlockAudio } from '../../../core/audio/engine';
 import { useI18n } from '../../../core/i18n';
 import { EXPERIENCES } from '../../../core/intervals/logic/levels';
-import type { Settings } from '../../../core/settings/logic/settings';
+import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../../../core/music/logic/voices';
-import { ArrowLeftIcon, CheckIcon, MicIcon, NoteIcon } from '../../../core/ui/components/icons';
+import { ArrowLeftIcon, CheckIcon, MicIcon, NoteIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import OnboardingPanel from './OnboardingPanel';
 import PlacementTest from './PlacementTest';
 import RangeCheck from './RangeCheck';
@@ -16,14 +16,14 @@ const card = (active: boolean) =>
   'relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-3 font-semibold short-landscape:min-h-14 short-landscape:py-1 ' +
   (active ? 'border-accent-strong bg-accent-soft text-accent-text' : 'border-line bg-surface text-ink hover:border-accent/60');
 
-/** Voice/range setup, then self-assessment or separate placement for listening and singing. */
-export default function Onboarding({ settings, rangeOnly = false, onDone }: {
+/** Listen first or set up singing (voice and range), then self-assessment or placement. `only`: a visit to one step. */
+export default function Onboarding({ settings, only = null, onDone }: {
   settings: Settings;
-  rangeOnly?: boolean;
+  only?: SetupVisit | null;
   onDone: (patch: Partial<Settings>) => void;
 }) {
   const { t } = useI18n();
-  const [flow, dispatch] = useReducer(onboardingFlow, settings, (initial) => initialFlow(initial, rangeOnly));
+  const [flow, dispatch] = useReducer(onboardingFlow, settings, (initial) => initialFlow(initial, only));
   const { step, range, useRange, voices } = flow;
   const { mic, registerFrameHandler } = useMicFrames();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -33,12 +33,12 @@ export default function Onboarding({ settings, rangeOnly = false, onDone }: {
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false;
-      if (rangeOnly) titleRef.current?.focus();
+      if (only) titleRef.current?.focus();
       return;
     }
     // Placement focuses its first replay button and the titles of subsequent parts.
     if (step !== 'placement') titleRef.current?.focus();
-  }, [rangeOnly, step]);
+  }, [only, step]);
 
   function send(action: FlowAction): void {
     const next = onboardingFlow(flow, action);
@@ -51,23 +51,28 @@ export default function Onboarding({ settings, rangeOnly = false, onDone }: {
     }
   }
 
-  const progress = step === 'level' || step === 'placement' ? 2 : 1;
+  const total = flow.path === 'sing' ? 3 : 2;
+  const progress = step === 'welcome' ? 1 : step === 'level' || step === 'placement' ? total : 2;
   const nominal = rangeForVoices(voices);
   const middle = Math.round((nominal.low + nominal.high) / 2);
   const initialRange = range ?? { low: middle - 6, high: middle + 6 };
+  function preview(midis: readonly number[]): void {
+    void unlockAudio();
+    void playSequence(midis, playOptions(settings)).catch(() => undefined);
+  }
   return (
     <section aria-labelledby="onboarding-title"
       className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 motion-safe:animate-rise short-landscape:max-w-2xl short-landscape:gap-1 short-landscape:py-1">
       <div className="grid min-h-11 grid-cols-[1fr_auto_1fr] items-center">
-        {step !== 'voice' ? (
+        {step !== 'welcome' ? (
           <button type="button" onClick={() => send({ type: 'back' })} aria-label={t('onboarding.back')}
             className="grid size-11 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink">
             <ArrowLeftIcon />
           </button>
         ) : <span />}
-        {!rangeOnly && (
-          <span className="flex items-center gap-2" role="img" aria-label={t('onboarding.progress', { n: progress, total: 2 })}>
-            {[1, 2].map((i) => (
+        {!only && (
+          <span className="flex items-center gap-2" role="img" aria-label={t('onboarding.progress', { n: progress, total })}>
+            {Array.from({ length: total }, (_, i) => i + 1).map((i) => (
               <span key={i} className={'h-2 rounded-full transition-all ' + (i === progress ? 'w-6 bg-accent' : 'w-2 ' + (i < progress ? 'bg-accent/60' : 'bg-line'))} />
             ))}
           </span>
@@ -77,6 +82,23 @@ export default function Onboarding({ settings, rangeOnly = false, onDone }: {
           {t('onboarding.skip')}
         </button>
       </div>
+
+      {step === 'welcome' && (
+        <OnboardingPanel title={t('onboarding.welcome')} titleRef={titleRef}>
+          <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-2">
+            {([['listen', 'start.goal.choose'], ['sing', 'start.goal.sing']] as const).map(([path, goal]) => (
+              <button key={path} type="button" onClick={() => send({ type: path })}
+                className="flex min-h-20 items-center gap-4 rounded-2xl border-2 border-line bg-surface px-4 py-3 text-left text-ink transition-colors hover:bg-surface-2">
+                <span className="shrink-0 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <SpeakerIcon />}</span>
+                <span>
+                  <span className="block font-semibold">{t(`onboarding.${path}`)}</span>
+                  <span className="block text-sm text-muted">{t(goal)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </OnboardingPanel>
+      )}
 
       {step === 'voice' && (
         <OnboardingPanel title={t('onboarding.voice')} titleRef={titleRef}>
@@ -102,7 +124,14 @@ export default function Onboarding({ settings, rangeOnly = false, onDone }: {
               </button>
             )}
           </div>
+          <p className="text-xs text-muted short-landscape:-my-1.5">{t('sing.micLocal')}</p>
           <div className="flex w-full flex-col items-center gap-3 short-landscape:flex-row short-landscape:justify-center">
+            <button type="button" onClick={() => {
+              const { low, high } = useRange && range ? range : nominal;
+              preview([low, high]);
+            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent-text hover:border-accent">
+              <SpeakerIcon /> {t('onboarding.preview')}
+            </button>
             <button type="button" onClick={() => {
               if (mic.status !== 'unsupported') void mic.start();
               send({ type: 'measure' });
@@ -119,8 +148,8 @@ export default function Onboarding({ settings, rangeOnly = false, onDone }: {
 
       {step === 'range' && (
         <RangeCheck micStatus={mic.status} onRestart={() => void mic.start()} titleRef={titleRef}
-          registerFrameHandler={registerFrameHandler} initialRange={initialRange}
-          onChooseVoice={rangeOnly ? undefined : () => send({ type: 'back' })} onMeasured={(measured) => send({ type: 'setRange', range: measured })} />
+          registerFrameHandler={registerFrameHandler} initialRange={initialRange} onPreview={preview}
+          onChooseVoice={only === 'range' ? undefined : () => send({ type: 'back' })} onMeasured={(measured) => send({ type: 'setRange', range: measured })} />
       )}
 
       {step === 'level' && (
