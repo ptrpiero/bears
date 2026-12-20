@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { deferredView, useIdlePreload } from './shell/app/deferredViews';
+import { deferredView, useIdlePreload } from './shared/app/deferredViews';
 import { PlayIcon } from './core/ui/components/icons';
 import { useTrainingBack } from './shell/app/useTrainingBack';
 import HomeScreen from './shell/components/HomeScreen';

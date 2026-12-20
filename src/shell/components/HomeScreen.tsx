@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { deferredView } from '../app/deferredViews';
+import { deferredView } from '../../shared/app/deferredViews';
 import { useI18n } from '../../core/i18n';
 import type { Settings } from '../../core/settings/logic/settings';
 import HomePager from './HomePager';
