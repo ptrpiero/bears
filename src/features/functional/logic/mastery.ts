@@ -28,8 +28,8 @@
  *
  * There is no minimum number of days (lesson of #108). Both rules read only the current stint at the level
  * (`currentStint`: the trailing run of the log logged at that level; `level` is written by the exercise): answers
- * given at another level, entries logged before `level` existed, and everything before the last such entry count for
- * nothing, for the answers total as for every window. A level is never offered on old evidence: going down and up
+ * given at another level and everything before the last one count for nothing, and answers without a level (a custom
+ * set) are skipped without ending the run, for the answers total as for every window. A level is never offered on old evidence: going down and up
  * again, or returning to a level days later, starts afresh. A degree never asked or answered enough fails on its own
  * (6 right need 6 entries).
  *
@@ -81,14 +81,15 @@ function isDegreeMastered(recent: readonly RecentAnswer[], degree: DegreeId, reg
 
 /**
  * The current stint at `level`: the trailing run of `recent` logged at that level, that is, everything after the last
- * entry logged at a different level (or without one). Both offers read only this evidence, so it is never old:
+ * entry logged at a different level. Entries without a level (a custom set) are left out: they neither count nor end it. Both offers read only this evidence, so it is never old:
  * going down and up again starts afresh, and so does returning to a level after days. The sing mastery rule (`sing.ts`)
  * reads its own log the same way.
  */
 export function currentStint<T extends { level?: number }>(recent: readonly T[], level: number): T[] {
-  let start = recent.length;
-  while (start > 0 && recent[start - 1]?.level === level) start--;
-  return recent.slice(start);
+  const numbered = recent.filter((entry) => entry.level !== undefined);
+  let start = numbered.length;
+  while (start > 0 && numbered[start - 1]?.level === level) start--;
+  return numbered.slice(start);
 }
 
 /** The answers both rules read: the current stint at the level, of the level's mode and degrees. */

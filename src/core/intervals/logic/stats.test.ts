@@ -14,6 +14,10 @@ import {
   emptyHistory,
   intervalTotals,
   isEmptyHistory,
+  levelTrend,
+  topConfusion,
+  CONFUSED_MIN,
+  type RecentResult,
   practiceTotals,
   perDirectionTotals,
   recordAttempt,
@@ -259,4 +263,34 @@ it('counts each direction independently and includes unattributed legacy attempt
   });
   expect(intervalTotals(history, 'choose', 'descending')).toMatchObject([{ id: 'M3', attempts: 1, correct: 0 }]);
   expect(practiceTotals(history, 'choose')).toMatchObject({ attempts: 3, correct: 2 });
+});
+
+describe('levelTrend', () => {
+  const at1: RecentResult = { practice: 'choose', level: 1, id: 'M3', direction: 'ascending', day: '2026-01-01', score: 1 };
+  const run = (n: number, patch: Partial<RecentResult> = {}) => Array.from({ length: n }, (): RecentResult => ({ ...at1, ...patch }));
+
+  it('compares the latest answers with as many before them at the same level', () => {
+    const recent = [...run(TREND_WINDOW / 2, { score: 0 }), ...run(TREND_WINDOW / 2), ...run(TREND_WINDOW)];
+    expect(levelTrend(recent)).toEqual({ level: 1, n: TREND_WINDOW, before: 50, latest: 100 });
+  });
+
+  it('never mixes levels or practices, and waits for both groups', () => {
+    const full = run(2 * TREND_WINDOW);
+    expect(levelTrend([])).toBeNull();
+    expect(levelTrend(full.slice(1))).toBeNull();
+    expect(levelTrend([...full, ...run(1, { level: 2 })])).toBeNull();
+    const others = [...run(30, { practice: 'sing', score: 0 }), ...run(5, { level: undefined, score: 0 })];
+    expect(levelTrend([...full, ...others])).toMatchObject({ level: 1, before: 100, latest: 100 });
+  });
+});
+
+describe('topConfusion', () => {
+  const miss = (asked: 'M3' | 'P5', chosen: 'P8' | 'P4', times: number) =>
+    Array.from({ length: times }, () => ({ practice: 'choose' as const, intervalId: asked, correct: false, chosen, date: at('2026-01-01') }));
+
+  it('gives the pair mixed up most, once it is more than a slip', () => {
+    expect(topConfusion(miss('M3', 'P8', CONFUSED_MIN - 1).reduce(recordAttempt, emptyHistory()))).toBeNull();
+    const history = [...miss('M3', 'P8', CONFUSED_MIN), ...miss('P5', 'P4', CONFUSED_MIN + 1)].reduce(recordAttempt, emptyHistory());
+    expect([...(topConfusion(history) ?? [])].sort()).toEqual(['P4', 'P5']);
+  });
 });

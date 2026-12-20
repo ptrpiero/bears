@@ -304,10 +304,10 @@ describe('currentStint', () => {
     expect(currentStint([], 2)).toEqual([]);
   });
 
-  it('stops at an entry without a level', () => {
+  it('skips the entries without a level: a custom set leaves the stint as it was', () => {
     const noLevel: RecentAnswer = { mode: 'major', kind: 'degree', asked: '1', answered: '1', right: true };
     const log = [entry('1', '1', 2), noLevel, entry('3', '3', 2)];
-    expect(currentStint(log, 2)).toEqual([log[2]]);
+    expect(currentStint(log, 2)).toEqual([log[0], log[2]]);
   });
 
   it('keeps mastery evidence of an earlier stint out: going down and up again starts afresh', () => {

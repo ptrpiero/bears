@@ -144,6 +144,29 @@ export function confusedWith(history: StatsHistory, id: IntervalId, limit = 3) {
     .sort((a, b) => b.count - a.count || INTERVAL_IDS.indexOf(a.id) - INTERVAL_IDS.indexOf(b.id)).slice(0, limit);
 }
 
+/** The pair mixed up most, in either order, once it happened `CONFUSED_MIN` times; null before that. */
+export function topConfusion(history: StatsHistory): [IntervalId, IntervalId] | null {
+  let top: { pair: [IntervalId, IntervalId]; count: number } | null = null;
+  for (const id of INTERVAL_IDS) {
+    const other = confusedWith(history, id, 1)[0];
+    if (other && other.count >= CONFUSED_MIN && other.count > (top?.count ?? 0)) top = { pair: [id, other.id], count: other.count };
+  }
+  return top && top.pair;
+}
+
+/**
+ * The listening score of the latest `TREND_WINDOW` answers at the last numbered level and of the same number before them:
+ * a level fixes the directions and the choices, so only answers given at one level are compared. Null without both groups.
+ */
+export function levelTrend(recent: readonly RecentResult[]): { level: LevelNumber; n: number; before: number; latest: number } | null {
+  const level = recent.filter((r) => r.practice === 'choose' && r.level !== undefined).at(-1)?.level;
+  if (level === undefined) return null;
+  const scores = recent.filter((r) => r.practice === 'choose' && r.level === level).slice(-2 * TREND_WINDOW).map((r) => r.score);
+  if (scores.length < 2 * TREND_WINDOW) return null;
+  const percent = (group: readonly number[]) => (group.reduce((sum, score) => sum + score, 0) / group.length) * 100;
+  return { level, n: TREND_WINDOW, before: percent(scores.slice(0, TREND_WINDOW)), latest: percent(scores.slice(TREND_WINDOW)) };
+}
+
 function validCents(value: unknown): value is number {
   return typeof value === 'number' && Math.abs(value) <= 100;
 }
