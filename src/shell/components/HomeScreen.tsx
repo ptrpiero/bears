@@ -36,8 +36,10 @@ export default function HomeScreen({ page, onDomainChange, onPageChange, trainin
         label: t('pager.train'),
         icon: <WaveIcon />,
         render: () => (
-          <>
-            <div className="mx-auto w-full max-w-xs pt-4 short-landscape:pt-1 short-portrait:pt-2">
+          // One setup column: the domain, the mode and what they ask, then Start. Sideways, three columns: the switches,
+          // the choices, Start (the sections of `training` and `degrees` dissolve into this grid).
+          <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center-safe gap-3 py-4 short-portrait:gap-2 short-portrait:py-2 short-landscape:grid short-landscape:max-w-3xl short-landscape:grid-cols-[minmax(10rem,1fr)_minmax(0,1.3fr)_auto] short-landscape:content-center-safe short-landscape:gap-x-5 short-landscape:gap-y-2 short-landscape:py-1">
+            <div className="w-full short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:self-end">
               <Segmented
                 name="training-domain"
                 label={t('pager.train')}
@@ -50,7 +52,7 @@ export default function HomeScreen({ page, onDomainChange, onPageChange, trainin
               />
             </div>
             {settings.trainingDomain === 'degrees' ? degrees : training}
-          </>
+          </div>
         ),
       },
       { label: t('pager.piano'), icon: <PianoIcon />, render: active => show(2, active) ? <Piano settings={settings} active={active} replay={pianoReplay} /> : null },

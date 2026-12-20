@@ -29,7 +29,7 @@ export default function StartButton({ onStart, buttonRef, onPrepare }: StartButt
       onClick={onStart}
       onFocus={onPrepare}
       onPointerEnter={onPrepare}
-      className="group relative grid size-44 shrink-0 place-items-center rounded-full outline-offset-8 short-landscape:size-36"
+      className="group relative grid size-44 shrink-0 place-items-center rounded-full outline-offset-8 short-portrait:size-36 tiny-portrait:size-28 short-landscape:size-32"
     >
       <span aria-hidden="true" className="absolute inset-0 rounded-full bg-accent/25 motion-safe:animate-ring" />
       <span

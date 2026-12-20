@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { chipName, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from '../../../test/app';
 import { customSpec, listeningRange, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, MIN_CUSTOM_DEGREES, rightAnswer, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, type DegreeId } from '../../../test/functional';
 import { rangeForVoices } from '../../../core/music/logic/voices';
 import { MAX_POINTS } from '../../../core/singing/logic/points';
@@ -11,7 +11,7 @@ import { degreeName, en, spokenDegree, t } from '../../../test/i18n';
 import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const degreesPage = () => homePage(en['pager.train']);
-const levelChip = (name: string) => within(degreesPage()).getByRole('button', { name });
+const levelChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name) });
 const levelSheet = () => within(dialog(en['start.level']));
 const customRadio = () => levelSheet().getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) });
 const customSheetTitle = () => en['functional.custom.title'];

@@ -2,14 +2,17 @@ import { useReducer, useRef, useState } from 'react';
 import { playInterval, stopAll, unlockAudio } from '../../../core/audio/engine';
 import { SHARE_WINDOW, type Item } from '../../../core/intervals/logic/adaptive';
 import { afterQuestion, dueIntervals, scheduleConfusion, type Review } from '../logic/confusion';
-import type { IntervalId } from '../../../core/intervals/logic/intervals';
+import { sortIntervalIds, type IntervalId } from '../../../core/intervals/logic/intervals';
 import { resolveIntervals } from '../../../core/intervals/logic/levels';
 import { poolKey, questionPool } from '../../../core/intervals/logic/pool';
-import { comparisonQuestion, generateQuestion, type Question, type Rng } from '../../../core/intervals/logic/question';
+import { comparisonQuestion, generateQuestion, matchedPair, type Question, type Rng } from '../../../core/intervals/logic/question';
 import type { Aid } from '../../../core/intervals/logic/score';
+import { practiceTotals } from '../../../core/intervals/logic/stats';
+import { isIntroRound } from '../../../shared/logic/intro';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from '../../../core/intervals/logic/session';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
-import { INITIAL_ROUND_STATE, roundReducer } from './round';
+import { addAnswer, addSkip, EMPTY_SET, isSetDone, type IntervalPair, type PracticeSet } from '../logic/set';
+import { INITIAL_ROUND_STATE, roundReducer, type RoundPurpose } from './round';
 import { useLevelSuggestion } from './useLevelSuggestion';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
 import type { PersistentState } from '../../../core/storage/app/usePersistentState';
@@ -19,6 +22,13 @@ import { useSingRound } from './useSingRound';
 interface IntervalTrainingInputs extends Pick<PersistentState, 'settings' | 'setSettings' | 'history' | 'adaptive' | 'recordResult' | 'notePitch'> {
   onResultRecorded: (date: Date) => void;
   rng?: Rng;
+}
+
+/** A set in progress or, once `recap`, over. With `pair` it asks only those two intervals, unscored. */
+interface SetState {
+  tally: PracticeSet;
+  pair: IntervalPair | null;
+  recap: boolean;
 }
 
 /** Owns an Intervals session. The caller persists results and coordinates navigation with the other domain. */
@@ -31,6 +41,7 @@ export function useIntervalTraining({
   // Totals of the exercise session, in memory only.
   const [stats, setStats] = useState<SessionTotals>(EMPTY_SESSION);
   const answered = useRef(false);
+  const [set, setSet] = useState<SetState | null>(null);
   const playback = usePlayback();
   const { mic, registerFrameHandler } = useMicFrames();
 
@@ -50,9 +61,11 @@ export function useIntervalTraining({
   const { suggestion, dismiss: dismissSuggestion } = useLevelSuggestion({
     settings,
     history,
-    roundDone,
+    roundDone: roundDone && round.purpose === 'scored',
   });
-  const intervals = resolveIntervals(settings.level, settings.customIntervals);
+  const intervals = round?.purpose === 'pair' && set?.pair ? sortIntervalIds(set.pair) : resolveIntervals(settings.level, settings.customIntervals);
+
+  const intro = isIntroRound(practiceTotals(history, 'choose').attempts, round?.purpose === 'scored' && round.answer !== null);
 
   function newQuestion(s: Settings, previousStart: number | null): Question {
     const key = poolKey(s) + '|' + (s.practice === 'sing' ? s.singLevel : s.level);
@@ -72,15 +85,62 @@ export function useIntervalTraining({
     return question;
   }
 
-  function start(): void {
+  /** Another go at two intervals, whichever comes: the level's directions, a root other than the last. */
+  function pairQuestion(s: Settings, pair: IntervalPair): Question {
+    const { mode, directions } = questionPool(s);
+    return generateQuestion({ intervals: pair, mode, directions, previousStart: round?.question.startMidi ?? null, rng });
+  }
+
+  /** Opens a round: it plays at once, or waits for the play button with autoPlay off (no audio over the screen reader's speech). */
+  function open(question: Question, s: Settings, purpose: RoundPurpose): void {
+    answered.current = false;
+    dispatch({ type: 'new', question, played: s.autoPlay, purpose });
+    if (s.autoPlay) playback.playOpening(question, s);
+    else if (round) playback.stop();
+  }
+
+  function begin(s: Settings, next: SetState | null): void {
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
-    if (settings.practice === 'sing') void mic.start();
-    const question = newQuestion(settings, null);
+    if (s.practice === 'sing') void mic.start();
     setStats(EMPTY_SESSION);
-    answered.current = false;
-    dispatch({ type: 'new', question, played: settings.autoPlay });
-    if (settings.autoPlay) playback.playOpening(question, settings);
+    setSet(next);
+    if (next?.pair) open(pairQuestion(s, next.pair), s, 'pair');
+    else open(newQuestion(s, null), s, 'scored');
+  }
+
+  function start(): void {
+    begin(settings, null);
+  }
+
+  /** A set of `SET_SIZE` listening questions, on the whole level or on one pair, that ends with a recap. */
+  function startSet(pair: IntervalPair | null = null): void {
+    sing.leave();
+    mic.stop();
+    const listening: Settings = { ...settings, practice: 'choose' };
+    if (singing) setSettings(listening);
+    begin(listening, { tally: EMPTY_SET, pair, recap: false });
+  }
+
+  /** Without a usable microphone: the same session goes on by ear. */
+  function listenInstead(): void {
+    sing.leave();
+    mic.stop();
+    const listening: Settings = { ...settings, practice: 'choose' };
+    setSettings(listening);
+    begin(listening, null);
+  }
+
+  /** Another go after a miss, on a new root: one of the two intervals mixed up. It counts for nothing. */
+  function retry(): void {
+    if (!round?.answer || round.answer === round.question.intervalId) return;
+    const { intervalId, direction, startMidi } = round.question;
+    open(generateQuestion({ intervals: [intervalId, round.answer], mode: direction, previousStart: startMidi, rng }), settings, 'retry');
+  }
+
+  /** The interval chosen, then the one asked, from the same root. */
+  function comparePair(): void {
+    if (round?.answer) playback.playPair(matchedPair(round.question, round.answer, round.question.intervalId), settings);
   }
 
   function replay(): void {
@@ -104,15 +164,21 @@ export function useIntervalTraining({
 
   function next(s: Settings = settings): void {
     sing.leave();
-    const question = newQuestion(s, round?.question.startMidi ?? null);
-    // With autoPlay off the question waits for the play button (no audio over the screen reader's speech).
-    answered.current = false;
-    dispatch({ type: 'new', question, played: s.autoPlay });
-    if (s.autoPlay) {
-      playback.playOpening(question, s);
-    } else {
-      playback.stop();
+    if (set && round) {
+      // A question left unanswered is a skip; a retry is an extra and never moves the set on.
+      const tally = round.purpose !== 'retry' && !answered.current ? addSkip(set.tally) : set.tally;
+      const recap = isSetDone(tally);
+      setSet({ ...set, tally, recap });
+      if (recap) {
+        playback.stop();
+        return;
+      }
+      if (set.pair) {
+        open(pairQuestion(s, set.pair), s, 'pair');
+        return;
+      }
     }
+    open(newQuestion(s, round?.question.startMidi ?? null), s, 'scored');
   }
 
   function answer(id: IntervalId): void {
@@ -126,8 +192,9 @@ export function useIntervalTraining({
     answered.current = true;
     const correct = id === round.question.intervalId;
     dispatch({ type: 'answer', answer: id });
-    recordResult(round.question, { practice: 'choose', correct, chosen: id });
-    if (!correct) {
+    if (set && round.purpose !== 'retry') setSet({ ...set, tally: addAnswer(set.tally, round.question.intervalId, id) });
+    if (round.purpose === 'scored') recordResult(round.question, { practice: 'choose', correct, chosen: id });
+    if (!correct && round.purpose === 'scored') {
       const draw = draws.current;
       draw.queue = scheduleConfusion(draw.queue, round.question, id, draw.round);
     }
@@ -138,7 +205,7 @@ export function useIntervalTraining({
     const next = { ...settings, ...(patch.voices ? { measuredRange: null } : {}), ...patch };
     setSettings(next);
     if (next.practice !== 'sing') mic.stop();
-    if (round && poolKey(next) !== poolKey(settings)) {
+    if (round?.purpose === 'scored' && !set?.recap && poolKey(next) !== poolKey(settings)) {
       // A new question from the new pool; it does not play while the sheet is open.
       sing.leave();
       playback.stop();
@@ -158,6 +225,7 @@ export function useIntervalTraining({
     sing.leave();
     playback.stop();
     mic.stop();
+    setSet(null);
     dispatch({ type: 'home' });
   }
 
@@ -181,7 +249,7 @@ export function useIntervalTraining({
   }
 
   return {
-    round, lastQuestion, stats, playback, sing, mic, registerFrameHandler, singing, intervals, suggestion,
+    round, lastQuestion, stats, set, intro, startSet, listenInstead, retry, comparePair, playback, sing, mic, registerFrameHandler, singing, intervals, suggestion,
     start, replay, aid, compare, next, answer, updateSettings, acceptSuggestion, dismissSuggestion, home,
     attempt, replayLast, stopReplay: stopAll, clearReviewQueue,
   };

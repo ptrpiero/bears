@@ -4,4 +4,5 @@
  * re-exported here, or it would join the startup bundle.
  */
 export { useIntervalTraining } from './app/useIntervalTraining';
+export type { IntervalPair } from './logic/set';
 export { default as Start } from './components/Start';

@@ -48,7 +48,7 @@ describe('listening flow', () => {
     const group = screen.getByRole('group', { name: translate('answers.group') });
     expect(group).toHaveClass('short-landscape:grid-cols-4');
     const live = container.querySelector('section [aria-live="polite"][aria-atomic="true"]');
-    expect(live?.parentElement).toHaveClass('min-h-24', 'max-[360px]:min-h-34', 'short-landscape:min-h-[5.5rem]');
+    expect(live?.parentElement).toHaveClass('min-h-28', 'max-[360px]:min-h-34', 'short-landscape:min-h-22.5');
     expect(live).toBeEmptyDOMElement();
     await user.click(within(group).getByRole('button', { name: new RegExp(translate('interval.P8.name')) }));
     const was = translate('exercise.was', {
@@ -123,6 +123,15 @@ describe('listening flow', () => {
     await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
     await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
     expect(questions.lastCall().due).toContainEqual({ intervalId: 'P8', direction: 'ascending' });
+  });
+
+  it('says how far apart the two intervals are where the answers do not', async () => {
+    seedSettings({ practice: 'choose', level: 4 });
+    questions.push(question('M3', 60, 'ascending'));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    await answer(user, 'P5');
+    expect(screen.getByText(t.plural('exercise.gap', 4, { chosen: 7 }), { exact: false })).toBeInTheDocument();
   });
 
   it(`suggests the lower level after ${downWindow} wrong answers in a row; accepting switches level`, async () => {

@@ -53,6 +53,8 @@ interface FunctionalSingExerciseProps {
   suggestion: FunctionalSuggestion | null;
   onAcceptSuggestion: () => void;
   onDismissSuggestion: () => void;
+  /** Goes on by ear when the microphone cannot be used. */
+  onListen: () => void;
   /** A recording starts: playback must stop. */
   onRecordStart: () => void;
   /** The recording ended (evaluated, without a voice, or dropped). */
@@ -161,6 +163,7 @@ export default function FunctionalSingExercise({
   suggestion,
   onAcceptSuggestion,
   onDismissSuggestion,
+  onListen,
   onRecordStart,
   onRecordEnd,
   onAttempt,
@@ -233,7 +236,7 @@ export default function FunctionalSingExercise({
         <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:gap-2 short-landscape:py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 flex-col items-start gap-2">
-              <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
+              <p className="text-sm font-medium text-muted">{levelBadge}</p>
               <h2 id="functional-sing-title" className="font-display text-2xl leading-tight font-bold text-balance max-[360px]:text-xl lg:text-3xl">
                 <Spoken
                   visible={t('functional.sing', { degree: degreeSymbol(question.degree) })}
@@ -317,6 +320,7 @@ export default function FunctionalSingExercise({
             canRecord={mic.status !== 'requesting' && mic.status !== 'unsupported'}
             ringRef={ringRef}
             holdRingRef={holdRingRef}
+            recovery={{ onListen, onHear: onResolution }}
             onToggle={() => void attempt.toggle()}
             onNext={onNext}
           />

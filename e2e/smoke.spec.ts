@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { en, expectNoHorizontalOverflow } from './helpers';
+import { en, expectNoHorizontalOverflow, setUpSinging } from './helpers';
 import { home } from './pages/home';
 
 test.describe('smoke @layout @engines', () => {
@@ -66,6 +66,7 @@ test.describe('short landscape @landscape', () => {
   test('onboarding: the voice cards are visible without scrolling', async ({ page, seed }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
+    await setUpSinging(page);
     const cards = page.getByRole('group', { name: en['start.voice'] }).getByRole('checkbox');
     await expect(cards).toHaveCount(4);
     for (const card of await cards.all()) await expect(card).toBeInViewport();

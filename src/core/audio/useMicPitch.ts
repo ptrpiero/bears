@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MicStatus } from '../singing/logic/mic';
+import { micFailure, type MicStatus } from '../singing/logic/mic';
 import { audioIsHidden, getAudioContextCtor, resumeWithin, setAudioSession, watchContext } from '../../shared/audio/context';
 import { ANALYSIS_BUFFER_SIZE, detectPitch, rms, type PitchResult } from '../../shared/audio/pitch';
 
@@ -131,8 +131,7 @@ export function useMicPitch(onFrame: FrameHandler): {
       if (current?.abort.signal.aborted) return false;
       if (current) release();
       else setAudioSession('playback');
-      const name = error instanceof DOMException ? error.name : '';
-      setStatus(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : 'error');
+      setStatus(micFailure(error instanceof DOMException ? error.name : ''));
       return false;
     }
   }, [release, stop]);

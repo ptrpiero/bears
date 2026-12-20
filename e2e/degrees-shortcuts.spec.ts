@@ -28,8 +28,11 @@ test('degrees: a digit answers, then compares, while the focus is inside the exe
   await expect(ex.next).toBeFocused();
 
   const lit = await ex.recordLit();
-  await page.keyboard.press(last);
-  await expect.poll(lit.read).toContain(last);
+  // A tap right after the answer is taken for a double tap: press until the comparison starts.
+  await expect(async () => {
+    await page.keyboard.press(last);
+    expect(await lit.read()).toContain(last);
+  }).toPass();
   await expect(ex.lit).toHaveCount(0);
 });
 

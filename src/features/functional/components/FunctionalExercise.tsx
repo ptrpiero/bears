@@ -47,6 +47,13 @@ interface FunctionalExerciseProps {
   onAnswer: (degree: DegreeId) => void;
   /** Takes back the last degree of the melody strip. */
   onUndo: () => void;
+  /** Whether a melody waits for Check (the setting) instead of its last note. */
+  melodyCheck: boolean;
+  onCheck: () => void;
+  /** Plays the step of the melody around its note `index`. */
+  onStep: (index: number) => void;
+  /** One of the first rounds: a line of help before and after the answer. */
+  intro: boolean;
   onNext: () => void;
   onAcceptSuggestion: () => void;
   onDismissSuggestion: () => void;
@@ -84,16 +91,16 @@ export function PlayButton({
     >
       <span
         className={`grid place-items-center rounded-full border-2 transition group-active:scale-95 ${
-          large ? 'size-20 text-3xl lg:size-28 lg:text-4xl' : 'size-15 text-2xl lg:size-22 lg:text-3xl'
+          large ? 'size-20 text-3xl lg:size-28 lg:text-4xl short-landscape:max-[36rem]:size-17' : 'size-15 text-2xl lg:size-22 lg:text-3xl'
         } ${
           playing
             ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
-            : 'border-accent/50 bg-accent-soft text-accent-text group-hover:border-accent'
+            : 'border-accent/50 bg-accent-soft text-accent-text group-hover:bg-accent/20'
         }`}
       >
         {playing ? <span className={large ? undefined : 'scale-75'}><Waveform /></span> : icon}
       </span>
-      <span className="text-sm font-semibold text-accent-text lg:text-base">{label}</span>
+      <span className="text-center text-sm font-semibold text-accent-text lg:text-base short-landscape:max-[36rem]:max-w-20 short-landscape:max-[36rem]:text-xs short-landscape:max-[36rem]:leading-tight">{label}</span>
     </button>
   );
 }
@@ -152,7 +159,7 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
       onClick={onClick}
       aria-label={playing ? t('exercise.playing', { label }) : label}
       className={`flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-2 text-xs font-bold transition-colors ${
-        playing ? 'border-transparent bg-brand text-accent-ink' : 'border-line text-accent-text hover:border-accent'
+        playing ? 'border-transparent bg-brand text-accent-ink' : 'border-line text-accent-text hover:bg-accent-soft'
       }`}
     >
       {playing ? (
@@ -225,6 +232,10 @@ export default function FunctionalExercise({
   onCompare,
   onAnswer,
   onUndo,
+  melodyCheck,
+  onCheck,
+  onStep,
+  intro,
   onNext,
   onAcceptSuggestion,
   onDismissSuggestion,
@@ -256,6 +267,12 @@ export default function FunctionalExercise({
       : { visible: degreeSymbol(degree), spoken: spokenDegree(degree) };
   const was = said(question.degree, chord?.inverted);
   const chosen = answer === null ? null : said(answer);
+  // The first rounds say what the cadence set up: where home is, and that the replay beside goes there.
+  const home = said('1');
+  const homeward = (way: 'visible' | 'spoken') =>
+    question.degree === '1' ? t('functional.home', { home: home[way] }) : t('functional.homeward', { home: home[way], degree: said(question.degree)[way] });
+  const hint = melody && !melodyCheck ? 'functional.melody.lastSubmits' : intro ? 'exercise.replayHint' : null;
+  const full = melody !== null && entries.length === melody.length;
   // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
   // An offer (up or down) that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
   const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
@@ -326,13 +343,13 @@ export default function FunctionalExercise({
 
         <div className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 ${melody ? 'short-landscape:py-2' : 'short-landscape:py-3'} ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null || melody ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
-            <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
+            <p className="text-sm font-medium text-muted">{levelBadge}</p>
             <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
               {t(melody ? 'functional.melody.question' : chord ? 'functional.chord.question' : 'functional.question')}
             </h2>
           </div>
 
-          <div className="flex items-end justify-center gap-6">
+          <div className="flex items-end justify-center gap-6 short-landscape:max-[36rem]:gap-1">
             <PlayButton
               label={t('functional.cadence')}
               icon={<CadenceIcon />}
@@ -358,7 +375,7 @@ export default function FunctionalExercise({
         </div>
 
         {/* Under the card, so it sits right above the keys on phones and fits beside them in short landscape. */}
-        {melody && <MelodyStrip key={round.id} length={melody.length} entries={entries} results={results} onUndo={onUndo} />}
+        {melody && <MelodyStrip key={round.id} targets={melody} entries={entries} results={results} onUndo={onUndo} onStep={onStep} />}
       </div>
 
       <div className={`flex flex-1 flex-col gap-4 short-landscape:gap-2 ${offer ? 'short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2' : ''}`}>
@@ -377,14 +394,15 @@ export default function FunctionalExercise({
         <div className="mt-auto flex flex-col gap-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] short-landscape:gap-2 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)] lg:mt-2 lg:pb-0">
           {/* The same height before and after the answer (the card fits the 44 px button), so Next does not move. */}
           <div
-            className={`min-h-18 short-landscape:min-h-16 ${
+            className={`${intro && !melody ? 'min-h-24' : 'min-h-18'} short-landscape:min-h-16 ${
               answered
                 ? `flex animate-rise items-center gap-3 rounded-2xl border bg-surface p-3 text-ink motion-reduce:animate-none short-landscape:py-2 ${
                     correct ? 'border-success/50' : 'border-danger/50'
                   }`
-                : ''
+                : 'grid'
             }`}
           >
+            {!answered && hint && <p className="col-start-1 row-start-1 self-center text-center text-sm text-muted">{t(hint)}</p>}
             <div aria-live="polite" aria-atomic="true" className="min-w-0 flex-1">
               {answered && (
                 <div className="flex items-center gap-3">
@@ -414,6 +432,14 @@ export default function FunctionalExercise({
                         </span>
                       </>
                     )}
+                    {intro && !melody && (
+                      <>
+                        {' '}
+                        <span className="block text-sm text-muted short-landscape:sr-only">
+                          <Spoken visible={homeward('visible')} spoken={homeward('spoken')} />
+                        </span>
+                      </>
+                    )}
                   </p>
                 </div>
               )}
@@ -436,6 +462,14 @@ export default function FunctionalExercise({
               className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
             >
               {t('exercise.next')} <ArrowRightIcon />
+            </button>
+          ) : full ? (
+            <button
+              type="button"
+              onClick={onCheck}
+              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
+            >
+              {t('functional.melody.check')} <CheckIcon />
             </button>
           ) : (
             <button

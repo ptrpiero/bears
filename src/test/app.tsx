@@ -15,6 +15,9 @@ export function renderApp() {
   return { user, ...view };
 }
 
+/** The name of a setup chip: its value, then what it holds ("Level 1 · 3 intervals"); `label`: the setting it names. */
+export const chipName = (value: string, label?: string) => new RegExp(`^${label ? `${escapeRegExp(label)}: ` : ''}${escapeRegExp(value)}( |$)`);
+
 /** A page of the home pager, by its tab label. */
 export function homePage(label: string): HTMLElement {
   return screen.getByRole('tabpanel', { name: label });

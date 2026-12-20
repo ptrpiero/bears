@@ -123,7 +123,8 @@ describe('Degrees exercise in minor', () => {
     await user.click(degreeKey('b3'));
     const live = visible(t('functional.was', { degree: degreeSymbol('b7') })).closest('[aria-live]') as HTMLElement;
     expect(live).toHaveTextContent(spokenDegree('b7'));
-    expect(live.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(2);
+    // The degree asked, the one chosen and, in the first rounds, the line on the way home.
+    expect(live.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(3);
   });
 
   it('records minor answers in the minor bucket, against major, at the level', async () => {

@@ -7,7 +7,8 @@ import { HoldRing } from './SingFeedback';
 /**
  * Singing controls (in flow in short landscape, sticky on portrait phones): the microphone message (or "it hears nothing"),
  * then the record button (with its volume ring and, while recording, the hold ring) and Skip; once the round is resolved, Retry and
- * Next, which gets the focus.
+ * Next, which gets the focus. When the microphone cannot be used, `recovery` replaces the record button with what to do
+ * next: try again, go on by ear, or hear the answer (nothing is graded).
  */
 export default function RecordBar({
   shortcuts = false,
@@ -20,6 +21,7 @@ export default function RecordBar({
   canRecord,
   ringRef,
   holdRingRef,
+  recovery,
   onToggle,
   onNext,
 }: {
@@ -41,6 +43,8 @@ export default function RecordBar({
   ringRef: RefObject<HTMLSpanElement | null>;
   /** How long the note has been held, written by the live meters. */
   holdRingRef: RefObject<SVGSVGElement | null>;
+  /** The ways on without a microphone. */
+  recovery?: { onListen: () => void; onHear: () => void };
   onToggle: () => void;
   onNext: () => void;
 }) {
@@ -70,7 +74,27 @@ export default function RecordBar({
         </p>
       )}
 
-      {resolved && !recording ? (
+      {recovery && notice?.tone === 'error' && !resolved ? (
+        <div className="flex flex-col gap-2">
+          {notice.key !== 'sing.micUnsupported' && (
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-keyshortcuts={shortcuts ? 'R' : undefined}
+              className="inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-brand px-4 font-bold text-accent-ink short-landscape:min-h-11"
+            >
+              <MicIcon /> {t('sing.retry')}
+            </button>
+          )}
+          <div className="flex flex-wrap items-center justify-center gap-x-2">
+            {([['sing.listenInstead', recovery.onListen], ['sing.hearAnswer', recovery.onHear], ['sing.skip', onNext]] as const).map(([key, onClick]) => (
+              <button key={key} type="button" onClick={onClick} className="min-h-11 rounded-xl px-2 text-sm font-semibold text-accent-text hover:bg-surface-2">
+                {t(key)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : resolved && !recording ? (
         <div className="flex gap-3">
           <button
             type="button"

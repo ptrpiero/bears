@@ -18,11 +18,13 @@ interface SessionBarProps {
   stats: SessionScore;
   /** Singing: the stars collected (`points` of `maxPoints`) are shown instead of the right answers. */
   stars?: boolean;
+  /** Shown instead of the score: where a set is, or that the round is not scored. */
+  label?: string;
   onHome: () => void;
 }
 
-/** Top bar of the exercises (intervals and degrees): back to the start and session score. */
-export default function SessionBar({ stats, stars = false, onHome }: SessionBarProps) {
+/** Top bar of the exercises (intervals and degrees): back to the start and session score, plain text since it opens nothing. */
+export default function SessionBar({ stats, stars = false, label, onHome }: SessionBarProps) {
   const { t, language } = useI18n();
   const accuracy = stats.answered > 0 ? Math.round((stats.correct / stats.answered) * 100) : null;
   return (
@@ -36,9 +38,11 @@ export default function SessionBar({ stats, stars = false, onHome }: SessionBarP
       </button>
       <div className="relative flex items-center gap-2">
         {/* Read before the score, which alone ("2/3 · 67%") would have no context. */}
-        <span className="sr-only">{t('exercise.stats')}</span>
-        {stars ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
+        {label === undefined && <span className="sr-only">{t('exercise.stats')}</span>}
+        {label !== undefined ? (
+          <span className="font-semibold text-muted tabular-nums">{label}</span>
+        ) : stars ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
             <StarIcon filled className="text-secondary" />
             <span>
               {stats.points ?? 0}
@@ -46,7 +50,7 @@ export default function SessionBar({ stats, stars = false, onHome }: SessionBarP
             </span>
           </span>
         ) : (
-          <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
+          <span className="font-semibold tabular-nums">
             {stats.correct}/{stats.answered}
             {accuracy !== null && <span className="font-normal text-muted"> · {formatPercent(language, accuracy)}</span>}
           </span>

@@ -122,6 +122,19 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
               onChange={(next) => onChange({ accidentals: next })}
             />
           </div>
+          <div className="space-y-2 pt-1">
+            <p className="text-sm font-medium">{t('settings.names')}</p>
+            <Segmented
+              name={`${nameBase}-interval-names`}
+              label={t('settings.names')}
+              value={settings.intervalNames}
+              options={[
+                { id: 'short', label: t('settings.namesShort') },
+                { id: 'full', label: t('settings.namesFull') },
+              ]}
+              onChange={(intervalNames) => onChange({ intervalNames })}
+            />
+          </div>
         </Fieldset>
 
         {showMode && (
@@ -217,6 +230,17 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
               onChange={(v) => onChange({ autoPlay: v === 'on' })}
             />
           </div>
+          <p className="pt-1 text-sm font-medium">{t('settings.melodyCheck')}</p>
+          <Segmented
+            name={`${nameBase}-melody-check`}
+            label={t('settings.melodyCheck')}
+            value={settings.melodyCheck ? 'on' : 'off'}
+            options={[
+              { id: 'off', label: t('settings.melodyCheckOff') },
+              { id: 'on', label: t('settings.melodyCheckOn') },
+            ]}
+            onChange={(v) => onChange({ melodyCheck: v === 'on' })}
+          />
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
               <label htmlFor={volumeId} className="font-medium">

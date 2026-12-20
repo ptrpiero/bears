@@ -1,3 +1,4 @@
+import { INTRO_ROUNDS } from '../../../shared/logic/intro';
 import { act, screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import type { Settings } from '../../../core/settings/logic/settings';
@@ -47,6 +48,9 @@ async function startDegrees(language: Language = 'en'): Promise<UserEvent> {
 
 /** `a` comes before `b` in the document (the tab order of buttons without tabindex). */
 const before = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+/** Past the rounds that add a line of help. */
+const seedPastIntro = () => seedFunctional({ answers: Array.from({ length: INTRO_ROUNDS }, () => rightAnswer('1')) });
 
 describe('Degrees with a screen reader', () => {
   let settings: Settings;
@@ -227,7 +231,15 @@ describe('Degrees with a screen reader', () => {
       expect(banner.contains(button(t('exercise.suggestionAccept', { n: 2 })))).toBe(true);
     });
 
+    it('the first rounds add where home is, degrees in words', async () => {
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees();
+      await user.click(degreeKey('5'));
+      expect(resultRegions(t('functional.was', { degree: '5' }))[0]).toHaveTextContent(t('functional.homeward', { home: '1', degree: '5' }));
+    });
+
     it('a right answer says only "Correct! It was 5", with no second sentence', async () => {
+      seedPastIntro();
       functionalQuestions.push(fq('5'));
       const user = await startDegrees();
       await user.click(degreeKey('5'));
@@ -237,6 +249,7 @@ describe('Degrees with a screen reader', () => {
 
     it.each(LANGUAGES)('a wrong answer reads as two separate sentences in %s', async (language) => {
       seedSettings({ autoPlay: false, language });
+      seedPastIntro();
       const tl = createT(language);
       expect(DICTIONARIES[language]['exercise.wrong']).toMatch(/[.!?]$/);
       functionalQuestions.push(fq('3'));

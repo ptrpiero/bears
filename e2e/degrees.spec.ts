@@ -91,12 +91,14 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   await expect.poll(lit.read).toEqual(litKeys);
   await expect(ex.lit).toHaveCount(0);
   await expect(ex.resolution).toHaveAccessibleName(t('functional.resolution', { path: resolutionSpoken(path) }));
+  // One of the first rounds: the way home closes the feedback.
+  const homeward = asked === '1' ? t('functional.home', { home: '1' }) : t('functional.homeward', { home: '1', degree: asked });
   if (asked === chosen) {
-    await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: asked })}`);
+    await expect(ex.feedback).toHaveText(`${en['exercise.correct']} ${t('functional.was', { degree: asked })} ${homeward}`);
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.correctSuffix']);
   } else {
     await expect(ex.feedback).toHaveText(
-      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })} ${t('functional.chosen', { degree: chosen })}`,
+      `${en['exercise.wrong']} ${t('functional.was', { degree: asked })} ${t('functional.chosen', { degree: chosen })} ${homeward}`,
     );
     await expect(ex.key(chosen)).toHaveAccessibleName(t('functional.degree', { degree: chosen }) + en['answers.wrongSuffix']);
   }

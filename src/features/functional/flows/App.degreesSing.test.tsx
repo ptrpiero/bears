@@ -19,7 +19,7 @@ import { dayKey } from '../../../shared/logic/days';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const practiceButton = (key: 'practice.choose' | 'practice.sing') =>
-  within(homePage(en['pager.train'])).getByRole('button', { name: en[key] });
+  within(homePage(en['pager.train'])).getByRole('radio', { name: en[key] });
 const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
 const recordButton = () => button(en['sing.record']);
 const nextButton = () => button(new RegExp(en['exercise.next']));
@@ -64,9 +64,9 @@ describe('Degrees: Sing', () => {
 
   it('the toggle chooses Sing without the microphone; Start then asks for it once and plays the cadence only', async () => {
     const user = openDegrees();
-    expect(practiceButton('practice.choose')).toHaveAttribute('aria-pressed', 'true');
+    expect(practiceButton('practice.choose')).toBeChecked();
     await user.click(practiceButton('practice.sing'));
-    expect(practiceButton('practice.sing')).toHaveAttribute('aria-pressed', 'true');
+    expect(practiceButton('practice.sing')).toBeChecked();
     expect(loadFunctional().practice).toBe('sing');
     // The voice chips of Training follow the level chip.
     expect(within(homePage(en['pager.train'])).getByRole('group', { name: en['start.voice'] })).toBeInTheDocument();
@@ -308,7 +308,7 @@ describe('Degrees: Sing', () => {
     await user.click(button(en['exercise.home']));
     expect(mic.listening.size).toBe(0);
     expect(screen.getByRole('radio', { name: en['pager.degrees'] })).toBeChecked();
-    expect(practiceButton('practice.sing')).toHaveAttribute('aria-pressed', 'true');
+    expect(practiceButton('practice.sing')).toBeChecked();
   });
 
   it('without autoplay Start plays nothing; Cadence plays it, and recording stops it', async () => {

@@ -36,7 +36,7 @@ for (const viewport of [
       await expect(degrees.chip(1)).toBeInViewport({ ratio: 1 });
       const start = await degrees.start.boundingBox();
       const chip = await degrees.chip(1).boundingBox();
-      expect(start && chip && chip.x >= start.x + start.width).toBe(true);
+      expect(start && chip && start.x >= chip.x + chip.width).toBe(true);
     });
   });
 }

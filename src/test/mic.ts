@@ -33,8 +33,8 @@ export const mic = {
   defer: false,
   /** Simulate a status that disables the record button. */
   blocked: null as 'requesting' | 'unsupported' | null,
-  /** When true, `start()` resolves false with status `error` (e.g. no input device). */
-  fail: false,
+  /** `start()` resolves false with this status (`true`: `error`). */
+  fail: false as boolean | 'missing' | 'busy',
   listening: new Set<RefObject<OnFrame>>(),
 
   reset(): void {
@@ -125,7 +125,7 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
       return request;
     }
     if (mic.deny || mic.fail) {
-      setStatus(mic.deny ? 'denied' : 'error');
+      setStatus(mic.deny ? 'denied' : typeof mic.fail === 'string' ? mic.fail : 'error');
       return Promise.resolve(false);
     }
     mic.listening.add(callback);

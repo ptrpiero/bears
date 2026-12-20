@@ -65,7 +65,8 @@ test('the chip picks a chord level, kept after a reload; the level chip comes ba
   await page.goto('/');
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
-  const sheet = page.getByRole('dialog', { name: en['functional.melody.title'] });
+  await degrees.pickKind('chord');
+  const sheet = page.getByRole('dialog', { name: en['functional.kind.chord'] });
   await sheet.getByText(t('functional.chords.n', { n: 5 }), { exact: true }).click();
   await expect(degrees.chordChip(5)).toBeVisible();
   await expect(degrees.chip(2)).toHaveCount(0);
@@ -73,7 +74,7 @@ test('the chip picks a chord level, kept after a reload; the level chip comes ba
   degrees = await openDegrees(page);
   await expect(degrees.chordChip(5)).toBeVisible();
   await degrees.chordChip(5).click();
-  await sheet.getByText(t.plural('functional.melody.notes', 1, { n: 1 }), { exact: true }).click();
+  await degrees.pickKind('single');
   await expect(degrees.chip(2)).toBeVisible();
 });
 
@@ -134,9 +135,9 @@ for (const viewport of [
   });
 }
 
-// The Questions sheet lists 1 + 3 + 5 options: on an iPhone SE turned sideways the checked one is scrolled into view and
+// The chord levels: on an iPhone SE turned sideways the checked one is scrolled into view and
 // the close button stays reachable above the list.
-test.describe('Degrees questions sheet, short landscape 568x320 @landscape', () => {
+test.describe('Degrees chord levels sheet, short landscape 568x320 @landscape', () => {
   test.use({ viewport: { width: 568, height: 320 } });
 
   test('opens with "Chords 5" in view and closes from its header', async ({ page, seed }) => {
@@ -145,7 +146,8 @@ test.describe('Degrees questions sheet, short landscape 568x320 @landscape', () 
     const degrees = await openDegrees(page);
     await useWideFont(page);
     await degrees.chordChip(5).click();
-    const sheet = page.getByRole('dialog', { name: en['functional.melody.title'] });
+    await degrees.pickKind('chord');
+    const sheet = page.getByRole('dialog', { name: en['functional.kind.chord'] });
     const c5 = { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) };
     await expect(sheet.getByRole('radio', c5)).toBeChecked();
     // The whole row (label) of the checked option is on screen, not under the sticky header.
