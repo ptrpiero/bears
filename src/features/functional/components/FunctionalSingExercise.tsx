@@ -12,7 +12,7 @@ import { useVoiceMeters } from '../../../core/singing/components/useVoiceMeters'
 import { useI18n } from '../../../core/i18n';
 import { effectiveTolerance } from '../../../core/singing/logic/singing';
 import type { AttemptResult } from '../../../core/singing/logic/attempt';
-import { micMessage, type MicStatus } from '../../../core/singing/logic/mic';
+import { isMicFailure, micMessage, type MicStatus } from '../../../core/singing/logic/mic';
 import { availablePoints, type RoundProgress } from '../../../core/singing/logic/points';
 import type { Settings } from '../../../core/settings/logic/settings';
 import type { FunctionalRound } from '../app/round';
@@ -270,7 +270,10 @@ export default function FunctionalSingExercise({
             />
           </div>
 
-          <DegreeMap degrees={degrees} target={question.degree} sounding={sounding?.degree ?? null} />
+          {/* The ways on take this space on a short phone. */}
+          <div className={isMicFailure(mic.status) ? 'short-portrait:hidden' : undefined}>
+            <DegreeMap degrees={degrees} target={question.degree} sounding={sounding?.degree ?? null} />
+          </div>
 
           {audioError && (
             <p role="alert" className="text-sm text-danger">

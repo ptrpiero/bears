@@ -1,4 +1,4 @@
-import { createT, type Language } from '../src/core/i18n/translations';
+import { createT, LANGUAGES, type Language } from '../src/core/i18n/translations';
 import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
 import { en, expectNoHorizontalOverflow, expectNotCovered, t, waitForAppFont } from './helpers';
@@ -96,15 +96,22 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
       await expectNoHorizontalOverflow(page);
     });
 
-    test('a refused microphone leaves every way on in view', async ({ page, seed, voice }) => {
-      await seed({ settings: { practice: 'sing' } });
-      await page.goto('/');
-      await voice.deny();
-      await home(page).start();
-      await expect(page.getByRole('alert')).toHaveText(en['sing.micDenied']);
-      await expectReachable(
-        ...(['sing.retry', 'sing.listenInstead', 'sing.hearAnswer', 'sing.skip'] as const).map((key) => page.getByRole('button', { name: en[key], exact: true })),
-      );
-    });
+    for (const domain of ['intervals', 'degrees'] as const) {
+      for (const language of LANGUAGES) {
+        test(`${language}, ${domain}: a refused microphone leaves every way on in view`, async ({ page, seed, voice }) => {
+          const tl = createT(language);
+          await seed({ settings: { practice: 'sing', language, trainingDomain: domain }, functional: { practice: 'sing' } });
+          await page.goto('/');
+          await waitForAppFont(page);
+          await voice.deny();
+          await page.getByRole('button', { name: tl('start.begin'), exact: true }).click();
+          await expect(page.getByRole('alert')).toHaveText(tl('sing.micDenied'));
+          await expectReachable(
+            ...(['sing.retry', 'sing.listenInstead', 'sing.hearAnswer', 'sing.skip'] as const).map((key) => page.getByRole('button', { name: tl(key), exact: true })),
+          );
+          await expectNoHorizontalOverflow(page);
+        });
+      }
+    }
   });
 }
