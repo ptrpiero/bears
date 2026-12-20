@@ -14,6 +14,14 @@ _Avoid_: attempt (for listening), response
 The rounds played between pressing Start and leaving the exercise. Its totals live in memory and are never stored; what is stored is the history.
 _Avoid_: run, practice
 
+**Set**:
+Five listening questions with a recap at the end (correct, attempted, skipped). It lives in memory; its scored rounds are stored like any other.
+_Avoid_: session, lesson
+
+**Unscored round**:
+A round for practice only: another go at the two intervals after a miss, or a set on the pair mixed up. It is not stored and moves no score, level or streak.
+_Avoid_: exercise, test round
+
 **Sung round**:
 A round answered with the voice: its result is stars, not right or wrong, and it is stored apart from the listening rounds.
 _Avoid_: attempt

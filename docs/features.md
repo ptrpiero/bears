@@ -10,7 +10,9 @@ during exercises.
 
 ## First run
 
-A short, skippable setup ([`src/features/onboarding/`](../src/features/onboarding/)), the same for listening and singing.
+A short, skippable setup ([`src/features/onboarding/`](../src/features/onboarding/)). It asks first whether to start by
+listening or to set up singing; only singing needs a voice, and who starts by listening is asked for one at the first
+Start in Sing.
 
 - **Voice.** Pick Soprano, Alto, Tenor or Bass (one or more), or measure your own range: hold your lowest, then your
   highest comfortable note while a ring fills. The measured range is checked for plausible endpoints and span, and
@@ -24,7 +26,12 @@ A short, skippable setup ([`src/features/onboarding/`](../src/features/onboardin
 Two practices, **Listen** and **Sing**, chosen with the toggle above Start. Each question plays as soon as it
 appears; with *Play the question: On tap* (Settings) it waits for the play button, so a screen reader can finish first.
 
-- **Listen.** Hear the interval and choose the answer.
+- **Listen.** Hear the interval and choose the answer. With up to three choices each shows its full name and symbol;
+  a setting shows full names everywhere. Above Start, *Hear examples* plays the intervals of the level from one note.
+  - *After a miss*: the feedback names both intervals; *Compare* plays the two from the same note and *Try again*
+    asks one of them on another note. Neither is scored.
+  - *A set*: "5-question set" ends with what was right, attempted and skipped, and offers the pair mixed up most
+    ([`features/intervals/logic/set.ts`](../src/features/intervals/logic/set.ts)).
 - **Sing.** The app plays the starting note and names the interval (an arrow for the direction, "=" for unison).
   You sing only the target note, in any octave. Recording starts when you tap the microphone and ends after a moment
   of silence, with a second tap, or once the right note has been held. Pitch is detected with YIN
@@ -44,7 +51,8 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
 - **Level offers.** After repeated mistakes the app offers the previous level; once every interval of the level is
   answered well over a recent window of the current stint, it offers the next one
   ([`core/intervals/logic/mastery.ts`](../src/core/intervals/logic/mastery.ts),
-  [`session.ts`](../src/core/intervals/logic/session.ts)). Both can be ignored.
+  [`session.ts`](../src/core/intervals/logic/session.ts)). Both can be ignored. Until then the Start page says what is
+  missing. Custom rounds do not touch that progress.
 - **Adaptive questions.** Intervals you get wrong come back more often, per practice and direction. The boost is
   bounded (at most 3×, no item above 40% of the questions, never the same one more than twice in a row) and old
   mistakes fade with a half-life of three days
@@ -59,7 +67,8 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
 The *Intervals / Degrees* switch on Training opens the Degrees domain, with the same Listen / Sing toggle. A short
 cadence sets the key, then a note plays and you name or sing its scale degree (the tonic is always 1). Levels go from
 the first degrees to the whole major scale, then minor and the chromatic degrees, with a wide register, melodies,
-chords and a custom set. After every answer the note's path home can be replayed, and the degree keys let you compare.
+chords and a custom set. One *Exercise* chip chooses between a single note, melodies and chords. A melody is
+submitted by its last note, or by a *Check* button (Settings), and is then lined up with the target. After every answer the note's path home can be replayed, and the degree keys let you compare.
 Degrees has its own statistics section and shares the day streak. Details and decisions:
 [`docs/functional/README.md`](functional/README.md).
 
@@ -83,8 +92,9 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
 ## Statistics, streak and themes
 
 - **Statistics** (chart button in the header, [`src/features/stats/`](../src/features/stats/)): per practice,
-  exercises, accuracy or score, the best day, a 30-day chart and the score per interval; an *Intervals / Degrees*
-  switch selects the section. A reset clears statistics and progress.
+  exercises, accuracy or score, the pair mixed up most (with a button to practise it), the latest answers against the
+  earlier ones at the same level, the score per interval, the best day and, from the second day, a 30-day chart; an
+  *Intervals / Degrees* switch selects the section. A reset clears statistics and progress.
 - **Streak.** The flame in the header counts consecutive days of practice from the first day.
 - **Themes** (palette button): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
   Kiwi, Lemonade and Bubblegum, each with its own logo
@@ -96,7 +106,8 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
 
 The microphone needs HTTPS (or `localhost`) and consent. It starts only from a user action and stops on return home,
 when its page leaves the view, and when the app goes to the background. Its audio is analysed on the device and never
-saved or sent. Headphones keep the reference note out of the microphone.
+saved or sent. When it is refused, missing or in use, the exercise says which and offers to try again, listen instead,
+hear the answer or skip. Headphones keep the reference note out of the microphone.
 
 ## Updates and offline use
 
