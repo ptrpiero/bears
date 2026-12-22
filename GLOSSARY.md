@@ -2,6 +2,23 @@
 
 The words of Bears' ear-training domain. One meaning each; use these terms in code, tests, copy and reviews.
 
+**Domain**:
+What Training asks about: Intervals or Degrees.
+_Avoid_: mode, section
+
+**Practice**:
+How a round is answered: Listen (`choose` in code) or Sing (`sing`).
+_Avoid_: mode
+
+**Degree**:
+A note's place in a key, counted from the tonic, which is 1.
+
+**Mode**:
+Major or minor. Degrees only.
+
+**Direction**:
+How the two notes of an interval are heard: ascending, descending or harmonic (together), or mixed as a setting. Intervals only, where code also calls the setting `mode`.
+
 **Round**:
 One question asked and answered (or sung): a single degree, a whole melody or a chord. The unit the session counter and the Questions and Accuracy figures count; a melody is one round, right only when every one of its notes is.
 _Avoid_: prompt, question (as a count), exercise
@@ -12,7 +29,7 @@ _Avoid_: attempt (for listening), response
 
 **Session**:
 The rounds played between pressing Start and leaving the exercise. Its totals live in memory and are never stored; what is stored is the history.
-_Avoid_: run, practice
+_Avoid_: run
 
 **Set**:
 Five listening questions with a recap at the end (correct, attempted, skipped). It lives in memory; its scored rounds are stored like any other.
