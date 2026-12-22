@@ -124,7 +124,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
           role="tablist"
           aria-label={t('pager.label')}
           onKeyDown={onTabKeyDown}
-          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[28px] border border-line bg-surface shadow-[0_6px_20px_color-mix(in_oklab,var(--ink)_14%,transparent)] short-landscape:max-w-none short-landscape:rounded-2xl"
+          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[28px] border border-line bg-surface shadow-[0_6px_20px_color-mix(in_oklab,var(--ink)_14%,transparent)] short-landscape:max-w-none short-landscape:rounded-button"
         >
           <span
             ref={indicator}
@@ -146,7 +146,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
               aria-controls={`pager-panel-${i}`}
               tabIndex={page === i ? 0 : -1}
               onClick={() => goTo(i)}
-              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-start gap-1 rounded-3xl px-0 pt-2 pb-1.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-2 short-landscape:rounded-2xl short-landscape:py-0 ${
+              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-start gap-1 rounded-card px-0 pt-2 pb-1.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-2 short-landscape:rounded-button short-landscape:py-0 ${
                 page === i ? 'text-ink' : 'text-muted hover:text-ink'
               }`}
             >
@@ -155,7 +155,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
               >
                 {item.icon}
               </span>
-              <span className="block w-full truncate text-center text-xs leading-4 font-semibold max-[359px]:text-[11px] max-[339px]:text-[10px] short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-xs">
+              <span className="block w-full truncate text-center text-xs leading-4 font-bold max-[359px]:text-xs max-[339px]:text-xs short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-xs">
                 {item.label}
               </span>
             </button>

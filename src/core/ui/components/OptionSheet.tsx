@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { CheckIcon } from './icons';
 import Modal from './Modal';
+import { selectedClass } from './styles';
 
 export interface SheetOption {
   value: string;
@@ -50,8 +51,8 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
           return (
             <label
               key={o.value}
-              className={`flex min-h-14 cursor-pointer short-landscape:min-h-11 items-center gap-3 rounded-xl px-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${o.note ? 'py-2' : ''} ${
-                checked ? 'bg-accent-soft text-accent-text' : 'hover:bg-surface-2'
+              className={`flex min-h-14 cursor-pointer short-landscape:min-h-11 items-center gap-3 rounded-button px-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-text ${o.note ? 'py-2' : ''} ${
+                checked ? selectedClass : 'hover:bg-surface-2'
               }`}
             >
               <input
@@ -73,7 +74,7 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
               />
               {o.icon && <span className="shrink-0 text-lg">{o.icon}</span>}
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-base font-semibold">{o.label}</span>
+                <span className="text-base font-bold">{o.label}</span>
                 {o.hint && <span className="sr-only">, </span>}
                 {o.hint && (
                   <span
@@ -84,7 +85,7 @@ export default function OptionSheet({ open, title, value, options, onSelect, onC
                   </span>
                 )}
                 {o.hintSpoken && <span className="sr-only">{o.hintSpoken}</span>}
-                {o.note && <><span className="sr-only">. </span><span className="text-sm font-medium">{o.note}</span></>}
+                {o.note && <><span className="sr-only">. </span><span className="text-sm font-bold">{o.note}</span></>}
               </span>
               {checked && <CheckIcon className="shrink-0 text-xl" />}
             </label>

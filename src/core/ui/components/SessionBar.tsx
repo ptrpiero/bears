@@ -32,7 +32,7 @@ export default function SessionBar({ stats, stars = false, label, onHome }: Sess
       <button
         type="button"
         onClick={onHome}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 font-semibold text-muted transition-colors hover:text-ink"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 font-bold text-muted transition-colors hover:text-ink"
       >
         <ArrowLeftIcon /> {t('exercise.home')}
       </button>
@@ -40,19 +40,19 @@ export default function SessionBar({ stats, stars = false, label, onHome }: Sess
         {/* Read before the score, which alone ("2/3 · 67%") would have no context. */}
         {label === undefined && <span className="sr-only">{t('exercise.stats')}</span>}
         {label !== undefined ? (
-          <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold text-muted tabular-nums empty:hidden">{label}</span>
+          <span className="rounded-full bg-surface-2 px-3 py-1.5 font-bold text-muted tabular-nums empty:hidden">{label}</span>
         ) : stars ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 font-bold tabular-nums">
             <StarIcon filled className="text-secondary" />
             <span>
               {stats.points ?? 0}
-              <span className="font-normal text-muted">/{stats.maxPoints ?? 0}</span>
+              <span className="font-bold text-muted">/{stats.maxPoints ?? 0}</span>
             </span>
           </span>
         ) : (
-          <span className="rounded-full bg-surface-2 px-3 py-1.5 font-semibold tabular-nums">
+          <span className="rounded-full bg-surface-2 px-3 py-1.5 font-bold tabular-nums">
             {stats.correct}/{stats.answered}
-            {accuracy !== null && <span className="font-normal text-muted"> · {formatPercent(language, accuracy)}</span>}
+            {accuracy !== null && <span className="font-bold text-muted"> · {formatPercent(language, accuracy)}</span>}
           </span>
         )}
       </div>

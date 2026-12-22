@@ -92,17 +92,17 @@ function SingDegreeResult({
   const spokenDegree = useSpokenDegree();
   if (!result) {
     return (
-      <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-3 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none">
+      <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-3 rounded-card border border-line bg-surface p-5 motion-reduce:animate-none">
         <MicIcon className="text-3xl text-muted" />
-        <p className="font-display text-xl font-bold">{title}</p>
+        <p className="text-xl font-extrabold">{title}</p>
       </div>
     );
   }
   return (
-    <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3">
+    <div className="flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-card border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-2 short-landscape:p-3">
       <div className="flex w-full max-w-xs items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className={`flex items-center gap-2 font-display text-2xl font-bold ${result.hit ? 'text-success-text' : ''}`}>
+          <p className={`flex items-center gap-2 text-2xl font-extrabold ${result.hit ? 'text-success-text' : ''}`}>
             {result.hit && <CheckIcon aria-hidden="true" />}
             {title}
           </p>
@@ -233,11 +233,11 @@ export default function FunctionalSingExercise({
       )}
 
       <div className="flex flex-1 flex-col gap-3 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:grid short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-4">
-        <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:gap-2 short-landscape:py-3">
+        <div className="flex flex-col gap-3 rounded-card border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:gap-2 short-landscape:py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 flex-col items-start gap-2">
-              <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
-              <h2 id="functional-sing-title" className="font-display text-2xl leading-tight font-bold text-balance max-[360px]:text-xl lg:text-3xl">
+              <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-muted lg:text-sm">{levelBadge}</p>
+              <h2 id="functional-sing-title" className="text-2xl leading-tight font-extrabold text-balance max-[360px]:text-xl lg:text-3xl">
                 <Spoken
                   visible={t('functional.sing', { degree: degreeSymbol(question.degree) })}
                   spoken={t('functional.sing', { degree: spokenDegree(question.degree) })}

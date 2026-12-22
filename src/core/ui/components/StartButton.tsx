@@ -17,7 +17,7 @@ export default function StartButton({ onStart, buttonRef, onPrepare }: StartButt
   const { t } = useI18n();
   if (!isAudioSupported()) {
     return (
-      <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-danger-text">
+      <p role="alert" className="rounded-button bg-danger-soft p-4 text-danger-text">
         {t('start.unsupported')}
       </p>
     );
@@ -36,10 +36,10 @@ export default function StartButton({ onStart, buttonRef, onPrepare }: StartButt
         aria-hidden="true"
         className="absolute inset-0 rounded-full bg-accent/20 [animation-delay:1.2s] motion-safe:animate-ring"
       />
-      <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover:brightness-110 group-active:scale-95">
+      <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-main transition group-hover:brightness-110 group-active:scale-95">
         <span className="flex flex-col items-center gap-1">
           <PlayIcon className="ml-1.5 text-5xl" />
-          <span className="font-display text-xl font-bold">{t('start.begin')}</span>
+          <span className="text-xl font-extrabold">{t('start.begin')}</span>
         </span>
       </span>
     </button>

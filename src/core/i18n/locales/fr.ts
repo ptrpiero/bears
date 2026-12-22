@@ -42,6 +42,7 @@ const dictionary: Dictionary = {
   'start.direction': 'Sens',
   'common.close': 'Fermer',
   'common.done': 'Terminé',
+  'help.open': 'C’est quoi\u202f?',
   'app.saveFailed': 'Pour l’instant, ta progression ne peut pas être enregistrée sur cet appareil.',
   'update.available': 'Nouvelle version disponible',
   'update.reload': 'Recharger',

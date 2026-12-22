@@ -13,8 +13,8 @@ import RangeCheck from './RangeCheck';
 import RangeLabel from '../../../core/music/components/RangeLabel';
 
 const card = (active: boolean) =>
-  'relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-3 font-semibold short-landscape:min-h-14 short-landscape:py-1 ' +
-  (active ? 'border-accent-strong bg-accent-soft text-accent-text' : 'border-line bg-surface text-ink hover:border-accent/60');
+  'relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-button border-2 px-3 py-3 font-bold short-landscape:min-h-14 short-landscape:py-1 ' +
+  (active ? 'border-accent-strong bg-accent-soft text-accent-text' : 'border-line bg-surface text-ink hover:bg-surface-2');
 
 /** Listen first or set up singing (voice and range), then self-assessment or placement. `only`: a visit to one step. */
 export default function Onboarding({ settings, only = null, onDone }: {
@@ -78,7 +78,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
           </span>
         )}
         <button type="button" onClick={() => send({ type: 'skip' })}
-          className="col-start-3 min-h-11 justify-self-end rounded-full px-4 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-ink">
+          className="col-start-3 min-h-11 justify-self-end rounded-full px-4 text-sm font-bold text-muted hover:bg-surface-2 hover:text-ink">
           {t('onboarding.skip')}
         </button>
       </div>
@@ -88,10 +88,10 @@ export default function Onboarding({ settings, only = null, onDone }: {
           <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-2">
             {([['listen', 'start.goal.choose'], ['sing', 'start.goal.sing']] as const).map(([path, goal]) => (
               <button key={path} type="button" onClick={() => send({ type: path })}
-                className="flex min-h-20 items-center gap-4 rounded-2xl border-2 border-line bg-surface px-4 py-3 text-left text-ink transition-colors hover:bg-surface-2">
+                className="flex min-h-20 items-center gap-4 rounded-button border-2 border-line bg-surface px-4 py-3 text-left text-ink transition-colors hover:bg-surface-2">
                 <span className="shrink-0 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <SpeakerIcon />}</span>
                 <span>
-                  <span className="block font-semibold">{t(`onboarding.${path}`)}</span>
+                  <span className="block font-bold">{t(`onboarding.${path}`)}</span>
                   <span className="block text-sm text-muted">{t(goal)}</span>
                 </span>
               </button>
@@ -129,17 +129,17 @@ export default function Onboarding({ settings, only = null, onDone }: {
             <button type="button" onClick={() => {
               const { low, high } = useRange && range ? range : nominal;
               preview([low, high]);
-            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent-text hover:border-accent">
+            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-bold text-accent-text hover:bg-surface-2">
               <SpeakerIcon /> {t('onboarding.preview')}
             </button>
             <button type="button" onClick={() => {
               if (mic.status !== 'unsupported') void mic.start();
               send({ type: 'measure' });
-            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-semibold text-accent-text hover:border-accent">
+            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-bold text-accent-text hover:bg-surface-2">
               <MicIcon /> {t(mic.status === 'unsupported' ? 'onboarding.setRange' : 'onboarding.measure')}
             </button>
             <button type="button" onClick={() => send({ type: 'next' })}
-              className="mt-2 min-h-14 w-full max-w-xs rounded-2xl bg-brand font-display text-lg font-bold text-accent-ink shadow-lg shadow-accent/30 short-landscape:mt-0 short-landscape:min-h-12 short-landscape:w-56">
+              className="mt-2 min-h-14 w-full max-w-xs rounded-button bg-brand text-lg font-extrabold text-accent-ink shadow-main short-landscape:mt-0 short-landscape:min-h-12 short-landscape:w-56">
               {t('onboarding.next')}
             </button>
           </div>
@@ -157,13 +157,13 @@ export default function Onboarding({ settings, only = null, onDone }: {
           <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-3">
             {EXPERIENCES.map((experience) => (
               <button key={experience} type="button" onClick={() => send({ type: 'setLevel', experience })}
-                className="min-h-14 rounded-2xl border-2 border-line bg-surface px-4 py-2 text-base leading-snug font-semibold text-balance text-ink transition-colors hover:border-accent/60">
+                className="min-h-14 rounded-button border-2 border-line bg-surface px-4 py-2 text-base leading-snug font-bold text-balance text-ink transition-colors hover:bg-surface-2">
                 {t(`experience.${experience}`)}
               </button>
             ))}
           </div>
           <button type="button" onClick={() => { void unlockAudio(); send({ type: 'placement' }); }}
-            className="inline-flex min-h-11 items-center gap-2 px-4 text-sm font-semibold text-accent-text">
+            className="inline-flex min-h-11 items-center gap-2 px-4 text-sm font-bold text-accent-text">
             <NoteIcon /> {t('placement.start')}
           </button>
         </OnboardingPanel>

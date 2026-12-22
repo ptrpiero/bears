@@ -26,14 +26,14 @@ export default function SetRecap({ set, unscored, onPair, onAgain, onHome }: {
     <section aria-labelledby="set-title" className="flex flex-1 flex-col py-3 short-landscape:py-1">
       <SessionBar stats={EMPTY_SESSION} label={unscored ? t('exercise.unscored') : ''} onHome={onHome} />
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-6 text-center short-landscape:gap-3">
-        <h2 id="set-title" ref={titleRef} tabIndex={-1} className="font-display text-3xl font-bold focus:outline-none short-landscape:text-2xl">
+        <h2 id="set-title" ref={titleRef} tabIndex={-1} className="text-3xl font-extrabold focus:outline-none short-landscape:text-2xl">
           {t('set.title')}
         </h2>
         <dl className="grid w-full grid-cols-3 gap-2">
           {counts.map(([key, n]) => (
-            <div key={key} className="flex min-w-0 flex-col-reverse rounded-2xl border border-line bg-surface px-1 py-3 short-landscape:py-1.5">
-              <dt className="text-xs leading-tight font-medium text-muted">{t(key)}</dt>
-              <dd className="font-display text-2xl font-bold tabular-nums">{n}</dd>
+            <div key={key} className="flex min-w-0 flex-col-reverse rounded-button border border-line bg-surface px-1 py-3 short-landscape:py-1.5">
+              <dt className="text-xs leading-tight font-bold text-muted">{t(key)}</dt>
+              <dd className="text-2xl font-extrabold tabular-nums">{n}</dd>
             </div>
           ))}
         </dl>
@@ -42,7 +42,7 @@ export default function SetRecap({ set, unscored, onPair, onAgain, onHome }: {
             <button
               type="button"
               onClick={() => onPair(review.pair)}
-              className="min-h-14 rounded-2xl bg-brand px-4 font-bold text-accent-ink shadow-lg shadow-accent/25 short-landscape:min-h-12"
+              className="min-h-14 rounded-button bg-brand px-4 font-bold text-accent-ink shadow-main short-landscape:min-h-12"
             >
               {t(review.repeated ? 'set.review' : 'set.try', { a: intervalShort(t, review.pair[0]), b: intervalShort(t, review.pair[1]) })}
             </button>
@@ -50,7 +50,7 @@ export default function SetRecap({ set, unscored, onPair, onAgain, onHome }: {
           <button
             type="button"
             onClick={onAgain}
-            className={`min-h-14 rounded-2xl px-4 font-bold short-landscape:min-h-12 ${review ? 'border border-line bg-surface hover:bg-surface-2' : 'bg-brand text-accent-ink shadow-lg shadow-accent/25'}`}
+            className={`min-h-14 rounded-button px-4 font-bold short-landscape:min-h-12 ${review ? 'border border-line bg-surface hover:bg-surface-2' : 'bg-brand text-accent-ink shadow-main'}`}
           >
             {t('set.again')}
           </button>

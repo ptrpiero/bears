@@ -39,14 +39,14 @@ export default function Tuner({ volume, active }: TunerProps) {
           aria-hidden="true"
           className="flex flex-col items-center gap-2 short-landscape:col-start-1 short-landscape:row-start-1 short-landscape:self-end"
         >
-          <p className="relative flex h-24 items-start font-display leading-none font-bold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted short-landscape:h-20">
+          <p className="relative flex h-24 items-start leading-none font-extrabold transition-[color,opacity] duration-300 group-data-[status=idle]:text-muted group-data-[status=idle]:opacity-30 group-data-[status=in]:text-accent-text group-data-[status=stale]:text-muted short-landscape:h-20">
             <span ref={nameEl} className="text-8xl tracking-tight short-landscape:text-7xl">
               –
             </span>
             <span ref={octaveEl} className="mt-1 ml-1 text-3xl text-muted" />
             <FlagIcon className="absolute top-0 -right-5 hidden text-base text-accent-text group-data-[reference=true]:block" />
           </p>
-          <div className="flex h-8 items-center gap-2 text-sm font-semibold">
+          <div className="flex h-8 items-center gap-2 text-sm font-bold">
             <span className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-muted group-data-[status=idle]:hidden group-data-[status=stale]:hidden group-data-[status=reference]:hidden group-data-[status=flat]:bg-surface-2 group-data-[status=in]:bg-accent-soft group-data-[status=in]:text-accent-text group-data-[status=sharp]:bg-surface-2">
               <CheckIcon className="hidden group-data-[status=in]:inline" />
               <span className="hidden group-data-[status=flat]:inline">{t('tuner.flat')}</span>
@@ -78,10 +78,10 @@ export default function Tuner({ volume, active }: TunerProps) {
             aria-hidden="true"
             className="absolute inset-0 rounded-full bg-accent/20 [animation-delay:1.2s] group-disabled/start:hidden motion-safe:animate-ring"
           />
-          <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-xl shadow-accent/30 transition group-hover/start:brightness-110 group-active/start:scale-95">
+          <span className="relative grid size-full place-items-center rounded-full bg-brand text-accent-ink shadow-main transition group-hover/start:brightness-110 group-active/start:scale-95">
             <span className="flex flex-col items-center gap-1">
               <MicIcon className="text-4xl" />
-              <span className="font-display text-lg font-bold">{t('tuner.start')}</span>
+              <span className="text-lg font-extrabold">{t('tuner.start')}</span>
             </span>
           </span>
         </button>
@@ -90,7 +90,7 @@ export default function Tuner({ volume, active }: TunerProps) {
       <div
         role="img"
         aria-label={t('tuner.lane')}
-        className={`relative h-56 w-full shrink-0 short-portrait:h-[clamp(8rem,26dvh,14rem)] overflow-hidden rounded-3xl border border-line bg-surface transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:h-[min(13rem,calc(100dvh-8.625rem))] short-landscape:self-center ${
+        className={`relative h-56 w-full shrink-0 short-portrait:h-[clamp(8rem,26dvh,14rem)] overflow-hidden rounded-card border border-line bg-surface transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:h-[min(13rem,calc(100dvh-8.625rem))] short-landscape:self-center ${
           listening ? '' : 'opacity-80'
         }`}
       >
@@ -100,8 +100,8 @@ export default function Tuner({ volume, active }: TunerProps) {
           style={{ top: '50%', height: `${band * 2}%` }}
         />
         <span aria-hidden="true" className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-accent-strong" />
-        <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-semibold text-muted" />
-        <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-semibold text-muted" />
+        <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-bold text-muted" />
+        <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-bold text-muted" />
         {!listening && <TunerGhost />}
         <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
         <span
@@ -119,7 +119,7 @@ export default function Tuner({ volume, active }: TunerProps) {
               type="button"
               ref={controlRef}
               onClick={stopListening}
-              className="inline-flex min-h-14 short-portrait:min-h-12 items-center gap-2 rounded-full border border-line bg-surface px-7 font-display text-lg font-bold text-ink transition hover:border-accent active:scale-95 short-landscape:px-2.5"
+              className="inline-flex min-h-14 short-portrait:min-h-12 items-center gap-2 rounded-full border border-line bg-surface px-7 text-lg font-extrabold text-ink short-landscape:text-base transition hover:bg-surface-2 active:scale-95 short-landscape:px-2.5"
             >
               <StopIcon className="text-xl" />
               {t('tuner.stop')}
@@ -130,7 +130,7 @@ export default function Tuner({ volume, active }: TunerProps) {
               onClick={playReference}
               aria-label={t('tuner.reference')}
               aria-disabled="true"
-              className="group/reference flex w-16 shrink-0 flex-col items-center text-xs leading-4 font-semibold text-muted aria-disabled:opacity-40"
+              className="group/reference flex w-16 shrink-0 flex-col items-center text-xs leading-4 font-bold text-muted aria-disabled:opacity-40"
             >
               <span className="grid size-11 place-items-center rounded-full border border-line bg-surface text-xl text-accent-text transition-colors group-hover/reference:border-accent group-data-[sounding=true]:border-accent-strong group-data-[sounding=true]:bg-accent-soft">
                 <DroneIcon />

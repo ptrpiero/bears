@@ -172,12 +172,12 @@ export default function SingExercise({
       )}
 
       <div className="flex flex-1 flex-col gap-3 lg:my-auto lg:grid lg:flex-none lg:grid-cols-[5fr_6fr] lg:items-start lg:gap-10 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-4">
-        <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface px-5 py-4 lg:sticky lg:top-6 lg:min-h-[26rem] lg:items-center lg:justify-center lg:gap-8 lg:py-10 lg:text-center short-landscape:self-start short-landscape:gap-2 short-landscape:px-3 short-landscape:py-3">
+        <div className="flex flex-col gap-3 rounded-card border border-line bg-surface px-5 py-4 lg:sticky lg:top-6 lg:min-h-[26rem] lg:items-center lg:justify-center lg:gap-8 lg:py-10 lg:text-center short-landscape:self-start short-landscape:gap-2 short-landscape:px-3 short-landscape:py-3">
           <div className="flex items-center justify-between gap-4 short-landscape:gap-1 lg:flex-col lg:gap-8">
             <div className="flex min-w-0 flex-col gap-1 short-landscape:gap-0 lg:items-center lg:gap-3">
               <h2
                 id="sing-title"
-                className="flex min-w-0 items-center gap-3 font-display text-2xl leading-tight font-bold text-balance max-[360px]:text-xl short-landscape:text-xl short-landscape:gap-1 lg:flex-col lg:gap-4 lg:text-4xl"
+                className="flex min-w-0 items-center gap-3 text-2xl leading-tight font-extrabold text-balance max-[360px]:text-xl short-landscape:text-xl short-landscape:gap-1 lg:flex-col lg:gap-4 lg:text-4xl"
               >
                 <span
                   role="img"
@@ -188,7 +188,7 @@ export default function SingExercise({
                 </span>
                 {intervalName(t, question.intervalId)}
               </h2>
-              <p className="text-sm font-semibold text-muted short-landscape:text-xs short-landscape:leading-4 lg:text-base">{t('sing.task')}</p>
+              <p className="text-sm font-bold text-muted short-landscape:text-xs short-landscape:leading-4 lg:text-base">{t('sing.task')}</p>
             </div>
 
             <button
@@ -202,8 +202,8 @@ export default function SingExercise({
               <span
                 className={`grid size-16 place-items-center rounded-full border-2 transition group-active:scale-95 max-[360px]:size-14 short-landscape:size-14 lg:size-28 ${
                   playing
-                    ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
-                    : 'border-accent/50 bg-accent-soft text-accent-text group-hover:border-accent'
+                    ? 'border-transparent bg-brand text-accent-ink shadow-main'
+                    : 'border-accent/50 bg-accent-soft text-accent-text group-hover:bg-surface-2'
                 }`}
               >
                 {playing ? <Waveform /> : <SpeakerIcon className="text-2xl lg:text-5xl" />}

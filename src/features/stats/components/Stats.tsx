@@ -56,13 +56,13 @@ interface StatsProps {
 function PracticeSwitch({ name, value, onChange }: { name: string; value: Practice; onChange: (practice: Practice) => void }) {
   const { t } = useI18n();
   return (
-    <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-xl bg-surface-2 p-1">
+    <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-chip bg-surface-2 p-1">
       {PRACTICES.map((p) => {
         const checked = p === value;
         return (
           <label
             key={p}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
+            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-text ${
               checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
             }`}
           >
@@ -198,7 +198,7 @@ export default function Stats({
                 </div>
 
                 {totals.attempts === 0 ? (
-                  <section className="rounded-2xl border border-line bg-surface">
+                  <section className="rounded-button border border-line bg-surface">
                     <Empty />
                   </section>
                 ) : (
@@ -249,7 +249,7 @@ export default function Stats({
                               className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-x-3 gap-y-1 text-sm"
                               aria-label={spoken ? `${label}. ${spoken}.` : label}
                             >
-                              <span aria-hidden="true" className="truncate font-medium">
+                              <span aria-hidden="true" className="truncate font-bold">
                                 {intervalShort(t, row.id)}
                               </span>
                               <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
@@ -258,7 +258,7 @@ export default function Stats({
                                   style={{ width: `${Math.max(pct, 2)}%` }}
                                 />
                               </span>
-                              <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+                              <span aria-hidden="true" className="text-right font-bold tabular-nums">
                                 {t('stats.of', { correct: formatDecimal(language, row.points, 0), n: formatDecimal(language, row.maxPoints, 0) })}
                                 {practice === 'sing' && ' ★'}
                               </span>
@@ -278,7 +278,7 @@ export default function Stats({
                             close();
                             onPractisePair(pair);
                           }}
-                          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text transition-colors hover:bg-accent/20"
+                          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-chip bg-accent-soft px-4 text-sm font-bold text-accent-text transition-colors hover:bg-accent/20"
                         >
                           <PlayIcon /> {t('set.review', { a: intervalShort(t, pair[0]), b: intervalShort(t, pair[1]) })}
                         </button>
@@ -289,8 +289,8 @@ export default function Stats({
                         <dl className="grid grid-cols-2 gap-2">
                           {([['stats.before', trend.before], ['stats.latest', trend.latest]] as const).map(([key, value]) => (
                             <div key={key} className="flex flex-col-reverse">
-                              <dt className="text-xs font-medium text-muted">{t(key, { n: trend.n })}</dt>
-                              <dd className="font-display text-xl font-bold tabular-nums">{formatPercent(language, value)}</dd>
+                              <dt className="text-xs font-bold text-muted">{t(key, { n: trend.n })}</dt>
+                              <dd className="text-xl font-extrabold tabular-nums">{formatPercent(language, value)}</dd>
                             </div>
                           ))}
                         </dl>
@@ -309,7 +309,7 @@ export default function Stats({
                   type="button"
                   onClick={() => setConfirming(true)}
                   aria-haspopup="dialog"
-                  className="min-h-11 rounded-xl px-4 text-sm font-semibold text-danger hover:bg-danger-soft"
+                  className="min-h-11 rounded-chip px-4 text-sm font-bold text-danger hover:bg-danger-soft"
                 >
                   {t('stats.reset')}
                 </button>

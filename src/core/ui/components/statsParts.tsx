@@ -11,7 +11,7 @@ import { cumulativePoints, keyToDate } from '../../../shared/logic/days';
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
+    <section className="rounded-button border border-line bg-surface p-4">
       <h3 className="mb-3 text-xs font-bold tracking-widest text-muted uppercase">{title}</h3>
       {children}
     </section>
@@ -28,9 +28,9 @@ export function Tile({
   extra?: ReactNode;
 }) {
   return (
-    <div className="relative flex min-w-0 flex-col rounded-2xl border border-line bg-surface px-3 py-3 max-[360px]:px-2">
-      <span className="font-display text-2xl leading-tight font-bold tabular-nums">{value}</span>
-      <span className="text-xs leading-tight font-medium text-muted">{label}</span>
+    <div className="relative flex min-w-0 flex-col rounded-button border border-line bg-surface px-3 py-3 max-[360px]:px-2">
+      <span className="text-2xl leading-tight font-extrabold tabular-nums">{value}</span>
+      <span className="text-xs leading-tight font-bold text-muted">{label}</span>
       {extra}
     </div>
   );
@@ -93,7 +93,7 @@ function Chart({ series, label }: { series: readonly ChartDay[]; label: (points:
     <Card title={t('stats.month')}>
       <>
           <p className="-mt-1 mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums" aria-hidden="true">
-            <span className="font-display text-lg font-bold">{label(values[shown] ?? 0)}</span>
+            <span className="text-lg font-extrabold">{label(values[shown] ?? 0)}</span>
             {active !== null && point && (
               <span className="text-sm text-muted">{active === last ? t('stats.today') : dateLabel(point.key)}</span>
             )}

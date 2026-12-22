@@ -32,11 +32,11 @@ export default function RangeSheet({ initial, onPreview, onDone, onClose }: {
           const atMinSpan = range.high - range.low === MIN_MEASURED_SPAN;
           return (
             <div key={edge} role="group" aria-label={label} className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm font-semibold">{label}</span>
+              <span className="text-sm font-bold">{label}</span>
               <div className="flex items-center gap-3">
                 <button type="button" aria-label={t(`onboarding.${edge}.lower`)} aria-disabled={edge === 'low' ? range.low === FIRST_KEY : atMinSpan}
                   onClick={() => adjust(edge, -1)} className="size-11 rounded-full border border-line font-bold aria-disabled:opacity-40">−</button>
-                <output aria-live="polite" className="min-w-10 text-center font-display text-2xl tabular-nums">
+                <output aria-live="polite" className="min-w-10 text-center text-2xl tabular-nums">
                   <NoteText midi={range[edge]} />
                 </output>
                 <button type="button" aria-label={t(`onboarding.${edge}.raise`)} aria-disabled={edge === 'high' ? range.high === LAST_KEY : atMinSpan}
@@ -45,10 +45,10 @@ export default function RangeSheet({ initial, onPreview, onDone, onClose }: {
             </div>
           );
         })}
-        <button type="button" onClick={() => onPreview([range.low, range.high])} className="inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-accent-text">
+        <button type="button" onClick={() => onPreview([range.low, range.high])} className="inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-bold text-accent-text">
           <SpeakerIcon /> {t('onboarding.preview')}
         </button>
-        <button type="button" onClick={() => onDone(range)} className="min-h-12 w-full rounded-2xl bg-accent font-bold text-accent-ink">
+        <button type="button" onClick={() => onDone(range)} className="min-h-12 w-full rounded-button bg-accent font-bold text-accent-ink">
           {t('common.done')}
         </button>
       </div>

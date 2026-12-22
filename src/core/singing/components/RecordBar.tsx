@@ -5,7 +5,7 @@ import { ArrowRightIcon, MicIcon, ReplayIcon, StopIcon } from '../../ui/componen
 import { HoldRing } from './SingFeedback';
 
 /** The quieter ways on without a microphone. */
-const recoveryLink = 'min-h-11 rounded-xl px-2 text-sm leading-tight font-semibold text-balance text-accent-text hover:bg-surface-2';
+const recoveryLink = 'min-h-11 rounded-chip px-2 text-sm leading-tight font-bold text-balance text-accent-text hover:bg-surface-2';
 
 /**
  * Singing controls (in flow in short landscape, sticky on portrait phones): the microphone message (or "it hears nothing"),
@@ -93,7 +93,7 @@ export default function RecordBar({
                 type="button"
                 onClick={onToggle}
                 aria-keyshortcuts={shortcuts ? 'R' : undefined}
-                className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-4 leading-tight font-bold text-accent-ink short-landscape:min-h-11"
+                className="inline-flex min-h-13 flex-1 items-center justify-center gap-2 rounded-button bg-brand px-4 leading-tight font-bold text-accent-ink short-landscape:min-h-11"
               >
                 <MicIcon className="shrink-0" /> {t('sing.retry')}
               </button>
@@ -115,7 +115,7 @@ export default function RecordBar({
             type="button"
             onClick={onToggle}
             aria-keyshortcuts={shortcuts ? 'R' : undefined}
-            className="inline-flex min-h-16 min-w-16 max-w-[45%] items-center justify-center gap-1 rounded-2xl border border-line bg-surface px-3 text-sm leading-tight font-semibold text-balance hover:border-accent short-landscape:min-h-13"
+            className="inline-flex min-h-16 min-w-16 max-w-[45%] items-center justify-center gap-1 rounded-button border border-line bg-surface px-3 text-sm leading-tight font-bold text-balance hover:bg-surface-2 short-landscape:min-h-13"
           >
             <ReplayIcon className="shrink-0 text-2xl text-accent-text" />
             <span>{t('sing.retry')}</span>
@@ -125,7 +125,7 @@ export default function RecordBar({
             type="button"
             onClick={onNext}
             aria-keyshortcuts={shortcuts ? 'N' : undefined}
-            className="inline-flex min-h-16 short-landscape:min-h-13 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex min-h-16 short-landscape:min-h-13 flex-1 items-center justify-center gap-2 rounded-button bg-brand px-6 text-xl font-extrabold text-accent-ink shadow-main transition hover:brightness-110 active:scale-[0.98]"
           >
             {t('exercise.next')} <ArrowRightIcon />
           </button>
@@ -166,7 +166,7 @@ export default function RecordBar({
             type="button"
             onClick={onNext}
             aria-keyshortcuts={shortcuts ? 'N' : undefined}
-            className="inline-flex min-h-12 items-center justify-center gap-1 justify-self-end rounded-2xl px-3 font-semibold text-muted transition-colors hover:text-ink"
+            className="inline-flex min-h-12 items-center justify-center gap-1 justify-self-end rounded-button px-3 font-bold text-muted transition-colors hover:text-ink"
           >
             {skipLabel ?? t('sing.skip')} <ArrowRightIcon />
           </button>

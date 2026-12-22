@@ -15,7 +15,7 @@ import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import OptionSheet from '../../../core/ui/components/OptionSheet';
 import StartButton from '../../../core/ui/components/StartButton';
 import { SpeakerIcon } from '../../../core/ui/components/icons';
-import { chipClass } from '../../../core/ui/components/chips';
+import { chipClass } from '../../../core/ui/components/styles';
 import { SetupChip, SetupDetails, setupSection } from '../../../core/ui/components/SetupDetails';
 import { PracticeToggle, SingSetup } from '../../../core/ui/components/PracticeChoice';
 
@@ -114,7 +114,7 @@ export default function Start({ settings, history, onStart, onStartSet, onChange
         {sing ? (
           <SingSetup voices={settings.voices} onChange={(voices) => onChange({ voices, voiceSet: true })} />
         ) : (
-          <button type="button" onClick={onStartSet} className="min-h-11 rounded-full px-4 text-sm font-semibold text-accent-text transition-colors hover:bg-accent-soft">
+          <button type="button" onClick={onStartSet} className="min-h-11 rounded-full px-4 text-sm font-bold text-accent-text transition-colors hover:bg-accent-soft">
             {t('start.set', { n: SET_SIZE })}
           </button>
         )}

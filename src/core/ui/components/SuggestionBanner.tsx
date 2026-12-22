@@ -26,11 +26,11 @@ export default function SuggestionBanner({ suggestion, message, onAccept, onDism
   return (
     <div
       role="status"
-      className={`rounded-2xl border border-secondary/40 bg-secondary-soft p-4 motion-safe:animate-rise short-landscape:p-2 ${
+      className={`rounded-[1.625rem] border border-secondary/40 bg-secondary-soft p-4 text-secondary-text motion-safe:animate-rise short-landscape:p-2 ${
         beside ? 'short-landscape:flex short-landscape:items-center short-landscape:gap-3' : ''
       }`}
     >
-      <p className="flex min-w-0 flex-1 items-start gap-2 font-medium short-landscape:text-sm">
+      <p className="flex min-w-0 flex-1 items-start gap-2 font-bold short-landscape:text-sm">
         {up ? (
           <StarIcon filled className="mt-0.5 shrink-0 text-lg short-landscape:hidden text-secondary motion-safe:animate-flame" />
         ) : (
@@ -42,14 +42,14 @@ export default function SuggestionBanner({ suggestion, message, onAccept, onDism
         <button
           type="button"
           onClick={onAccept}
-          className="min-h-11 rounded-xl bg-accent px-4 short-landscape:px-3 short-landscape:text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+          className="min-h-11 rounded-full bg-accent px-4 short-landscape:px-3 short-landscape:text-sm font-bold text-accent-ink hover:bg-accent-hover"
         >
           {t('exercise.suggestionAccept', { n: suggestion.level })}
         </button>
         <button
           type="button"
           onClick={onDismiss}
-          className="min-h-11 rounded-xl px-4 short-landscape:px-3 short-landscape:text-sm font-semibold text-muted hover:bg-ink/5 hover:text-ink"
+          className="min-h-11 rounded-full px-4 short-landscape:px-3 short-landscape:text-sm font-bold text-muted hover:bg-ink/5 hover:text-ink"
         >
           {t('exercise.suggestionDismiss')}
         </button>

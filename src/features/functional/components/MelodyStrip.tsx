@@ -49,7 +49,7 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
   if (results) {
     return (
       <div className="flex items-center gap-2 short-landscape:gap-1">
-        <div aria-hidden="true" className="w-20 shrink-0 text-xs leading-5 font-medium text-muted short-landscape:w-18">
+        <div aria-hidden="true" className="w-20 shrink-0 text-xs leading-5 font-bold text-muted short-landscape:w-18">
           <p className="truncate">{t('functional.melody.strip')}</p>
           <p className="truncate">{t('functional.melody.target')}</p>
         </div>
@@ -73,7 +73,7 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
           return (
             <li
               key={i}
-              className={`relative grid h-11 min-w-14 place-items-center rounded-xl border-2 bg-surface px-2 font-display text-2xl font-bold short-landscape:max-w-14 short-landscape:min-w-0 short-landscape:flex-1 short-landscape:px-0.5 short-landscape:text-xl ${entry ? 'border-accent-strong' : 'border-dashed border-line'}`}
+              className={`relative grid h-11 min-w-14 place-items-center rounded-chip border-2 bg-surface px-2 text-2xl font-extrabold short-landscape:max-w-14 short-landscape:min-w-0 short-landscape:flex-1 short-landscape:px-0.5 short-landscape:text-xl ${entry ? 'border-accent-strong' : 'border-dashed border-line'}`}
             >
               {entry ? (
                 <Spoken visible={degreeSymbol(entry)} spoken={spokenDegree(entry)} />
@@ -94,7 +94,7 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
         }}
         aria-disabled={!canUndo}
         aria-label={t('functional.undo')}
-        className="grid size-11 shrink-0 place-items-center rounded-xl border border-line text-xl text-ink transition-colors hover:bg-surface-2 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+        className="grid size-11 shrink-0 place-items-center rounded-chip border border-line text-xl text-ink transition-colors hover:bg-surface-2 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
       >
         <BackspaceIcon />
       </button>
@@ -113,7 +113,7 @@ function AnsweredSlot({ entry, target, right, from, to, onStep }: {
 }) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
-  const box = `relative grid h-11 w-full place-items-center rounded-xl border-2 bg-surface font-display text-base leading-none font-bold ${right ? 'border-success' : 'border-danger'}`;
+  const box = `relative grid h-11 w-full place-items-center rounded-chip border-2 bg-surface text-base leading-none font-extrabold ${right ? 'border-success' : 'border-danger'}`;
   const rows = (
     <>
       <span aria-hidden="true">{degreeSymbol(entry)}</span>

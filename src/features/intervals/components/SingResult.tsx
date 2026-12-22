@@ -36,18 +36,18 @@ export default function SingResult({
   const compareHint = useId();
   return (
     <div
-      className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-3xl border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-1 short-landscape:px-2 short-landscape:py-1.5 ${
+      className={`flex flex-1 animate-rise flex-col items-center justify-center gap-4 rounded-card border border-line bg-surface p-5 motion-reduce:animate-none lg:min-h-64 lg:flex-none short-landscape:gap-1 short-landscape:px-2 short-landscape:py-1.5 ${
         // Short landscape: Compare beside the title, leaving space for the recording controls.
         result ? 'short-landscape:grid short-landscape:grid-cols-[1fr_auto] short-landscape:content-center' : ''
       } ${detail ? 'short-landscape:[@media(height<22rem)]:gap-0.5 short-landscape:[@media(height<22rem)]:py-0.5' : ''}`}
     >
       {result ? (
         <>
-          <p className={`flex items-center gap-2 font-display text-2xl short-landscape:text-lg font-bold ${result.hit ? 'text-success-text' : ''}`}>
+          <p className={`flex items-center gap-2 text-2xl short-landscape:text-lg font-extrabold ${result.hit ? 'text-success-text' : ''}`}>
             {result.hit && <CheckIcon aria-hidden="true" />}
             {title}
           </p>
-          {detail && <p className="text-center text-base font-medium text-ink short-landscape:col-span-2 short-landscape:text-sm short-landscape:leading-tight">{detail}</p>}
+          {detail && <p className="text-center text-base font-bold text-ink short-landscape:col-span-2 short-landscape:text-sm short-landscape:leading-tight">{detail}</p>}
           <div className="flex w-full flex-col items-center gap-4 short-landscape:col-span-2 short-landscape:gap-1">
             <CentsGauge errorCents={result.errorCents} tolerance={tolerance} />
             <PianoStrip
@@ -67,7 +67,7 @@ export default function SingResult({
             type="button"
             onClick={() => onCompare(result.displayMidi)}
             aria-describedby={compareHint}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20 short-landscape:col-start-2 short-landscape:row-start-1"
+            className="inline-flex min-h-11 items-center gap-2 rounded-chip bg-accent-soft px-4 text-sm font-bold text-accent-text hover:bg-accent/20 short-landscape:col-start-2 short-landscape:row-start-1"
           >
             <PlayIcon /> {t('sing.compare')}
           </button>
@@ -78,7 +78,7 @@ export default function SingResult({
       ) : (
         <>
           <MicIcon className="text-3xl text-muted" />
-          <p className="font-display text-xl font-bold">{title}</p>
+          <p className="text-xl font-extrabold">{title}</p>
         </>
       )}
     </div>

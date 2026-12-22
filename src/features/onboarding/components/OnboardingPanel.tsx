@@ -15,7 +15,7 @@ export default function OnboardingPanel({
         id="onboarding-title"
         ref={titleRef}
         tabIndex={-1}
-        className="font-display text-3xl leading-tight font-bold text-balance short-landscape:text-2xl focus:outline-none">
+        className="text-3xl leading-tight font-extrabold text-balance short-landscape:text-2xl focus:outline-none">
         {title}
       </h2>
       {children}

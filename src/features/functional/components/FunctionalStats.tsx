@@ -113,7 +113,7 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
       </div>
 
       {view.count === 0 ? (
-        <section className="rounded-2xl border border-line bg-surface">
+        <section className="rounded-button border border-line bg-surface">
           <Empty />
         </section>
       ) : (
@@ -164,13 +164,13 @@ function ScoreRows({ rows }: { rows: readonly { degree: DegreeId; label: string;
     <ul className="space-y-2.5">
       {rows.map(({ degree, label, name, score }) => (
         <li key={degree} className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-3 text-sm" aria-label={score ? score.value(name) : name}>
-          <span aria-hidden="true" className="truncate font-medium">
+          <span aria-hidden="true" className="truncate font-bold">
             {label}
           </span>
           <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
             {score && <span className="block h-full rounded-full bg-accent-strong" style={{ width: `${Math.max(score.pct, 2)}%` }} />}
           </span>
-          <span aria-hidden="true" className="text-right font-semibold tabular-nums">
+          <span aria-hidden="true" className="text-right font-bold tabular-nums">
             {score?.count ?? '–'}
           </span>
         </li>

@@ -30,7 +30,7 @@ const TIMBRE_IDS: readonly Timbre[] = ['sine', 'triangle', 'piano'];
 
 function Fieldset({ legend, children }: { legend: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
+    <div className="rounded-button border border-line bg-surface p-4">
       <fieldset className="min-w-0 space-y-3">
         <legend className="mb-3 text-xs font-bold tracking-widest text-muted uppercase">{legend}</legend>
         {children}
@@ -80,13 +80,13 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
     >
       <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
         {canInstall && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-4">
-            <img src={logoSrc(settings.palette)} alt="" aria-hidden="true" className="size-11 rounded-xl" />
-            <span className="min-w-0 flex-1 font-display text-lg font-bold">{t('app.name')}</span>
+          <div className="flex items-center justify-between gap-3 rounded-button border border-accent/40 bg-accent-soft p-4">
+            <img src={logoSrc(settings.palette)} alt="" aria-hidden="true" className="size-11 rounded-chip" />
+            <span className="min-w-0 flex-1 text-lg font-extrabold">{t('app.name')}</span>
             <button
               type="button"
               onClick={() => void install()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink hover:bg-accent-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-chip bg-accent px-4 text-sm font-bold text-accent-ink hover:bg-accent-hover"
             >
               <DownloadIcon /> {t('settings.install')}
             </button>
@@ -108,7 +108,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
             onChange={(next) => onChange({ language: next })}
           />
           <div className="space-y-2 pt-1">
-            <p className="text-sm font-medium">{t('settings.noteNames')}</p>
+            <p className="text-sm font-bold">{t('settings.noteNames')}</p>
             <p id={spellingHelpId} className="text-sm text-muted">{t('settings.noteNamesHelp')}</p>
             <Segmented
               name={`${nameBase}-accidentals`}
@@ -123,7 +123,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
             />
           </div>
           <div className="space-y-2 pt-1">
-            <p className="text-sm font-medium">{t('settings.names')}</p>
+            <p className="text-sm font-bold">{t('settings.names')}</p>
             <Segmented
               name={`${nameBase}-interval-names`}
               label={t('settings.names')}
@@ -139,7 +139,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
 
         {showMode && (
           <Fieldset legend={t('start.direction')}>
-            <div className={`grid gap-1 rounded-xl bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
+            <div className={`grid gap-1 rounded-chip bg-surface-2 p-1 ${singing ? 'grid-cols-3 max-[359px]:grid-cols-2 max-[359px]:[&>label:last-child:nth-child(odd)]:col-span-2' : 'grid-cols-2'}`}>
               {modes.map((m) => (
                 <ModeOption
                   key={m}
@@ -159,17 +159,17 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
             {settings.measuredRange && onMeasureAgain && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-medium">{t('voice.mine')}</p>
+                  <p className="text-sm font-bold">{t('voice.mine')}</p>
                   <RangeLabel {...settings.measuredRange} />
                 </div>
-                <button type="button" onClick={onMeasureAgain} className="min-h-11 px-2 text-sm font-semibold text-accent-text">
+                <button type="button" onClick={onMeasureAgain} className="min-h-11 px-2 text-sm font-bold text-accent-text">
                   {t('settings.measure')}
                 </button>
               </div>
             )}
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-2 text-sm">
-                <label htmlFor={toleranceId} className="font-medium">
+                <label htmlFor={toleranceId} className="font-bold">
                   {t('settings.tolerance')}
                 </label>
                 <output htmlFor={toleranceId} className="shrink-0 tabular-nums">{t('settings.toleranceValue', { n: tolerance })}</output>
@@ -202,7 +202,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
                 className="h-11 w-full accent-accent-strong disabled:opacity-50"
               />
             </div>
-            <p className="pt-1 text-sm font-medium">{t('settings.guide')}</p>
+            <p className="pt-1 text-sm font-bold">{t('settings.guide')}</p>
             <Segmented
               name={`${nameBase}-guide`}
               value={settings.singGuide ? 'on' : 'off'}
@@ -216,7 +216,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
         )}
 
         <Fieldset legend={t('settings.sound')}>
-          <p id={autoPlayId} className="text-sm font-medium">
+          <p id={autoPlayId} className="text-sm font-bold">
             {t('settings.autoPlay')}
           </p>
           <div role="radiogroup" aria-labelledby={autoPlayId}>
@@ -230,7 +230,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
               onChange={(v) => onChange({ autoPlay: v === 'on' })}
             />
           </div>
-          <p className="pt-1 text-sm font-medium">{t('settings.melodyCheck')}</p>
+          <p className="pt-1 text-sm font-bold">{t('settings.melodyCheck')}</p>
           <Segmented
             name={`${nameBase}-melody-check`}
             label={t('settings.melodyCheck')}
@@ -243,7 +243,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
           />
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
-              <label htmlFor={volumeId} className="font-medium">
+              <label htmlFor={volumeId} className="font-bold">
                 {t('settings.volume')}
               </label>
               <output htmlFor={volumeId}>{formatPercent(language, settings.volume * 100)}</output>
@@ -261,7 +261,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
           </div>
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
-              <label htmlFor={durationId} className="font-medium">
+              <label htmlFor={durationId} className="font-bold">
                 {t('settings.duration')}
               </label>
               <output htmlFor={durationId}>{t('settings.durationValue', { value: durationText })}</output>
@@ -278,7 +278,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
               className="h-11 w-full accent-accent-strong"
             />
           </div>
-          <p className="pt-1 text-sm font-medium">{t('settings.timbre')}</p>
+          <p className="pt-1 text-sm font-bold">{t('settings.timbre')}</p>
           <Segmented
             name={`${nameBase}-timbre`}
             value={settings.timbre}
@@ -288,7 +288,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
           <button
             type="button"
             onClick={testSound}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent-soft px-4 text-sm font-semibold text-accent-text hover:bg-accent/20"
+            className="inline-flex min-h-11 items-center gap-2 rounded-chip bg-accent-soft px-4 text-sm font-bold text-accent-text hover:bg-accent/20"
           >
             <PlayIcon /> {t('settings.testSound')}
           </button>
@@ -302,7 +302,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
               onChange({ onboarded: false });
               onClose();
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-accent-soft"
+            className="inline-flex min-h-11 items-center gap-2 rounded-chip px-4 text-sm font-bold text-accent-text hover:bg-accent-soft"
           >
             <ReplayIcon /> {t('settings.setup')}
           </button>
@@ -310,7 +310,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
             type="button"
             onClick={() => setPrivacyOpen(true)}
             aria-haspopup="dialog"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-accent-soft"
+            className="inline-flex min-h-11 items-center gap-2 rounded-chip px-4 text-sm font-bold text-accent-text hover:bg-accent-soft"
           >
             <ShieldIcon /> {t('privacy.open')}
           </button>
@@ -336,7 +336,7 @@ function ModeOption({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
+      className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-bold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-text ${
         checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
       }`}
     >

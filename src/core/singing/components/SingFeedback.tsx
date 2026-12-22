@@ -63,7 +63,7 @@ export function GuideLane({
     <div
       role="img"
       aria-label={t('sing.guide')}
-      className="relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-2xl border border-line bg-surface-2"
+      className="relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-button border border-line bg-surface-2"
     >
       <div className={`absolute inset-0 transition-opacity ${active ? '' : 'opacity-70'}`} aria-hidden="true">
         {GRID.filter((c) => Math.abs(c) < range).map((c) => (
@@ -109,7 +109,7 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
           style={{ left: `${gaugePosition(errorCents, tolerance) * 100}%` }}
         />
       </div>
-      <span aria-hidden="true" className="w-20 text-right text-sm font-semibold whitespace-nowrap tabular-nums" lang={locale}>
+      <span aria-hidden="true" className="w-20 text-right text-sm font-bold whitespace-nowrap tabular-nums" lang={locale}>
         {t('sing.cents', { value })}
       </span>
     </div>

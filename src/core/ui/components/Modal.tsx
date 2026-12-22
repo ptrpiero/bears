@@ -31,10 +31,10 @@ interface ModalProps {
 
 const DIALOG_CLASS: Record<ModalVariant, string> = {
   sheet:
-    'm-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-left pb-[env(safe-area-inset-bottom)] text-ink open:motion-safe:animate-sheet sm:m-auto sm:max-w-sm sm:rounded-3xl sm:pb-0',
+    'm-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet bg-bg p-0 text-left pb-[env(safe-area-inset-bottom)] text-ink open:motion-safe:animate-sheet sm:m-auto sm:max-w-sm sm:rounded-sheet sm:pb-0',
   panel:
-    'm-0 mt-auto w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-3xl lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-3xl',
-  dialog: 'm-auto w-[calc(100%-2rem)] rounded-3xl bg-bg text-ink open:motion-safe:animate-sheet',
+    'm-0 mt-auto w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-sheet lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-sheet',
+  dialog: 'm-auto w-[calc(100%-2rem)] rounded-sheet bg-bg text-ink open:motion-safe:animate-sheet',
 };
 
 const HEADER_CLASS: Record<ModalVariant, string> = {
@@ -62,7 +62,7 @@ export default function Modal({ open, variant, title, closeLabel, onClose, onOpe
   const ownId = useId();
   const id = titleId ?? ownId;
   const heading =
-    variant === 'sheet' ? 'font-display text-lg font-bold' : 'font-display text-xl font-bold';
+    variant === 'sheet' ? 'text-lg font-extrabold' : 'text-xl font-extrabold';
 
   return (
     <dialog
@@ -85,9 +85,9 @@ export default function Modal({ open, variant, title, closeLabel, onClose, onOpe
       }}
       className={`${DIALOG_CLASS[variant]} ${className}`}
     >
-      {variant === 'sheet' && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden="true" />}
+      {variant === 'sheet' && <div className="mx-auto mt-2.5 h-1.25 w-11 rounded-full bg-line sm:hidden" aria-hidden="true" />}
       {closeLabel === undefined ? (
-        <h2 id={id} className="font-display text-lg font-bold text-balance">
+        <h2 id={id} className="text-lg font-extrabold text-balance">
           {title}
         </h2>
       ) : (

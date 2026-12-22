@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ChevronDownIcon } from './icons';
-import { chipClass } from './chips';
+import { chipClass } from './styles';
 
 /**
  * Classes of a Start screen's section (Training and Degrees): the practice cards, the Start circle, then `SetupDetails`;

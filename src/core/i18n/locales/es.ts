@@ -42,6 +42,7 @@ const dictionary: Dictionary = {
   'start.direction': 'Dirección',
   'common.close': 'Cerrar',
   'common.done': 'Listo',
+  'help.open': '¿Qué es esto?',
   'app.saveFailed': 'Por ahora no se puede guardar tu progreso en este dispositivo.',
   'update.available': 'Nueva versión disponible',
   'update.reload': 'Recargar',

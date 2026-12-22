@@ -69,6 +69,8 @@ const TEXT_PAIRS: readonly [string, string, number][] = [
   ['accent-text', 'bg', 4.5],
   ['accent-text', 'surface', 4.5],
   ['accent-text', 'accent-soft', 4.5],
+  // Focus outline and selection ring too.
+  ['accent-text', 'surface-2', 4.5],
   ['secondary-text', 'bg', 4.5],
   ['secondary-text', 'secondary-soft', 4.5],
   // "Stay here" in the level suggestion banner.
@@ -91,7 +93,7 @@ const KEY_COLOURS: Tokens = { 'white-key': '#ffffff', 'black-key': '#18181b' };
 
 /** Graphics and their neighbouring colour, at 3:1 (WCAG 1.4.11 non-text contrast). */
 const GRAPHIC_PAIRS: readonly [string, string][] = [
-  // Focus outline, selection borders, guide band, tolerance zone, chart.
+  // Guide band, tolerance zone, chart, set marks, sliders.
   ['accent-strong', 'bg'],
   ['accent-strong', 'surface'],
   ['accent-strong', 'surface-2'],
@@ -100,7 +102,7 @@ const GRAPHIC_PAIRS: readonly [string, string][] = [
   ['accent-key', 'white-key'],
   ['accent-key', 'black-key'],
   ['accent-key', 'accent-soft'],
-  // Sing stars, voice dot, gauge dot, tuner dot and trail, sung-note marker on a black key.
+  // Sing stars, progress line, voice dot, gauge dot, tuner dot and trail, sung-note marker on a black key.
   ['secondary', 'bg'],
   ['secondary', 'surface'],
   ['secondary', 'black-key'],
@@ -130,6 +132,14 @@ describe('palettes', () => {
     for (const p of PALETTES.filter((x) => x !== 'sky')) {
       expect(tokens(`.dark [data-palette='${p}']`)).toEqual(tokens(DARK[p]));
     }
+  });
+
+  it('the shadows are shared by the palettes, each with a dark variant', () => {
+    const light = tokens('html');
+    const dark = tokens('html.dark');
+    expect(Object.keys(light)).toEqual(['elevation-card', 'elevation-bubble', 'elevation-main-strength']);
+    expect(Object.keys(dark)).toEqual(Object.keys(light));
+    for (const name of Object.keys(light)) expect(dark[name], name).not.toBe(light[name]);
   });
 
   for (const p of PALETTES) {

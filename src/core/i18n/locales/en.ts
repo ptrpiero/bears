@@ -41,6 +41,7 @@ export const dictionary = {
   'start.direction': 'Direction',
   'common.close': 'Close',
   'common.done': 'Done',
+  'help.open': 'What’s this?',
   'app.saveFailed': 'Your progress can’t be saved on this device for now.',
   'update.available': 'New version available',
   'update.reload': 'Reload',

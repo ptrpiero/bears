@@ -22,8 +22,8 @@ import RecordBar from '../../../core/singing/components/RecordBar';
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };
 /** What the listening part found: the level it suggests and the intervals recognised, its reason. */
 interface EarResult { level: LevelNumber; recognised: readonly IntervalId[]; total: number }
-const heading = 'font-display text-3xl leading-tight font-bold text-balance short-landscape:text-2xl focus:outline-none';
-const retryClass = 'min-h-12 rounded-2xl border border-line bg-surface px-5 font-semibold hover:border-accent';
+const heading = 'text-3xl leading-tight font-extrabold text-balance short-landscape:text-2xl focus:outline-none';
+const retryClass = 'min-h-12 rounded-button border border-line bg-surface px-5 font-bold hover:bg-surface-2';
 
 function Progress({ kind, index, total }: { kind: 'ear' | 'voice'; index: number; total: number }) {
   const { t } = useI18n();
@@ -114,7 +114,7 @@ function EarPlacement({ questions, settings, onFinish }: {
       <AnswerButtons intervals={entry.answers} correct={entry.question.intervalId} answer={null} comparing={null} names={settings.intervalNames}
         placement={{ selected, ready: played && !unsure }} onAnswer={answer} />
       <button type="button" onClick={() => answer(null)} disabled={!played || selected !== null || unsure}
-        className="min-h-11 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-surface-2 disabled:opacity-50 short-landscape:col-start-1 short-landscape:row-start-2">
+        className="min-h-11 rounded-chip px-4 text-sm font-bold text-accent-text hover:bg-surface-2 disabled:opacity-50 short-landscape:col-start-1 short-landscape:row-start-2">
         {t('placement.unsure')}
       </button>
     </div>
@@ -230,24 +230,24 @@ function PlacementResult({ levels, ear, onPick, onUse }: {
       </p>
       {/* Sideways the levels sit beside what to do with them. */}
       <div className="flex w-full flex-col items-center gap-6 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-5 short-landscape:gap-y-2">
-        <div className="w-full max-w-sm space-y-2 rounded-3xl border border-line bg-surface p-4 text-left short-landscape:row-span-2 short-landscape:p-3">
+        <div className="w-full max-w-sm space-y-2 rounded-card border border-line bg-surface p-4 text-left short-landscape:row-span-2 short-landscape:p-3">
           <div className="flex items-start gap-3">
             <SpeakerIcon className="shrink-0 text-lg text-accent-text" />
             <div>
-              <p className="font-semibold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
+              <p className="font-bold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
               <p className="text-sm text-muted">{intervalsForLevel(levels.level).map((id) => intervalShort(t, id)).join(' · ')}</p>
             </div>
           </div>
           {levels.singLevel !== undefined && (
-            <p className="flex items-center gap-3 font-semibold">
+            <p className="flex items-center gap-3 font-bold">
               <MicIcon className="shrink-0 text-lg text-accent-text" />{t('practice.sing')} · {levelLabel(t, levels.singLevel)}
             </p>
           )}
         </div>
         <p className="text-sm text-muted">{t('placement.provisional')}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => onUse(levels)} className="min-h-14 rounded-2xl bg-brand px-6 font-bold text-accent-ink">{t('placement.use')}</button>
-          <button type="button" onClick={onPick} className="min-h-11 px-4 text-sm font-semibold text-accent-text">{t('placement.pick')}</button>
+          <button type="button" onClick={() => onUse(levels)} className="min-h-14 rounded-button bg-brand px-6 font-bold text-accent-ink">{t('placement.use')}</button>
+          <button type="button" onClick={onPick} className="min-h-11 px-4 text-sm font-bold text-accent-text">{t('placement.pick')}</button>
         </div>
       </div>
     </OnboardingPanel>

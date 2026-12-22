@@ -3,7 +3,7 @@ import { isMicSupported } from '../../audio/useMicPitch';
 import { useI18n } from '../../i18n';
 import { PRACTICES, type Practice, type Settings } from '../../settings/logic/settings';
 import { toggleVoice, VOICES } from '../../music/logic/voices';
-import { chipBase } from './chips';
+import { chipClass, selectedClass } from './styles';
 import { CheckIcon, MicIcon, SpeakerIcon } from './icons';
 
 /**
@@ -23,8 +23,8 @@ export function PracticeToggle({ value, onChange }: { value: Practice; onChange:
       {PRACTICES.map((id) => (
         <label
           key={id}
-          className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 text-sm font-semibold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-strong ${
-            value === id ? 'border-accent-strong bg-accent-soft text-accent-text' : 'border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink'
+          className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-button border px-3 text-sm font-bold transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-text ${
+            value === id ? selectedClass : 'border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink'
           }`}
         >
           <input type="radio" name={name} className="sr-only" checked={value === id} onChange={() => onChange(id)} />
@@ -55,10 +55,8 @@ export function SingSetup({ voices, onChange }: { voices: Settings['voices']; on
               aria-pressed={on}
               aria-label={t(`voice.${v}.name`)}
               onClick={() => onChange(toggleVoice(voices, v))}
-              className={`${chipBase} min-w-11 justify-center ${
-                on
-                  ? 'border-accent-strong bg-accent text-accent-ink shadow-md shadow-accent/30 hover:bg-accent-hover'
-                  : 'border-dashed border-muted/50 text-muted hover:border-accent hover:text-ink'
+              className={`${chipClass} min-w-11 justify-center ${
+                on ? selectedClass : 'text-muted'
               }`}
             >
               {on && <CheckIcon className="text-base" />}

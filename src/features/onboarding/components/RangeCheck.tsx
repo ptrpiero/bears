@@ -127,10 +127,10 @@ export default function RangeCheck({
             {captured !== undefined ? (
               <span className="flex flex-col items-center gap-1">
                 <CheckIcon className="text-2xl text-accent-text" />
-                <NoteText midi={Math.round(captured)} className="font-display text-5xl font-bold tabular-nums" />
+                <NoteText midi={Math.round(captured)} className="text-5xl font-extrabold tabular-nums" />
               </span>
             ) : (
-              <span ref={liveEl} aria-hidden="true" className="font-display text-5xl font-bold tabular-nums text-secondary-text">
+              <span ref={liveEl} aria-hidden="true" className="text-5xl font-extrabold tabular-nums text-secondary-text">
                 –
               </span>
             )}
@@ -151,7 +151,7 @@ export default function RangeCheck({
           )}
           <div className="flex min-h-14 flex-wrap justify-center gap-2">
             {notice?.tone === 'error' && onChooseVoice && (
-              <button type="button" onClick={onChooseVoice} className="min-h-12 rounded-2xl border border-line bg-surface px-5 font-semibold hover:border-accent">
+              <button type="button" onClick={onChooseVoice} className="min-h-12 rounded-button border border-line bg-surface px-5 font-bold hover:bg-surface-2">
                 {t('onboarding.chooseVoice')}
               </button>
             )}
@@ -159,7 +159,7 @@ export default function RangeCheck({
               <button
                 type="button"
                 onClick={() => listen(edge)}
-                className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-accent px-6 font-semibold text-accent-ink hover:bg-accent-hover"
+                className="inline-flex min-h-12 items-center gap-2 rounded-button bg-accent px-6 font-bold text-accent-ink hover:bg-accent-hover"
               >
                 <MicIcon /> {t(micStatus === 'idle' ? 'onboarding.measure' : 'sing.retry')}
               </button>
@@ -169,21 +169,21 @@ export default function RangeCheck({
                 <button
                   type="button"
                   onClick={() => listen(edge)}
-                  className="min-h-12 rounded-2xl border border-line bg-surface px-5 font-semibold hover:border-accent"
+                  className="min-h-12 rounded-button border border-line bg-surface px-5 font-bold hover:bg-surface-2"
                 >
                   {t('sing.retry')}
                 </button>
                 <button
                   type="button"
                   onClick={next}
-                  className="min-h-12 rounded-2xl bg-accent px-6 font-semibold text-accent-ink hover:bg-accent-hover"
+                  className="min-h-12 rounded-button bg-accent px-6 font-bold text-accent-ink hover:bg-accent-hover"
                 >
                   {t('onboarding.next')}
                 </button>
               </>
             )}
           </div>
-          <button ref={manualButton} type="button" onClick={() => setManual(true)} className="min-h-11 px-4 text-sm font-semibold text-accent-text">
+          <button ref={manualButton} type="button" onClick={() => setManual(true)} className="min-h-11 px-4 text-sm font-bold text-accent-text">
             {t('onboarding.setRange')}
           </button>
           {manual && (

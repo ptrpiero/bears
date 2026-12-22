@@ -91,8 +91,8 @@ function PaletteCard({
     // data-palette scopes the colour tokens: the card shows its own palette, in the current light/dark.
     <label
       data-palette={id}
-      className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-2 bg-surface px-2 py-4 text-ink short-landscape:gap-2 short-landscape:py-3 transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-strong ${
-        checked ? 'border-accent-strong shadow-md shadow-accent/20' : 'border-line hover:border-accent/60'
+      className={`relative flex cursor-pointer flex-col items-center gap-2.5 rounded-button border-2 bg-surface px-2 py-4 text-ink short-landscape:gap-2 short-landscape:py-3 transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-text ${
+        checked ? 'border-accent-strong shadow-main' : 'border-line hover:bg-surface-2'
       }`}
     >
       <input type="radio" name={`${name}-palette`} className="sr-only" checked={checked} onChange={onSelect} />
@@ -101,8 +101,8 @@ function PaletteCard({
           <CheckIcon strokeWidth={3} />
         </span>
       )}
-      <img src={logoSrc(id)} alt="" aria-hidden="true" className="size-14 rounded-2xl ring-1 ring-line short-landscape:size-11 short-landscape:rounded-xl" />
-      <span className="text-center text-sm leading-tight font-semibold">{label}</span>
+      <img src={logoSrc(id)} alt="" aria-hidden="true" className="size-14 rounded-button ring-1 ring-line short-landscape:size-11 short-landscape:rounded-chip" />
+      <span className="text-center text-sm leading-tight font-bold">{label}</span>
     </label>
   );
 }

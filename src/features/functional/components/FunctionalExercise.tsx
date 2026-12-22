@@ -87,20 +87,20 @@ export function PlayButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={playing ? t('exercise.playing', { label }) : label}
-      className="group flex shrink-0 flex-col items-center gap-1 rounded-3xl p-1 disabled:opacity-40 lg:gap-2"
+      className="group flex shrink-0 flex-col items-center gap-1 rounded-card p-1 disabled:opacity-40 lg:gap-2"
     >
       <span
         className={`grid place-items-center rounded-full border-2 transition group-active:scale-95 ${
           large ? 'size-20 text-3xl lg:size-28 lg:text-4xl short-landscape:max-[36rem]:size-17' : 'size-15 text-2xl lg:size-22 lg:text-3xl'
         } ${
           playing
-            ? 'border-transparent bg-brand text-accent-ink shadow-lg shadow-accent/30'
+            ? 'border-transparent bg-brand text-accent-ink shadow-main'
             : 'border-accent/50 bg-accent-soft text-accent-text group-hover:bg-accent/20'
         }`}
       >
         {playing ? <span className={large ? undefined : 'scale-75'}><Waveform /></span> : icon}
       </span>
-      <span className="text-center text-sm font-semibold text-accent-text lg:text-base short-landscape:max-[36rem]:max-w-20 short-landscape:max-[36rem]:text-xs short-landscape:max-[36rem]:leading-tight">{label}</span>
+      <span className="text-center text-sm font-bold text-accent-text lg:text-base short-landscape:max-[36rem]:max-w-20 short-landscape:max-[36rem]:text-xs short-landscape:max-[36rem]:leading-tight">{label}</span>
     </button>
   );
 }
@@ -158,7 +158,7 @@ function ReplayButton({ label, visible, playing, onClick }: { label: string; vis
       type="button"
       onClick={onClick}
       aria-label={playing ? t('exercise.playing', { label }) : label}
-      className={`flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-2 text-xs font-bold transition-colors ${
+      className={`flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-chip border px-2 text-xs font-bold transition-colors ${
         playing ? 'border-transparent bg-brand text-accent-ink' : 'border-line text-accent-text hover:bg-accent-soft'
       }`}
     >
@@ -341,10 +341,10 @@ export default function FunctionalExercise({
           </div>
         )}
 
-        <div className={`flex flex-col gap-4 rounded-3xl border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 ${melody ? 'short-landscape:py-2' : 'short-landscape:py-3'} ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
+        <div className={`flex flex-col gap-4 rounded-card border border-line bg-surface px-5 py-4 lg:gap-6 lg:py-8 short-landscape:flex-1 short-landscape:justify-between short-landscape:gap-2 ${melody ? 'short-landscape:py-2' : 'short-landscape:py-3'} ${offer ? 'short-landscape:col-start-1 short-landscape:row-start-3' : ''}`}>
           <div className={`flex flex-col items-start gap-2 ${suggestion !== null || melody ? 'short-landscape:sr-only' : 'short-landscape:max-[36rem]:sr-only'}`}>
-            <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-medium text-muted lg:text-sm">{levelBadge}</p>
-            <h2 id="functional-exercise-title" className="font-display text-xl leading-tight font-bold text-balance lg:text-3xl">
+            <p className="rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-muted lg:text-sm">{levelBadge}</p>
+            <h2 id="functional-exercise-title" className="text-xl leading-tight font-extrabold text-balance lg:text-3xl">
               {t(melody ? 'functional.melody.question' : chord ? 'functional.chord.question' : 'functional.question')}
             </h2>
           </div>
@@ -459,7 +459,7 @@ export default function FunctionalExercise({
               ref={nextRef}
               type="button"
               onClick={onNext}
-              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
+              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-button bg-brand px-6 text-xl font-extrabold text-accent-ink shadow-main transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
             >
               {t('exercise.next')} <ArrowRightIcon />
             </button>
@@ -467,7 +467,7 @@ export default function FunctionalExercise({
             <button
               type="button"
               onClick={onCheck}
-              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 font-display text-xl font-bold text-accent-ink shadow-lg shadow-accent/25 transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
+              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-button bg-brand px-6 text-xl font-extrabold text-accent-ink shadow-main transition hover:brightness-110 active:scale-[0.98] short-landscape:min-h-13"
             >
               {t('functional.melody.check')} <CheckIcon />
             </button>
@@ -475,7 +475,7 @@ export default function FunctionalExercise({
             <button
               type="button"
               onClick={onNext}
-              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line px-6 font-semibold text-muted transition-colors hover:border-accent hover:text-ink short-landscape:min-h-13"
+              className="inline-flex min-h-16 w-full items-center justify-center gap-2 rounded-button border border-dashed border-line px-6 font-bold text-muted transition-colors hover:bg-surface-2 hover:text-ink short-landscape:min-h-13"
             >
               {t('exercise.skip')} <ArrowRightIcon />
             </button>

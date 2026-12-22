@@ -114,7 +114,7 @@ export default function DegreeRow({ degrees, correct, answer, answered = answer 
   const twoRows = hasAltered(degrees);
   // The outcome mark sits above the numeral on a tall key and in the corner where the key is short (two rows, short landscape).
   const mark = twoRows ? 'top-0.5 right-1 text-sm' : 'top-2 text-lg max-[21.75rem]:top-0.5 max-[21.75rem]:right-1 max-[21.75rem]:text-sm short-landscape:top-0.5 short-landscape:right-1 short-landscape:text-sm';
-  const shape = `border-2 rounded-2xl flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;
+  const shape = `border-2 rounded-button flex items-center justify-center short-landscape:min-h-11 ${twoRows ? '' : SLOT_ONE_ROW}`;
   return (
     <div
       role="group"
@@ -162,7 +162,7 @@ export default function DegreeRow({ degrees, correct, answer, answered = answer 
           >
             {state === 'correct' && <CheckIcon className={`absolute ${mark} text-success`} />}
             {state === 'wrong' && <CrossIcon className={`absolute ${mark} text-danger`} />}
-            <span className={`font-display font-bold ${chordMode ? 'text-xl tracking-tight lg:text-3xl' : 'text-3xl lg:text-4xl'}`}>{label(degree)}</span>
+            <span className={`font-extrabold ${chordMode ? 'text-xl tracking-tight lg:text-3xl' : 'text-3xl lg:text-4xl'}`}>{label(degree)}</span>
           </button>
         );
       })}

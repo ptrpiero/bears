@@ -33,13 +33,13 @@ export function AidButton({
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
-      className="group flex w-13 flex-col items-center text-xs leading-4 font-semibold text-muted disabled:opacity-40"
+      className="group flex w-13 flex-col items-center text-xs leading-4 font-bold text-muted disabled:opacity-40"
     >
       <span
         className={`grid size-11 place-items-center rounded-full border text-xl transition-colors ${
           active
             ? 'border-accent-strong bg-accent-soft text-accent-text'
-            : 'border-line bg-surface text-accent-text group-enabled:group-hover:border-accent'
+            : 'border-line bg-surface text-accent-text group-enabled:group-hover:bg-surface-2'
         }`}
       >
         {icon}
@@ -55,7 +55,7 @@ export function AidButton({
  */
 export function AidCost({ progress }: { progress: RoundProgress }) {
   const { t } = useI18n();
-  return <span className="block h-4 text-xs leading-4 font-semibold text-muted">{hintCostsStars(progress) && t('sing.aidCost')}</span>;
+  return <span className="block h-4 text-xs leading-4 font-bold text-muted">{hintCostsStars(progress) && t('sing.aidCost')}</span>;
 }
 
 /** The hint buttons of a singing round, disabled while recording. */

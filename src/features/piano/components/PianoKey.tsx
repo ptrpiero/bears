@@ -36,7 +36,7 @@ const PianoKey = memo(function PianoKey({
   const release = () => onRelease(midi);
   const labelStyle = reference
     ? `font-bold text-[#18181b] underline decoration-2 underline-offset-2 ${held ? 'decoration-current' : 'decoration-accent-key'}`
-    : 'font-semibold text-[#52525b]';
+    : 'font-bold text-[#52525b]';
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;

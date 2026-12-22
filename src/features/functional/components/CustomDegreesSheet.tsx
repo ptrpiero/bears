@@ -35,8 +35,8 @@ export default function CustomDegreesSheet({ open, selected, onChange, onClose }
           return (
             <label
               key={degree}
-              className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-1 text-center text-xl font-semibold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-strong ${
-                checked ? `${locked ? 'border-accent-strong/40' : 'border-accent-strong'} bg-accent-soft text-accent-text` : 'border-line text-muted hover:border-accent/60 hover:text-ink'
+              className={`relative flex min-h-12 cursor-pointer items-center justify-center rounded-chip border-2 px-1 text-center text-xl font-bold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-text ${
+                checked ? `${locked ? 'border-accent-strong/40' : 'border-accent-strong'} bg-accent-soft text-accent-text` : 'border-line text-muted hover:bg-surface-2 hover:text-ink'
               } ${locked ? 'cursor-not-allowed' : ''}`}
             >
               <input

@@ -28,7 +28,7 @@ export default function DegreeMap({ degrees, target, sounding }: { degrees: read
           <span
             key={degree}
             style={{ gridColumn: `${column} / span 2`, gridRow: twoRows ? (top ? 1 : 2) : 1 }}
-            className={`flex items-center justify-center rounded-xl border-2 font-display text-xl font-bold motion-safe:transition-colors lg:text-2xl short-landscape:text-lg ${twoRows ? '' : 'h-12 lg:h-16 short-landscape:h-10'} ${fill}`}
+            className={`flex items-center justify-center rounded-chip border-2 text-xl font-extrabold motion-safe:transition-colors lg:text-2xl short-landscape:text-lg ${twoRows ? '' : 'h-12 lg:h-16 short-landscape:h-10'} ${fill}`}
           >
             {inLevel ? degreeSymbol(degree) : <span className={`size-1.5 rounded-full ${lit ? 'bg-accent-strong' : 'bg-line'}`} />}
           </span>

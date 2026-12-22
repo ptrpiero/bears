@@ -28,7 +28,7 @@ interface PianoProps {
 }
 
 const OCTAVE_BUTTON = 'grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-accent-text aria-disabled:opacity-50';
-const CHIP = 'inline-flex min-h-11 max-w-20 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2 text-sm font-semibold hover:border-accent [&_svg]:size-3.5 [&_svg]:shrink-0';
+const CHIP = 'inline-flex min-h-11 max-w-20 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2 text-sm font-bold hover:bg-surface-2 [&_svg]:size-3.5 [&_svg]:shrink-0';
 
 function keyCenter(midi: number): number {
   return PIANO_KEYS[midi - FIRST_KEY]?.center ?? 0;
@@ -259,8 +259,8 @@ export default function Piano({ settings, active, replay }: PianoProps) {
           className="min-w-0 flex-1 tabular-nums">
           {shown && (
             <div aria-hidden="true" className="flex flex-col">
-              <span className="truncate font-display text-xl font-bold">{shown.map(noteName).join(t('piano.rangeSep'))}</span>
-              {intervalLabel && <span className="truncate text-sm font-semibold text-accent-text">{intervalLabel}</span>}
+              <span className="truncate text-xl font-extrabold">{shown.map(noteName).join(t('piano.rangeSep'))}</span>
+              {intervalLabel && <span className="truncate text-sm font-bold text-accent-text">{intervalLabel}</span>}
             </div>
           )}
           {active && <span className="sr-only">{announcement}</span>}
@@ -288,7 +288,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="h-[clamp(14rem,55dvh,28rem)] shrink-0 short-portrait:h-[clamp(11rem,45dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-2xl rounded-t-lg border border-line [-webkit-touch-callout:none]"
+        className="h-[clamp(14rem,55dvh,28rem)] shrink-0 short-portrait:h-[clamp(11rem,45dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-button rounded-t-lg border border-line [-webkit-touch-callout:none]"
       >
         <div className="relative h-full bg-line" style={{ width: `${PIANO_WIDTH_REM}rem` }}>
           {PIANO_KEYS.map(note => (

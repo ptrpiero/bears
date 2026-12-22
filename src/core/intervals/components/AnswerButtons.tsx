@@ -84,7 +84,7 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
               if (answered && answer === id && event.detail > 1) return;
               onAnswer(id);
             }}
-            className={`relative flex ${!showSemitones ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-2xl border-2 ${ids.length > 12 ? 'px-1' : 'px-3'} short-landscape:min-h-11 short-landscape:px-1 short-landscape:py-0 motion-safe:transition ${style}`}
+            className={`relative flex ${!showSemitones ? 'min-h-13 py-1.5' : 'min-h-16 py-2'} flex-col items-center justify-center rounded-button border-2 ${ids.length > 12 ? 'px-1' : 'px-3'} short-landscape:min-h-11 short-landscape:px-1 short-landscape:py-0 motion-safe:transition ${style}`}
           >
             {state === 'correct' && <CheckIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-success" />}
             {state === 'wrong' && <CrossIcon className="absolute top-2 right-2 text-lg short-landscape:top-0 short-landscape:right-0 short-landscape:text-xs text-danger" />}
