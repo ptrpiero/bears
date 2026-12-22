@@ -3,10 +3,10 @@ import { CrossIcon } from './icons';
 import { useModalDialog } from './useModalDialog';
 
 /**
- * - `sheet`: rises from the bottom on phones (with a drag handle), centred from `sm` (OptionSheet,
- *   IntervalSheet), with a sticky header;
+ * - `sheet`: rises from the bottom on phones (with a drag handle), centred from `sm` (the setup and
+ *   voice sheets), with a sticky header;
  * - `panel`: bottom sheet on phones, centred from `sm`, a right-hand panel from `lg`, with a sticky
- *   blurred header (Settings, Themes, Stats);
+ *   header (Settings, Stats);
  * - `dialog`: a small centred box (ConfirmDialog, Privacy).
  */
 export type ModalVariant = 'sheet' | 'panel' | 'dialog';
@@ -31,20 +31,20 @@ interface ModalProps {
 
 const DIALOG_CLASS: Record<ModalVariant, string> = {
   sheet:
-    'm-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet bg-bg p-0 text-left pb-[env(safe-area-inset-bottom)] text-ink open:motion-safe:animate-sheet sm:m-auto sm:max-w-sm sm:rounded-sheet sm:pb-0',
+    'm-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet border border-b-0 border-line bg-bg p-0 text-left pb-[env(safe-area-inset-bottom)] text-ink open:motion-safe:animate-sheet sm:m-auto sm:max-w-md sm:rounded-sheet sm:border-b sm:pb-0',
   panel:
-    'm-0 mt-auto w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-sheet lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-sheet',
-  dialog: 'm-auto w-[calc(100%-2rem)] rounded-sheet bg-bg text-ink open:motion-safe:animate-sheet',
+    'm-0 mt-auto w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet border border-b-0 border-line bg-bg p-0 text-ink sm:m-auto sm:max-w-lg sm:rounded-sheet sm:border-b lg:my-0 lg:mr-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:max-w-md lg:rounded-none lg:rounded-l-sheet',
+  dialog: 'm-auto w-[calc(100%-2rem)] rounded-sheet border border-line bg-bg text-ink open:motion-safe:animate-sheet',
 };
 
 const HEADER_CLASS: Record<ModalVariant, string> = {
   // Sticky, so a long list scrolls under it and the close button stays reachable (short landscape).
-  sheet: 'sticky top-0 z-10 flex items-center justify-between bg-bg px-5 pt-2 pb-1',
-  panel: 'sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur',
+  sheet: 'sticky top-0 z-10 flex items-center justify-between bg-bg/95 px-5 pt-2 pb-3 backdrop-blur',
+  panel: 'sticky top-0 z-10 flex items-center justify-between bg-bg/95 px-5 py-3 backdrop-blur',
   dialog: 'flex items-center justify-between gap-2 py-2 pr-2 pl-5',
 };
 
-const CLOSE_CLASS = 'grid shrink-0 place-items-center rounded-full text-xl text-muted hover:bg-surface-2 hover:text-ink';
+const CLOSE_CLASS = 'grid shrink-0 place-items-center rounded-2xl border border-line bg-surface text-xl text-muted shadow-card hover:bg-surface-2 hover:text-ink';
 
 function isOutside(dialog: HTMLDialogElement, x: number, y: number): boolean {
   const { left, right, top, bottom } = dialog.getBoundingClientRect();
@@ -62,7 +62,7 @@ export default function Modal({ open, variant, title, closeLabel, onClose, onOpe
   const ownId = useId();
   const id = titleId ?? ownId;
   const heading =
-    variant === 'sheet' ? 'text-lg font-extrabold' : 'text-xl font-extrabold';
+    variant === 'dialog' ? 'text-xl font-extrabold' : 'text-[1.625rem] leading-tight font-extrabold short-landscape:text-xl';
 
   return (
     <dialog
@@ -85,7 +85,7 @@ export default function Modal({ open, variant, title, closeLabel, onClose, onOpe
       }}
       className={`${DIALOG_CLASS[variant]} ${className}`}
     >
-      {variant === 'sheet' && <div className="mx-auto mt-2.5 h-1.25 w-11 rounded-full bg-line sm:hidden" aria-hidden="true" />}
+      {variant !== 'dialog' && <div className="mx-auto mt-2.5 h-1.25 w-11 rounded-full bg-line sm:hidden" aria-hidden="true" />}
       {closeLabel === undefined ? (
         <h2 id={id} className="text-lg font-extrabold text-balance">
           {title}
@@ -99,7 +99,7 @@ export default function Modal({ open, variant, title, closeLabel, onClose, onOpe
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className={`${CLOSE_CLASS} ${variant === 'sheet' ? 'size-11' : 'size-12'}`}
+            className={`${CLOSE_CLASS} size-11`}
           >
             <CrossIcon />
           </button>

@@ -126,10 +126,8 @@ test('the melody chip picks a melody level, kept after a reload, and Sing hides 
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
   await degrees.pickKind('melody');
-  await page
-    .getByRole('dialog', { name: en['functional.kind.melody'] })
-    .getByText(t('functional.melody.n', { n: 1 }), { exact: true })
-    .click();
+  await expect(degrees.setupList(en['functional.kind.melody']).getByRole('radio', { name: new RegExp(t('functional.melody.n', { n: 1 })) })).toBeChecked();
+  await degrees.closeSetup();
   await expect(degrees.melodyChip(1)).toBeVisible();
   await page.reload();
   degrees = await openDegrees(page);

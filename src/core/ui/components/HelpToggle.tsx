@@ -7,9 +7,10 @@ const HELP_MARGIN = 12;
 /** Room (px) between the button and the bubble. */
 const GAP = 6;
 
+/** Where the bubble goes on the screen. Fixed, so that no scrolling container (the home pager) cuts it. */
 interface Placement {
-  /** Offset from the button, so the bubble moves with the page. */
   left: number;
+  top: number;
   above: boolean;
   /** The arrow's centre, from the bubble's left edge. */
   arrow: number;
@@ -42,11 +43,15 @@ export default function HelpToggle({ text, className = '' }: { text: string; cla
       const centre = anchor.left + anchor.width / 2;
       const left = Math.max(HELP_MARGIN, Math.min(centre - box.width / 2, screen - HELP_MARGIN - box.width));
       const above = anchor.bottom + GAP + box.height > window.innerHeight - HELP_MARGIN && anchor.top - GAP - box.height >= HELP_MARGIN;
-      setPlacement({ left: left - anchor.left, above, arrow: centre - left });
+      setPlacement({ left, top: above ? anchor.top - GAP - box.height : anchor.bottom + GAP, above, arrow: centre - left });
     };
     place();
     window.addEventListener('resize', place);
-    return () => window.removeEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
   }, [open, text]);
 
   useEffect(() => {
@@ -89,10 +94,8 @@ export default function HelpToggle({ text, className = '' }: { text: string; cla
         {open && (
           <span
             ref={bubble}
-            style={placement ? { left: placement.left } : undefined}
-            className={`absolute z-40 w-70 max-w-[calc(100vw-1.5rem)] rounded-[1.125rem] border border-line bg-surface px-3.5 py-3 text-left text-sm leading-snug font-bold text-ink shadow-bubble ${
-              placement?.above ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
-            } ${placement ? '' : 'invisible'}`}
+            style={placement ? { left: placement.left, top: placement.top } : undefined}
+            className={`fixed z-40 w-70 max-w-[calc(100vw-1.5rem)] rounded-[1.125rem] border border-line bg-surface px-3.5 py-3 text-left text-sm leading-snug font-bold text-ink shadow-bubble ${placement ? '' : 'invisible'}`}
           >
             <span
               aria-hidden="true"

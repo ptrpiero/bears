@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHROMATIC_DEGREES, DEGREE_SEMITONES } from './degrees';
 import { MAX_POINTS, type Points } from '../../../core/singing/logic/points';
 import { FUNCTIONAL_LEVELS } from './levels';
-import { isSungLevelMastered, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, singLevelUpFor, sungDegree, sungOtherDegree } from './sing';
+import { isSungLevelMastered, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, singLevelUpFor, singNextLevelProgress, sungDegree, sungOtherDegree } from './sing';
 import type { SungRound } from './sung';
 
 describe('sungDegree', () => {
@@ -72,5 +72,18 @@ describe('Sing mastery', () => {
     const all8 = FUNCTIONAL_LEVELS[8].degrees.flatMap((d) => rounds(d, SING_MASTERY_ROUNDS, MAX_POINTS, 8));
     expect(isSungLevelMastered(all8, 8)).toBe(true);
     expect(singLevelUpFor(all8, 8)).toBeNull();
+  });
+});
+
+describe('singNextLevelProgress', () => {
+  it('fills with the sung rounds of the stint, up to the least that can master the level', () => {
+    expect(singNextLevelProgress(level1(MAX_POINTS).slice(0, 9), 1)).toEqual({ value: 0.5, left: 9 });
+    expect(singNextLevelProgress(level1(1), 1)).toEqual({ value: 17 / 18, left: null });
+    expect(singNextLevelProgress(level1(MAX_POINTS), 1)).toEqual({ value: 1, left: null });
+  });
+
+  it('is nothing before the first round and at the last level', () => {
+    expect(singNextLevelProgress([], 1)).toBeNull();
+    expect(singNextLevelProgress(rounds('1', 3, 3, 8), 8)).toBeNull();
   });
 });

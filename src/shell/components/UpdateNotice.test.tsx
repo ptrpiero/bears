@@ -14,7 +14,7 @@ describe('update notice', () => {
     expect(reloadButton()).not.toBeInTheDocument();
 
     pwa.newVersion();
-    expect(screen.getByRole('status')).toHaveTextContent(en['update.available']);
+    expect(screen.getByText(en['update.available']).closest('[role="status"]')).toBeInTheDocument();
     await user.click(reloadButton() as HTMLElement);
     expect(pwa.updateServiceWorker).toHaveBeenCalledTimes(1);
   });

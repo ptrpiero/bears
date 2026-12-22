@@ -30,12 +30,12 @@ test('themes: dark and every palette apply, persist, and are set before the firs
   const html = page.locator('html');
   await expect(html).not.toHaveClass(/\bdark\b/);
 
-  await home(page).headerButton(en['themes.open']).click();
-  const sheet = page.getByRole('dialog', { name: en['themes.title'] });
-  await sheet.getByText(en['theme.dark'], { exact: true }).click();
+  await home(page).headerButton(en['app.settings']).click();
+  const sheet = page.getByRole('dialog', { name: en['settings.title'] });
+  await sheet.getByRole('radio', { name: en['theme.dark'], exact: true }).locator('..').click();
   await expect(html).toHaveClass(/\bdark\b/);
   for (const palette of PALETTES) {
-    await sheet.getByText(en[`palette.${palette}`], { exact: true }).click();
+    await sheet.getByRole('radio', { name: en[`palette.${palette}`], exact: true }).locator('..').click();
     await expect(html).toHaveAttribute('data-palette', palette);
   }
   const last = PALETTES[PALETTES.length - 1];
@@ -57,15 +57,15 @@ test('themes: the favicon and the browser chrome colour follow the palette and t
   const lightSky = await background();
   expect(await themeColor()).toBe(lightSky);
 
-  await home(page).headerButton(en['themes.open']).click();
-  const sheet = page.getByRole('dialog', { name: en['themes.title'] });
-  await sheet.getByText(en['palette.lime'], { exact: true }).click();
+  await home(page).headerButton(en['app.settings']).click();
+  const sheet = page.getByRole('dialog', { name: en['settings.title'] });
+  await sheet.getByRole('radio', { name: en['palette.lime'], exact: true }).locator('..').click();
   await expect(icon).toHaveAttribute('href', faviconSrc('lime'));
   await expect.poll(themeColor).not.toBe(lightSky);
   expect(await themeColor()).toBe(await background());
 
   const lightLime = await themeColor();
-  await sheet.getByText(en['theme.dark'], { exact: true }).click();
+  await sheet.getByRole('radio', { name: en['theme.dark'], exact: true }).locator('..').click();
   await expect.poll(themeColor).not.toBe(lightLime);
   expect(await themeColor()).toBe(await background());
 });
@@ -76,16 +76,16 @@ test('themes: Auto follows the device colour scheme, also after picking light', 
   await page.goto('/');
   const html = page.locator('html');
   await expect(html).toHaveClass(/\bdark\b/);
-  await home(page).headerButton(en['themes.open']).click();
-  const sheet = page.getByRole('dialog', { name: en['themes.title'] });
-  await expect(sheet.getByRole('radio', { name: en['theme.system'] })).toBeChecked();
+  await home(page).headerButton(en['app.settings']).click();
+  const sheet = page.getByRole('dialog', { name: en['settings.title'] });
+  await expect(sheet.getByRole('radiogroup', { name: en['themes.mode'] }).getByRole('radio', { name: en['theme.system'] })).toBeChecked();
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(html).not.toHaveClass(/\bdark\b/);
 
-  await sheet.getByText(en['theme.dark'], { exact: true }).click();
+  await sheet.getByRole('radio', { name: en['theme.dark'], exact: true }).locator('..').click();
   await expect(html).toHaveClass(/\bdark\b/);
-  await sheet.getByText(en['theme.system'], { exact: true }).click();
-  await expect(sheet.getByRole('radio', { name: en['theme.system'] })).toBeChecked();
+  await sheet.getByRole('radiogroup', { name: en['themes.mode'] }).getByRole('radio', { name: en['theme.system'] }).locator('..').click();
+  await expect(sheet.getByRole('radiogroup', { name: en['themes.mode'] }).getByRole('radio', { name: en['theme.system'] })).toBeChecked();
   await expect(html).not.toHaveClass(/\bdark\b/);
 
   // theme-init.js applies Auto before the first render too.

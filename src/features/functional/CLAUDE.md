@@ -12,7 +12,7 @@ Details live in each module's header and JSDoc: read the header before changing 
 | Playback timelines, resolution, compare | `logic/resolution.ts`, `app/useFunctionalPlayback.ts` |
 | The Listen exercise | `app/useFunctionalTraining.ts` (melody and chord rounds), `app/round.ts`, `components/FunctionalExercise.tsx` (layout, focus, shortcuts D32) |
 | The Sing exercise | `app/useFunctionalSing.ts`, `components/FunctionalSingExercise.tsx`, `logic/sung.ts`, shared pieces in `core/singing/` |
-| The Degrees page | `components/DegreesPage.tsx` |
+| The Degrees page ("In key" on screen) | `components/DegreesPage.tsx` |
 | Persisted data and statistics | `logic/data.ts` header (every field), `logic/record.ts` (what a round records), `logic/stats.ts`, `storage.ts`, `app/useFunctionalStore.ts`, `components/FunctionalStats.tsx` |
 
 ## Rules that span modules
@@ -21,7 +21,7 @@ Details live in each module's header and JSDoc: read the header before changing 
 - **Round, answer, note.** A round is one question asked and answered; a melody round holds one answer per note. `history` and `recent` hold answers (per-degree breakdown, adaptive scores, mastery read them); `rounds` holds one result per round (Questions, Accuracy, best day and chart read it through `dayResults`, matching the session counter). What a listening round writes is decided in one place, `logic/record.ts` (`recordRound`: the answers, the round's one result, its verdict): the hook only hands it the finished round, and a change to what gets recorded updates that header, with `data.ts` (the shape) and `stats.ts` (the tallies) pointing to it.
 - **Chords stay out of degree learning.** A chord answer goes to `history` only (never `recent` nor `adaptive`), so it cannot move degree mastery or level offers; melody rounds make no level offer.
 - **Custom set.** Answers and sung rounds on it are logged without a level: they join no stint and do not end the one in progress.
-- **Exercise chip.** One chip on the Degrees page says what is asked ("Exercise: Melody 2") and opens the kinds (single note, melody, chords); melody and chords then open their levels. Melodies submit on the last note; with the `melodyCheck` setting a Check button does, and the last note can still be undone (`app/round.ts`: `submitted` decides, not the number of entries). After a melody the strip lines the answer up with the target, and a missed step replays alone.
+- **Exercise chip.** One chip on the Degrees page says the whole setup ("Single note · Major · Level 2", "Melody 2 · Major · Level 4") and opens one sheet with the kind (single note, melody, chords), then the level lists that apply to it and, for Custom, the degrees (`CustomDegrees`). Melodies submit on the last note; with the `melodyCheck` setting a Check button does, and the last note can still be undone (`app/round.ts`: `submitted` decides, not the number of entries). After a melody the strip lines the answer up with the target, and a missed step replays alone.
 - **Sung rounds are their own data** (`sung`, stars), never merged with the answers; both mark the day for the streak.
 - **Playback.** A key lights only when its note reaches the speaker (`highlightPlan` timers, never per frame); compare taps are never scored nor stored; replays (Cadence, Note, Resolution) change nothing.
 - **First rounds.** The introductory rounds (`shared/logic/intro.ts`) add one line, the way home from the degree; nothing is stored for it.

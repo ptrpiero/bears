@@ -3,8 +3,12 @@
 The words of Bears' ear-training domain. One meaning each; use these terms in code, tests, copy and reviews.
 
 **Domain**:
-What Training asks about: Intervals or Degrees.
+What Training asks about: In key (Degrees in code) or Intervals.
 _Avoid_: mode, section
+
+**In key**:
+The name players see for the Degrees domain: a cadence sets a key, then the notes are named or sung by their degree. Code, tests and developer docs keep saying Degrees.
+_Avoid_: Degrees (on screen), tonal, functional (on screen)
 
 **Practice**:
 How a round is answered: Listen (`choose` in code) or Sing (`sing`).

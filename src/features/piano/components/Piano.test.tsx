@@ -138,7 +138,7 @@ describe('piano keyboard navigation', () => {
       <I18nProvider preference="en">
         <button type="button">{en['stats.open']}</button>
         <Piano settings={sanitizeSettings({})} active />
-        <button type="button">{en['themes.open']}</button>
+        <button type="button">{en['app.settings']}</button>
       </I18nProvider>,
     );
     const group = within(screen.getByRole('group', { name: en['piano.keyboard'] }));
@@ -159,7 +159,7 @@ describe('piano keyboard navigation', () => {
     await user.tab();
     expect(key(MIDDLE_C)).toHaveFocus();
     await user.tab();
-    expect(screen.getByRole('button', { name: en['themes.open'] })).toHaveFocus();
+    expect(screen.getByRole('button', { name: en['app.settings'] })).toHaveFocus();
     await user.tab({ shift: true });
     expect(key(MIDDLE_C)).toHaveFocus();
   });

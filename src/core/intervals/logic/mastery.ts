@@ -4,6 +4,7 @@ import { LEVEL_NUMBERS, LISTEN_LEVELS, SING_LEVELS, intervalsForLevel, intervals
 import type { Direction } from './modes';
 import type { Practice } from '../../settings/logic/settings';
 import type { RecentResult } from './stats';
+import { progressToward, type Progress } from '../../../shared/logic/progress';
 
 export interface LevelSuggestion {
   level: LevelNumber;
@@ -107,6 +108,19 @@ export function nextLevelGap(
   if (level === 'custom' || level === LEVEL_NUMBERS.at(-1)) return null;
   const stint = evidence(recent, practice, level, directions, intervals);
   return stint.length ? masteryGap(stint, practice, intervals, directions) : null;
+}
+
+/** How close the next level is: the share of the mastery window filled. Null where `nextLevelGap` has no goal: Custom, the last level, a stint not started. */
+export function nextLevelProgress(
+  recent: readonly RecentResult[],
+  practice: Practice,
+  level: LevelSetting,
+  directions: readonly Direction[],
+  intervals: readonly IntervalId[],
+): Progress | null {
+  if (level === 'custom' || level === LEVEL_NUMBERS.at(-1)) return null;
+  const stint = evidence(recent, practice, level, directions, intervals);
+  return progressToward(stint.length, masteryWindow(practice, intervals.length), isMastered(stint, practice, intervals, directions));
 }
 
 export function levelDownWindow(size: number) {

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { formatPercent } from '../../../core/i18n/format';
 import { dayKey } from '../../../shared/logic/days';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { chipName, degreeGroup, degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { chipName, degreeGroup, degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees, setupList } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { COMPARE_GUARD_MS, FUNCTIONAL_LEVELS, MELODY_REPEAT_GUARD_MS, loadFunctional, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, MELODY_LEVELS, rightAnswer } from '../../../test/functional';
 import { fm, fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
@@ -25,9 +25,9 @@ const sessionScore = (correct: number, answered: number) =>
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
 const litKeys = () => within(degreeGroup()).queryAllByRole('button', { current: true });
 const degreesPage = () => homePage(en['pager.train']);
-const melodyChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name, en['functional.exercise']) });
+const melodyChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name) });
 const exerciseKind = (kind: 'single' | 'melody' | 'chord') =>
-  within(dialog(en['functional.exercise'])).getByRole('radio', { name: new RegExp(`^${en[`functional.kind.${kind}`]} ?,`) });
+  setupList(en['functional.kind']).getByRole('radio', { name: new RegExp(`^${en[`functional.kind.${kind}`]} ?,`) });
 const check = () => button(en['functional.melody.check']);
 
 /** Renders the app with the Degrees page in view and starts its exercise. */
@@ -63,7 +63,7 @@ describe('Degrees melodies (#142)', () => {
       expect(exerciseKind('chord')).toBeInTheDocument();
       // The kind opens its own levels.
       await user.click(exerciseKind('melody'));
-      const sheet = within(dialog(en['functional.kind.melody']));
+      const sheet = setupList(en['functional.kind.melody']);
       expect(sheet.getAllByRole('radio')).toHaveLength(Object.keys(MELODY_LEVELS).length);
       const leaps = t('functional.levelHint', { degrees: t.plural('functional.melody.notes', MELODY_LEVELS[3].notes, { n: MELODY_LEVELS[3].notes }), word: en['functional.melody.leaps'] });
       const option = (name: string, hint: string) => sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(name)} ?, ${escapeRegExp(hint)}$`) });
@@ -73,7 +73,7 @@ describe('Degrees melodies (#142)', () => {
       expect(loadFunctional()).toMatchObject({ melody: 2, level: 3 });
 
       await user.click(within(degreesPage()).getByRole('radio', { name: en['practice.sing'] }));
-      expect(within(degreesPage()).queryByRole('button', { name: chipName(t('functional.melody.n', { n: 2 }), en['functional.exercise']) })).toBeNull();
+      expect(within(degreesPage()).queryByRole('button', { name: chipName(t('functional.melody.n', { n: 2 })) })).toBeNull();
       await user.click(within(degreesPage()).getByRole('radio', { name: en['practice.choose'] }));
 
       // Back to single degrees: nothing stored.

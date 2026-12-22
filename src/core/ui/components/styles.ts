@@ -3,6 +3,12 @@
 /** Selected (switches, tabs, chosen cards): a soft fill plus a ring, so it never relies on the fill alone. */
 export const selectedClass = 'bg-accent-soft text-accent-text ring-[1.5px] ring-inset ring-accent-text';
 
+/** A card, tile or toggle that can be chosen. The two looks never mix: a surface or hairline left on would win over the fill and thicken the ring. */
+export const choiceClass = (selected: boolean): string =>
+  `border transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-text ${
+    selected ? `border-transparent ${selectedClass}` : 'border-line bg-surface hover:bg-surface-2'
+  }`;
+
 /** The neutral chip of the Start screens: opens a sheet or plays an example. */
 export const chipClass =
   'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[0.9375rem] leading-tight font-bold transition-colors hover:bg-surface-2 active:bg-surface-2';

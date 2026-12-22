@@ -9,8 +9,8 @@ import { functionalData, type FunctionalSeed } from './functional';
 /** A fixed local noon (the fake `Date` of every test): statistics are grouped by local day. */
 export const TEST_NOW = new Date(2026, 5, 15, 12, 0, 0);
 
-/** Defaults of every test: past the onboarding, in English. */
-export const TEST_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en' };
+/** Defaults of every test: past the onboarding, in English, on Intervals (a new player starts on In key). */
+export const TEST_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en', trainingDomain: 'intervals' };
 
 /** Writes settings into `localStorage` with the app's own validation and envelope. */
 export function seedSettings(patch: Partial<Settings> = {}): Settings {

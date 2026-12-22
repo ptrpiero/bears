@@ -3,7 +3,7 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dayKey } from '../../../shared/logic/days';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { chipName, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { chipName, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees, setupList } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import {
   CHORD_LEVELS,
@@ -33,9 +33,9 @@ const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
 const said = (mode: Mode, root: Root, key = false) => chordName(mode, root, !key);
 const chordGroup = () => screen.getByRole('group', { name: new RegExp(`^(${en['functional.chord.group']}|${en['functional.chord.compare']})$`) });
 const chordKey = (mode: Mode, root: Root) => within(chordGroup()).getByRole('button', { name: new RegExp(`^${escapeRegExp(said(mode, root, true))}`) });
-const typeChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name, en['functional.exercise']) });
+const typeChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name) });
 const exerciseKind = (kind: 'single' | 'chord') =>
-  within(dialog(en['functional.exercise'])).getByRole('radio', { name: new RegExp(`^${en[`functional.kind.${kind}`]} ?,`) });
+  setupList(en['functional.kind']).getByRole('radio', { name: new RegExp(`^${en[`functional.kind.${kind}`]} ?,`) });
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
@@ -51,13 +51,13 @@ describe('Degrees chord functions (#143)', () => {
     settings = seedSettings({ timbre: 'sine', noteDuration: 0.8, volume: 0.6 });
   });
 
-  it('picks a chord level through the exercise chip, hiding the level chip, and goes back to single degrees', async () => {
+  it('picks a chord level through the exercise chip, hiding the levels, and goes back to single degrees', async () => {
     seedFunctional({ level: 3, melody: 2 });
     const { user } = renderApp();
     selectDegrees();
     await user.click(typeChip(t('functional.melody.n', { n: 2 })));
     await user.click(exerciseKind('chord'));
-    const sheet = within(dialog(en['functional.kind.chord']));
+    const sheet = setupList(en['functional.kind.chord']);
     // Roman numerals on screen, the roots as degrees for screen readers; one word for C4 and C5.
     const c5 = sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) });
     const minor = en['functional.mode.minor'];

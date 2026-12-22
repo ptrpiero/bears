@@ -24,7 +24,6 @@ import { usePersistentState, type PersistentState } from './core/storage/app/use
 const IntervalExercise = deferredView(() => import('./features/intervals/components/IntervalExercise'));
 const Settings = deferredView(() => import('./shell/components/Settings'));
 const Stats = deferredView(() => import('./features/stats/components/Stats'));
-const Themes = deferredView(() => import('./shell/components/Themes'));
 const DegreesPage = deferredView(() => import('./features/functional/components/DegreesPage'));
 const Onboarding = deferredView(() => import('./features/onboarding/components/Onboarding'));
 const FunctionalStats = deferredView(() => import('./features/functional/components/FunctionalStats'));
@@ -48,7 +47,7 @@ export default function App({ entryLanguage }: { entryLanguage?: Language }) {
   );
 }
 
-const TRAINING_PAGE = 1;
+const TRAINING_PAGE = 0;
 
 function AppContent({
   store,
@@ -68,7 +67,6 @@ function AppContent({
   const [visit, setVisit] = useState<'range' | 'voice' | null>(null);
   const trainingStartRef = useRef<HTMLButtonElement>(null);
   const focusAfterOnboarding = useRef(false);
-  const [themesOpen, setThemesOpen] = useState<boolean | null>(null);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>();
   const viewsReady = useIdlePreload();
   const installation = useInstallPrompt();
@@ -169,7 +167,6 @@ function AppContent({
         onHome={exitExercise}
         actionsHidden={onboarding}
         onStats={() => setStatsOpenedAt(new Date())}
-        onThemes={() => setThemesOpen(true)}
         onSettings={() => setSettingsOpen(true)}
       />
 
@@ -259,10 +256,17 @@ function AppContent({
             onPageChange={setActivePage}
             settings={settings}
             pianoReplay={pianoReplay}
+            help={t(
+              domain === 'intervals' ? `start.goal.${settings.practice}`
+                : functional.practice === 'sing' ? 'functional.goal.sing'
+                  : degrees.chordLevel !== null ? 'functional.goal.chord'
+                    : degrees.melodyLevel !== null ? 'functional.goal.melody' : 'functional.goal.choose',
+            )}
             viewsReady={viewsReady}
             training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
             degrees={(
               <DegreesPage
+                data={functional.data}
                 // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
                 level={degrees.level}
                 onLevelChange={functional.setLevel}
@@ -297,14 +301,6 @@ function AppContent({
           setActivePage(TRAINING_PAGE);
           setVisit('range');
         }}
-      />}
-
-      {themesOpen !== null && <Themes
-        open={themesOpen}
-        palette={settings.palette}
-        theme={settings.theme}
-        onChange={updateSettings}
-        onClose={() => setThemesOpen(false)}
       />}
 
       {statsOpenedAt !== undefined && <Stats

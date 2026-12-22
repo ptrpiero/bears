@@ -15,8 +15,13 @@ export function renderApp() {
   return { user, ...view };
 }
 
-/** The name of a setup chip: its value, then what it holds ("Level 1 · 3 intervals"); `label`: the setting it names. */
-export const chipName = (value: string, label?: string) => new RegExp(`^${label ? `${escapeRegExp(label)}: ` : ''}${escapeRegExp(value)}( |$)`);
+/** The name of the setup chip of a Start screen when it says `value` ("Exercise: Single note · Major · Level 2"). */
+export const chipName = (value: string) => new RegExp(`^${escapeRegExp(en['functional.exercise'])}: (.* · )?${escapeRegExp(value)}( ·|$)`);
+
+/** A list of the open setup sheet, by its title ("Level", "Direction"…). */
+export function setupList(title: string) {
+  return within(within(dialog(en['functional.exercise'])).getByRole('radiogroup', { name: title }));
+}
 
 /** A page of the home pager, by its tab label. */
 export function homePage(label: string): HTMLElement {
@@ -48,7 +53,7 @@ export function degreeKey(degree: string): HTMLElement {
   });
 }
 
-/** A header button (statistics, themes, settings). */
+/** A header button (statistics, settings). */
 export function headerButton(label: string): HTMLElement {
   return within(screen.getByRole('banner')).getByRole('button', { name: label });
 }

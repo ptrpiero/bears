@@ -14,6 +14,7 @@ import { DownloadIcon, PlayIcon, ReplayIcon, ShieldIcon } from '../../core/ui/co
 import Modal from '../../core/ui/components/Modal';
 import RangeLabel from '../../core/music/components/RangeLabel';
 import { ModeIcon } from '../../core/intervals/components/ModeIcon';
+import Look from './Look';
 import Privacy from './Privacy';
 import Segmented from '../../core/ui/components/Segmented';
 
@@ -92,6 +93,8 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
             </button>
           </div>
         )}
+
+        <Look palette={settings.palette} theme={settings.theme} onChange={onChange} />
 
         <Fieldset legend={t('settings.language')}>
           {/* Auto first, then each language by its own name, in its own language (lang). */}

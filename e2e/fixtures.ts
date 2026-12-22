@@ -6,8 +6,8 @@ import { saveSettings, saveStats } from '../src/core/storage/storage';
 import { saveFunctional } from '../src/features/functional/storage';
 import { functionalData, type FunctionalSeed } from '../src/test/functional';
 
-/** Defaults of every seeded test: past the onboarding, in English, one fixed voice. */
-export const SEED_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en', voices: ['S'] };
+/** Defaults of every seeded test: past the onboarding, in English, one fixed voice, on Intervals (a new player starts on In key). */
+export const SEED_SETTINGS: Partial<Settings> = { onboarded: true, language: 'en', voices: ['S'], trainingDomain: 'intervals' };
 
 export interface SeedOptions {
   /** Merged over SEED_SETTINGS; `null` leaves the settings out (a first run). */

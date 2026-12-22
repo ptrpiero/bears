@@ -4,8 +4,8 @@ A tour of what the app does, for developers. Constants and rules are documented 
 below; when this page and a header disagree, the header is right.
 
 The home screen has three pages, side by side with native `scroll-snap` ([`HomePager`](../src/shell/components/HomePager.tsx)):
-**Tuner**, **Training** and **Piano**. A horizontal swipe or the tab bar switches between them. The app opens on
-Training, remembers the last exercise type, and returns to Training from a tool or an exercise. The tab bar is hidden
+**Training**, **Tuner** and **Piano**. A horizontal swipe or the tab bar switches between them. The app opens on
+Training, on *In key* until another exercise type is chosen, remembers the last one, and returns to Training from a tool or an exercise. The tab bar is hidden
 during exercises.
 
 ## First run
@@ -23,11 +23,11 @@ Start in Sing.
 
 ## Training: Intervals
 
-Two practices, **Listen** and **Sing**, chosen with the toggle above Start. Each question plays as soon as it
+Two practices, **Listen** and **Sing**, chosen with the toggle under Start. Each question plays as soon as it
 appears; with *Play the question: On tap* (Settings) it waits for the play button, so a screen reader can finish first.
 
 - **Listen.** Hear the interval and choose the answer. With up to three choices each shows its full name and symbol;
-  a setting shows full names everywhere. Under Start, *Hear examples* plays the intervals of the level from one note.
+  a setting shows full names everywhere. Next to the setup chip, *Hear examples* plays the intervals of the level from one note.
   - *After a miss*: the feedback names both intervals; *Compare* plays the two from the same note and *Try again*
     asks one of them on another note. Neither is scored.
   - *A set*: "5-question set" ends with what was right, attempted and skipped, and offers the pair mixed up most
@@ -46,13 +46,13 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
     attempt or when skipped ([`core/intervals/logic/score.ts`](../src/core/intervals/logic/score.ts)).
 - **Levels.** Each practice has its own eight levels and a custom set
   ([`core/intervals/logic/levels.ts`](../src/core/intervals/logic/levels.ts)): ascending intervals first, then
-  descending, melodic and (listening) compound ones. *Custom* opens a sheet with the intervals; the singing set may
-  include the unison.
+  descending, melodic and (listening) compound ones. The chip under Start opens one sheet with
+  the level, the direction and, for *Custom*, the intervals; the singing set may include the unison.
 - **Level offers.** After repeated mistakes the app offers the previous level; once every interval of the level is
   answered well over a recent window of the current stint, it offers the next one
   ([`core/intervals/logic/mastery.ts`](../src/core/intervals/logic/mastery.ts),
-  [`session.ts`](../src/core/intervals/logic/session.ts)). Both can be ignored. Until then the Start page says what is
-  missing. Custom rounds do not touch that progress.
+  [`session.ts`](../src/core/intervals/logic/session.ts)). Both can be ignored. Until then a bar on the Start page shows
+  how many rounds are left. Custom rounds do not touch that progress.
 - **Adaptive questions.** Intervals you get wrong come back more often, per practice and direction. The boost is
   bounded (at most 3×, no item above 40% of the questions, never the same one more than twice in a row) and old
   mistakes fade with a half-life of three days
@@ -64,10 +64,10 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
 
 ## Training: Degrees
 
-The *Intervals / Degrees* switch on Training opens the Degrees domain, with the same Listen / Sing toggle. A short
+Players see this domain as *In key*. The *In key / Intervals* switch on Training opens it, with the same Listen / Sing toggle. A short
 cadence sets the key, then a note plays and you name or sing its scale degree (the tonic is always 1). Levels go from
 the first degrees to the whole major scale, then minor and the chromatic degrees, with a wide register, melodies,
-chords and a custom set. One *Exercise* chip chooses between a single note, melodies and chords. A melody is
+chords and a custom set. One chip opens the whole setup: single note, melody or chords, and the level. A melody is
 submitted by its last note, or by a *Check* button (Settings), and is then lined up with the target. After every answer the note's path home can be replayed, and the degree keys let you compare.
 Degrees has its own statistics section and shares the day streak. Details and decisions:
 [`docs/functional/README.md`](functional/README.md).
@@ -94,9 +94,9 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
 - **Statistics** (chart button in the header, [`src/features/stats/`](../src/features/stats/)): per practice,
   exercises, accuracy or score, the pair mixed up most (with a button to practise it), the latest answers against the
   earlier ones at the same level, the score per interval, the best day and, from the second day, a 30-day chart; an
-  *Intervals / Degrees* switch selects the section. A reset clears statistics and progress.
+  *In key / Intervals* switch selects the section. A reset clears statistics and progress.
 - **Streak.** The flame in the header counts consecutive days of practice from the first day.
-- **Themes** (palette button): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
+- **Look** (first in Settings): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
   Kiwi, Lemonade and Bubblegum, each with its own logo
   ([`core/theme/logic/palettes.ts`](../src/core/theme/logic/palettes.ts)).
 - **Languages.** English, Italian, Spanish, Brazilian Portuguese, French and German; *Auto* (default) follows the

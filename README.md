@@ -48,7 +48,7 @@ The service worker is registered only in the production build: `npm run build &&
 ```
 src/
   main.tsx, App.tsx   entry and app state
-  shell/              app chrome: home pager, header, settings, themes, update notice
+  shell/              app chrome: home pager, header, settings, theme, update notice
   features/<name>/    intervals, functional (Degrees), piano, tuner, onboarding, stats
   core/<name>/        app-specific modules shared by features: audio, i18n, storage, settings, intervals, singing, ui…
   shared/<name>/      app-agnostic modules: audio (pitch, MIDI, piano model), logic (days, hold, announce, intro), app (deferred views)

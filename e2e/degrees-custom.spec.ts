@@ -48,19 +48,20 @@ test.describe('Degrees custom set sheet @layout', () => {
     const degrees = await openDegrees(page);
     await useWideFont(page);
     await degrees.chip(1).click();
-    await page.getByRole('dialog', { name: en['start.level'] }).getByText(en['level.custom'], { exact: true }).click();
-    const sheet = page.getByRole('dialog', { name: en['functional.custom.title'] });
+    await degrees.setupList(en['start.level']).getByText(en['level.custom'], { exact: true }).click();
+    const sheet = degrees.setup.getByRole('group', { name: en['functional.custom.title'] });
     await expect(sheet.getByRole('checkbox')).toHaveCount(12);
     for (const box of await sheet.locator('label').all()) {
+      await box.scrollIntoViewIfNeeded();
       await expect(box).toBeInViewport({ ratio: 1 });
       await expectNotCovered(box);
       expect((await box.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
-    const close = sheet.getByRole('button', { name: en['common.close'] });
+    const close = degrees.setup.getByRole('button', { name: en['common.close'] });
     await expect(close).toBeInViewport({ ratio: 1 });
     await expectNotCovered(close);
 
-    // A toggle is applied at once and renames the sheet; the last ones are locked at the minimum.
+    // A toggle is applied at once and counts them; the last ones are locked at the minimum.
     await toggle(sheet, 'b2');
     const four = sheet;
     await expect(sheet.getByRole('status')).toHaveText(t.plural('functional.custom.count', 4, { n: 4 }));
@@ -69,8 +70,7 @@ test.describe('Degrees custom set sheet @layout', () => {
     const two = sheet;
     await expect(two.getByRole('status')).toHaveText(t.plural('functional.custom.count', MIN_CUSTOM_DEGREES, { n: MIN_CUSTOM_DEGREES }));
     await expect(two.locator('input[aria-disabled="true"]')).toHaveCount(MIN_CUSTOM_DEGREES);
-    await two.getByRole('button', { name: en['common.close'] }).click();
-    await expect(two).toHaveCount(0);
+    await degrees.closeSetup();
     await expect(degrees.customChip).toBeVisible();
 
     // The set is asked: its degrees are the keys (1 and 5: the minimum).

@@ -132,14 +132,13 @@ export default function Tuner({ volume, active }: TunerProps) {
               aria-disabled="true"
               className="group/reference flex w-16 shrink-0 flex-col items-center text-xs leading-4 font-bold text-muted aria-disabled:opacity-40"
             >
-              <span className="grid size-11 place-items-center rounded-full border border-line bg-surface text-xl text-accent-text transition-colors group-hover/reference:border-accent group-data-[sounding=true]:border-accent-strong group-data-[sounding=true]:bg-accent-soft">
+              <span className="grid size-11 place-items-center rounded-full border border-line bg-surface text-xl text-accent-text transition-colors group-hover/reference:bg-surface-2 group-data-[sounding=true]:border-accent-strong group-data-[sounding=true]:bg-accent-soft">
                 <DroneIcon />
               </span>
               {t('tuner.referenceShort')}
             </button>
           </div>
         )}
-        {mic.status === 'idle' && <p className="text-center text-xs text-muted">{t('sing.micLocal')}</p>}
         {notice && (
           <p
             role={notice.tone === 'error' ? 'alert' : undefined}

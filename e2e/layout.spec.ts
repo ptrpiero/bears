@@ -18,10 +18,10 @@ test.describe('narrow phone (320 px)', () => {
     await page.goto('/');
     const h = home(page);
     await expect(page.getByRole('img', { name: /streak/ })).toBeVisible();
-    for (const label of [en['stats.open'], en['themes.open'], en['app.settings']]) {
+    for (const label of [en['stats.open'], en['app.settings']]) {
       await expect(h.headerButton(label)).toBeInViewport({ ratio: 1 });
     }
-    // Below 400 px with the streak shown, the wordmark is visually hidden (still read by screen readers).
+    // Below 380 px with the streak shown, the wordmark is visually hidden (still read by screen readers).
     // The name is rendered twice: the styled "B" + "ears" (hidden from screen readers) and the plain one.
     const wordmark = await h.header.getByText(en['app.name'], { exact: true }).all();
     expect(wordmark).toHaveLength(2);
@@ -35,7 +35,6 @@ test.describe('narrow phone (320 px)', () => {
 
     for (const [button, title] of [
       [en['stats.open'], en['stats.title']],
-      [en['themes.open'], en['themes.title']],
       [en['app.settings'], en['settings.title']],
     ] as const) {
       await h.headerButton(button).click();

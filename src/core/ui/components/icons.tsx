@@ -179,9 +179,9 @@ export const ChordIcon = (p: IconProps) => (
 /** Two beamed notes: the melody of the Degrees exercise (#142), the Note icon's family. */
 export const MelodyIcon = (p: IconProps) => (
   <Base {...p}>
-    <ellipse cx="6.5" cy="18" rx="3" ry="2.3" fill="currentColor" transform="rotate(-20 6.5 18)" />
-    <ellipse cx="17" cy="15.5" rx="3" ry="2.3" fill="currentColor" transform="rotate(-20 17 15.5)" />
-    <path d="M9.3 17V6l10.5-2.5v11" />
+    <circle cx="6.5" cy="17.5" r="2.7" />
+    <circle cx="17" cy="15.5" r="2.7" />
+    <path d="M9.2 17.5V6.5l10.5-2v11" />
   </Base>
 );
 
@@ -276,15 +276,6 @@ export const AutoThemeIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="12" r="9" />
     <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
-  </Base>
-);
-
-export const PaletteIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3Z" />
-    <circle cx="7.5" cy="11" r="1.2" fill="currentColor" />
-    <circle cx="10" cy="7" r="1.2" fill="currentColor" />
-    <circle cx="15" cy="7.2" r="1.2" fill="currentColor" />
   </Base>
 );
 

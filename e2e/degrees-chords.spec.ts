@@ -66,8 +66,8 @@ test('the chip picks a chord level, kept after a reload; the level chip comes ba
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
   await degrees.pickKind('chord');
-  const sheet = page.getByRole('dialog', { name: en['functional.kind.chord'] });
-  await sheet.getByText(t('functional.chords.n', { n: 5 }), { exact: true }).click();
+  await degrees.setupList(en['functional.kind.chord']).getByText(t('functional.chords.n', { n: 5 }), { exact: true }).click();
+  await degrees.closeSetup();
   await expect(degrees.chordChip(5)).toBeVisible();
   await expect(degrees.chip(2)).toHaveCount(0);
   await page.reload();
@@ -75,6 +75,7 @@ test('the chip picks a chord level, kept after a reload; the level chip comes ba
   await expect(degrees.chordChip(5)).toBeVisible();
   await degrees.chordChip(5).click();
   await degrees.pickKind('single');
+  await degrees.closeSetup();
   await expect(degrees.chip(2)).toBeVisible();
 });
 
@@ -140,18 +141,18 @@ for (const viewport of [
 test.describe('Degrees chord levels sheet, short landscape 568x320 @landscape', () => {
   test.use({ viewport: { width: 568, height: 320 } });
 
-  test('opens with "Chords 5" in view and closes from its header', async ({ page, seed }) => {
+  test('reaches "Chords 5" and closes from its header', async ({ page, seed }) => {
     await seed({ functional: { chord: 5 } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     await useWideFont(page);
     await degrees.chordChip(5).click();
-    await degrees.pickKind('chord');
-    const sheet = page.getByRole('dialog', { name: en['functional.kind.chord'] });
+    const sheet = degrees.setup;
     const c5 = { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) };
     await expect(sheet.getByRole('radio', c5)).toBeChecked();
-    // The whole row (label) of the checked option is on screen, not under the sticky header.
+    // The whole row (label) of the checked option can be brought on screen, clear of the sticky header.
     const row = sheet.locator('label', { has: page.getByRole('radio', c5) });
+    await row.scrollIntoViewIfNeeded();
     await expect(row).toBeInViewport({ ratio: 1 });
     await expectNotCovered(row);
     const close = sheet.getByRole('button', { name: en['common.close'] });

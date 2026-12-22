@@ -69,7 +69,7 @@ describe('Degrees: Sing', () => {
     expect(practiceButton('practice.sing')).toBeChecked();
     expect(loadFunctional().practice).toBe('sing');
     // The voice chips of Training follow the level chip.
-    expect(within(homePage(en['pager.train'])).getByRole('group', { name: en['start.voice'] })).toBeInTheDocument();
+    expect(within(homePage(en['pager.train'])).getByRole('button', { name: new RegExp(`^${en['start.voice']}: `) })).toBeInTheDocument();
     expect(mic.starts).toBe(0);
 
     const q = fq('b3', { tonic: 57, mode: 'minor' });

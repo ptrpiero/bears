@@ -124,7 +124,6 @@ export default function Onboarding({ settings, only = null, onDone }: {
               </button>
             )}
           </div>
-          <p className="text-xs text-muted short-landscape:-my-1.5">{t('sing.micLocal')}</p>
           <div className="flex w-full flex-col items-center gap-3 short-landscape:flex-row short-landscape:justify-center">
             <button type="button" onClick={() => {
               const { low, high } = useRange && range ? range : nominal;
