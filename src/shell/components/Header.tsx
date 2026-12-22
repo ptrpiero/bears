@@ -31,7 +31,7 @@ function HeaderButton({ icon, label, onClick }: { icon: ReactNode; label: string
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className="inline-flex min-h-12 min-w-13 flex-col items-center justify-center gap-0.75 rounded-2xl px-1 text-muted transition-colors hover:bg-surface-2 hover:text-ink short-landscape:min-h-11"
+      className="inline-flex min-h-12 min-w-13 flex-col items-center justify-center gap-0.75 rounded-2xl px-1 min-[380px]:px-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-ink short-landscape:min-h-11"
     >
       <span className="text-[1.375rem] leading-none">{icon}</span>
       <span className="text-xs leading-none">{label}</span>
@@ -85,11 +85,11 @@ export default function Header({
           </span>
         </h1>
       )}
-      <div className={`flex shrink-0 items-center ${actionsHidden ? 'invisible' : ''}`}>
+      <div className={`flex shrink-0 items-center min-[380px]:gap-0.5 ${actionsHidden ? 'invisible' : ''}`}>
         {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
         {dayStreak > 0 && (
           <span
-            className="mr-1 inline-flex h-8.5 items-center gap-1 rounded-full bg-secondary-soft pr-2.75 pl-2 text-[0.9375rem] font-extrabold tabular-nums text-secondary-text"
+            className="mr-1 min-[380px]:mr-1.5 inline-flex h-8.5 items-center gap-1 rounded-full bg-secondary-soft pr-2.75 pl-2 text-[0.9375rem] font-extrabold tabular-nums text-secondary-text"
             role="img"
             aria-label={t.plural('app.dayStreak', dayStreak)}
           >

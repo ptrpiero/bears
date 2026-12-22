@@ -45,7 +45,7 @@ export default function HomeScreen({ page, onDomainChange, onPageChange, help, t
               <Segmented
                 name="training-domain"
                 label={t('pager.train')}
-                className="min-w-0 flex-1"
+                className="min-w-0 flex-1 lg:[&>label]:min-h-12"
                 options={[
                   { id: 'degrees', label: t('pager.degrees') },
                   { id: 'intervals', label: t('pager.intervals') },

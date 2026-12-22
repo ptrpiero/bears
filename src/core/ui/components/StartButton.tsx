@@ -28,7 +28,7 @@ export default function StartButton({ onStart, buttonRef, onPrepare }: StartButt
   }
   return (
     <div className={place}>
-      <div className="relative grid size-[calc(var(--start)*4/3)] shrink-0 place-items-center [--start:12.375rem] short-portrait:[--start:9.75rem] tiny-portrait:[--start:7.25rem] short-landscape:[--start:10.5rem] short-landscape:[@media(height<23.5rem)]:[--start:8.25rem] lg:[--start:15rem]">
+      <div className="relative grid size-[calc(var(--start)*4/3)] shrink-0 place-items-center [--start:12.375rem] short-portrait:[--start:clamp(8.5rem,100dvh-31.5rem,12.375rem)] tiny-portrait:[--start:7.25rem] short-landscape:[--start:10.5rem] short-landscape:[@media(height<23.5rem)]:[--start:8.25rem] lg:[--start:15rem]">
         <span aria-hidden="true" className="absolute inset-0 rounded-full bg-accent-soft" />
         <span aria-hidden="true" className="absolute inset-[9%] rounded-full border border-accent opacity-35" />
         <span aria-hidden="true" className="absolute inset-[12.5%] rounded-full bg-accent/25 opacity-0 motion-safe:animate-ring" />

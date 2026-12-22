@@ -54,7 +54,7 @@ export default function Look({ palette, theme, onChange }: LookProps) {
                 checked={id === palette}
                 onChange={() => onChange({ palette: id })}
               />
-              <span className={`grid size-8 place-items-center rounded-full bg-accent text-base text-accent-ink ${id === palette ? 'ring-2 ring-accent-text ring-offset-3 ring-offset-surface' : ''}`}>
+              <span className={`grid size-8 place-items-center rounded-full bg-accent text-lg text-accent-ink ${id === palette ? 'ring-2 ring-accent-text ring-offset-3 ring-offset-surface' : ''}`}>
                 {id === palette && <CheckIcon />}
               </span>
             </label>

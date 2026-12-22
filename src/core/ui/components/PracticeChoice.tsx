@@ -21,7 +21,7 @@ export function PracticeToggle({ value, onChange }: { value: Practice; onChange:
     <Segmented
       name={name}
       label={t('start.practice')}
-      className="min-w-54 lg:min-w-60"
+      className="min-w-54 lg:min-w-60 lg:[&>label]:min-h-12"
       value={value}
       options={PRACTICES.map((id) => {
         const Icon = id === 'sing' ? MicIcon : HeadphonesIcon;
@@ -46,7 +46,7 @@ export function VoiceChip({ voices, onChange }: { voices: Settings['voices']; on
   const [first] = voices;
   return (
     <>
-      <SetupChip label={t('start.voice')} icon={<MicIcon className="shrink-0 text-lg text-muted" />} onClick={() => setOpen(true)}>
+      <SetupChip label={t('start.voice')} icon={<MicIcon className="shrink-0 text-lg" />} onClick={() => setOpen(true)}>
         {voices.length === 1 && first ? t(`voice.${first}.name`) : (
           <>
             <span aria-hidden="true">{voices.map((v) => t(`voice.${v}`)).join(' · ')}</span>

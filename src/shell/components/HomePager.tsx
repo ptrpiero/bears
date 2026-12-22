@@ -120,7 +120,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       </div>
 
       {/* Sticky and in flow: the bar keeps its own height (pages are never covered), it is not part of the a11y tree. */}
-      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 max-[359px]:px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-4 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 min-[375px]:px-4 max-[359px]:px-2 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)] short-portrait:pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-0 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
         <div
           role="tablist"
           aria-label={t('pager.label')}

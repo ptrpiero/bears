@@ -275,7 +275,7 @@ export const SunIcon = (p: IconProps) => (
 export const AutoThemeIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="12" r="9" />
-    <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+    <path d="M12 3v18" />
   </Base>
 );
 
