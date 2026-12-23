@@ -187,7 +187,7 @@ export default function SingExercise({
       {intervalName(t, question.intervalId)}
     </>
   );
-  const strip = lit.length > 0 && <PianoStrip start={question.startMidi} also={[question.endMidi]} lit={lit} className="h-24 max-w-xs px-4 short-landscape:h-20" />;
+  const strip = lit.length > 0 && <PianoStrip start={question.startMidi} also={[question.endMidi]} lit={lit} boxed className="h-24 max-w-xs px-4 short-landscape:h-20" />;
   const aids = (
     <>
       <SingAids offerScale={offerScale} guide={guide} target={target} disabled={recording} onScale={() => onAid('scale')} onGuide={toggleGuide} onTarget={toggleTarget} />

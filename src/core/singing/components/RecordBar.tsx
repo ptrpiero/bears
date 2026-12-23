@@ -2,7 +2,7 @@ import { useEffect, useRef, type Ref, type RefObject } from 'react';
 import { useI18n } from '../../i18n';
 import ActionButton from '../../ui/components/ActionButton';
 import { actionBarClass } from '../../ui/components/ExerciseColumns';
-import { MicIcon, NoteIcon, ReplayIcon, StopIcon } from '../../ui/components/icons';
+import { MelodyIcon, MicIcon, ReplayIcon, StopIcon } from '../../ui/components/icons';
 import NextButton from '../../ui/components/NextButton';
 import { buttonClass, mainButtonClass, quietButtonClass } from '../../ui/components/styles';
 import { HoldRing } from './SingFeedback';
@@ -144,7 +144,7 @@ export default function RecordBar({
       </button>
       <RecordButton buttonRef={recordRef} shortcut={shortcuts} recording={recording} canRecord={canRecord} ringRef={ringRef} holdRingRef={holdRingRef} onToggle={onToggle} />
       <button type="button" onClick={onAnswer} disabled={recording} aria-label={t('sing.hearAnswer')} className={sideButton}>
-        <NoteIcon className="text-[1.375rem]" /> {t('keys.answer')}
+        <MelodyIcon className="text-[1.375rem]" /> {t('keys.answer')}
       </button>
     </div>
   );

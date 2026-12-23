@@ -26,7 +26,7 @@ export default function ExerciseColumns({ top, side, sideClassName = '', bottom,
       <div
         className={`flex min-w-0 flex-col ${
           stage
-            ? 'items-center gap-3 short-landscape:row-span-2 short-landscape:justify-center short-landscape:gap-2.5 lg:row-span-2 lg:min-h-[min(34rem,100dvh-12.5rem)] lg:justify-center lg:gap-6 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-8 lg:shadow-card'
+            ? 'items-center gap-3 short-landscape:row-span-2 short-landscape:justify-center short-landscape:gap-2.5 lg:row-span-2 lg:min-h-[min(34rem,100dvh-12.5rem)] lg:justify-center lg:gap-6 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:px-6 lg:py-8 lg:shadow-card'
             : 'gap-3 short-landscape:gap-2 lg:gap-5 lg:self-end'
         }`}
       >

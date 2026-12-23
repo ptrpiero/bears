@@ -5,7 +5,7 @@ import PianoStrip from './PianoStrip';
 
 /**
  * The notes of an answered round on the keyboard, under a legend that names them: Start and Answer when listening, Start,
- * Target and You when singing (`sung`). `children` goes under the keyboard, on the same card. In short landscape the
+ * Target and You when singing (`sung`). The keyboard runs from edge to edge; `children` goes under it, on the same card. In short landscape the
  * keyboard gives up the height of a level offer (`--offer`, set by the exercise).
  */
 export default function KeyboardCard({ start, target, sung, also, lit, low = false, className = '', children }: {
@@ -22,8 +22,8 @@ export default function KeyboardCard({ start, target, sung, also, lit, low = fal
   const { t, noteName, spokenNoteName } = useI18n();
   const item = 'inline-flex items-center gap-1.5';
   return (
-    <div className={`${cardClass} flex flex-col gap-3 px-3.5 py-4 short-landscape:gap-2 short-landscape:py-2.5 lg:p-6 ${className}`}>
-      <p aria-hidden={sung === undefined ? undefined : true} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-1 text-[0.8125rem] leading-tight text-muted lg:text-sm">
+    <div className={`${cardClass} flex flex-col overflow-hidden ${className}`}>
+      <p aria-hidden={sung === undefined ? undefined : true} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-3 text-[0.8125rem] leading-tight text-muted short-landscape:py-2 lg:px-6 lg:text-sm">
         <span className={item}><span aria-hidden="true" className="size-3 rounded-full border border-muted bg-zinc-900" />{t('keys.start')} {noteName(start)}</span>
         <span className={item}><span aria-hidden="true" className="size-3 rounded-full border border-line bg-accent-key" />{t(sung === undefined ? 'keys.answer' : 'keys.target')} {noteName(target)}</span>
         {sung !== undefined && <span className={`${item} text-secondary-text`}><span aria-hidden="true" className="size-3 rounded-full border border-line bg-secondary" />{t('keys.you')}</span>}
@@ -35,9 +35,9 @@ export default function KeyboardCard({ start, target, sung, also, lit, low = fal
         also={also}
         lit={lit}
         label={sung === undefined ? undefined : t('sing.keys', { start: spokenNoteName(start), target: spokenNoteName(target), sung: spokenNoteName(sung) })}
-        className={`h-[clamp(5rem,calc(100dvh-34rem),9.375rem)] ${low ? 'short-landscape:h-[clamp(2.5rem,calc(100dvh-16.5rem-var(--offer,0rem)),8rem)]' : 'short-landscape:h-[clamp(3rem,calc(100dvh-13.5rem-var(--offer,0rem)),8rem)]'} lg:h-44 ${sung === undefined ? '' : 'mt-2'}`}
+        className={`h-[clamp(5rem,calc(100dvh-34rem),9.375rem)] ${low ? 'short-landscape:h-[clamp(2.5rem,calc(100dvh-16.5rem-var(--offer,0rem)),8rem)]' : 'short-landscape:h-[clamp(3rem,calc(100dvh-13.5rem-var(--offer,0rem)),8rem)]'} lg:h-44 ${sung === undefined ? '' : 'mt-1'}`}
       />
-      {children}
+      {children && <div className="p-3 short-landscape:p-2 lg:p-5">{children}</div>}
     </div>
   );
 }

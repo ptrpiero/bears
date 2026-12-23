@@ -50,9 +50,9 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
   if (results) {
     return (
       <div className="flex items-center gap-2 short-landscape:gap-1">
-        <div aria-hidden="true" className="w-21 shrink-0 text-xs leading-5 text-muted short-landscape:w-18">
-          <p className="truncate">{t('functional.melody.strip')}</p>
-          <p className="truncate">{t('functional.melody.target')}</p>
+        <div aria-hidden="true" className="shrink-0 text-xs leading-5 whitespace-nowrap text-muted short-landscape:max-[40rem]:hidden">
+          <p>{t('functional.melody.strip')}</p>
+          <p>{t('functional.melody.target')}</p>
         </div>
         <ol role="list" aria-label={t('functional.melody.strip')} className="flex min-w-0 flex-1 items-center gap-2 short-landscape:gap-1">
           {entries.map((entry, i) => (

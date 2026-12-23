@@ -8,7 +8,7 @@ const NAMED_WHITES = 10;
  * A stretch of keyboard with the notes of a round: a dot on the start, the target filled in accent, the voice as an amber
  * dot on the upper edge, exactly where it was. What sounds is ringed.
  */
-export default function PianoStrip({ start, target, sung, also = [], lit, label, className }: {
+export default function PianoStrip({ start, target, sung, also = [], lit, label, boxed = false, className }: {
   start: number;
   target?: number;
   /** Where the voice was, also between two keys. */
@@ -17,6 +17,8 @@ export default function PianoStrip({ start, target, sung, also = [], lit, label,
   also?: readonly number[];
   lit: readonly number[];
   label?: string;
+  /** On its own, not across a card: rounded, with a line all around. */
+  boxed?: boolean;
   className: string;
 }) {
   const { noteName } = useI18n();
@@ -38,7 +40,7 @@ export default function PianoStrip({ start, target, sung, also = [], lit, label,
 
   return (
     <div role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`relative w-full ${className}`}>
-      <div className="relative h-full overflow-hidden rounded-[1.125rem] border border-line bg-line">
+      <div className={`relative h-full overflow-hidden border-line bg-line ${boxed ? 'rounded-[1.125rem] border' : 'border-y'}`}>
         <div className="flex h-full gap-px">
           {whites.map(({ midi }) => (
             <span key={midi} className={`relative flex flex-1 flex-col items-center justify-end gap-1.5 pb-1.5 text-[0.8125rem] leading-none whitespace-nowrap text-zinc-900 ${fill(midi, false)}`}>
