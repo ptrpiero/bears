@@ -5,6 +5,7 @@ import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf, translate } from '../../cor
 import { DICTIONARIES } from '../../test/dictionaries';
 import { MODES, SING_MODES } from '../../core/intervals/logic/modes';
 import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../../core/singing/logic/singing';
+import { MAX_POINTS } from '../../core/singing/logic/points';
 import { loadSettings } from '../../core/storage/storage';
 import { SOURCE_URL } from './Privacy';
 import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../../test/app';
@@ -169,7 +170,7 @@ describe('play the question on tap (autoPlay off)', () => {
     expect(engine.playNote).toHaveBeenCalledTimes(1);
     expect(engine.playNote).toHaveBeenLastCalledWith(60, expect.anything());
 
-    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+    await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
     expect(engine.playNote).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: en['sing.listen'] })).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en['sing.listen'] }));
@@ -310,13 +311,19 @@ describe('exercise settings', () => {
     expect(screen.getByRole('button', { name: en['sing.aidGuide'] })).toBeInTheDocument();
   });
 
-  it('singing guided offers no live guide hint', async () => {
+  it('singing guided starts with the live guide on, and turning it off and on costs nothing', async () => {
     seedSettings({ practice: 'sing', singLevel: 1, singGuide: true });
     questions.push(question('M2', 62));
     const { user } = renderApp();
     await user.click(trainingStart());
-    expect(screen.queryByRole('button', { name: en['sing.aidScale'] })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: en['sing.aidGuide'] })).not.toBeInTheDocument();
+    const guide = screen.getByRole('button', { name: en['sing.aidGuide'] });
+    expect(guide).toHaveAttribute('aria-pressed', 'true');
+    await user.click(guide);
+    expect(guide).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('img', { name: en['sing.guide'] })).not.toBeInTheDocument();
+    await user.click(guide);
+    expect(screen.getByRole('img', { name: en['sing.guide'] })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: t.plural('sing.stars', MAX_POINTS) })).toBeInTheDocument();
   });
 });
 

@@ -188,7 +188,7 @@ test.describe('short landscape after an answer @landscape', () => {
     };
     await check();
     await h.start();
-    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
     await expect(h.piano.getByRole('button', { name: templatePattern('piano.replayLast') })).toBeAttached();
     await check();
   });

@@ -2,9 +2,9 @@ import { useId } from 'react';
 import { useI18n } from '../../../core/i18n';
 import { CheckIcon } from '../../../core/ui/components/icons';
 import { choiceClass } from '../../../core/ui/components/styles';
-import { CHROMATIC_DEGREES, degreeSymbol, MIN_CUSTOM_DEGREES, type DegreeId } from '../logic/degrees';
+import { CHROMATIC_DEGREES, MIN_CUSTOM_DEGREES, type DegreeId } from '../logic/degrees';
 import { toggleCustomDegree } from '../logic/levels';
-import { useDegreeName } from './useDegreeName';
+import { useDegreeName, useDegreeSymbol } from './useDegreeName';
 
 interface CustomDegreesProps {
   selected: readonly DegreeId[];
@@ -22,6 +22,7 @@ export default function CustomDegrees({ selected, onChange }: CustomDegreesProps
   const { t } = useI18n();
   const titleId = useId();
   const degreeName = useDegreeName();
+  const symbol = useDegreeSymbol();
 
   return (
     <div>
@@ -46,7 +47,7 @@ export default function CustomDegrees({ selected, onChange }: CustomDegreesProps
                 }}
               />
               {checked && <CheckIcon aria-hidden="true" className={`absolute top-1 right-1.5 text-xs ${locked ? 'opacity-40' : ''}`} />}
-              {degreeSymbol(degree)}
+              {symbol(degree)}
             </label>
           );
         })}

@@ -22,6 +22,7 @@ import {
   MELODY_LIGHT_GAP_S,
   melodyTimeline,
   noteTimeline,
+  pairTimeline,
   PATH_STEP_S,
   RESOLUTION_BAND,
   QUESTION_NOTE_GAIN,
@@ -353,5 +354,14 @@ describe('chords (#143)', () => {
     ]);
     // IV in root position, its upper voices nearest G B D.
     expect(notes.slice(0, 4).map((n) => n.midi)).toEqual([T - 7, T + 5, T + 9, T + 12]);
+  });
+});
+
+describe('pairTimeline', () => {
+  it('plays the degree chosen, then the one asked, each lighting its key', () => {
+    // Asked 4 (F over C), chosen 5: the nearest 5 is a whole tone above.
+    const { notes, segments } = pairTimeline(question(), '5', { noteDuration: 1 });
+    expect(notes.map(({ midi, at }) => ({ midi, at }))).toEqual([{ midi: T + 7, at: 0 }, { midi: T + 5, at: 1 }]);
+    expect(segments.map(({ part, degree }) => ({ part, degree }))).toEqual([{ part: 'pair', degree: '5' }, { part: 'pair', degree: '4' }]);
   });
 });

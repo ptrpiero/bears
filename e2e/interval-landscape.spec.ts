@@ -1,5 +1,6 @@
 import { intervalsForLevel, MAX_LEVEL } from '../src/core/intervals/logic/levels';
 import { levelDownWindow } from '../src/core/intervals/logic/mastery';
+import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
 import { en, expectNotCovered, OFF_PITCH } from './helpers';
 import { home } from './pages/home';
@@ -21,16 +22,14 @@ for (const level of [1, 3, 4, MAX_LEVEL] as const) {
       .or(page.getByRole('group', { name: en['answers.compare'] })).getByRole('button');
     const feedback = page.locator('section [aria-live="polite"][aria-atomic="true"]');
     const replay = page.getByRole('button', { name: new RegExp(en['exercise.replay']) });
-    const check = async (label: string) => {
+    const check = async (label: string, shown: Locator) => {
       const action = page.getByRole('button', { name: label });
-      await expect(action).toBeInViewport({ ratio: 1 });
-      await expectNotCovered(action);
-      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(52);
-      await expect(replay).toBeInViewport({ ratio: 1 });
-      await expect(feedback).toBeInViewport({ ratio: 1 });
+      for (const control of [action, shown]) {
+        await expect(control).toBeInViewport({ ratio: 1 });
+        await expectNotCovered(control);
+      }
       await expect(answers).toHaveCount(intervalsForLevel(level).length);
       const boxes = await answers.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().toJSON()));
-      expect(new Set(boxes.map((b) => b.x)).size).toBe(Math.min(level === MAX_LEVEL ? 6 : 4, boxes.length));
       expect(new Set(boxes.map((b) => b.y)).size).toBeLessThanOrEqual(3);
       for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       for (const button of await answers.all()) {
@@ -38,21 +37,20 @@ for (const level of [1, 3, 4, MAX_LEVEL] as const) {
         await expectNotCovered(button);
       }
       await fits(page);
-      return (await feedback.boundingBox())!.height;
     };
     const original = page.viewportSize()!;
-    const before = await check(en['exercise.skip']);
+    await check(en['exercise.skip'], replay);
     if (original.width === 667) {
       await page.setViewportSize({ width: 568, height: 320 });
-      await check(en['exercise.skip']);
+      await check(en['exercise.skip'], replay);
       await page.setViewportSize(original);
     }
     await answers.first().click();
-    expect(await check(en['exercise.next'])).toBe(before);
+    await check(en['exercise.next'], feedback);
     await expect(page.getByRole('button', { name: en['exercise.next'] })).toBeFocused();
     if (original.width === 667) {
       await page.setViewportSize({ width: 568, height: 320 });
-      await check(en['exercise.next']);
+      await check(en['exercise.next'], feedback);
     }
   });
 }
@@ -79,8 +77,8 @@ test('the largest listening grid stays tappable with autoplay off and a level of
   await fits(page);
   await next.click();
   await expect(offer).toBeVisible();
-  await page.getByRole('button', { name: en['exercise.home'], exact: true }).focus();
-  for (const control of [...(await offer.getByRole('button').all()), play, ...(await answers.all()), skip]) {
+  await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).focus();
+  for (const control of [skip, ...(await offer.getByRole('button').all()), play, ...(await answers.all())]) {
     await page.keyboard.press('Tab');
     await expect(control).toBeFocused();
     await expect(control).toBeInViewport({ ratio: 1 });
@@ -101,7 +99,7 @@ test('singing fits through silence, a miss and a hit @landscape', async ({ page,
     await fits(page);
     if (original.width === 667) {
       await page.setViewportSize({ width: 568, height: 320 });
-      if (result) await expect(round.strip).toBeHidden();
+      if (result) await expect(round.strip).toBeInViewport({ ratio: 1 });
       await fits(page);
       await page.setViewportSize(original);
     }
@@ -124,7 +122,6 @@ test('singing fits through silence, a miss and a hit @landscape', async ({ page,
   await expect(round.next).toBeFocused();
   for (const control of [round.next, round.compare, round.strip, round.stars(2, true),
     page.getByRole('button', { name: en['sing.retry'] }),
-    page.getByRole('button', { name: new RegExp(en['sing.listen']) }),
   ]) await expect(control).toBeInViewport({ ratio: 1 });
   await checkSize(true);
 });

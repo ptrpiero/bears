@@ -8,7 +8,7 @@ import { intervalName, intervalShort, levelLabel } from '../../../core/i18n/labe
 import { noteProgress } from '../../../core/singing/logic/attempt';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
 import { intervalsForLevel, type LevelNumber } from '../../../core/intervals/logic/levels';
-import { isMicFailure, micMessage } from '../../../core/singing/logic/mic';
+import { isMicFailure } from '../../../core/singing/logic/mic';
 import { earPlacement, placedEar, placedVoice, PLACEMENT_PAUSE_MS, voicePlacement, type EarQuestion, type VoiceQuestion } from '../logic/placement';
 import type { Settings } from '../../../core/settings/logic/settings';
 import type { NoteRange } from '../../../core/music/logic/voices';
@@ -16,8 +16,9 @@ import AnswerButtons from '../../../core/intervals/components/AnswerButtons';
 import { setHoldRing } from '../../../core/singing/components/holdRing';
 import { CheckIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
+import { quietButtonClass } from '../../../core/ui/components/styles';
 import OnboardingPanel from './OnboardingPanel';
-import RecordBar from '../../../core/singing/components/RecordBar';
+import { RecordButton } from '../../../core/singing/components/RecordBar';
 
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };
 /** What the listening part found: the level it suggests and the intervals recognised, its reason. */
@@ -196,18 +197,11 @@ function VoicePlacement({ questions, settings, onFinish }: {
           </div>
         </div>
       ) : (
-        <RecordBar
-          notice={mic.status === 'requesting' ? micMessage(mic.status) : null}
-          noVoice={attempt.noVoice}
-          resolved={false}
-          recording={attempt.recording}
-          canRecord={mic.status !== 'requesting'}
-          ringRef={ringRef}
-          holdRingRef={holdRingRef}
-          onToggle={() => void attempt.toggle()}
-          onNext={() => onFinish(null)}
-          skipLabel={t('placement.skipVoice')}
-        />
+        <div className="flex flex-col items-center gap-2 short-landscape:gap-1">
+          <p role="status" className="min-h-5 text-sm text-muted">{mic.status === 'requesting' ? t('sing.micRequesting') : attempt.noVoice && t('sing.quiet')}</p>
+          <RecordButton recording={attempt.recording} canRecord={mic.status !== 'requesting'} ringRef={ringRef} holdRingRef={holdRingRef} onToggle={() => void attempt.toggle()} />
+          <button type="button" onClick={() => onFinish(null)} className={quietButtonClass}>{t('placement.skipVoice')}</button>
+        </div>
       )}
     </OnboardingPanel>
   );

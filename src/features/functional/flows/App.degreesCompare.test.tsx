@@ -1,9 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { degreeGroup, degreeKey, degreesStart, renderApp, resolutionButton, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
-import { COMPARE_GUARD_MS, FUNCTIONAL_KEY, loadFunctional, resolutionDegrees, resolutionSpoken, RESOLUTION_TRIAD_OFFSETS } from '../../../test/functional';
+import { COMPARE_GUARD_MS, FUNCTIONAL_KEY, loadFunctional, RESOLUTION_TRIAD_OFFSETS } from '../../../test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
 import { en, t } from '../../../test/i18n';
 import { mic } from '../../../test/mic';
@@ -11,8 +11,6 @@ import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const next = () => button(new RegExp(en['exercise.next']));
-const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
-const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
 const litKeys = () => within(degreeGroup()).queryAllByRole('button', { current: true });
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
 const sessionScore = (correct: number, answered: number) =>
@@ -73,7 +71,7 @@ describe('Degrees compare after the answer', () => {
     expect(scheduled?.map((n) => n.midi)).toEqual([60, ...RESOLUTION_TRIAD_OFFSETS.major!.map((offset) => 60 + offset)]);
     await waitFor(() => expect(litKeys()).toEqual([degreeKey('1')]));
     // Not the resolution: its button does not show the playing state.
-    expect(resolutionButton()).toHaveAccessibleName(t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('major', '3')) }));
+    expect(resolutionButton()).toHaveAccessibleName(t('functional.resolution', { degree: '3' }));
 
     await user.click(degreeKey('3'));
     expect(lastSchedule()?.[0]).toEqual(notes.compare(question, '3'));
@@ -158,8 +156,7 @@ describe('Degrees compare after the answer', () => {
     await waitFor(() => expect(litKeys()).toEqual([degreeKey('1')]));
   });
 
-  it('is stopped by Cadence, the resolution button, Next, Home and the background', async () => {
-    const settings = seedSettings({ timbre: 'sine', volume: 0.6 });
+  it('is stopped by the resolution button, Next, Home and the background', async () => {
     const question = fq('3');
     functionalQuestions.push(question, fq('5', { tonic: 63 }));
     const user = await startDegrees();
@@ -168,11 +165,6 @@ describe('Degrees compare after the answer', () => {
       await user.click(degreeKey('1'));
       await waitFor(() => expect(litKeys()).toEqual([degreeKey('1')]));
     };
-
-    await compare();
-    await user.click(cadenceButton());
-    expect(lastSchedule()?.[0]).toEqual(notes.cadence(question, settings));
-    expect(litKeys()).toEqual([]);
 
     await compare();
     await user.click(resolutionButton());
@@ -197,7 +189,7 @@ describe('Degrees compare after the answer', () => {
     await answerWith(user, '5');
     await compare();
     engine.stopAll.mockClear();
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     expect(engine.stopAll).toHaveBeenCalled();
   });
 });

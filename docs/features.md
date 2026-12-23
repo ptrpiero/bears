@@ -21,14 +21,22 @@ Start in Sing.
   and, with a range and a microphone, three sung notes. It sets only the starting levels of the two practices.
 - The setup can be run again from Settings.
 
+## The exercise screen
+
+Every exercise has one top row: the logo (back home), the score or the marks of a set, and *Skip*. Statistics and
+Settings are on the home screen only. Below it the question has a big play button; the answer turns it into an outcome
+card ("Right!" or "Almost!") with what to do next and a wide *Next*. In short landscape and on large screens the answers
+or the keyboard take a second column
+([`ExerciseColumns`](../src/core/ui/components/ExerciseColumns.tsx)).
+
 ## Training: Intervals
 
 Two practices, **Listen** and **Sing**, chosen with the toggle under Start. Each question plays as soon as it
 appears; with *Play the question: On tap* (Settings) it waits for the play button, so a screen reader can finish first.
 
-- **Listen.** Hear the interval and choose the answer. With up to three choices each shows its full name and symbol;
-  a setting shows full names everywhere. Next to the setup chip, *Hear examples* plays the intervals of the level from one note.
-  - *After a miss*: the feedback names both intervals; *Compare* plays the two from the same note and *Try again*
+- **Listen.** Hear the interval and choose the answer. With up to eight choices each shows its full name and symbol;
+  above that a setting picks which. Next to the setup chip, *Hear examples* plays the intervals of the level from one note.
+  - *After a miss*: the card says "Almost!" and names both intervals, a keyboard shows the notes; *Compare* plays the two from the same note and *Try again*
     asks one of them on another note. Neither is scored.
   - *A set*: "5-question set" ends with what was right, attempted and skipped, and offers the pair mixed up most
     ([`features/intervals/logic/set.ts`](../src/features/intervals/logic/set.ts)).
@@ -39,9 +47,9 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
   regardless of octave, against the tolerance setting (*By level* by default), and is "almost" up to twice that.
   - *Feedback*: guided (default) shows a lane with the target band and a dot that follows your voice, announces
     "go higher / go lower / in tune" to screen readers at most once a second and vibrates when the voice enters the
-    band; unguided shows only that the microphone hears you. The result shows a keyboard strip (start, target and
+    band; unguided shows only that the microphone hears you. The result shows a keyboard (start, target and
     sung note), the error in cents, and a button that plays your note and then the right one.
-  - *Hints* (icons with a short label): passing scale, live guide, target note.
+  - *Hints* (icons with a short label): passing scale; live guide and target note, which stay on until turned off.
   - *Score*: 3 stars at the first attempt without hints, 2 within three attempts, 1 with hints, 0 after the third
     attempt or when skipped ([`core/intervals/logic/score.ts`](../src/core/intervals/logic/score.ts)).
 - **Levels.** Each practice has its own eight levels and a custom set
@@ -68,7 +76,10 @@ Players see this domain as *In key*. The *In key / Intervals* switch on Training
 cadence sets the key, then a note plays and you name or sing its scale degree (the tonic is always 1). Levels go from
 the first degrees to the whole major scale, then minor and the chromatic degrees, with a wide register, melodies,
 chords and a custom set. One chip opens the whole setup: single note, melody or chords, and the level. A melody is
-submitted by its last note, or by a *Check* button (Settings), and is then lined up with the target. After every answer the note's path home can be replayed, and the degree keys let you compare.
+submitted by its last note, or by a *Check* button (Settings), and is then lined up with the target. The degree keys rise like a staircase from 1
+to 7. After every answer the note's path home can be replayed, and the keys let you compare; after a miss *Compare*
+plays the degree chosen and the right one, and *Try again* asks one of the two in the same key, unscored. In Italian the
+degrees are written as Roman numerals.
 Degrees has its own statistics section and shares the day streak. Details and decisions:
 [`docs/functional/README.md`](functional/README.md).
 

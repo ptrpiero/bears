@@ -33,6 +33,7 @@ test('retries contribute to the singing trend while the round counts once', asyn
   for (let i = 0; i < TREND_MIN; i++) await round.attempt(target - (2 * TOLERANCE_DEFAULT) / 100);
   await round.attempt(target);
   await expect(round.result('sing.hit')).toBeVisible();
+  await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
   await h.headerButton(en['stats.open']).click();
   const stats = page.getByRole('dialog', { name: en['stats.title'] });
   await expect(stats.getByRole('listitem')).toHaveCount(1);

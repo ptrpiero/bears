@@ -92,7 +92,7 @@ describe('Degrees page of the home pager', () => {
       swipeTo(0);
       selected(en['pager.train']);
       await user.click(trainingStart());
-      await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+      await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
       selected(en['pager.train']);
     });
 
@@ -105,7 +105,7 @@ describe('Degrees page of the home pager', () => {
       await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
       selected(en['pager.train']);
       await user.click(trainingStart());
-      await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+      await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
       selected(en['pager.train']);
     });
   });

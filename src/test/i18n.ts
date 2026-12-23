@@ -36,3 +36,8 @@ export function chordName(mode: Mode, root: string, spoken = false): string {
 export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/** The names of the degree keys before the answer: "Degree 1, home", "Degree 3"… */
+export function keyNames(degrees: readonly string[]): string[] {
+  return degrees.map((degree) => (degree === '1' ? `${degreeName(degree)}, ${en['functional.label.home']}` : degreeName(degree)));
+}

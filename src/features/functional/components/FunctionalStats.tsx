@@ -6,9 +6,9 @@ import type { Practice } from '../../../core/settings/logic/settings';
 import { Card, Empty, GrowthChart, Tile } from '../../../core/ui/components/statsParts';
 import { StarIcon } from '../../../core/ui/components/icons';
 import type { FunctionalData } from '../logic/data';
-import { CHROMATIC_DEGREES, degreeSymbol, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
+import { CHROMATIC_DEGREES, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
 import { chordRoots, romanNumeral } from '../logic/chords';
-import { useChordName, useDegreeName } from './useDegreeName';
+import { useChordName, useDegreeName, useDegreeSymbol } from './useDegreeName';
 import { bestDayOf, dailySeriesOf, dayResults, melodyNoteTotals, perChord, perDegree, type BestDay, type DayPoint, type DegreeTallies, type Tally } from '../logic/stats';
 import { emptySung, sungBestDay, sungDailySeries, sungPerDegree, sungTotals } from '../logic/sung';
 
@@ -64,6 +64,7 @@ interface FunctionalStatsProps {
 export default function FunctionalStats({ data, practice, today }: FunctionalStatsProps) {
   const { t, language, locale } = useI18n();
   const degreeName = useDegreeName();
+  const symbol = useDegreeSymbol();
   const chordName = useChordName();
   const num = (n: number) => formatDecimal(language, n, 0);
   const view = practice === 'sing' ? singView(data, today, t, num) : chooseView(data, today, t, num);
@@ -123,7 +124,7 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
               <ScoreRows
                 rows={CHROMATIC_DEGREES.filter((d) => MODE_DEGREES[mode].includes(d) || byMode[mode][d]).map((degree) => ({
                   degree,
-                  label: degreeSymbol(degree),
+                  label: symbol(degree),
                   name: degreeName(degree),
                   score: byMode[mode][degree],
                 }))}

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { formatSignedCents, spokenNoteName } from '../../../core/i18n/format';
+import { noteName, spokenNoteName } from '../../../core/i18n/format';
 import { midiToFrequency } from '../../../shared/audio/midi';
 import { CLOSE_FACTOR, END_SILENCE_MS, MAX_ATTEMPT_MS, MIN_NOTE_MS, NOTE_HOLD_MS, NO_VOICE_HINT_MS, QUIET_AFTER_START_MS } from '../../../core/singing/logic/attempt';
 import { intervalsForSingLevel, singPool } from '../../../core/intervals/logic/levels';
@@ -59,18 +59,17 @@ async function startSinging(patch: Partial<Settings> = {}, q = question('M2', 62
 describe('singing flow', () => {
   it('lights only the start key during the reference and clears it on record', async () => {
     engine.playNote.mockResolvedValueOnce({ total: 1, startsInMs: 80 });
-    const { user, container } = await startSinging({ autoPlay: true });
-    const keys = () => container.querySelectorAll('section .bg-accent-key');
+    const { user, container } = await startSinging({ autoPlay: true, singGuide: false });
+    const keys = () => container.querySelectorAll('section .ring-4');
     await waitFor(() => expect(keys()).toHaveLength(1));
-    expect(container.querySelector('section .ring-accent-key')).toBeNull();
     await user.click(recordButton());
     expect(keys()).toHaveLength(0);
   });
 
   it.each([true, false])('R records, stops and retries, N returns focus to the reference (autoPlay %s)', async (autoPlay) => {
     const { user, q } = await startSinging({ autoPlay });
-    const reference = screen.getByRole('button', { name: new RegExp(en['sing.listen']) });
-    expect(reference).toHaveFocus();
+    const reference = () => screen.getByRole('button', { name: new RegExp(en['sing.listen']) });
+    expect(reference()).toHaveFocus();
     expect(recordButton()).toHaveAttribute('aria-keyshortcuts', 'R');
     await user.keyboard('1r');
     expect(screen.getByRole('button', { name: en['sing.stop'] })).toHaveFocus();
@@ -84,7 +83,7 @@ describe('singing flow', () => {
     await user.keyboard('r');
     expect(nextButton()).toHaveFocus();
     await user.keyboard('n');
-    expect(reference).toHaveFocus();
+    expect(reference()).toHaveFocus();
     expect(questions.calls).toHaveLength(2);
   });
 
@@ -104,7 +103,6 @@ describe('singing flow', () => {
     expect(engine.playNote).toHaveBeenCalledWith(62, expect.objectContaining({ duration: noteDuration * 1.6 }));
     expect(screen.queryByRole('progressbar', { name: en['sing.noteHeld'] })).not.toBeInTheDocument();
     expect(engine.playInterval).not.toHaveBeenCalled();
-    expect(recordButton()).toHaveClass('short-landscape:size-16');
     expect(stars(3)).toBeInTheDocument();
   });
 
@@ -115,12 +113,7 @@ describe('singing flow', () => {
     expect(stars(3, true)).toBeInTheDocument();
     expect(singStats()).toEqual({ M2: { ascending: [1, 1, 0, 0] } });
     expect(nextButton()).toHaveFocus();
-    expect(nextButton()).toHaveClass('short-landscape:min-h-13');
-    const retry = screen.getByRole('button', { name: en['sing.retry'] });
-    expect(retry).toHaveTextContent(en['sing.retry']);
-    expect(retry).toHaveClass('short-landscape:min-h-13', 'min-w-16');
-    expect(retry.querySelector('svg path')).toBeInTheDocument();
-    expect(retry.querySelector('svg rect')).toBeNull();
+    expect(retryButton()).toBeInTheDocument();
     expect(mic.starts).toBe(1);
   });
 
@@ -187,6 +180,27 @@ describe('singing flow', () => {
     expect(engine.playNote).toHaveBeenLastCalledWith(q.endMidi, expect.anything());
   });
 
+  it('Guide and Target stay on until turned off, and Target names the note on the lane', async () => {
+    const { user, q } = await startSinging({ singGuide: false }, question('M3', 62));
+    const guide = screen.getByRole('button', { name: en['sing.aidGuide'] });
+    const target = screen.getByRole('button', { name: en['sing.aidTarget'] });
+    const named = () => screen.queryByText(new RegExp(`^${en['keys.target']} ${noteName(q.endMidi, 'en')}$`));
+    expect(guide).toHaveAttribute('aria-pressed', 'false');
+    expect(target).toHaveAttribute('aria-pressed', 'false');
+    expect(named()).toBeNull();
+    await user.click(target);
+    expect(target).toHaveAttribute('aria-pressed', 'true');
+    expect(named()).toBeInTheDocument();
+    await user.click(guide);
+    expect(guide).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('img', { name: en['sing.guide'] })).toBeInTheDocument();
+    await user.click(target);
+    expect(target).toHaveAttribute('aria-pressed', 'false');
+    expect(named()).toBeNull();
+    // The help was given: turning it off does not win the stars back.
+    expect(stars(1)).toBeInTheDocument();
+  });
+
   it('the live guide is a hint when singing unguided', async () => {
     const { user, q } = await startSinging({ singGuide: false });
     await user.click(screen.getByRole('button', { name: en['sing.aidGuide'] }));
@@ -199,10 +213,7 @@ describe('singing flow', () => {
   it('"compare" reveals the answer, so it counts as a hint', async () => {
     const { user, q } = await startSinging();
     await attempt(user, q.endMidi + 4);
-    const compare = screen.getByRole('button', { name: en['sing.compare'] });
-    // WCAG 2.5.3: the name is the visible label, the longer form is the description.
-    expect(compare).toHaveAccessibleDescription(en['sing.compareLabel']);
-    await user.click(compare);
+    await user.click(screen.getByRole('button', { name: en['sing.compareLabel'] }));
     expect(engine.playSequence).toHaveBeenLastCalledWith([q.endMidi + 4, q.endMidi], expect.anything());
     expect(stars(1)).toBeInTheDocument();
     await attempt(user, q.endMidi);
@@ -247,7 +258,8 @@ describe('singing flow', () => {
     expect(cents).toBeLessThanOrEqual(tolerance);
     await attempt(user, 62 + 2 + cents / 100);
     expect(result(en['sing.hit'])).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: t('sing.centsLabel', { value: formatSignedCents('en', cents), n: tolerance }) })).toBeInTheDocument();
+    const n = Math.round(cents);
+    expect(screen.getByText(t.plural('sing.centsAbove', n, { n, note: noteName(64, 'en') }))).toBeInTheDocument();
   });
 
   it('offers the next singing level only once the round is won', async () => {
@@ -295,21 +307,21 @@ describe('singing flow', () => {
     await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
     expect(result(en['sing.noVoice'])).toBeInTheDocument();
     expect(stars(3)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
     expect(loadStats().days).toEqual({});
   });
 
   it('leaving a round after a miss records 0 points', async () => {
     const { user, q } = await startSinging();
     await attempt(user, q.endMidi + 4);
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
     expect(singStats()).toEqual({ M2: { ascending: [1, 0, 0, 0] } });
   });
 
   it('leaving a round without attempts records nothing', async () => {
     const { user } = await startSinging();
-    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
     expect(loadStats().days).toEqual({});
   });
 
@@ -331,7 +343,7 @@ describe('singing flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent(en['sing.otherDirection']);
     expect(screen.queryByText(t('sing.sung', { name: en['interval.P4.name'] }))).not.toBeInTheDocument();
     expect(singStats()).toBeUndefined();
-    await user.click(screen.getByRole('button', { name: en['sing.compare'] }));
+    await user.click(screen.getByRole('button', { name: en['sing.compareLabel'] }));
     expect(engine.playSequence).toHaveBeenLastCalledWith([sung, q.endMidi], expect.anything());
   });
 
@@ -360,7 +372,7 @@ describe('singing flow', () => {
       await attempt(user, target + 4);
       const nextQuestion = question('M3', 60);
       questions.push(nextQuestion);
-      await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+      await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
       target = nextQuestion.endMidi;
     }
     expect(screen.getByText(suggestion)).toBeInTheDocument();
@@ -484,7 +496,7 @@ describe('singing flow', () => {
       await attempt(user, target + 4);
       const nextQuestion = question('M3', 60);
       questions.push(nextQuestion);
-      await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+      await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
       return nextQuestion.endMidi;
     };
     let target = q.endMidi;
@@ -529,7 +541,7 @@ describe('singing flow', () => {
     mic.defer = true;
     await user.click(recordButton());
     expect(recordButton()).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: en['sing.skip'] }));
+    await user.click(screen.getByRole('button', { name: en['exercise.skip'] }));
     expect(engine.playNote).toHaveBeenLastCalledWith(next.startMidi, expect.anything());
     const stops = engine.stopAll.mock.calls.length;
 
@@ -549,7 +561,7 @@ describe('singing flow', () => {
     mic.defer = true;
     await user.click(recordButton());
     expect(recordButton()).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
     const stops = engine.stopAll.mock.calls.length;
 
     await mic.grant();

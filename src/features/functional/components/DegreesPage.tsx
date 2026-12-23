@@ -8,7 +8,7 @@ import { SetupChip, SetupDetails } from '../../../core/ui/components/SetupDetail
 import SetupSheet from '../../../core/ui/components/SetupSheet';
 import StartButton from '../../../core/ui/components/StartButton';
 import CustomDegrees from './CustomDegrees';
-import { useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
 import type { CustomSet, FunctionalData } from '../logic/data';
 import { hasAltered, type DegreeId } from '../logic/degrees';
 import { nextLevelProgress } from '../logic/mastery';
@@ -89,6 +89,7 @@ export default function DegreesPage({
 }: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
+  const symbol = useDegreeSymbol();
   const [setupOpen, setSetupOpen] = useState(false);
   const melodyName = (m: MelodyLevel) => t('functional.melody.n', { n: m });
   const chordName = (c: ChordLevel) => t('functional.chords.n', { n: c });
@@ -121,7 +122,7 @@ export default function DegreesPage({
   const levelOption = (value: string, label: string, spec: FunctionalLevelSpec) => ({
     value,
     label,
-    hint: levelHint(spec, degreesHint(spec.degrees)),
+    hint: levelHint(spec, degreesHint(spec.degrees, symbol)),
     ...(hasAltered(spec.degrees) && { hintSpoken: spokenHint(spec) }),
   });
   const { mode } = kind === 'chord' && chord !== null ? CHORD_LEVELS[chord] : customActive ? customLevel : FUNCTIONAL_LEVELS[playableLevel(level)];

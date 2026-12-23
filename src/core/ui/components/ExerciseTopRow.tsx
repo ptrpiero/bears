@@ -21,6 +21,8 @@ interface ExerciseTopRowProps {
   onHome: () => void;
   /** Leaves the question for the next one; absent where there is nothing to skip (the recap of a set). */
   onSkip?: () => void;
+  /** The exercise answers the `N` key: said on Skip. */
+  shortcut?: boolean;
   /** In a set: the question on screen and how many there are, drawn as marks in place of the score. */
   set?: { question: number; total: number } | null;
   /** An open session: the score so far. */
@@ -47,7 +49,7 @@ function SetMarks({ question, total }: { question: number; total: number }) {
  * The one top row of every exercise, in place of the app's header: the way home (the logo), where the player is, and Skip.
  * Statistics and Settings stay out of an exercise. The hidden `<h1>` keeps the app's name on the page.
  */
-export default function ExerciseTopRow({ palette, onHome, onSkip, set, score, stars = false, unscored = false }: ExerciseTopRowProps) {
+export default function ExerciseTopRow({ palette, onHome, onSkip, shortcut = false, set, score, stars = false, unscored = false }: ExerciseTopRowProps) {
   const { t, language } = useI18n();
   const pill = (content: ReactNode) => (
     <span className="relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm text-ink tabular-nums">{content}</span>
@@ -85,6 +87,7 @@ export default function ExerciseTopRow({ palette, onHome, onSkip, set, score, st
           type="button"
           onClick={onSkip}
           aria-label={t('exercise.skip')}
+          aria-keyshortcuts={shortcut ? 'N' : undefined}
           className="min-h-11 min-w-11 shrink-0 rounded-chip px-2 text-[0.9375rem] text-muted transition-colors hover:bg-surface-2 hover:text-ink"
         >
           {t('sing.skip')}

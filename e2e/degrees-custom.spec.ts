@@ -30,7 +30,7 @@ test('a custom set on the real engine: its degrees are the keys, the answer is o
   await degrees.start.click();
   const ex = degreesExercise(page);
   await expect(ex.playing(en['functional.note'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
-  await expect(ex.keys).toHaveText(set.map(degreeSymbol));
+  await expect(ex.numerals).toHaveText(set.map(degreeSymbol));
   // Minor (b3 among the minor degrees), so the badge names the mode and the set instead of a level.
   await expect(page.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: en['level.custom'] }))).toBeVisible();
   await ex.key('1').click();
@@ -76,6 +76,6 @@ test.describe('Degrees custom set sheet @layout', () => {
     // The set is asked: its degrees are the keys (1 and 5: the minimum).
     await degrees.start.click();
     const ex = degreesExercise(page);
-    await expect(ex.keys).toHaveText(customSpec(['1', '5']).degrees.map(degreeSymbol));
+    await expect(ex.numerals).toHaveText(customSpec(['1', '5']).degrees.map(degreeSymbol));
   });
 });

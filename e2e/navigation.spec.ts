@@ -10,7 +10,7 @@ test.describe('home pager @layout', () => {
     await page.goto('/');
     const h = home(page);
     await h.start();
-    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     await h.tab(en['pager.piano']).click();
     await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');

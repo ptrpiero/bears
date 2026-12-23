@@ -45,6 +45,8 @@
  * most `MAX_DEGREE_REPEATS` times in a row, like a degree), at an inversion level I, IV and V with their third in the
  * bass half the time (`inverted`), and the upper voices among the chord's close voicings above that bass
  * (`closeVoicings`), so the top note varies. The question keeps its `chordLevel`. No adaptive selection: the scores and confusions are about single degrees. `midi` is the chord's top note.
+ *
+ * `retryQuestion` is the unscored round of Try again: after a miss, one of the two degrees mixed up, in the same key.
  */
 import { chordBass, closeVoicings, INVERTIBLE_ROOTS } from './chords';
 import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
@@ -65,6 +67,7 @@ import {
   type Register,
 } from './levels';
 import { pick, pickWeighted, type Rng } from './random';
+import { nearestNote } from './resolution';
 
 /** A MIDI range, both ends included. */
 export interface NoteRange {
@@ -236,6 +239,16 @@ export function generateFunctionalQuestion({ level, previous, recent, range, rng
   const midi = pick(notes, rng);
   const cadence = singing && !separateCadence ? pick(fittingCadences(mode, tonic, range), rng) : pickCadence(mode, rng);
   return { mode, kind: 'degree', tonic, ...cadence, degree, midi };
+}
+
+/**
+ * Another go after a miss: `missed`'s degree or the one `chosen` instead, as likely, in the same key after the same
+ * cadence, at the place nearest the missed note.
+ */
+export function retryQuestion(missed: FunctionalQuestion, chosen: DegreeId, rng: Rng): DegreeQuestion {
+  const { mode, tonic, cadenceId, position } = missed;
+  const degree = pick([missed.degree, chosen], rng);
+  return { mode, kind: 'degree', tonic, cadenceId, position, degree, midi: nearestNote(degree, tonic, missed.midi) };
 }
 
 /** A melody's notes as degrees and offsets from the tonic. */

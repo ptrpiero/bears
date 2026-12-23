@@ -8,7 +8,7 @@ import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../../../core/s
 import { MAX_POINTS } from '../../../core/singing/logic/points';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { rangeForVoices } from '../../../core/music/logic/voices';
-import { degreeKey, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { degreeKey, degreesStart, homePage, renderApp, resolutionButton, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { degreeSymbol, loadFunctional } from '../../../test/functional';
 import { fq, functionalQuestions, scheduledNotes } from '../../../test/functionalQuestions';
@@ -34,7 +34,6 @@ const sessionStars = (points: number, max: number) => {
   const total = screen.getByText(`/${max}`);
   expect(total.parentElement).toHaveTextContent(`${points}/${max}`);
 };
-const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1)?.[0];
 const droneButton = () => button(new RegExp(`^${en['functional.drone']}`));
 const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.dayStreak', n) });
@@ -105,50 +104,27 @@ describe('Degrees: Sing', () => {
     // Stored as a sung round, apart from the listening answers, and the day counts for the streak.
     expect(loadFunctional().sung?.recent).toEqual([{ mode: 'major', degree: '5', points: MAX_POINTS, day: dayKey(TEST_NOW), level: 1 }]);
     expect(loadFunctional().recent).toEqual([]);
+    await user.click(button(en['app.homeLabel']));
     expect(flame(1)).toBeInTheDocument();
   });
 
   it('records a round left after a miss with no stars (Skip or Home), and nothing for a round left untried', async () => {
     const { user, q } = await startSinging();
     functionalQuestions.push(fq('3', { tonic: 64 }), fq('6', { tonic: 62 }));
-    expect(flame(1)).not.toBeInTheDocument();
     await singAttempt(user, q.midi + 3);
     expect(loadFunctional().sung).toBeUndefined();
-    await user.click(button(new RegExp(en['sing.skip'])));
+    await user.click(button(en['exercise.skip']));
     expect(loadFunctional().sung?.recent).toEqual([{ mode: 'major', degree: '5', points: 0, day: dayKey(TEST_NOW), level: 1 }]);
-    expect(flame(1)).toBeInTheDocument();
     // Skipped without an attempt: not recorded.
-    await user.click(button(new RegExp(en['sing.skip'])));
+    await user.click(button(en['exercise.skip']));
     expect(singHeading('6')).toBeInTheDocument();
     await singAttempt(user, fq('6', { tonic: 62 }).midi + 2);
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     expect(loadFunctional().sung?.recent.map(({ degree, points }) => [degree, points])).toEqual([
       ['5', 0],
       ['6', 0],
     ]);
     expect(loadFunctional().sung?.history[dayKey(TEST_NOW)]).toEqual({ major: { '5': { rounds: 1, points: 0 }, '6': { rounds: 1, points: 0 } } });
-  });
-
-  it('a statistics reset during a round voids it: its hit is not stored, the next round is', async () => {
-    seedFunctional({ practice: 'sing', sung: [{ degree: '1', points: 3 }] });
-    const q = fq('5', { tonic: 60 });
-    const after = fq('3', { tonic: 64 });
-    functionalQuestions.push(q, after);
-    const user = openDegrees();
-    await user.click(degreesStart());
-    await singAttempt(user, q.midi + 3);
-    await user.click(headerButton(en['stats.open']));
-    await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.reset'] }));
-    await user.click(within(dialog(en['stats.resetConfirm'])).getByRole('button', { name: en['stats.resetAccept'] }));
-    await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
-    expect(loadFunctional().sung).toBeUndefined();
-
-    await singAttempt(user, q.midi);
-    expect(visible(en['sing.hit'])).toBeInTheDocument();
-    expect(loadFunctional().sung).toBeUndefined();
-    await user.click(nextButton());
-    await singAttempt(user, after.midi);
-    expect(loadFunctional().sung?.recent.map(({ degree }) => degree)).toEqual(['3']);
   });
 
   it('shows what the tonic drone costs until a hint is used', async () => {
@@ -160,7 +136,6 @@ describe('Degrees: Sing', () => {
 
   it('the tonic drone is a hint: the tonic nearest the note to sing, one star at most, disabled while recording', async () => {
     const { user, q } = await startSinging(fq('6', { tonic: 60 }));
-    expect(droneButton()).toHaveClass('leading-4');
     await user.click(droneButton());
     expect(lastSchedule()).toEqual(scheduledNotes.drone(q));
     const tonic = lastSchedule()?.[0]?.midi ?? NaN;
@@ -173,9 +148,8 @@ describe('Degrees: Sing', () => {
     await singAttempt(user, q.midi);
     expect(stars(1, true)).toBeInTheDocument();
     expect(loadFunctional().sung?.recent.at(-1)?.points).toBe(1);
-    // After the hit it changes nothing.
-    await user.click(droneButton());
-    expect(stars(1, true)).toBeInTheDocument();
+    // Nothing left to hint at.
+    expect(screen.queryByRole('button', { name: new RegExp(`^${en['functional.drone']}`) })).toBeNull();
   });
 
 
@@ -233,7 +207,7 @@ describe('Degrees: Sing', () => {
     const { user, q } = await startSinging();
     functionalQuestions.push(fq('3', { tonic: 64 }));
     await singAttempt(user, q.midi + 3);
-    await user.click(button(new RegExp(en['sing.skip'])));
+    await user.click(button(en['exercise.skip']));
     expect(singHeading('3')).toBeInTheDocument();
     sessionStars(0, MAX_POINTS);
   });
@@ -284,7 +258,7 @@ describe('Degrees: Sing', () => {
     mic.defer = true;
     await user.click(recordButton());
     expect(recordButton()).toBeDisabled();
-    await user.click(button(new RegExp(en['sing.skip'])));
+    await user.click(button(en['exercise.skip']));
     expect(singHeading('3')).toBeInTheDocument();
     expect(lastSchedule()).toEqual(scheduledNotes.cadence(next, settings));
     const stops = engine.stopAll.mock.calls.length;
@@ -305,7 +279,7 @@ describe('Degrees: Sing', () => {
   it('Home stops the microphone and goes back to the Degrees page', async () => {
     const { user } = await startSinging();
     expect(mic.listening.size).toBe(1);
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     expect(mic.listening.size).toBe(0);
     expect(screen.getByRole('radio', { name: en['pager.degrees'] })).toBeChecked();
     expect(practiceButton('practice.sing')).toBeChecked();

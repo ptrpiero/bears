@@ -72,7 +72,7 @@ function AppContent({
   const installation = useInstallPrompt();
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const domain = settings.trainingDomain;
-  const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
+  const { dayStreak, streakGrew, flamePopped, markDay } = useDayStreak(practicedDays);
   // A functional round or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
@@ -92,8 +92,6 @@ function AppContent({
   const training = useIntervalTraining({ ...store, onResultRecorded: markDay });
   const { round, lastQuestion, updateSettings, home: goHome } = training;
   useTheme(settings.theme, settings.palette);
-  // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = (activePage === TRAINING_PAGE && domain === 'degrees') || degreesRunning;
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay: PianoReplay | null =
@@ -160,15 +158,18 @@ function AppContent({
         onboarding ? 'pb-[max(env(safe-area-inset-bottom),1rem)]' : ''
       }`}
     >
-      <Header
-        palette={settings.palette}
-        dayStreak={dayStreak}
-        flamePops={flamePops}
-        onHome={exitExercise}
-        actionsHidden={onboarding}
-        onStats={() => setStatsOpenedAt(new Date())}
-        onSettings={() => setSettingsOpen(true)}
-      />
+      {/* An exercise has its own top row (`ExerciseTopRow`): the way home, the progress and Skip. */}
+      {!exerciseActive && (
+        <Header
+          palette={settings.palette}
+          dayStreak={dayStreak}
+          streakGrew={streakGrew}
+          onFlamePopped={flamePopped}
+          actionsHidden={onboarding}
+          onStats={() => setStatsOpenedAt(new Date())}
+          onSettings={() => setSettingsOpen(true)}
+        />
+      )}
 
       {saveNotice.shown && <SaveNotice onDismiss={saveNotice.dismiss} />}
 
@@ -176,6 +177,7 @@ function AppContent({
         {degrees.round ? (
           <FunctionalExercise
             round={degrees.round}
+            palette={settings.palette}
             level={degrees.level}
             custom={degrees.custom}
             melodyLevel={degrees.melodyLevel}
@@ -188,8 +190,11 @@ function AppContent({
             suggestion={degrees.suggestion}
             onCadence={degrees.cadence}
             onNote={degrees.note}
+            onReplay={degrees.replay}
             onResolution={degrees.resolution}
             onCompare={degrees.compare}
+            onComparePair={degrees.comparePair}
+            onRetry={degrees.retry}
             onAnswer={degrees.answer}
             onUndo={degrees.undo}
             melodyCheck={settings.melodyCheck}
@@ -297,7 +302,6 @@ function AppContent({
         onClose={() => setSettingsOpen(false)}
         onMeasureAgain={() => {
           setSettingsOpen(false);
-          exitExercise?.();
           setActivePage(TRAINING_PAGE);
           setVisit('range');
         }}
@@ -307,7 +311,7 @@ function AppContent({
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        initialDomain={degreesContext ? 'degrees' : 'intervals'}
+        initialDomain={activePage === TRAINING_PAGE && domain === 'degrees' ? 'degrees' : 'intervals'}
         functional={{
           hasData: functional.hasProgress,
           practice: functional.practice,
@@ -315,7 +319,6 @@ function AppContent({
         }}
         onPractisePair={(pair) => {
           setStatsOpenedAt(null);
-          if (degreesRunning) exitExercise?.();
           setActivePage(TRAINING_PAGE);
           setLastDomain('intervals');
           training.startSet(pair);

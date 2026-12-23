@@ -5,11 +5,11 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LANGUAGES, createT, type Language } from '../../../core/i18n/translations';
 import { DICTIONARIES } from '../../../test/dictionaries';
-import { degreeGroup, degreeKey, renderApp } from '../../../test/app';
+import { degreeGroup, degreeKey, renderApp, resolutionButton } from '../../../test/app';
 import { engine } from '../../../test/audio';
-import { MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, resolutionDegrees, resolutionSpoken, rightAnswer } from '../../../test/functional';
+import { degreeFunction, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, rightAnswer } from '../../../test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
-import { en, t } from '../../../test/i18n';
+import { en, escapeRegExp, keyNames, t } from '../../../test/i18n';
 import { seedFunctional, seedSettings } from '../../../test/seed';
 
 /**
@@ -22,7 +22,6 @@ const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
 const next = () => button(new RegExp(en['exercise.next']));
 const skip = () => button(new RegExp(en['exercise.skip']));
-const resolutionButton = () => button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1)?.[0];
 
 /** Every live region currently in the document. */
@@ -84,18 +83,6 @@ describe('Degrees with a screen reader', () => {
       expect(noteButton()).toHaveFocus();
     });
 
-    it('Note plays the cadence again when the answer cut it before the engine scheduled it', async () => {
-      const question = fq('5');
-      functionalQuestions.push(question);
-      const user = await startDegrees();
-      // The engine never answers: the cadence is not heard yet when the answer stops it.
-      engine.playSchedule.mockImplementationOnce(() => new Promise(() => {}));
-      await user.click(noteButton());
-      await user.click(degreeKey('3'));
-      await user.click(noteButton());
-      expect(lastSchedule()).toEqual(notes.round(question, settings));
-    });
-
     it('announces nothing by itself: no live region has text before the answer', async () => {
       functionalQuestions.push(fq('5'));
       await startDegrees();
@@ -117,30 +104,26 @@ describe('Degrees with a screen reader', () => {
       expect(noteButton()).toHaveFocus();
     });
 
-    it('goes Cadence, Note, the degree keys, then Skip, in the tab order', async () => {
+    it('goes Skip, Cadence, Replay, the help, Note, then the degree keys, in the tab order', async () => {
       functionalQuestions.push(fq('5'));
       const user = await startDegrees();
       expect(noteButton()).toHaveFocus();
-      // Shift+Tab reaches Cadence, which comes before Note; Tab then walks the keys and ends on Skip.
-      await user.tab({ shift: true });
-      expect(cadenceButton()).toHaveFocus();
-      await user.tab();
-      await user.tab();
       for (const degree of LEVEL_1) {
-        expect(degreeKey(degree)).toHaveFocus();
         await user.tab();
+        expect(degreeKey(degree)).toHaveFocus();
       }
-      expect(skip()).toHaveFocus();
+      const ordered = [button(en['app.homeLabel']), skip(), cadenceButton(), button(en['exercise.replay']), button(en['help.open']), noteButton(), degreeKey('1')];
+      for (let i = 1; i < ordered.length; i++) expect(before(ordered[i - 1] as HTMLElement, ordered[i] as HTMLElement)).toBe(true);
     });
 
-    it('after the answer the order is Cadence, Note, the keys, the resolution button, Next; the offer comes first', async () => {
+    it('after a miss the order is the offer, the keys, the way home, Compare, Try again, Next', async () => {
       seedMasteredLevel1();
       functionalQuestions.push(fq('5'));
       const user = await startDegrees();
       await user.click(degreeKey('3'));
       const accept = button(t('exercise.suggestionAccept', { n: 2 }));
       const stay = button(en['exercise.suggestionDismiss']);
-      const ordered = [accept, stay, cadenceButton(), noteButton(), ...within(degreeGroup()).getAllByRole('button'), resolutionButton(), next()];
+      const ordered = [accept, stay, ...within(degreeGroup()).getAllByRole('button'), resolutionButton(), button(en['sing.compare']), button(new RegExp(`^${en['sing.retry']}`)), next()];
       for (let i = 1; i < ordered.length; i++) expect(before(ordered[i - 1] as HTMLElement, ordered[i] as HTMLElement)).toBe(true);
     });
 
@@ -172,7 +155,7 @@ describe('Degrees with a screen reader', () => {
       await startDegrees();
       expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.group']);
       const keys = within(degreeGroup()).getAllByRole('button');
-      expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(LEVEL_1.map((degree) => t('functional.degree', { degree })));
+      expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(keyNames(LEVEL_1));
       // The seven slots hold three buttons; the four empty ones are hidden from assistive technology.
       const hidden = Array.from(degreeGroup().children).filter((slot) => slot.getAttribute('aria-hidden') === 'true');
       expect(degreeGroup().children).toHaveLength(7);
@@ -186,7 +169,7 @@ describe('Degrees with a screen reader', () => {
       engine.playSchedule.mockImplementationOnce(() => new Promise((r) => (resolveFirst = r)));
       await user.click(noteButton());
       // The first Note plays the cadence first: the Cadence button shows its playing state.
-      expect(cadenceButton()).toHaveAccessibleName(t('exercise.playing', { label: en['functional.cadence'] }));
+      expect(cadenceButton()).toHaveAccessibleName(new RegExp(`^${escapeRegExp(en['functional.cadence'])}: .+${escapeRegExp(t('exercise.playing', { label: '' }))}$`));
       await act(async () => resolveFirst({ total: 0.05, startsInMs: 0 }));
     });
   });
@@ -210,7 +193,7 @@ describe('Degrees with a screen reader', () => {
       // The resolution plays and lights keys, a replay is asked: the announced text does not change.
       await user.click(resolutionButton());
       expect(resolutionButton()).toHaveAccessibleName(
-        t('exercise.playing', { label: t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('major', '3')) }) }),
+        t('exercise.playing', { label: t('functional.resolution', { degree: '3' }) }),
       );
       expect(resultRegions(was)).toEqual(regions);
       expect(regions[0]?.textContent).toBe(text);
@@ -257,9 +240,13 @@ describe('Degrees with a screen reader', () => {
       await user.click(
         within(screen.getByRole('group', { name: tl('functional.answers.group') })).getByRole('button', { name: new RegExp(`^${tl('functional.degree', { degree: '5' })}`) }),
       );
-      const region = resultRegions(tl('functional.was', { degree: '3' }))[0];
-      expect(region?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-        `${tl('exercise.wrong')} ${tl('functional.was', { degree: '3' })} ${tl('functional.chosen', { degree: '5' })}`.replace(/\s+/g, ' '),
+      // Italian adds what the degree does in the key.
+      const role = degreeFunction(language, 'major', '3');
+      const was = tl('functional.was', { degree: role ? `3, ${role}` : '3' });
+      const region = resultRegions(was)[0]?.cloneNode(true) as HTMLElement;
+      for (const written of region.querySelectorAll('[aria-hidden="true"]')) written.remove();
+      expect(region.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        `${tl('exercise.wrong')} ${was} ${tl('functional.chosen', { degree: '5' })}`.replace(/\s+/g, ' '),
       );
     });
   });

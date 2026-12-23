@@ -23,12 +23,13 @@ test('listening: answer, feedback, next round, streak and statistics @engines', 
   const names = intervalsForLevel(1).map((id) => t(`interval.${id}.name`));
   expect(names).toContain(name);
   await expect(page.getByText(new RegExp(`^(${escapeRegExp(en['exercise.correct'])}|${escapeRegExp(en['exercise.wrong'])})`))).toBeVisible();
-  await expect(page.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toContainText('1');
 
   await page.getByRole('button', { name: en['exercise.next'] }).click();
   await expect(feedback).toHaveCount(0);
   await expect(answers.first()).toBeEnabled();
 
+  await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
+  await expect(page.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toContainText('1');
   await h.headerButton(en['stats.open']).click();
   const stats = page.getByRole('dialog', { name: en['stats.title'] });
   await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(name ?? '')}: [01] of 1$`) })).toBeVisible();

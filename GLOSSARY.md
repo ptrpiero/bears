@@ -40,7 +40,7 @@ Five listening questions with a recap at the end (correct, attempted, skipped). 
 _Avoid_: session, lesson
 
 **Unscored round**:
-A round for practice only: another go at the two intervals after a miss, or a set on the pair mixed up. It is not stored and moves no score, level or streak.
+A round for practice only: another go at the two intervals or degrees after a miss, or a set on the pair mixed up. It is not stored and moves no score, level or streak.
 _Avoid_: exercise, test round
 
 **Sung round**:

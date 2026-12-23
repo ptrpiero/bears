@@ -23,7 +23,7 @@ export default function OutcomeCard({ outcome, className = '' }: { outcome: Outc
             outcome.right ? 'border-success bg-success-soft text-success-text' : 'border-danger bg-danger-soft text-danger-text'
           }`}
         >
-          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface text-2xl short-landscape:size-9 short-landscape:text-lg">
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-line bg-surface text-2xl short-landscape:size-9 short-landscape:text-lg short-landscape:max-[40rem]:hidden">
             {outcome.right ? <CheckIcon /> : <ReplayIcon />}
           </span>
           <div className="min-w-0">

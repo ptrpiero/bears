@@ -21,7 +21,7 @@ export function singRound(page: Page, voice: FakeVoice, language: Language = 'en
       const key = earned ? 'sing.starsEarned' : 'sing.stars';
       return page.getByRole('img', { name: createT(language).plural(key, n) });
     },
-    compare: page.getByRole('button', { name: labels['sing.compare'], exact: true }),
+    compare: page.getByRole('button', { name: labels['sing.compareLabel'], exact: true }),
     /** How long the note has been held, around the record button while recording. */
     holdRing,
     /** Visible result title (the same text is also in a polite live region). */

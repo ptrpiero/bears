@@ -165,18 +165,16 @@ describe('Degrees melodies (#142)', () => {
         `5${en['answers.correctSuffix']}55`, `3${en['answers.wrongSuffix']}. ${target}: 4. 34`, `3${en['answers.correctSuffix']}33`,
       ]);
       expect(screen.queryByRole('button', { name: en['functional.undo'] })).not.toBeInTheDocument();
-      const feedback = visible(new RegExp(t('functional.was', { degree: '5 4 3' }).replace('.', '\\.')));
-      expect(feedback.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
-      const live = feedback.closest('[aria-live]') as HTMLElement;
+      const live = visible(en['exercise.wrong']).closest('[aria-live]') as HTMLElement;
+      expect(live).toHaveAttribute('aria-live', 'polite');
       expect(live).toHaveTextContent(new RegExp(`^${escapeRegExp(`${en['exercise.wrong']} ${t.plural('functional.melody.right', 2, { n: 2, total: 3 })}`)}`));
-      // Screen readers hear the degrees apart ("5, 4, 3"), the screen shows "5 4 3".
-      expect(feedback).toHaveAttribute('aria-hidden', 'true');
-      expect(within(live).getByText(t('functional.was', { degree: '5, 4, 3' }))).toHaveClass('sr-only');
+      // Screen readers hear the melody ("5, 4, 3"); the strip shows it.
+      expect(within(live).getByText(t('functional.melody.was', { degrees: '5, 4, 3' }))).toHaveClass('sr-only');
       expect(sessionScore(0, 1)).toBeInTheDocument();
       expect(next()).toHaveFocus();
       // The keys compare now, none marked: the outcome is on the strip.
       expect(degreeGroup()).toHaveAccessibleName(en['functional.answers.compare']);
-      for (const key of within(degreeGroup()).getAllByRole('button')) expect(key.textContent).toMatch(/^\d$/);
+      for (const key of within(degreeGroup()).getAllByRole('button')) expect(key).not.toHaveAccessibleName(new RegExp(`${en['answers.correctSuffix']}|${en['answers.wrongSuffix']}`));
 
       const data = loadFunctional();
       expect(data.recent.map(({ kind, asked, answered, right, level, position }) => ({ kind, asked, answered, right, level, position }))).toEqual([
@@ -208,7 +206,7 @@ describe('Degrees melodies (#142)', () => {
       functionalQuestions.push(fm(['5', '4', '3']), fm(['5', '4', '3']));
       const first = await startDegrees();
       expect(screen.getByText(en['functional.melody.lastSubmits'])).toBeInTheDocument();
-      await first.click(button(en['exercise.home']));
+      await first.click(button(en['app.homeLabel']));
       await first.click(headerButton(en['app.settings']));
       await first.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['settings.melodyCheckOn'] }));
       await first.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.close'] }));
@@ -217,7 +215,7 @@ describe('Degrees melodies (#142)', () => {
       await enter(first, ['5', '4', '1']);
       expect(loadFunctional().recent).toEqual([]);
       await first.click(undo());
-      expect(screen.queryByRole('button', { name: en['functional.melody.check'] })).not.toBeInTheDocument();
+      expect(check()).toBeDisabled();
       await enter(first, ['3']);
       await first.dblClick(check());
       expect(visible(en['exercise.correct'])).toBeInTheDocument();
@@ -225,7 +223,7 @@ describe('Degrees melodies (#142)', () => {
       // The second tap fell on Next, in the same place: it did not skip the answer. A later one moves on.
       mic.advance(COMPARE_GUARD_MS);
       await first.click(next());
-      expect(check).toThrow();
+      expect(check()).toBeDisabled();
       expect(slots().every((s) => s.textContent === en['functional.melody.empty'])).toBe(true);
     });
 
@@ -241,8 +239,8 @@ describe('Degrees melodies (#142)', () => {
       expect(lastSchedule()?.[0]).toEqual(notes.melody(question, settings));
       await waitFor(() => expect(litKeys()).toEqual([degreeKey('1')]));
 
-      const replay = button(new RegExp(`^${escapeRegExp(t('functional.melody.replay', { degrees: '1, 2, 3' }))}`));
-      expect(replay).toHaveTextContent('1 2 3');
+      expect(visible(en['exercise.correct']).closest('[aria-live]')).toHaveTextContent(t('functional.melody.was', { degrees: '1 2 3' }));
+      const replay = melodyButton();
       mic.advance(COMPARE_GUARD_MS);
       const calls = engine.playSchedule.mock.calls.length;
       await user.click(replay);
@@ -302,7 +300,7 @@ describe('Degrees melodies (#142)', () => {
     await enter(user, ['1', '2', '3']);
     expect(sessionScore(1, 2)).toBeInTheDocument();
 
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     await user.click(headerButton(en['stats.open']));
     const stats = within(dialog(en['stats.title']));
     const tile = (label: string) => stats.getByText(label).parentElement as HTMLElement;

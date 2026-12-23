@@ -41,7 +41,7 @@ test('piano: the last question chip replays it after a listening round', async (
   const h = home(page);
   await h.start();
   await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
-  await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+  await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
   await h.tab(en['pager.piano']).click();
 
   const chip = h.piano.getByRole('button', { name: templatePattern('piano.replayLast') });

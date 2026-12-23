@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { selectDegrees, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { degreeKey, degreesStart, levelOffer, renderApp, selectDegrees } from '../../../test/app';
 import {
   LEVEL_DOWN_MIN_WRONG,
   LEVEL_DOWN_WINDOW,
@@ -16,7 +16,7 @@ import { seedFunctional, seedSettings } from '../../../test/seed';
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
 const next = () => button(new RegExp(en['exercise.next']));
-const banner = () => screen.queryByRole('status');
+const banner = levelOffer;
 const accept = (n: number) => screen.queryByRole('button', { name: t('exercise.suggestionAccept', { n }) });
 const stay = () => screen.queryByRole('button', { name: en['exercise.suggestionDismiss'] });
 

@@ -41,7 +41,7 @@ describe('interval persistence', () => {
     }
     await user.click(trainingStart());
     await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.skip']) }));
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
 
     expect(write).not.toHaveBeenCalled();
     for (const [key, original] of originals) expect(localStorage.getItem(key)).toBe(original);

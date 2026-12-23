@@ -42,21 +42,21 @@ function HeaderButton({ icon, label, onClick }: { icon: ReactNode; label: string
 interface HeaderProps {
   palette: Palette;
   dayStreak: number;
-  /** Changes every time the streak grows: the flame pops again. */
-  flamePops: number;
-  /** During an exercise the logo is a button back home. */
-  onHome: (() => void) | null;
+  /** The streak grew since the flame last popped: it pops now. */
+  streakGrew: boolean;
+  onFlamePopped: () => void;
   /** The actions are hidden (but keep their room) during the first setup. */
   actionsHidden: boolean;
   onStats: () => void;
   onSettings: () => void;
 }
 
+/** The app's header on the home pages and the first setup; an exercise shows `ExerciseTopRow` instead. */
 export default function Header({
   palette,
   dayStreak,
-  flamePops,
-  onHome,
+  streakGrew,
+  onFlamePopped,
   actionsHidden,
   onStats,
   onSettings,
@@ -64,27 +64,11 @@ export default function Header({
   const { t } = useI18n();
   return (
     <header className="flex items-center justify-between gap-1 py-1">
-      {/* During an exercise the logo is a way home: the button stays outside the h1, which keeps the
-          app name as its text. */}
-      {onHome ? (
-        <div className="relative min-w-0">
-          <h1 className="sr-only">{t('app.name')}</h1>
-          <button
-            type="button"
-            onClick={onHome}
-            className="flex items-center gap-2.5 rounded-chip py-1 pr-1"
-            aria-label={t('app.homeLabel')}
-          >
-            <Logo palette={palette} crowded={dayStreak > 0} />
-          </button>
-        </div>
-      ) : (
-        <h1 className="min-w-0">
-          <span className="flex items-center gap-2.5 py-1 pr-1">
-            <Logo palette={palette} crowded={dayStreak > 0} />
-          </span>
-        </h1>
-      )}
+      <h1 className="min-w-0">
+        <span className="flex items-center gap-2.5 py-1 pr-1">
+          <Logo palette={palette} crowded={dayStreak > 0} />
+        </span>
+      </h1>
       <div className={`flex shrink-0 items-center min-[380px]:gap-0.5 ${actionsHidden ? 'invisible' : ''}`}>
         {/* The flame appears from the first day of practice: a 0 would read as a lost streak. */}
         {dayStreak > 0 && (
@@ -93,10 +77,7 @@ export default function Header({
             role="img"
             aria-label={t.plural('app.dayStreak', dayStreak)}
           >
-            <FlameIcon
-              key={flamePops}
-              className={`-translate-y-px text-lg ${flamePops > 0 ? 'motion-safe:animate-flame' : ''}`}
-            />
+            <FlameIcon onAnimationEnd={onFlamePopped} className={`-translate-y-px text-lg ${streakGrew ? 'motion-safe:animate-flame' : ''}`} />
             {dayStreak}
           </span>
         )}

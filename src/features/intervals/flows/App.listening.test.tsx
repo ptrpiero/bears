@@ -5,13 +5,14 @@ import type { UserEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { getInterval, type IntervalId } from '../../../core/intervals/logic/intervals';
 import { createT, LANGUAGES } from '../../../core/i18n/translations';
+import { noteName } from '../../../core/i18n/format';
 import { intervalName, intervalShort, semitoneLabel } from '../../../core/i18n/labels';
 import { dayKey, practiceTotals, type Attempt } from '../../../core/intervals/logic/stats';
 import { intervalsForLevel, LISTEN_LEVELS, MAX_LEVEL, SEMITONE_LABEL_LIMIT, type LevelNumber } from '../../../core/intervals/logic/levels';
 import { masteryWindow, levelDownWindow } from '../../../core/intervals/logic/mastery';
 import { emptyScores, updateScore } from '../../../core/intervals/logic/adaptive';
 import { loadAdaptive, loadSettings, loadStats } from '../../../core/storage/storage';
-import { answerButton, homePage, renderApp, trainingStart, headerButton, dialog } from '../../../test/app';
+import { answerButton, homePage, renderApp, trainingStart } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, t } from '../../../test/i18n';
 import { question, questions } from '../../../test/questions';
@@ -46,9 +47,7 @@ describe('listening flow', () => {
     const page = within(screen.getByRole('tabpanel', { name: translate('pager.train') }));
     await user.click(page.getByRole('button', { name: translate('start.begin') }));
     const group = screen.getByRole('group', { name: translate('answers.group') });
-    expect(group).toHaveClass('short-landscape:grid-cols-4');
     const live = container.querySelector('section [aria-live="polite"][aria-atomic="true"]');
-    expect(live?.parentElement).toHaveClass('min-h-28', 'max-[360px]:min-h-34', 'short-landscape:min-h-22.5');
     expect(live).toBeEmptyDOMElement();
     await user.click(within(group).getByRole('button', { name: new RegExp(translate('interval.P8.name')) }));
     const was = translate('exercise.was', {
@@ -81,20 +80,19 @@ describe('listening flow', () => {
     ).toBeInTheDocument();
     const stats = loadStats();
     expect(stats.days[dayKey(TEST_NOW)]?.choose).toEqual({ P5: { ascending: [1, 1] } });
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
     expect(screen.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toHaveTextContent('1');
   });
 
-  it('names every answer by its visible label first, then the full interval name', async () => {
+  it('names every answer by what it shows: the full name, the symbol and the semitones', async () => {
     seedSettings({ practice: 'choose', level: 2 });
     const { user } = renderApp();
     await user.click(trainingStart());
 
     for (const id of intervalsForLevel(2)) {
-      const visible = `${intervalShort(t, id)}\\s*${semitoneLabel(t, getInterval(id).semitones)}`;
-      const full = intervalName(t, id);
-      expect(answerButton(id)).toHaveAccessibleName(
-        new RegExp(full === intervalShort(t, id) ? `^${visible}$` : `^${visible}\\s*, ${full}$`),
-      );
+      const [short, full] = [intervalShort(t, id), intervalName(t, id)];
+      const semitones = semitoneLabel(t, getInterval(id).semitones);
+      expect(answerButton(id)).toHaveAccessibleName(full === short ? `${full} ${semitones}` : `${full} ${short} · ${semitones}`);
     }
   });
 
@@ -111,7 +109,7 @@ describe('listening flow', () => {
         exact: false,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(t('exercise.chosen', { name: t('interval.P8.name') }))).toBeInTheDocument();
+    expect(screen.getByText(t('exercise.chosen', { name: t('interval.P8.name') }), { exact: false })).toBeInTheDocument();
     const history = loadStats();
     expect(practiceTotals(history, 'choose')).toMatchObject({ attempts: 1, correct: 0 });
     expect(history.days[dayKey(TEST_NOW)]?.confused).toEqual({ M3: { P8: 1 } });
@@ -310,28 +308,6 @@ describe('listening flow', () => {
     expect(screen.queryByText(lowerLevelText(1))).not.toBeInTheDocument();
   });
 
-  it('replaces the question without playing it when a setting changes the pool', async () => {
-    seedSettings({ practice: 'choose', level: 'custom', mode: 'mixed' });
-    questions.push(question('M3', 60), question('P5', 55, 'descending'));
-    const { user } = renderApp();
-    await user.click(trainingStart());
-    // While the interval plays the label reads "Listen again (playing)".
-    expect(screen.getByRole('button', { name: new RegExp(`^${en['exercise.replay']}`) })).toBeInTheDocument();
-    const plays = engine.playInterval.mock.calls.length;
-    const asked = questions.calls.length;
-
-    await user.click(headerButton(en['app.settings']));
-    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['mode.descending'] }));
-    expect(questions.calls).toHaveLength(asked + 1);
-    expect(questions.lastCall().mode).toBe('descending');
-    expect(engine.playInterval).toHaveBeenCalledTimes(plays);
-    await user.click(screen.getByRole('button', { name: en['settings.close'] }));
-    expect(screen.getByRole('button', { name: en['exercise.play'] })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: en['exercise.play'] }));
-    expect(engine.playInterval).toHaveBeenLastCalledWith(55, 48, 'descending', expect.anything());
-  });
-
   it('does not limit the notes to the singing voices', async () => {
     seedSettings({ practice: 'choose', level: 1, voices: ['S', 'B'] });
     const { user } = renderApp();
@@ -436,20 +412,20 @@ describe('post-answer keyboard', () => {
     questions.push(question('P5', 60));
     const { user } = renderApp();
     await user.click(trainingStart());
-    const correct = answerButton('P5');
-    const chosen = answerButton('M3');
+    const correct = () => answerButton('P5');
+    const chosen = () => answerButton('M3');
     const sound = { total: 1, startsInMs: 0 };
     engine.playInterval.mockResolvedValueOnce(sound).mockResolvedValueOnce(sound);
-    await user.click(chosen);
+    await user.click(chosen());
     expect(engine.playInterval).toHaveBeenCalledTimes(2);
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 67, 'ascending', expect.anything());
-    expect(correct).toHaveAttribute('aria-current', 'true');
-    expect(chosen).not.toHaveAttribute('aria-current');
+    expect(correct()).toHaveAttribute('aria-current', 'true');
+    expect(chosen()).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: en['exercise.next'] })).toHaveFocus();
-    await user.click(chosen);
-    expect(chosen).toHaveAttribute('aria-current', 'true');
+    await user.click(chosen());
+    expect(chosen()).toHaveAttribute('aria-current', 'true');
     await user.keyboard('R');
-    expect(chosen).not.toHaveAttribute('aria-current');
+    expect(chosen()).not.toHaveAttribute('aria-current');
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 67, 'ascending', expect.anything());
   });
 
@@ -458,14 +434,14 @@ describe('post-answer keyboard', () => {
     questions.push(question('P5', 60, direction));
     const { user, container } = renderApp();
     await user.click(trainingStart());
-    const card = screen.getByRole('heading', { name: en['exercise.question'] }).parentElement!;
-    const filled = () => [...card.querySelectorAll('.bg-accent-key')];
-    expect(card.querySelector('.ring-accent-key')).toBeNull();
-    const other = answerButton('M3');
+    // The keys that sound have a ring.
+    const ringed = () => [...container.querySelectorAll('section .ring-4')];
     await answer(user, 'P5');
+    const other = answerButton('M3');
     expect(engine.playInterval).not.toHaveBeenCalled();
-    expect(card.querySelectorAll('.ring-accent-key')).toHaveLength(2);
-    expect(card.querySelector('[class*="success"], [class*="danger"], [class*="secondary"]')).toBeNull();
+    // The keyboard comes with its legend: the start and the answer by name.
+    expect(screen.getByText(`${en['keys.start']} ${noteName(60, 'en')}`)).toBeInTheDocument();
+    expect(screen.getByText(`${en['keys.answer']} ${noteName(67, 'en')}`)).toBeInTheDocument();
     const saved = [loadStats(), loadAdaptive()];
     const total = scheduleTotal(intervalNotes(60, 64, direction === 'harmonic', NOTE_DURATION_MIN), () => 'sine');
     const startsInMs = 80;
@@ -474,18 +450,18 @@ describe('post-answer keyboard', () => {
     await user.click(other);
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, direction, expect.anything());
     expect(other).toHaveAttribute('aria-current', 'true');
-    expect(filled()).toHaveLength(0);
-    await waitFor(() => expect(filled()).toHaveLength(direction === 'harmonic' ? 2 : 1));
+    expect(ringed()).toHaveLength(0);
+    await waitFor(() => expect(ringed()).toHaveLength(direction === 'harmonic' ? 2 : 1));
     expect(Number(process.hrtime.bigint() - before) / 1e6).toBeGreaterThanOrEqual(startsInMs);
     if (direction === 'ascending') {
-      const first = filled()[0];
+      const first = ringed()[0];
       await waitFor(() => {
-        expect(filled()).toHaveLength(1);
-        expect(filled()[0]).not.toBe(first);
+        expect(ringed()).toHaveLength(1);
+        expect(ringed()[0]).not.toBe(first);
       });
     }
     await waitFor(() => expect(other).not.toHaveAttribute('aria-current'));
-    expect(filled()).toHaveLength(0);
+    expect(ringed()).toHaveLength(0);
     expect([loadStats(), loadAdaptive()]).toEqual(saved);
     expect(container.querySelector('#exercise-title')).toHaveClass('sr-only');
   });

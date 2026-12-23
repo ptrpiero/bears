@@ -60,7 +60,7 @@ describe('piano', () => {
 
     await user.click(within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] }));
     await user.click(answerButton('M3'));
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
     await user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
 
     const scroller = homePage(en['pager.piano']).parentElement!;

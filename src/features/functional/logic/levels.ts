@@ -187,10 +187,11 @@ export function levelDegreesHint(level: FunctionalLevel): string {
   return degreesHint(FUNCTIONAL_LEVELS[level].degrees);
 }
 
-/** The hint of a degree list: a range only for exactly the seven major degrees (a minor set must not read `1–7`). */
-export function degreesHint(degrees: readonly DegreeId[]): string {
+/** The hint of a degree list, each written by `write` (`writeDegree` of the language): a range only for exactly the seven major degrees (a minor set must not read `1–7`). */
+export function degreesHint(degrees: readonly DegreeId[], write: (degree: DegreeId) => string = degreeSymbol): string {
   const wholeScale = degrees.length === DIATONIC_DEGREES.length && degrees.every((d, i) => d === DIATONIC_DEGREES[i]);
-  return wholeScale ? `${degrees[0]}–${degrees[degrees.length - 1]}` : degrees.map(degreeSymbol).join(' ');
+  const written = degrees.map(write);
+  return wholeScale ? `${written[0]}–${written[written.length - 1]}` : written.join(' ');
 }
 
 export const MELODY_LEVEL_IDS = [1, 2, 3] as const;

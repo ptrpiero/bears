@@ -1,11 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { degreeGroup, degreeKey, degreesStart, keyNumerals, resolutionButton, renderApp, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
-import { degreeSymbol, loadFunctional, NARROW_RANGE, resolutionDegrees, resolutionSpoken, voiceCadence } from '../../../test/functional';
+import { degreeSymbol, loadFunctional, NARROW_RANGE, voiceCadence } from '../../../test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
-import { degreeName, en, spokenDegree, t } from '../../../test/i18n';
+import { keyNames, en, spokenDegree, t } from '../../../test/i18n';
 import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
@@ -31,10 +31,8 @@ describe('Degrees exercise in minor', () => {
     functionalQuestions.push(fq('b3', { mode: 'minor' }));
     await startDegrees();
     expect(functionalQuestions.lastCall()).toMatchObject({ level: 6, range: NARROW_RANGE });
-    expect(keys().map((key) => key.textContent)).toEqual(['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'].map(degreeSymbol));
-    expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(
-      ['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'].map(degreeName),
-    );
+    expect(keyNumerals()).toEqual(['1', '2', 'b3', '4', '5', 'b6', 'b7', '7'].map(degreeSymbol));
+    expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(keyNames(['1', '2', 'b3', '4', '5', 'b6', 'b7', '7']));
     expect(degreeKey('b3')).toHaveAccessibleName(t('functional.degree.flat', { n: '3' }));
     expect(degreeKey('b7')).toHaveAccessibleName(t('functional.degree.flat', { n: '7' }));
     // The names never use the glyph: screen readers read it unreliably.
@@ -48,7 +46,7 @@ describe('Degrees exercise in minor', () => {
     seedFunctional({ level: 5 });
     functionalQuestions.push(fq('2', { mode: 'minor' }));
     await startDegrees();
-    expect(keys().map((key) => key.textContent)).toEqual(['1', '2', 'b3', '4', '5'].map(degreeSymbol));
+    expect(keyNumerals()).toEqual(['1', '2', 'b3', '4', '5'].map(degreeSymbol));
   });
 
   it('badges the mode in minor, and leaves the major levels as they were', async () => {
@@ -111,9 +109,9 @@ describe('Degrees exercise in minor', () => {
     const scheduled = engine.playSchedule.mock.calls.at(-1)?.[0];
     expect(scheduled).toEqual(notes.resolution(question));
     expect(scheduled?.map((n) => n.midi)).toEqual([68, 67, 72, 60, 63, 67]);
-    const replay = button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
-    expect(replay).toHaveTextContent(`${degreeSymbol('b6')}→${degreeSymbol('1')}`);
-    expect(replay).toHaveAccessibleName(t('exercise.playing', { label: t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('minor', 'b6'), spokenDegree) }) }));
+    const replay = resolutionButton();
+    expect(replay).toHaveTextContent(t('functional.resolution', { degree: degreeSymbol('b6') }));
+    expect(replay).toHaveAccessibleName(t('exercise.playing', { label: t('functional.resolution', { degree: spokenDegree('b6') }) }));
   });
 
   it('says the flat degrees in words in the live region, the glyph hidden from screen readers', async () => {
@@ -124,7 +122,8 @@ describe('Degrees exercise in minor', () => {
     const live = visible(t('functional.was', { degree: degreeSymbol('b7') })).closest('[aria-live]') as HTMLElement;
     expect(live).toHaveTextContent(spokenDegree('b7'));
     // The degree asked, the one chosen and, in the first rounds, the line on the way home.
-    expect(live.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(3);
+    const written = [...live.querySelectorAll('span[aria-hidden="true"]')].filter((span) => span.textContent);
+    expect(written).toHaveLength(3);
   });
 
   it('records minor answers in the minor bucket, against major, at the level', async () => {

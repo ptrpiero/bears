@@ -17,7 +17,7 @@ const chips = () => {
 };
 
 type User = ReturnType<typeof renderApp>['user'];
-const home = (user: User) => user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+const home = (user: User) => user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
 const openPiano = (user: User) => user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
 
 describe('Piano chip replaying the last Degrees question', () => {

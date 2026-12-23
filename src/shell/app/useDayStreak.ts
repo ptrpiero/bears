@@ -5,8 +5,10 @@ import { dayKey, keyToDate, msUntilNextDay, streakFromDays } from '../../shared/
 export interface DayStreak {
   /** Consecutive practice days up to today (0 = none). */
   dayStreak: number;
-  /** How many times the streak grew while the app was open: the flame pops on each. */
-  flamePops: number;
+  /** The streak grew while the app was open and the flame has not popped for it yet. */
+  streakGrew: boolean;
+  /** The flame popped: once per growth, not again each time the header comes back after an exercise. */
+  flamePopped: () => void;
   /** A result was recorded on `date`: the streak is counted for that day. */
   markDay: (date: Date) => void;
 }
@@ -45,12 +47,13 @@ export function useDayStreak(days: ReadonlySet<string>): DayStreak {
 
   // The flame pops only when the streak grows during use, not on load nor after a reset.
   const [streakSeen, setStreakSeen] = useState(dayStreak);
-  const [flamePops, setFlamePops] = useState(0);
+  const [streakGrew, setStreakGrew] = useState(false);
   if (dayStreak !== streakSeen) {
-    if (dayStreak > streakSeen) setFlamePops((n) => n + 1);
+    setStreakGrew(dayStreak > streakSeen);
     setStreakSeen(dayStreak);
   }
 
   const markDay = useCallback((date: Date) => setToday(dayKey(date)), []);
-  return { dayStreak, flamePops, markDay };
+  const flamePopped = useCallback(() => setStreakGrew(false), []);
+  return { dayStreak, streakGrew, flamePopped, markDay };
 }

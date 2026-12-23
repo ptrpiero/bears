@@ -26,3 +26,7 @@ export const mainButtonClass = `${button} min-h-15 bg-brand text-[1.1875rem] fon
 
 /** A text-only action, for shortcuts and ways out. */
 export const quietButtonClass = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-bold text-accent-text transition-colors hover:bg-accent-soft';
+
+/** The question of an exercise, its heading. */
+export const questionClass =
+  'mt-2 text-center text-[1.75rem] max-[21.75rem]:mt-0 max-[21.75rem]:text-2xl leading-tight font-extrabold tracking-tight text-balance short-landscape:mt-0 short-landscape:text-2xl short-landscape:[@media(height<21rem)]:sr-only lg:mt-0 lg:text-4xl';

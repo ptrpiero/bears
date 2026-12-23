@@ -44,7 +44,7 @@ test('a chord round on the real engine: the chord plays, the answer names it, an
   await expect(page.getByRole('heading', { name: en['functional.chord.question'] })).toBeVisible();
   await expect(ex.playing(en['functional.chord'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
   await expect(ex.chord).toHaveAccessibleName(en['functional.chord'], { timeout: DEFAULT_SETTINGS.noteDuration * 1000 + EXPECT_TIMEOUT_MS });
-  await expect(ex.chordRow.getByRole('button')).toHaveText(CHORD_LEVELS[3].roots.map((root) => romanNumeral('major', root)));
+  await expect(ex.chordRow.getByRole('button').locator('> span:first-child')).toHaveText(CHORD_LEVELS[3].roots.map((root) => romanNumeral('major', root)));
 
   const lit = await ex.recordLit(ex.chordRow);
   await ex.chordKey('major', '1').click();
@@ -126,7 +126,7 @@ for (const viewport of [
 
         await ex.chordKey(CHORD_LEVELS[chord].mode, '5').click();
         await expect(ex.feedback).toBeVisible();
-        for (const control of [ex.cadence, ex.chord, ...(await keys.all()), ex.feedback, ex.resolution, ex.next]) {
+        for (const control of [...(await keys.all()), ex.feedback, ex.resolution, ex.next]) {
           await expect(control).toBeInViewport({ ratio: 1 });
           await expectNotCovered(control);
         }

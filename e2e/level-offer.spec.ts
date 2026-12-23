@@ -79,10 +79,9 @@ for (const language of LANGUAGES) {
       const { target } = parseKeyStrip((await strip.getAttribute('aria-label')) ?? '', language);
       await attempt(target);
       await expect(offer(page)).toBeVisible();
-      await expect(strip).toBeHidden();
       await expectInView(page, [next(page), accept(page), stay(page),
         page.getByRole('button', { name: tl('sing.retry') }),
-        page.getByRole('button', { name: tl('sing.compare') }),
+        page.getByRole('button', { name: tl('sing.compareLabel') }), strip,
       ]);
     });
   });
