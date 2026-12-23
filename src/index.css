@@ -481,3 +481,56 @@ html.dark {
     background: rgb(0 0 0 / 0.6);
   }
 }
+
+/*
+ * The sliders of Settings: a thick track filled with `accent-strong` up to a round thumb. `--fill` (0 to 1) is set by
+ * `Slider`. With forced colours the browser's own slider stays.
+ */
+@layer components {
+  .slider {
+    height: 2.75rem;
+    accent-color: var(--accent-strong);
+    cursor: pointer;
+  }
+  .slider:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  @media (forced-colors: none) {
+    .slider {
+      --track: linear-gradient(to right, var(--accent-strong) calc(0.875rem + var(--fill) * (100% - 1.75rem)), var(--surface-2) 0);
+      appearance: none;
+      border-radius: 99px;
+      background: transparent;
+    }
+    .slider::-webkit-slider-runnable-track {
+      height: 0.75rem;
+      border-radius: 99px;
+      background: var(--track);
+    }
+    .slider::-moz-range-track {
+      height: 0.75rem;
+      border-radius: 99px;
+      background: var(--track);
+    }
+    .slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 1.75rem;
+      height: 1.75rem;
+      margin-top: -0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgb(11 22 32 / 0.3);
+    }
+    .slider::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgb(11 22 32 / 0.3);
+    }
+  }
+}

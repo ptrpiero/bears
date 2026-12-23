@@ -87,15 +87,17 @@ Degrees has its own statistics section and shares the day streak. Details and de
 
 A polyphonic 88-key keyboard (A0–C8) that scrolls horizontally and opens on middle C
 ([`src/features/piano/`](../src/features/piano/)). Notes last as long as the key is held, with a minimum length for
-short taps, and use the volume and timbre from Settings. Above the keys it names the notes played and, with two keys,
-the interval between them. After an exercise a chip replays its last question with its keys highlighted. On desktop
+short taps, and use the volume and timbre from Settings. Above the keys a card names the notes played and, with two keys,
+the interval between them and its semitones; a small drawing of the whole keyboard marks the part in view. After an
+exercise the *Last question* chip replays it with its keys highlighted. On desktop
 the computer keyboard plays too (A S D F G H J K, black keys W E T Y U). The timbre is synthesized: see the header of
 [`shared/audio/piano.ts`](../src/shared/audio/piano.ts).
 
 ## Tuner
 
 At rest a sample voice plays on the chart to show what it does ([`src/features/tuner/`](../src/features/tuner/)).
-Tap to start the microphone: it shows the nearest note, the error in cents, and a chart with the note as a line in the
+Tap to start the microphone: it shows the nearest note, the error in cents on a scale
+from −50 to +50, and a chart with the note as a line in the
 middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Your voice draws a trail over the last
 4 seconds. When you stop singing the last note stays, dimmed. Nothing is graded. It is meant for the voice
 (70–1200 Hz).
@@ -103,10 +105,11 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
 ## Statistics, streak and themes
 
 - **Statistics** (chart button in the header, [`src/features/stats/`](../src/features/stats/)): per practice,
-  exercises, accuracy or score, the pair mixed up most (with a button to practise it), the latest answers against the
-  earlier ones at the same level, the score per interval, the best day and, from the second day, a 30-day chart; an
-  *In key / Intervals* switch selects the section. A reset clears statistics and progress.
+  questions, accuracy or score and the best day, the pair mixed up most (with a button to practise it), the latest
+  answers against the earlier ones at the same level, from the second day a 30-day chart, and the score per interval or
+  degree; an *In key / Intervals* switch selects the section, starting on the one of the home. A reset clears statistics and progress.
 - **Streak.** The flame in the header counts consecutive days of practice from the first day.
+- **Settings** come in groups: look, sound, practice, singing (when singing is chosen) and language.
 - **Look** (first in Settings): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
   Kiwi, Lemonade and Bubblegum, each with its own logo
   ([`core/theme/logic/palettes.ts`](../src/core/theme/logic/palettes.ts)).

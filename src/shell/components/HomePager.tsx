@@ -66,7 +66,8 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
     if (tabs.current.includes(document.activeElement as HTMLButtonElement)) tabs.current[page]?.focus();
   }, [page, placeIndicator]);
 
-  // Opening, rotation or resize: stay on the current page.
+  // Opening, rotation or resize: stay on the current page. Only a new width moves the pages: a page that mounts and
+  // makes the pager taller must not stop a scroll on its way.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -75,7 +76,12 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       el.scrollTo({ left: pageRef.current * el.clientWidth, behavior: 'instant' });
     };
     align();
-    const observer = new ResizeObserver(align);
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      align();
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, [placeIndicator]);

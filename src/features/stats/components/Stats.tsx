@@ -24,12 +24,12 @@ import {
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
 import { PRACTICES, type Practice } from '../../../core/settings/logic/settings';
 import ConfirmDialog from './ConfirmDialog';
-import { MicIcon, PlayIcon, SpeakerIcon, StarIcon } from '../../../core/ui/components/icons';
+import { HeadphonesIcon, MicIcon, PlayIcon, StarIcon } from '../../../core/ui/components/icons';
 import Modal from '../../../core/ui/components/Modal';
 import { DIRECTIONS, type Direction } from '../../../core/intervals/logic/modes';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import Segmented from '../../../core/ui/components/Segmented';
-import { Card, Empty, GrowthChart, Tile } from '../../../core/ui/components/statsParts';
+import { Card, Empty, GrowthChart, ScoreRow, Tile } from '../../../core/ui/components/statsParts';
 
 export type StatsDomain = 'intervals' | 'degrees';
 
@@ -52,46 +52,22 @@ interface StatsProps {
   onClose: () => void;
 }
 
-/** The Listen / Sing switch of the sheet, under the domain switch in both domains. */
-function PracticeSwitch({ name, value, onChange }: { name: string; value: Practice; onChange: (practice: Practice) => void }) {
-  const { t } = useI18n();
-  return (
-    <div role="radiogroup" aria-label={t('start.practice')} className="flex rounded-chip bg-surface-2 p-1">
-      {PRACTICES.map((p) => {
-        const checked = p === value;
-        return (
-          <label
-            key={p}
-            className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold transition has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-accent-text ${
-              checked ? 'bg-surface text-accent-text shadow-sm' : 'text-muted hover:text-ink'
-            }`}
-          >
-            <input type="radio" name={name} className="sr-only" checked={checked} onChange={() => onChange(p)} />
-            {p === 'sing' ? <MicIcon /> : <SpeakerIcon />}
-            {t(`practice.${p}`)}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
- * Statistics sheet (header button). An "Intervals / Degrees" switch tops it and
+ * Statistics sheet (header button). An "In key / Intervals" switch tops it and
  * the Degrees section is the `functional` slot (nothing of the functional domain is imported here; the two
  * domains are never merged). The Listen / Sing switch sits under it in both domains (designer §8, story #145): one
  * choice for the open sheet, starting on the practice of the domain shown first (Training's or the Degrees page's).
- * The intervals section is, per practice: totals and the most in a day, then the score per interval with its sample and an
- * optional direction filter; in Listen, the pair mixed up most to practise and the latest answers against the ones before
- * them at the same level (`levelTrend`); last, the 30-day chart of points (`GrowthChart` of `statsParts.tsx`). The reset
- * button shows when either domain has data and sits behind `ConfirmDialog`; it clears statistics and adaptive
- * scores, never the settings.
+ * The intervals section is, per practice: totals and the most in a day; in Listen, what to do next (the pair mixed up
+ * most, to practise) and the latest answers against the ones before them at the same level (`levelTrend`); then the
+ * 30-day chart of points (`GrowthChart` of `statsParts.tsx`) and the score per interval with its sample and an optional
+ * direction filter. The reset button shows when either domain has data and sits behind `ConfirmDialog`; it clears
+ * statistics and adaptive scores, never the settings.
  */
 export default function Stats({
   openedAt,
   history,
   practice: initialPractice,
-  initialDomain = 'intervals',
+  initialDomain = 'degrees',
   functional,
   onPractisePair,
   onReset,
@@ -148,25 +124,31 @@ export default function Stats({
         className="h-[92dvh] max-h-none sm:h-[min(92dvh,48rem)]"
       >
         {open && (
-          <div className="space-y-4 px-4 pt-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
+          <div className="space-y-3.5 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
             <Segmented
               name={`${nameBase}-domain`}
               label={t('stats.section')}
               value={domain}
               options={[
-                { id: 'intervals', label: t('stats.section.intervals') },
                 { id: 'degrees', label: t('stats.section.degrees') },
+                { id: 'intervals', label: t('stats.section.intervals') },
               ]}
               onChange={setChosenDomain}
             />
 
-            <PracticeSwitch name={`${nameBase}-practice`} value={practice} onChange={setChosen} />
+            <Segmented
+              name={`${nameBase}-practice`}
+              label={t('start.practice')}
+              value={practice}
+              options={PRACTICES.map((id) => ({ id, label: <>{id === 'sing' ? <MicIcon /> : <HeadphonesIcon />} {t(`practice.${id}`)}</> }))}
+              onChange={setChosen}
+            />
 
             {domain === 'degrees' ? (
               functional.content(practice)
             ) : (
               <>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2.5">
                   <Tile label={t('stats.answers')} value={formatDecimal(language, totals.attempts, 0)} />
                   <Tile
                     label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
@@ -198,11 +180,39 @@ export default function Stats({
                 </div>
 
                 {totals.attempts === 0 ? (
-                  <section className="rounded-button border border-line bg-surface">
-                    <Empty />
-                  </section>
+                  <Empty />
                 ) : (
                   <>
+                    {pair && (
+                      <Card title={t('stats.mixedUp')}>
+                        <p className="mb-2.5 text-2xl leading-tight font-extrabold">
+                          {intervalShort(t, pair[0])} <span className="text-lg text-muted">{t('stats.with')}</span> {intervalShort(t, pair[1])}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            onPractisePair(pair);
+                          }}
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-accent-soft px-4 text-[0.9375rem] font-bold text-accent-text transition hover:brightness-95"
+                        >
+                          <PlayIcon /> {t('set.review', { a: intervalShort(t, pair[0]), b: intervalShort(t, pair[1]) })}
+                        </button>
+                      </Card>
+                    )}
+                    {trend && (
+                      <Card title={t('stats.sameLevel', { level: levelLabel(t, trend.level) })}>
+                        <dl className="grid grid-cols-2 gap-2">
+                          {([['stats.before', trend.before], ['stats.latest', trend.latest]] as const).map(([key, value]) => (
+                            <div key={key} className="flex flex-col-reverse">
+                              <dt className="text-xs text-muted">{t(key, { n: trend.n })}</dt>
+                              <dd className="text-2xl font-extrabold tabular-nums">{formatPercent(language, value)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </Card>
+                    )}
+                    <GrowthChart series={series} label={(n) => t.plural(`stats.correct.${practice}`, n)} />
                     <Card title={t('stats.byInterval')}>
                       {showDirections && (
                         <div className="mb-3">
@@ -218,7 +228,7 @@ export default function Stats({
                           />
                         </div>
                       )}
-                      <ul className="space-y-2.5">
+                      <ul>
                         {byInterval.map((row) => {
                           const pct = scorePercent(row) ?? 0;
                           const name = intervalName(t, row.id);
@@ -244,77 +254,36 @@ export default function Stats({
                             }
                           }
                           return (
-                            <li
+                            <ScoreRow
                               key={row.id}
-                              className="grid grid-cols-[4.5rem_1fr_5.5rem] items-center gap-x-3 gap-y-1 text-sm"
-                              aria-label={spoken ? `${label}. ${spoken}.` : label}
-                            >
-                              <span aria-hidden="true" className="truncate font-bold">
-                                {intervalShort(t, row.id)}
-                              </span>
-                              <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-                                <span
-                                  className="block h-full rounded-full bg-accent-strong"
-                                  style={{ width: `${Math.max(pct, 2)}%` }}
-                                />
-                              </span>
-                              <span aria-hidden="true" className="text-right font-bold tabular-nums">
-                                {t('stats.of', { correct: formatDecimal(language, row.points, 0), n: formatDecimal(language, row.maxPoints, 0) })}
-                                {practice === 'sing' && ' ★'}
-                              </span>
-                              {detail && (
-                                <span aria-hidden="true" className="col-span-2 col-start-2 min-w-0 text-xs text-muted">
-                                  {detail}
-                                </span>
-                              )}
-                            </li>
+                              name={intervalShort(t, row.id)}
+                              spoken={spoken ? `${label}. ${spoken}.` : label}
+                              pct={pct}
+                              count={t('stats.of', { correct: formatDecimal(language, row.points, 0), n: formatDecimal(language, row.maxPoints, 0) }) + (practice === 'sing' ? ' ★' : '')}
+                              detail={detail}
+                            />
                           );
                         })}
                       </ul>
-                      {pair && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            onPractisePair(pair);
-                          }}
-                          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-chip bg-accent-soft px-4 text-sm font-bold text-accent-text transition-colors hover:bg-accent/20"
-                        >
-                          <PlayIcon /> {t('set.review', { a: intervalShort(t, pair[0]), b: intervalShort(t, pair[1]) })}
-                        </button>
-                      )}
                     </Card>
-                    {trend && (
-                      <Card title={t('stats.sameLevel', { level: levelLabel(t, trend.level) })}>
-                        <dl className="grid grid-cols-2 gap-2">
-                          {([['stats.before', trend.before], ['stats.latest', trend.latest]] as const).map(([key, value]) => (
-                            <div key={key} className="flex flex-col-reverse">
-                              <dt className="text-xs font-bold text-muted">{t(key, { n: trend.n })}</dt>
-                              <dd className="text-xl font-extrabold tabular-nums">{formatPercent(language, value)}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      </Card>
-                    )}
-                    <GrowthChart series={series} label={(n) => t.plural(`stats.correct.${practice}`, n)} />
                   </>
                 )}
               </>
             )}
 
-            {(!empty || functional.hasData) && (
-              <div className="flex flex-col items-center pt-2">
-                <p className="text-sm text-muted">{t('stats.local')}</p>
+            <div className="flex flex-col items-center text-center">
+              <p className="text-xs text-muted">{t('stats.local')}</p>
+              {(!empty || functional.hasData) && (
                 <button
                   type="button"
                   onClick={() => setConfirming(true)}
                   aria-haspopup="dialog"
-                  className="min-h-11 rounded-chip px-4 text-sm font-bold text-danger hover:bg-danger-soft"
+                  className="min-h-11 rounded-full px-4 text-sm font-bold text-danger hover:bg-danger-soft"
                 >
                   {t('stats.reset')}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
       </Modal>

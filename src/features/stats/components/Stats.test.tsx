@@ -104,10 +104,22 @@ describe('statistics', () => {
     expect(second.sheet.queryByText(t('stats.latest', { n: TREND_WINDOW }))).not.toBeInTheDocument();
   });
 
-  it('says where the data lives', async () => {
-    seed();
+  it.each([true, false])('says where the data lives (with data: %s)', async (withData) => {
+    if (withData) seed();
+    else seedSettings();
     const { sheet } = await openStats();
     expect(sheet.getByText(en['stats.local'])).toBeInTheDocument();
+  });
+
+  it('puts the pair mixed up most, with its review, before the list of intervals', async () => {
+    seedSettings({ practice: 'choose' });
+    const miss: Attempt = { practice: 'choose', intervalId: 'M3', correct: false, chosen: 'M6', direction: 'ascending', date: TEST_NOW };
+    seedStats(Array<Attempt>(CONFUSED_MIN).fill(miss));
+    const { sheet } = await openStats();
+    const titles = sheet.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(titles).toEqual([en['stats.mixedUp'], en['stats.byInterval']]);
+    const card = within(sheet.getByRole('heading', { name: en['stats.mixedUp'] }).parentElement as HTMLElement);
+    expect(card.getByRole('button', { name: t('set.review', { a: t('interval.M3.short'), b: t('interval.M6.short') }) })).toBeInTheDocument();
   });
 
   it('reset asks for confirmation: cancel keeps the data', async () => {
@@ -197,7 +209,17 @@ const degreeRow = (n: string, correct: number, total: number) =>
   t('stats.degreeValue', { degree: t('functional.degree', { degree: n }), correct, n: total });
 
 describe('statistics: Degrees section', () => {
-  it('the switch opens on Intervals; the Listen/Sing switch sits under it in both domains, one choice for both', async () => {
+  it('In key comes first, and the sheet opens on the domain of the home from any page', async () => {
+    seedSettings({ trainingDomain: 'degrees' });
+    const { user } = renderApp();
+    await user.click(screen.getByRole('tab', { name: en['pager.tuner'] }));
+    await user.click(headerButton(en['stats.open']));
+    const switcher = within(within(dialog(en['stats.title'])).getByRole('radiogroup', { name: en['stats.section'] }));
+    expect(switcher.getAllByRole('radio')[0]).toBe(switcher.getByRole('radio', { name: en['stats.section.degrees'] }));
+    expect(switcher.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
+  });
+
+  it('the switch opens on Intervals when the home is on them; the Listen/Sing switch sits under it in both domains, one choice for both', async () => {
     seedSettings({ practice: 'choose' });
     const { sheet, user } = await openStats();
     expect(sheet.getByRole('radio', { name: en['stats.section.intervals'] })).toBeChecked();

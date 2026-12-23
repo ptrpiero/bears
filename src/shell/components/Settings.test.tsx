@@ -17,19 +17,29 @@ import { seedSettings } from '../../test/seed';
 const it_ = DICTIONARIES.it;
 
 describe('settings', () => {
+  it('groups the settings, with the setup and the privacy notice last', async () => {
+    seedSettings({ practice: 'sing' });
+    const { user } = renderApp();
+    await user.click(headerButton(en['app.settings']));
+    const sheet = within(dialog(en['settings.title']));
+    const groups = sheet.getAllByRole('group').map((group) => within(group).getByRole('heading').textContent);
+    expect(groups).toEqual([en['settings.look'], en['settings.sound'], en['settings.practice'], en['settings.singing'], en['settings.language']]);
+    expect(sheet.getAllByRole('button').slice(-2).map((button) => button.textContent)).toEqual([en['settings.setup'], en['privacy.open']]);
+  });
+
   it('offers Auto, then every language by its own name, marked with its language', async () => {
     seedSettings();
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
-    const group = within(dialog(en['settings.title'])).getByRole('radiogroup', { name: en['settings.language'] });
-    const radios = within(group).getAllByRole('radio');
-    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(
+    const select = within(dialog(en['settings.title'])).getByRole('combobox', { name: en['settings.language'] });
+    const options = within(select).getAllByRole('option');
+    expect(options.map((o) => o.textContent)).toEqual(
       LANGUAGE_CHOICES.map((id) => (id === 'system' ? en['language.system'] : LANGUAGE_NAMES[id])),
     );
-    expect(radios.map((r) => r.closest('label')?.getAttribute('lang') ?? null)).toEqual(
+    expect(options.map((o) => o.getAttribute('lang'))).toEqual(
       LANGUAGE_CHOICES.map((id) => (id === 'system' ? null : localeOf(id).tag)),
     );
-    expect(within(group).getByRole('radio', { name: LANGUAGE_NAMES.en })).toBeChecked();
+    expect(select).toHaveDisplayValue(LANGUAGE_NAMES.en);
   });
 
   it('offers and persists all three note spellings inside Language', async () => {
@@ -69,7 +79,7 @@ describe('settings', () => {
     seedSettings();
     const { user } = renderApp();
     await user.click(headerButton(en['app.settings']));
-    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: LANGUAGE_NAMES.it }));
+    await user.selectOptions(within(dialog(en['settings.title'])).getByRole('combobox', { name: en['settings.language'] }), LANGUAGE_NAMES.it);
 
     expect(dialog(it_['settings.title'])).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: it_['pager.train'] })).toBeInTheDocument();
@@ -82,13 +92,11 @@ describe('settings', () => {
     const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
     const { user } = renderApp();
     await user.click(headerButton(it_['app.settings']));
-    await user.click(within(within(dialog(it_['settings.title'])).getByRole('radiogroup', { name: it_['settings.language'] }))
-      .getByRole('radio', { name: it_['language.system'] }));
+    await user.selectOptions(within(dialog(it_['settings.title'])).getByRole('combobox', { name: it_['settings.language'] }), it_['language.system']);
 
     expect(document.documentElement.lang).toBe('en');
     expect(loadSettings().language).toBe('system');
-    expect(within(within(dialog(en['settings.title'])).getByRole('radiogroup', { name: en['settings.language'] }))
-      .getByRole('radio', { name: en['language.system'] })).toBeChecked();
+    expect(within(dialog(en['settings.title'])).getByRole('combobox', { name: en['settings.language'] })).toHaveDisplayValue(en['language.system']);
 
     languages.mockReturnValue(['it-IT', 'en']);
     act(() => {
@@ -108,7 +116,7 @@ describe('sound settings', () => {
     const sheet = within(dialog(en['settings.title']));
     fireEvent.change(sheet.getByRole('slider', { name: en['settings.volume'] }), { target: { value: '40' } });
     fireEvent.change(sheet.getByRole('slider', { name: en['settings.duration'] }), { target: { value: '1.5' } });
-    await user.click(sheet.getByRole('radio', { name: en['timbre.sine'] }));
+    await user.selectOptions(sheet.getByRole('combobox', { name: en['settings.timbre'] }), en['timbre.sine']);
     const expected = { volume: 0.4, duration: 1.5, timbre: 'sine' };
     expect(loadSettings()).toMatchObject({ volume: 0.4, noteDuration: 1.5, timbre: 'sine' });
 
@@ -239,7 +247,7 @@ describe('install card', () => {
 });
 
 describe('exercise settings', () => {
-  const directionGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('group', { name: en['start.direction'] });
+  const directionGroup = (sheet: ReturnType<typeof within>) => sheet.queryByRole('radiogroup', { name: en['start.direction'] });
   const directionOptions = (group: HTMLElement) => within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent);
 
   it('offers direction only for custom levels in either practice', async () => {

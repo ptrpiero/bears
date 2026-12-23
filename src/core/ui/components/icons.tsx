@@ -279,12 +279,6 @@ export const AutoThemeIcon = (p: IconProps) => (
   </Base>
 );
 
-export const ShieldIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z" />
-  </Base>
-);
-
 /** Headphones: answering by ear. */
 export const HeadphonesIcon = (p: IconProps) => (
   <Base {...p}>
@@ -293,6 +287,12 @@ export const HeadphonesIcon = (p: IconProps) => (
 );
 
 /** A question mark in a circle: the "What's this?" bubble. */
+export const GlobeIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5Z" />
+  </Base>
+);
+
 export const HelpIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="12" r="9" />

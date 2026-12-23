@@ -10,6 +10,7 @@ import { EMPTY_TUNER, updateTuner, type TunerState } from '../../../core/singing
 import type { NoteRange } from '../../../core/music/logic/voices';
 import { CheckIcon, MicIcon } from '../../../core/ui/components/icons';
 import { setHoldRing } from '../../../core/singing/components/holdRing';
+import { buttonClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import NoteText from './NoteText';
 import OnboardingPanel from './OnboardingPanel';
 import RangeSheet from './RangeSheet';
@@ -116,21 +117,21 @@ export default function RangeCheck({
 
   return (
     <OnboardingPanel title={t(edge === 'low' ? 'onboarding.low' : 'onboarding.high')} titleRef={titleRef}>
-      <div className="flex w-full flex-col items-center gap-4 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-8">
+      <div className="flex w-full flex-col items-center gap-7 short-portrait:gap-5 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-8">
         <div className="relative">
           <HoldRing ringRef={holdRing} className="absolute -inset-2.5 short-landscape:-inset-2" />
           <div
-            className={`grid size-44 place-items-center rounded-full border-4 transition-colors short-landscape:size-28 ${
+            className={`grid size-50 place-items-center short-portrait:size-40 rounded-full border-4 shadow-card transition-colors short-landscape:size-28 ${
               captured !== undefined ? 'border-accent-strong bg-accent-soft' : 'border-secondary/60 bg-surface'
             }`}
           >
             {captured !== undefined ? (
               <span className="flex flex-col items-center gap-1">
                 <CheckIcon className="text-2xl text-accent-text" />
-                <NoteText midi={Math.round(captured)} className="text-5xl font-extrabold tabular-nums" />
+                <NoteText midi={Math.round(captured)} className="text-6xl font-extrabold tabular-nums short-landscape:text-4xl" />
               </span>
             ) : (
-              <span ref={liveEl} aria-hidden="true" className="text-5xl font-extrabold tabular-nums text-secondary-text">
+              <span ref={liveEl} aria-hidden="true" className="text-6xl font-extrabold tabular-nums text-secondary-text short-landscape:text-4xl">
                 –
               </span>
             )}
@@ -149,9 +150,9 @@ export default function RangeCheck({
               {t(notice.key)}
             </p>
           )}
-          <div className="flex min-h-14 flex-wrap justify-center gap-2">
+          <div className="flex min-h-15 flex-wrap items-center justify-center gap-2.5">
             {notice?.tone === 'error' && onChooseVoice && (
-              <button type="button" onClick={onChooseVoice} className="min-h-12 rounded-button border border-line bg-surface px-5 font-bold hover:bg-surface-2">
+              <button type="button" onClick={onChooseVoice} className={buttonClass}>
                 {t('onboarding.chooseVoice')}
               </button>
             )}
@@ -159,7 +160,7 @@ export default function RangeCheck({
               <button
                 type="button"
                 onClick={() => listen(edge)}
-                className="inline-flex min-h-12 items-center gap-2 rounded-button bg-accent px-6 font-bold text-accent-ink hover:bg-accent-hover"
+                className={`${mainButtonClass} px-6`}
               >
                 <MicIcon /> {t(micStatus === 'idle' ? 'onboarding.measure' : 'sing.retry')}
               </button>
@@ -169,21 +170,21 @@ export default function RangeCheck({
                 <button
                   type="button"
                   onClick={() => listen(edge)}
-                  className="min-h-12 rounded-button border border-line bg-surface px-5 font-bold hover:bg-surface-2"
+                  className={buttonClass}
                 >
                   {t('sing.retry')}
                 </button>
                 <button
                   type="button"
                   onClick={next}
-                  className="min-h-12 rounded-button bg-accent px-6 font-bold text-accent-ink hover:bg-accent-hover"
+                  className={`${mainButtonClass} px-8`}
                 >
                   {t('onboarding.next')}
                 </button>
               </>
             )}
           </div>
-          <button ref={manualButton} type="button" onClick={() => setManual(true)} className="min-h-11 px-4 text-sm font-bold text-accent-text">
+          <button ref={manualButton} type="button" onClick={() => setManual(true)} className={quietButtonClass}>
             {t('onboarding.setRange')}
           </button>
           {manual && (

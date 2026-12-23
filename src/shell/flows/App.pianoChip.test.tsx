@@ -44,7 +44,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const chip = degreesChip();
     expect(chip).not.toBeNull();
     // The label gives away nothing of the question.
-    expect(chip).toHaveTextContent(en['pager.degrees']);
+    expect(chip).toHaveTextContent(en['piano.lastQuestion']);
     await user.click(chip!);
     expect(engine.playSchedule).toHaveBeenCalledTimes(1);
     expect(engine.playSchedule.mock.calls[0]![0]).toEqual(scheduledNotes.round(asked, settings));

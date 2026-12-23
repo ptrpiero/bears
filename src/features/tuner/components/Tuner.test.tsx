@@ -52,6 +52,16 @@ describe('tuner', () => {
     expect(mic.starts).toBe(0);
   });
 
+  it('says what the pitch is measured from, and that it listens only while it does', async () => {
+    const user = await startTuner();
+    const pitch = `${noteName(69, 'en')} = ${midiToFrequency(69)} Hz`;
+    expect(tunerPage().getByText(pitch)).toBeInTheDocument();
+    expect(tunerPage().getByText(en['sing.listening'])).toBeInTheDocument();
+    await user.click(tunerPage().getByRole('button', { name: en['tuner.stop'] }));
+    expect(tunerPage().queryByText(en['sing.listening'])).not.toBeInTheDocument();
+    expect(tunerPage().getByText(pitch)).toBeInTheDocument();
+  });
+
   it('the stop button turns the microphone off and brings back the start button', async () => {
     seedSettings();
     const { user } = renderApp();
@@ -131,7 +141,7 @@ describe('tuner', () => {
     mic.emit(reading(midi));
     const status = tuner().getAttribute('data-status');
     await user.click(headerButton(en['app.settings']));
-    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: LANGUAGE_NAMES.it }));
+    await user.selectOptions(within(dialog(en['settings.title'])).getByRole('combobox', { name: en['settings.language'] }), LANGUAGE_NAMES.it);
     await user.keyboard('{Escape}');
 
     const it = DICTIONARIES.it;

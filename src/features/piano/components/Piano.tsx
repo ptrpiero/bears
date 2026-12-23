@@ -1,20 +1,21 @@
 /** Free 88-key keyboard with physical shortcuts, octave navigation and a timed, live readout. */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { startHeldNote, unlockAudio, type HeldNote } from '../../../core/audio/engine';
 import { useI18n } from '../../../core/i18n';
-import { pianoIntervalName } from '../../../core/i18n/labels';
+import { pianoIntervalName, semitoneLabel } from '../../../core/i18n/labels';
 import {
   computerKeyOffset, FIRST_KEY, HIGHEST_BASE_C, intervalBetween, LOWEST_BASE_C, MIDDLE_C, PIANO_KEYS, PIANO_WIDTH_REM,
   orderedPair, readKey, readoutRemaining, shiftBaseC, type KeyReading, type PianoReading,
 } from '../../../core/music/logic/piano';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { ArrowLeftIcon, ArrowRightIcon } from '../../../core/ui/components/icons';
+import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/icons';
+import { cardClass, chipClass } from '../../../core/ui/components/styles';
+import KeysInView from './KeysInView';
 import PianoKey from './PianoKey';
 
 export interface PianoReplay {
+  /** What it plays: said to screen readers; the chip shows only "Last question". */
   label: string;
-  shortLabel?: string;
-  icon: ReactNode;
   /** For a key pair, resolves to the time until its sound ends, in ms from scheduling. */
   onReplay: () => void | Promise<number | undefined>;
   onStop: () => void;
@@ -27,8 +28,8 @@ interface PianoProps {
   replay?: PianoReplay | null;
 }
 
-const OCTAVE_BUTTON = 'grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-accent-text aria-disabled:opacity-50';
-const CHIP = 'inline-flex min-h-11 max-w-20 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2 text-sm font-bold hover:bg-surface-2 [&_svg]:size-3.5 [&_svg]:shrink-0';
+const OCTAVE_BUTTON = 'grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-lg text-accent-text transition-colors hover:bg-surface-2 aria-disabled:opacity-50';
+const BADGE = 'inline-flex h-13.5 min-w-13.5 items-center justify-center rounded-[1.125rem] bg-accent px-1.5 text-[1.375rem] font-extrabold text-accent-ink short-portrait:h-11 short-landscape:h-9 short-landscape:min-w-11 short-landscape:rounded-chip short-landscape:text-base';
 
 function keyCenter(midi: number): number {
   return PIANO_KEYS[midi - FIRST_KEY]?.center ?? 0;
@@ -247,48 +248,63 @@ export default function Piano({ settings, active, replay }: PianoProps) {
 
   const interval = shown?.length === 2 ? intervalBetween(...shown) : null;
   const intervalLabel = interval ? pianoIntervalName(t, interval) : null;
+  const semitones = shown?.length === 2 ? semitoneLabel(t, Math.abs(shown[1] - shown[0])) : null;
   const reading = shown?.length === 2 && intervalLabel
-    ? t('piano.reading', { low: spokenNoteName(shown[0]), high: spokenNoteName(shown[1]), interval: intervalLabel })
+    ? t('piano.reading', { low: spokenNoteName(shown[0]), high: spokenNoteName(shown[1]), interval: `${intervalLabel}, ${semitones}` })
     : shown ? spokenNoteName(shown[0]) : '';
   const announcement = announceBase ? t('piano.base', { note: spokenNoteName(baseC) }) : reading;
 
   return (
-    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-3 py-6 short-landscape:max-w-none short-landscape:gap-1 short-landscape:py-1 short-portrait:justify-center-safe short-portrait:py-3">
-      <div className="flex min-h-12 items-center gap-1 px-1">
-        <div role={active ? "status" : undefined} aria-live={active ? "polite" : undefined} aria-atomic={active ? true : undefined}
-          className="min-w-0 flex-1 tabular-nums">
-          {shown && (
-            <div aria-hidden="true" className="flex flex-col">
-              <span className="truncate text-xl font-extrabold">{shown.map(noteName).join(t('piano.rangeSep'))}</span>
-              {intervalLabel && <span className="truncate text-sm font-bold text-accent-text">{intervalLabel}</span>}
-            </div>
-          )}
-          {active && <span className="sr-only">{announcement}</span>}
+    <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3.5 py-2 short-portrait:gap-2.5 short-landscape:max-w-none short-landscape:gap-1.5 short-landscape:py-1 lg:justify-center">
+      <div className="flex flex-col gap-3.5 short-portrait:gap-2.5 short-landscape:flex-row short-landscape:items-center short-landscape:gap-3">
+        <div className={`${cardClass} flex min-h-21.5 min-w-0 items-center rounded-[1.625rem] px-4 py-3.5 short-portrait:min-h-15 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
+          {!shown && <p className="text-sm text-muted">{t('piano.empty')}</p>}
+          <div role={active ? 'status' : undefined} aria-live={active ? 'polite' : undefined} aria-atomic={active ? true : undefined} className="min-w-0">
+            {shown && (
+              <div aria-hidden="true" className="flex items-center gap-3">
+                <span className="flex shrink-0 gap-2">
+                  {shown.map((midi) => <span key={midi} className={BADGE}>{noteName(midi)}</span>)}
+                </span>
+                {intervalLabel && (
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-xl font-extrabold short-portrait:text-lg short-landscape:text-base">{intervalLabel}</span>
+                    <span className="block text-xs text-muted">{semitones}</span>
+                  </span>
+                )}
+              </div>
+            )}
+            {active && <span className="sr-only">{announcement}</span>}
+          </div>
         </div>
-        {replay && (
-          <button type="button" onClick={playReplay} aria-label={t('piano.replayLast', { name: replay.label })} className={CHIP}>
-            {replay.icon}
-            <span className="truncate">{replay.shortLabel ?? replay.label}</span>
+        <div className="flex items-center justify-between gap-3 short-landscape:contents">
+          {replay && (
+            <button type="button" onClick={playReplay} aria-label={t('piano.replayLast', { name: replay.label })} className={`${chipClass} shrink-0`}>
+              <ReplayIcon /> {t('piano.lastQuestion')}
+            </button>
+          )}
+          <span className="ml-auto text-right text-xs text-muted short-landscape:hidden">{t('piano.more')}</span>
+        </div>
+        <div className="flex items-center gap-2.5 short-landscape:w-60 short-landscape:shrink-0">
+          <button
+            type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveDown')} aria-keyshortcuts="Z"
+            aria-disabled={baseC === LOWEST_BASE_C} onClick={() => moveOctave(-1)}
+          >
+            <ArrowLeftIcon />
           </button>
-        )}
-        <button
-          type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveDown')} aria-keyshortcuts="Z"
-          aria-disabled={baseC === LOWEST_BASE_C} onClick={() => moveOctave(-1)}
-        >
-          <ArrowLeftIcon />
-        </button>
-        <button
-          type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveUp')} aria-keyshortcuts="X"
-          aria-disabled={baseC === HIGHEST_BASE_C} onClick={() => moveOctave(1)}
-        >
-          <ArrowRightIcon />
-        </button>
+          <KeysInView boardRef={boardRef} />
+          <button
+            type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveUp')} aria-keyshortcuts="X"
+            aria-disabled={baseC === HIGHEST_BASE_C} onClick={() => moveOctave(1)}
+          >
+            <ArrowRightIcon />
+          </button>
+        </div>
       </div>
       <div
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="h-[clamp(14rem,55dvh,28rem)] shrink-0 short-portrait:h-[clamp(11rem,45dvh,28rem)] short-landscape:h-[max(9rem,calc(100dvh-12.75rem))] w-full select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-b-button rounded-t-lg border border-line [-webkit-touch-callout:none]"
+        className="min-h-44 max-h-112 w-full flex-1 select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-3xl border border-line shadow-card short-landscape:min-h-36 short-landscape:max-h-none short-landscape:rounded-button lg:min-h-80 [-webkit-touch-callout:none]"
       >
         <div className="relative h-full bg-line" style={{ width: `${PIANO_WIDTH_REM}rem` }}>
           {PIANO_KEYS.map(note => (

@@ -29,7 +29,7 @@ export default function TunerGhost() {
           d={GHOST_PATH}
           fill="none"
           stroke="url(#tuner-ghost)"
-          strokeWidth={3}
+          strokeWidth={5}
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"

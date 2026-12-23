@@ -10,12 +10,12 @@ export default function OnboardingPanel({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8 text-center short-landscape:gap-3 short-landscape:pb-1">
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 pb-8 text-center short-portrait:gap-3.5 short-portrait:pb-2 short-landscape:gap-2 short-landscape:pb-1">
       <h2
         id="onboarding-title"
         ref={titleRef}
         tabIndex={-1}
-        className="text-3xl leading-tight font-extrabold text-balance short-landscape:text-2xl focus:outline-none">
+        className="text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl short-landscape:text-2xl focus:outline-none">
         {title}
       </h2>
       {children}

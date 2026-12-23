@@ -7,14 +7,16 @@ import { EXPERIENCES } from '../../../core/intervals/logic/levels';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../../../core/music/logic/voices';
 import { ArrowLeftIcon, CheckIcon, MicIcon, NoteIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { chipClass, choiceClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import OnboardingPanel from './OnboardingPanel';
 import PlacementTest from './PlacementTest';
 import RangeCheck from './RangeCheck';
 import RangeLabel from '../../../core/music/components/RangeLabel';
 
 const card = (active: boolean) =>
-  'relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-button border-2 px-3 py-3 font-bold short-landscape:min-h-14 short-landscape:py-1 ' +
-  (active ? 'border-accent-strong bg-accent-soft text-accent-text' : 'border-line bg-surface text-ink hover:bg-surface-2');
+  `relative flex min-h-21 flex-col items-center justify-center gap-1 rounded-[1.375rem] px-3 py-3 font-bold shadow-card short-portrait:min-h-16 short-portrait:py-1.5 short-landscape:min-h-14 short-landscape:py-1 ${choiceClass(active)}`;
+/** A choice that moves on when tapped. */
+const goCard = 'border border-line bg-surface text-ink shadow-card transition-colors hover:bg-surface-2';
 
 /** Listen first or set up singing (voice and range), then self-assessment or placement. `only`: a visit to one step. */
 export default function Onboarding({ settings, only = null, onDone }: {
@@ -62,7 +64,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
   }
   return (
     <section aria-labelledby="onboarding-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 motion-safe:animate-rise short-landscape:max-w-2xl short-landscape:gap-1 short-landscape:py-1">
+      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 short-portrait:gap-1 short-portrait:py-1 motion-safe:animate-rise short-landscape:max-w-2xl short-landscape:gap-1 short-landscape:py-1">
       <div className="grid min-h-11 grid-cols-[1fr_auto_1fr] items-center">
         {step !== 'welcome' ? (
           <button type="button" onClick={() => send({ type: 'back' })} aria-label={t('onboarding.back')}
@@ -73,12 +75,12 @@ export default function Onboarding({ settings, only = null, onDone }: {
         {!only && (
           <span className="flex items-center gap-2" role="img" aria-label={t('onboarding.progress', { n: progress, total })}>
             {Array.from({ length: total }, (_, i) => i + 1).map((i) => (
-              <span key={i} className={'h-2 rounded-full transition-all ' + (i === progress ? 'w-6 bg-accent' : 'w-2 ' + (i < progress ? 'bg-accent/60' : 'bg-line'))} />
+              <span key={i} className={'h-2 rounded-full transition-all ' + (i === progress ? 'w-6 bg-accent-strong' : 'w-2 ' + (i < progress ? 'bg-accent/60' : 'bg-line'))} />
             ))}
           </span>
         )}
         <button type="button" onClick={() => send({ type: 'skip' })}
-          className="col-start-3 min-h-11 justify-self-end rounded-full px-4 text-sm font-bold text-muted hover:bg-surface-2 hover:text-ink">
+          className="col-start-3 min-h-11 justify-self-end rounded-full px-3 text-[0.9375rem] font-bold text-muted hover:bg-surface-2 hover:text-ink">
           {t('onboarding.skip')}
         </button>
       </div>
@@ -88,11 +90,11 @@ export default function Onboarding({ settings, only = null, onDone }: {
           <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-2">
             {([['listen', 'start.goal.choose'], ['sing', 'start.goal.sing']] as const).map(([path, goal]) => (
               <button key={path} type="button" onClick={() => send({ type: path })}
-                className="flex min-h-20 items-center gap-4 rounded-button border-2 border-line bg-surface px-4 py-3 text-left text-ink transition-colors hover:bg-surface-2">
-                <span className="shrink-0 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <SpeakerIcon />}</span>
+                className={`flex min-h-21 items-center gap-3.5 rounded-[1.375rem] px-4.5 py-3.5 text-left ${goCard}`}>
+                <span className="grid size-11.5 shrink-0 place-items-center rounded-[0.9375rem] bg-surface-2 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <SpeakerIcon />}</span>
                 <span>
-                  <span className="block font-bold">{t(`onboarding.${path}`)}</span>
-                  <span className="block text-sm text-muted">{t(goal)}</span>
+                  <span className="block text-[1.1875rem] leading-tight font-extrabold">{t(`onboarding.${path}`)}</span>
+                  <span className="mt-0.5 block text-sm leading-snug text-muted">{t(goal)}</span>
                 </span>
               </button>
             ))}
@@ -109,7 +111,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
                 <button key={voice} type="button" role="checkbox" aria-checked={active} className={card(active)}
                   onClick={() => send({ type: 'setVoices', voices: useRange ? [voice] : toggleVoice(voices, voice) })}>
                   {active && <CheckIcon aria-hidden="true" className="absolute top-2 right-2 text-sm" />}
-                  <span className="text-lg">{t(`voice.${voice}.name`)}</span>
+                  <span className="text-[1.1875rem] leading-tight font-extrabold">{t(`voice.${voice}.name`)}</span>
                   <RangeLabel {...VOICE_RANGES[voice]} />
                 </button>
               );
@@ -119,26 +121,26 @@ export default function Onboarding({ settings, only = null, onDone }: {
                 className={card(useRange) + ' col-span-2 short-landscape:col-span-4'}>
                 <MicIcon aria-hidden="true" className="absolute top-2 left-2 text-secondary-text" />
                 {useRange && <CheckIcon aria-hidden="true" className="absolute top-2 right-2 text-sm" />}
-                <span className="text-lg">{t('voice.mine')}</span>
+                <span className="text-[1.1875rem] leading-tight font-extrabold">{t('voice.mine')}</span>
                 <RangeLabel {...range} />
               </button>
             )}
           </div>
-          <div className="flex w-full flex-col items-center gap-3 short-landscape:flex-row short-landscape:justify-center">
+          <div className="flex w-full flex-col items-center gap-3 short-portrait:gap-2 short-landscape:flex-row short-landscape:justify-center">
             <button type="button" onClick={() => {
               const { low, high } = useRange && range ? range : nominal;
               preview([low, high]);
-            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-bold text-accent-text hover:bg-surface-2">
+            }} className={`${chipClass} text-accent-text`}>
               <SpeakerIcon /> {t('onboarding.preview')}
             </button>
             <button type="button" onClick={() => {
               if (mic.status !== 'unsupported') void mic.start();
               send({ type: 'measure' });
-            }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-bold text-accent-text hover:bg-surface-2">
+            }} className={`${chipClass} text-accent-text`}>
               <MicIcon /> {t(mic.status === 'unsupported' ? 'onboarding.setRange' : 'onboarding.measure')}
             </button>
             <button type="button" onClick={() => send({ type: 'next' })}
-              className="mt-2 min-h-14 w-full max-w-xs rounded-button bg-brand text-lg font-extrabold text-accent-ink shadow-main short-landscape:mt-0 short-landscape:min-h-12 short-landscape:w-56">
+              className={`${mainButtonClass} mt-2 w-full max-w-xs short-landscape:mt-0 short-landscape:w-56`}>
               {t('onboarding.next')}
             </button>
           </div>
@@ -156,13 +158,13 @@ export default function Onboarding({ settings, only = null, onDone }: {
           <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-3">
             {EXPERIENCES.map((experience) => (
               <button key={experience} type="button" onClick={() => send({ type: 'setLevel', experience })}
-                className="min-h-14 rounded-button border-2 border-line bg-surface px-4 py-2 text-base leading-snug font-bold text-balance text-ink transition-colors hover:bg-surface-2">
+                className={`min-h-14 rounded-button px-4 py-2 text-[1.0625rem] leading-tight font-extrabold text-balance ${goCard}`}>
                 {t(`experience.${experience}`)}
               </button>
             ))}
           </div>
           <button type="button" onClick={() => { void unlockAudio(); send({ type: 'placement' }); }}
-            className="inline-flex min-h-11 items-center gap-2 px-4 text-sm font-bold text-accent-text">
+            className={quietButtonClass}>
             <NoteIcon /> {t('placement.start')}
           </button>
         </OnboardingPanel>

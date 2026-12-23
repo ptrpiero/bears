@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deferredView, useIdlePreload } from './shared/app/deferredViews';
-import { PlayIcon } from './core/ui/components/icons';
 import { useTrainingBack } from './shell/app/useTrainingBack';
 import HomeScreen from './shell/components/HomeScreen';
 import type { PianoReplay } from './features/piano';
 import { Start, useIntervalTraining } from './features/intervals';
 import Header from './shell/components/Header';
-import { ModeIcon } from './core/intervals/components/ModeIcon';
 import SaveNotice from './shell/components/SaveNotice';
 import UpdateNotice from './shell/components/UpdateNotice';
 import { useTheme } from './shell/theme';
 import { useInstallPrompt } from './shell/app/useInstallPrompt';
 import type { Language } from './core/i18n/translations';
 import { I18nProvider, useI18n } from './core/i18n';
-import { intervalName, intervalShort } from './core/i18n/labels';
+import { intervalName } from './core/i18n/labels';
 import { useDayStreak } from './shell/app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './shell/app/useSaveNotice';
 import { useFunctionalSing, useFunctionalStore, useFunctionalTraining, type FunctionalStore } from './features/functional';
@@ -96,11 +94,9 @@ function AppContent({
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay: PianoReplay | null =
     lastDomain === 'degrees' && degrees.hasLast
-      ? { label: t('pager.degrees'), icon: <PlayIcon className="text-accent-text" />, onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
       : lastQuestion && {
         label: intervalName(t, lastQuestion.intervalId),
-        shortLabel: intervalShort(t, lastQuestion.intervalId),
-        icon: <><PlayIcon className="text-accent-text" /><ModeIcon mode={lastQuestion.direction} className="text-accent-text" /></>,
         keys: [lastQuestion.startMidi, lastQuestion.endMidi],
         onReplay: training.replayLast,
         onStop: training.stopReplay,
@@ -311,7 +307,7 @@ function AppContent({
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        initialDomain={activePage === TRAINING_PAGE && domain === 'degrees' ? 'degrees' : 'intervals'}
+        initialDomain={domain}
         functional={{
           hasData: functional.hasProgress,
           practice: functional.practice,
