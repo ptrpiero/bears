@@ -29,7 +29,7 @@ interface PianoProps {
 }
 
 const OCTAVE_BUTTON = 'grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-lg text-accent-text transition-colors hover:bg-surface-2 aria-disabled:opacity-50';
-const BADGE = 'inline-flex h-13.5 min-w-13.5 items-center justify-center rounded-[1.125rem] bg-accent px-1.5 text-[1.375rem] font-extrabold text-accent-ink short-portrait:h-11 short-landscape:h-9 short-landscape:min-w-11 short-landscape:rounded-chip short-landscape:text-base';
+const BADGE = 'inline-flex h-13.5 min-w-13.5 items-center justify-center rounded-button bg-accent px-1.5 text-[1.375rem] font-extrabold text-accent-ink short-portrait:h-11 short-landscape:h-9 short-landscape:min-w-11 short-landscape:rounded-chip short-landscape:text-base';
 
 function keyCenter(midi: number): number {
   return PIANO_KEYS[midi - FIRST_KEY]?.center ?? 0;
@@ -42,6 +42,18 @@ function scrollToKey(board: HTMLDivElement | null, center: number, anchor: numbe
     left: center * board.scrollWidth - anchor * board.clientWidth,
     behavior: animate && !reducedMotion ? 'smooth' : 'instant',
   });
+}
+
+const WHITE_KEYS = PIANO_KEYS.filter(({ black }) => !black).length;
+
+/**
+ * Where a C goes in the view, as a fraction of its width: at the left edge when less than two octaves fit (a phone), so
+ * that its whole octave shows; else at `wide`.
+ */
+function cAnchor(board: HTMLDivElement | null, wide: number): number {
+  if (!board) return wide;
+  const key = board.scrollWidth / WHITE_KEYS;
+  return board.clientWidth < 14 * key ? key / 2 / board.clientWidth : wide;
 }
 
 function acceptsShortcut(event: KeyboardEvent): boolean {
@@ -146,17 +158,17 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     };
   }, [leave, releaseAll]);
 
-  // Centre middle C at the first measurement, even if the pager was hidden when it mounted.
+  // Bring middle C into view at the first measurement, even if the pager was hidden when it mounted.
   useEffect(() => {
     const board = boardRef.current;
     if (!board) return;
     if (board.clientWidth > 0) {
-      scrollToKey(board, keyCenter(MIDDLE_C), 0.5, false);
+      scrollToKey(board, keyCenter(MIDDLE_C), cAnchor(board, 0.5), false);
       return;
     }
     const observer = new ResizeObserver(() => {
       if (board.clientWidth > 0) {
-        scrollToKey(board, keyCenter(MIDDLE_C), 0.5, false);
+        scrollToKey(board, keyCenter(MIDDLE_C), cAnchor(board, 0.5), false);
         observer.disconnect();
       }
     });
@@ -182,7 +194,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     setFocusKey(next);
     const board = boardRef.current;
     if (board?.contains(document.activeElement)) keyRefs.current.get(next)?.focus({ preventScroll: true });
-    scrollToKey(board, keyCenter(next), 0.25);
+    scrollToKey(board, keyCenter(next), cAnchor(board, 0.25));
   }, [baseC]);
 
   // Keys work from the same commit that makes the page active. Release by the pitch captured on
@@ -257,7 +269,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3.5 py-2 short-portrait:gap-2.5 short-landscape:max-w-none short-landscape:gap-1.5 short-landscape:py-1 lg:justify-center">
       <div className="flex flex-col gap-3.5 short-portrait:gap-2.5 short-landscape:flex-row short-landscape:items-center short-landscape:gap-3">
-        <div className={`${cardClass} flex min-h-21.5 min-w-0 items-center rounded-[1.625rem] px-4 py-3.5 short-portrait:min-h-15 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
+        <div className={`${cardClass} flex min-h-21.5 min-w-0 items-center px-4 py-3.5 short-portrait:min-h-15 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
           {!shown && <p className="text-sm text-muted">{t('piano.empty')}</p>}
           <div role={active ? 'status' : undefined} aria-live={active ? 'polite' : undefined} aria-atomic={active ? true : undefined} className="min-w-0">
             {shown && (

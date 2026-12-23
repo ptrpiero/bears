@@ -15,18 +15,18 @@ const PLURAL_BASES = KEYS.filter((k) => k.endsWith('.other')).map((k) => k.slice
  */
 const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   it: [
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
     'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
   es: [
     'settings.toleranceManual',
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'sing.cents', 'stats.total',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime',
   ],
   fr: [
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
     'voice.S.name', 'voice.A.name', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
@@ -34,13 +34,13 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   ],
   pt: [
     'settings.toleranceManual',
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'settings.guide',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
   ],
   de: [
     'pager.train', 'keys.start', 'sing.prompt',
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
     'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'palette.lime',
   ],
 };

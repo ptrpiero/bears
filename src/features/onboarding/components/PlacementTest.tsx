@@ -14,7 +14,7 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import AnswerButtons from '../../../core/intervals/components/AnswerButtons';
 import { setHoldRing } from '../../../core/singing/components/holdRing';
-import { CheckIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, HeadphonesIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import { buttonClass, cardClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import OnboardingPanel from './OnboardingPanel';
@@ -23,7 +23,7 @@ import { RecordButton } from '../../../core/singing/components/RecordBar';
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };
 /** What the listening part found: the level it suggests and the intervals recognised, its reason. */
 interface EarResult { level: LevelNumber; recognised: readonly IntervalId[]; total: number }
-const heading = 'text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl short-landscape:text-2xl focus:outline-none';
+const heading = 'text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl lg:text-4xl short-landscape:text-2xl focus:outline-none';
 /** The icon of a level in the result. */
 const tile = 'grid size-10 shrink-0 place-items-center rounded-chip bg-surface-2 text-[1.375rem]';
 
@@ -225,9 +225,9 @@ function PlacementResult({ levels, ear, onPick, onUse }: {
       </p>
       {/* Sideways the levels sit beside what to do with them. */}
       <div className="flex w-full flex-col items-center gap-6 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-5 short-landscape:gap-y-1">
-        <div className={`${cardClass} w-full max-w-sm divide-y divide-line rounded-[1.625rem] px-4 py-1 text-left short-landscape:row-span-2`}>
+        <div className={`${cardClass} w-full max-w-sm divide-y divide-line px-4 py-1 text-left short-landscape:row-span-2`}>
           <div className="flex items-center gap-3 py-3 short-landscape:py-2">
-            <span className={`${tile} text-accent-text`}><SpeakerIcon /></span>
+            <span className={`${tile} text-accent-text`}><HeadphonesIcon /></span>
             <div>
               <p className="text-[1.0625rem] leading-tight font-extrabold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
               <p className="text-sm text-muted">{intervalsForLevel(levels.level).map((id) => intervalShort(t, id)).join(' · ')}</p>

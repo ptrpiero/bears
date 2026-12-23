@@ -160,8 +160,8 @@ export default function DegreesPage({
             title={t('functional.kind')}
             value={kind}
             options={[
-              { value: 'single', label: t('functional.kind.single'), hint: '5', icon: <NoteIcon /> },
-              { value: 'melody', label: t('functional.kind.melody'), hint: '5 4 3', icon: <MelodyIcon /> },
+              { value: 'single', label: t('functional.kind.single'), hint: symbol('5'), hintSpoken: '5', icon: <NoteIcon /> },
+              { value: 'melody', label: t('functional.kind.melody'), hint: (['5', '4', '3'] as const).map(symbol).join(' '), hintSpoken: '5, 4, 3', icon: <MelodyIcon /> },
               { value: 'chord', label: t('functional.kind.chord'), hint: 'I IV V', hintSpoken: '1, 4, 5', icon: <ChordIcon /> },
             ]}
             onSelect={(v) => {

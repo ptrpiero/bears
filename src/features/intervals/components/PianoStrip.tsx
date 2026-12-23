@@ -40,7 +40,7 @@ export default function PianoStrip({ start, target, sung, also = [], lit, label,
 
   return (
     <div role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={`relative w-full ${className}`}>
-      <div className={`relative h-full overflow-hidden border-line bg-line ${boxed ? 'rounded-[1.125rem] border' : 'border-y'}`}>
+      <div className={`relative h-full overflow-hidden border-line bg-line ${boxed ? 'rounded-button border' : 'border-y'}`}>
         <div className="flex h-full gap-px">
           {whites.map(({ midi }) => (
             <span key={midi} className={`relative flex flex-1 flex-col items-center justify-end gap-1.5 pb-1.5 text-[0.8125rem] leading-none whitespace-nowrap text-zinc-900 ${fill(midi, false)}`}>

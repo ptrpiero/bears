@@ -33,7 +33,7 @@ export default function SetRecap({ palette, set, unscored, onPair, onAgain, onHo
         </h2>
         <dl className="grid w-full grid-cols-3 gap-2.5">
           {counts.map(([key, n]) => (
-            <div key={key} className={`${cardClass} flex min-w-0 flex-col-reverse gap-0.5 rounded-[1.375rem]! px-1 pt-3.5 pb-3 short-landscape:py-1.5`}>
+            <div key={key} className={`${cardClass} flex min-w-0 flex-col-reverse gap-0.5 px-1 pt-3.5 pb-3 short-landscape:py-1.5`}>
               <dt className="text-[0.8125rem] leading-tight text-muted">{t(key)}</dt>
               <dd className="text-[2rem] leading-tight font-extrabold tabular-nums short-landscape:text-2xl">{n}</dd>
             </div>

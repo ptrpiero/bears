@@ -230,6 +230,21 @@ describe('Degrees with a screen reader', () => {
       expect(region?.textContent?.trim()).toBe(`${en['exercise.correct']} ${t('functional.was', { degree: '5' })}`);
     });
 
+    it('Italian writes the degrees in Roman numerals and says what the right one does in the key', async () => {
+      seedSettings({ autoPlay: false, language: 'it' });
+      seedPastIntro();
+      const it = createT('it');
+      functionalQuestions.push(fq('5'));
+      const user = await startDegrees('it');
+      const keys = within(screen.getByRole('group', { name: it('functional.answers.group') }));
+      const key = (degree: string) => keys.getByRole('button', { name: new RegExp(`^${it('functional.degree', { degree })}`) });
+      expect(key('1')).toHaveTextContent(/^I(?!I|V)/);
+      expect(key('5')).toHaveTextContent(/^V(?!I)/);
+      expect(keys.queryByText('5')).not.toBeInTheDocument();
+      await user.click(key('1'));
+      expect(screen.getByText(it('functional.was', { degree: `V, ${degreeFunction('it', 'major', '5')}` }))).toBeInTheDocument();
+    });
+
     it.each(LANGUAGES)('a wrong answer reads as two separate sentences in %s', async (language) => {
       seedSettings({ autoPlay: false, language });
       seedPastIntro();

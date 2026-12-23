@@ -7,6 +7,7 @@ import { getInterval, type IntervalId } from '../../../core/intervals/logic/inte
 import { generateQuestion, type Question } from '../../../core/intervals/logic/question';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { CheckIcon, CrossIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { mainButtonClass } from '../../../core/ui/components/styles';
 import Modal from '../../../core/ui/components/Modal';
 
 /** Every example starts here (C4), so that only the interval changes. */
@@ -98,7 +99,7 @@ function Examples({ intervals, settings }: ExamplesProps) {
       <button
         type="button"
         onClick={ask}
-        className="sticky bottom-2 mt-2 inline-flex min-h-13 items-center justify-center gap-2 rounded-button bg-brand px-4 font-bold text-accent-ink shadow-main short-landscape:min-h-11"
+        className={`${mainButtonClass} sticky bottom-2 mt-2`}
       >
         {asking && <ReplayIcon />}
         {label}

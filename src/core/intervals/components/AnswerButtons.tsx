@@ -105,7 +105,7 @@ export default function AnswerButtons({ intervals: ids, correct, answer, compari
               if (answered && answer === id && event.detail > 1) return;
               onAnswer(id);
             }}
-            className={`relative flex flex-col justify-center rounded-[1.375rem] border leading-tight transition active:scale-[0.97] short-landscape:min-h-11 ${
+            className={`relative flex flex-col justify-center rounded-button border leading-tight transition active:scale-[0.97] short-landscape:min-h-11 ${
               answered
                 ? `min-h-11 min-w-11 items-center rounded-2xl px-0.5 font-bold ${count % 5 === 0 && count < 15 ? 'text-sm' : 'text-base'}`
                 : both

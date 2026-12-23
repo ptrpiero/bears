@@ -6,7 +6,7 @@ import { useI18n } from '../../../core/i18n';
 import { EXPERIENCES } from '../../../core/intervals/logic/levels';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../../../core/music/logic/voices';
-import { ArrowLeftIcon, CheckIcon, MicIcon, NoteIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { ArrowLeftIcon, CheckIcon, HeadphonesIcon, MelodyIcon, MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { chipClass, choiceClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import OnboardingPanel from './OnboardingPanel';
 import PlacementTest from './PlacementTest';
@@ -14,7 +14,7 @@ import RangeCheck from './RangeCheck';
 import RangeLabel from '../../../core/music/components/RangeLabel';
 
 const card = (active: boolean) =>
-  `relative flex min-h-21 flex-col items-center justify-center gap-1 rounded-[1.375rem] px-3 py-3 font-bold shadow-card short-portrait:min-h-16 short-portrait:py-1.5 short-landscape:min-h-14 short-landscape:py-1 ${choiceClass(active)}`;
+  `relative flex min-h-21 flex-col items-center justify-center gap-1 rounded-button px-3 py-3 font-bold shadow-card short-portrait:min-h-16 short-portrait:py-1.5 short-landscape:min-h-14 short-landscape:py-1 ${choiceClass(active)}`;
 /** A choice that moves on when tapped. */
 const goCard = 'border border-line bg-surface text-ink shadow-card transition-colors hover:bg-surface-2';
 
@@ -64,7 +64,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
   }
   return (
     <section aria-labelledby="onboarding-title"
-      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 short-portrait:gap-1 short-portrait:py-1 motion-safe:animate-rise short-landscape:max-w-2xl short-landscape:gap-1 short-landscape:py-1">
+      className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 py-4 short-portrait:gap-1 short-portrait:py-1 motion-safe:animate-rise lg:my-auto lg:max-w-170 lg:flex-none lg:gap-2 lg:rounded-sheet lg:border lg:border-line lg:bg-surface lg:px-6 lg:pt-3 lg:shadow-card short-landscape:max-w-2xl short-landscape:gap-1 short-landscape:py-1">
       <div className="grid min-h-11 grid-cols-[1fr_auto_1fr] items-center">
         {step !== 'welcome' ? (
           <button type="button" onClick={() => send({ type: 'back' })} aria-label={t('onboarding.back')}
@@ -87,11 +87,11 @@ export default function Onboarding({ settings, only = null, onDone }: {
 
       {step === 'welcome' && (
         <OnboardingPanel title={t('onboarding.welcome')} titleRef={titleRef}>
-          <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-2">
+          <div className="grid w-full max-w-sm grid-cols-1 gap-3 lg:max-w-none lg:grid-cols-2 lg:gap-4 short-landscape:max-w-none short-landscape:grid-cols-2">
             {([['listen', 'start.goal.choose'], ['sing', 'start.goal.sing']] as const).map(([path, goal]) => (
               <button key={path} type="button" onClick={() => send({ type: path })}
-                className={`flex min-h-21 items-center gap-3.5 rounded-[1.375rem] px-4.5 py-3.5 text-left ${goCard}`}>
-                <span className="grid size-11.5 shrink-0 place-items-center rounded-[0.9375rem] bg-surface-2 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <SpeakerIcon />}</span>
+                className={`flex min-h-21 items-center gap-3.5 rounded-button px-4.5 py-3.5 text-left ${goCard}`}>
+                <span className="grid size-11.5 shrink-0 place-items-center rounded-chip bg-surface-2 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <HeadphonesIcon />}</span>
                 <span>
                   <span className="block text-[1.1875rem] leading-tight font-extrabold">{t(`onboarding.${path}`)}</span>
                   <span className="mt-0.5 block text-sm leading-snug text-muted">{t(goal)}</span>
@@ -104,7 +104,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
 
       {step === 'voice' && (
         <OnboardingPanel title={t('onboarding.voice')} titleRef={titleRef}>
-          <div role="group" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 short-landscape:grid-cols-4 short-landscape:gap-2">
+          <div role="group" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4 short-landscape:grid-cols-4 short-landscape:gap-2">
             {VOICES.map((voice) => {
               const active = !useRange && voices.includes(voice);
               return (
@@ -118,7 +118,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
             })}
             {range && (
               <button type="button" role="checkbox" aria-checked={useRange} onClick={() => send({ type: 'useRange' })}
-                className={card(useRange) + ' col-span-2 short-landscape:col-span-4'}>
+                className={card(useRange) + ' col-span-2 lg:col-span-4 short-landscape:col-span-4'}>
                 <MicIcon aria-hidden="true" className="absolute top-2 left-2 text-secondary-text" />
                 {useRange && <CheckIcon aria-hidden="true" className="absolute top-2 right-2 text-sm" />}
                 <span className="text-[1.1875rem] leading-tight font-extrabold">{t('voice.mine')}</span>
@@ -126,7 +126,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
               </button>
             )}
           </div>
-          <div className="flex w-full flex-col items-center gap-3 short-portrait:gap-2 short-landscape:flex-row short-landscape:justify-center">
+          <div className="flex w-full flex-col items-center gap-3 short-portrait:gap-2 lg:flex-row lg:flex-wrap lg:justify-center short-landscape:flex-row short-landscape:justify-center">
             <button type="button" onClick={() => {
               const { low, high } = useRange && range ? range : nominal;
               preview([low, high]);
@@ -140,7 +140,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
               <MicIcon /> {t(mic.status === 'unsupported' ? 'onboarding.setRange' : 'onboarding.measure')}
             </button>
             <button type="button" onClick={() => send({ type: 'next' })}
-              className={`${mainButtonClass} mt-2 w-full max-w-xs short-landscape:mt-0 short-landscape:w-56`}>
+              className={`${mainButtonClass} mt-2 w-full max-w-xs lg:mt-0 lg:w-65 short-landscape:mt-0 short-landscape:w-56`}>
               {t('onboarding.next')}
             </button>
           </div>
@@ -155,7 +155,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
 
       {step === 'level' && (
         <OnboardingPanel title={t('onboarding.level')} titleRef={titleRef}>
-          <div className="grid w-full max-w-sm grid-cols-1 gap-3 short-landscape:max-w-none short-landscape:grid-cols-3">
+          <div className="grid w-full max-w-sm grid-cols-1 gap-3 lg:max-w-none lg:grid-cols-3 short-landscape:max-w-none short-landscape:grid-cols-3">
             {EXPERIENCES.map((experience) => (
               <button key={experience} type="button" onClick={() => send({ type: 'setLevel', experience })}
                 className={`min-h-14 rounded-button px-4 py-2 text-[1.0625rem] leading-tight font-extrabold text-balance ${goCard}`}>
@@ -165,7 +165,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
           </div>
           <button type="button" onClick={() => { void unlockAudio(); send({ type: 'placement' }); }}
             className={quietButtonClass}>
-            <NoteIcon /> {t('placement.start')}
+            <MelodyIcon /> {t('placement.start')}
           </button>
         </OnboardingPanel>
       )}

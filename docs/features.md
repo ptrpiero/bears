@@ -25,7 +25,7 @@ Start in Sing.
 
 Every exercise has one top row: the logo (back home), the score or the marks of a set, and *Skip*. Statistics and
 Settings are on the home screen only. Below it the question has a big play button; the answer turns it into an outcome
-card ("Right!" or "Almost!") with what to do next and a wide *Next*. In short landscape and on large screens the answers
+card ("Correct!" or "Almost!") with what to do next and a wide *Next*. In short landscape and on large screens the answers
 or the keyboard take a second column
 ([`ExerciseColumns`](../src/core/ui/components/ExerciseColumns.tsx)).
 
@@ -46,7 +46,7 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
   ([`shared/audio/pitch.ts`](../src/shared/audio/pitch.ts)); the last stable note is compared with the target
   regardless of octave, against the tolerance setting (*By level* by default), and is "almost" up to twice that.
   - *Feedback*: guided (default) shows a lane with the target band and a dot that follows your voice, announces
-    "go higher / go lower / in tune" to screen readers at most once a second and vibrates when the voice enters the
+    "a little higher / a little lower / in tune" to screen readers at most once a second and vibrates when the voice enters the
     band; unguided shows only that the microphone hears you. The result shows a keyboard (start, target and
     sung note), the error in cents, and a button that plays your note and then the right one.
   - *Hints* (icons with a short label): passing scale; live guide and target note, which stay on until turned off.

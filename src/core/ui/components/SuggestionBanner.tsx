@@ -12,23 +12,20 @@ interface SuggestionBannerProps {
   message: string;
   onAccept: () => void;
   onDismiss: () => void;
-  /** Short landscape only: the buttons sit beside the text instead of under it, for a banner that spans the screen's width. */
-  beside?: boolean;
 }
 
 /**
  * Gentle proposal to change level: back one level when struggling, up one when the level is
- * mastered. It can be accepted or ignored, never forced.
+ * mastered. It can be accepted or ignored, never forced. It spans the top of an exercise, with room under it; in short
+ * landscape the buttons sit beside the text.
  */
-export default function SuggestionBanner({ suggestion, message, onAccept, onDismiss, beside = false }: SuggestionBannerProps) {
+export default function SuggestionBanner({ suggestion, message, onAccept, onDismiss }: SuggestionBannerProps) {
   const { t } = useI18n();
   const up = suggestion.kind === 'up';
   return (
     <div
       role="status"
-      className={`rounded-[1.625rem] border border-secondary/40 bg-secondary-soft p-4 text-secondary-text motion-safe:animate-rise short-landscape:p-2 ${
-        beside ? 'short-landscape:flex short-landscape:items-center short-landscape:gap-3' : ''
-      }`}
+      className="mb-3 rounded-card border border-secondary/40 bg-secondary-soft p-4 text-secondary-text motion-safe:animate-rise short-landscape:mb-1.5 short-landscape:flex short-landscape:items-center short-landscape:gap-3 short-landscape:p-2"
     >
       <p className="flex min-w-0 flex-1 items-start gap-2 font-bold short-landscape:text-sm">
         {up ? (
@@ -38,7 +35,7 @@ export default function SuggestionBanner({ suggestion, message, onAccept, onDism
         )}
         <span>{message}</span>
       </p>
-      <div className={`mt-3 flex flex-wrap gap-2 ${beside ? 'short-landscape:mt-0 short-landscape:shrink-0' : 'short-landscape:mt-1.5'}`}>
+      <div className="mt-3 flex flex-wrap gap-2 short-landscape:mt-0 short-landscape:shrink-0">
         <button
           type="button"
           onClick={onAccept}

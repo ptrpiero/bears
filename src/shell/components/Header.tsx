@@ -51,7 +51,7 @@ interface HeaderProps {
   onSettings: () => void;
 }
 
-/** The app's header on the home pages and the first setup; an exercise shows `ExerciseTopRow` instead. */
+/** The app's header on the home pages. The first setup shows its logo on large screens only; an exercise shows `ExerciseTopRow` instead. */
 export default function Header({
   palette,
   dayStreak,
@@ -63,7 +63,7 @@ export default function Header({
 }: HeaderProps) {
   const { t } = useI18n();
   return (
-    <header className="flex items-center justify-between gap-1 py-1">
+    <header className={`flex items-center justify-between gap-1 py-1 ${actionsHidden ? 'max-lg:sr-only' : ''}`}>
       <h1 className="min-w-0">
         <span className="flex items-center gap-2.5 py-1 pr-1">
           <Logo palette={palette} crowded={dayStreak > 0} />

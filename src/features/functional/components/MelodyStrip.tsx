@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BackspaceIcon, CheckIcon, CrossIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { useI18n } from '../../../core/i18n';
 import type { DegreeId } from '../logic/degrees';
-import { Spoken } from './Spoken';
+import { Spoken } from '../../../core/ui/components/Spoken';
 import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
 
 interface MelodyStripProps {

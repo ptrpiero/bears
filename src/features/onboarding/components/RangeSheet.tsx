@@ -32,9 +32,9 @@ export default function RangeSheet({ initial, onPreview, onDone, onClose }: {
           const label = t(edge === 'low' ? 'onboarding.low' : 'onboarding.high');
           const atMinSpan = range.high - range.low === MIN_MEASURED_SPAN;
           return (
-            <div key={edge} role="group" aria-label={label} className="flex flex-wrap items-center justify-between gap-2">
+            <div key={edge} role="group" aria-label={label} className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold">{label}</span>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2">
                 <button type="button" aria-label={t(`onboarding.${edge}.lower`)} aria-disabled={edge === 'low' ? range.low === FIRST_KEY : atMinSpan}
                   onClick={() => adjust(edge, -1)} className="size-11 rounded-full border border-line bg-surface text-lg font-bold text-accent-text transition-colors hover:bg-surface-2 aria-disabled:opacity-40">−</button>
                 <output aria-live="polite" className="min-w-10 text-center text-2xl font-extrabold tabular-nums">

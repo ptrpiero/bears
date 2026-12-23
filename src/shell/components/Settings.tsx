@@ -30,7 +30,7 @@ interface SettingsProps {
   installation: ReturnType<typeof useInstallPrompt>;
 }
 
-const sliderClass = 'ml-auto max-w-37 min-w-0 flex-[1_1_7rem]';
+const sliderClass = 'ml-auto max-w-37 min-w-0 flex-[1_1_6rem]';
 const pairClass = 'min-w-46';
 const helpClass = 'mt-1 text-sm text-muted';
 
@@ -80,7 +80,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
           <div className={`${cardClass} flex items-center gap-3 p-4`}>
             <img src={logoSrc(settings.palette)} alt="" aria-hidden="true" className="size-11 rounded-chip" />
             <span className="min-w-0 flex-1 text-lg font-extrabold">{t('app.name')}</span>
-            <button type="button" onClick={() => void install()} className={`${chipClass} border-transparent bg-accent text-accent-ink hover:bg-accent-hover`}>
+            <button type="button" onClick={() => void install()} className={`${chipClass} border-transparent! bg-accent! text-accent-ink hover:bg-accent-hover!`}>
               <DownloadIcon /> {t('settings.install')}
             </button>
           </div>

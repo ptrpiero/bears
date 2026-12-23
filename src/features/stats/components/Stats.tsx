@@ -124,7 +124,7 @@ export default function Stats({
         className="h-[92dvh] max-h-none sm:h-[min(92dvh,48rem)]"
       >
         {open && (
-          <div className="space-y-3.5 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
+          <div className="space-y-3.5 px-4 pt-1 pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-5">
             <Segmented
               name={`${nameBase}-domain`}
               label={t('stats.section')}

@@ -107,7 +107,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.375rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-10.125rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative -mx-4 flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.375rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-10.125rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
           <div
@@ -118,7 +118,8 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
             inert={page !== i}
             // `relative`: absolutely positioned content (e.g. `sr-only` headings) stays inside the
             // scroller; otherwise pages out of view widen the document and mobile browsers zoom out.
-            className="relative flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto short-portrait:overflow-y-auto short-portrait:overscroll-y-contain"
+            // The side padding is the page's margin: it keeps the shadows of the next page out of view.
+            className="relative flex w-full shrink-0 snap-start px-4 snap-always flex-col short-landscape:overflow-y-auto short-portrait:overflow-y-auto short-portrait:overscroll-y-contain"
           >
             {item.render(page === i)}
           </div>
@@ -131,12 +132,12 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
           role="tablist"
           aria-label={t('pager.label')}
           onKeyDown={onTabKeyDown}
-          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[1.875rem] border border-line bg-surface p-1.5 shadow-card lg:max-w-120 short-landscape:max-w-none short-landscape:rounded-[1.625rem] short-landscape:p-1"
+          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[1.875rem] border border-line bg-surface p-1.5 shadow-card lg:max-w-120 short-landscape:max-w-none short-landscape:rounded-card short-landscape:p-1"
         >
           <span
             ref={indicator}
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-[1.375rem] short-landscape:inset-y-1 short-landscape:left-1 short-landscape:w-[calc((100%-0.5rem)/3)] ${selectedClass}`}
+            className={`pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-button short-landscape:inset-y-1 short-landscape:left-1 short-landscape:w-[calc((100%-0.5rem)/3)] ${selectedClass}`}
           />
           {pages.map((item, i) => (
             <button
@@ -151,7 +152,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
               aria-controls={`pager-panel-${i}`}
               tabIndex={page === i ? 0 : -1}
               onClick={() => goTo(i)}
-              className={`relative flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.75 rounded-[1.375rem] px-0.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:gap-2 ${
+              className={`relative flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.75 rounded-button px-0.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:gap-2 ${
                 page === i ? 'text-accent-text' : 'text-muted hover:text-ink'
               }`}
             >

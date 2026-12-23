@@ -4,11 +4,9 @@ import { useI18n } from '../../../core/i18n';
 import type { FunctionalQuestion } from '../logic/question';
 
 /** The chip that names the key of the round and plays its cadence: "Key of C major". */
-export function KeyChip({ question, playing, disabled = false, onClick }: {
+export function KeyChip({ question, playing, onClick }: {
   question: Pick<FunctionalQuestion, 'tonic' | 'mode'>;
   playing: boolean;
-  /** The sing exercise disables it while recording. */
-  disabled?: boolean;
   onClick: () => void;
 }) {
   const { t, keyNote } = useI18n();
@@ -18,9 +16,8 @@ export function KeyChip({ question, playing, disabled = false, onClick }: {
     <button
       type="button"
       onClick={onClick}
-      disabled={disabled}
       aria-label={playing ? t('exercise.playing', { label }) : label}
-      className={`${chipClass} disabled:opacity-40 ${playing ? 'border-transparent bg-accent-soft text-accent-text' : ''}`}
+      className={`${chipClass} ${playing ? 'border-transparent! bg-accent-soft! text-accent-text' : ''}`}
     >
       <SpeakerIcon className="shrink-0 text-lg" /> {t(`functional.key.${question.mode}`, { note: name })}
     </button>

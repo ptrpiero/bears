@@ -8,7 +8,7 @@ import HelpToggle from '../../../core/ui/components/HelpToggle';
 import NextButton from '../../../core/ui/components/NextButton';
 import OutcomeCard from '../../../core/ui/components/OutcomeCard';
 import PlayStage from '../../../core/ui/components/PlayStage';
-import { chipClass, mainButtonClass, questionClass } from '../../../core/ui/components/styles';
+import { buttonClass, chipClass, questionClass } from '../../../core/ui/components/styles';
 import SuggestionBanner from '../../../core/ui/components/SuggestionBanner';
 import { useI18n } from '../../../core/i18n';
 import type { Palette } from '../../../core/theme/logic/palettes';
@@ -18,7 +18,7 @@ import { chordSymbol } from '../logic/chords';
 import type { DegreeId } from '../logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect, melodyResults } from '../logic/evaluate';
-import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
+import { offerMessage } from './offerMessage';
 import { degreeFunction } from '../logic/notation';
 import { degreeForDigit } from '../logic/shortcuts';
 import type { Sounding, TimelinePart } from '../logic/timeline';
@@ -26,7 +26,7 @@ import DegreeRow from './DegreeRow';
 import { KeyChip } from './KeyChip';
 import MelodyStrip from './MelodyStrip';
 import { ResolutionButton } from './ResolutionButton';
-import { Spoken } from './Spoken';
+import { Spoken } from '../../../core/ui/components/Spoken';
 import { useChordName, useDegreeSymbol, useSpokenDegree } from './useDegreeName';
 
 interface FunctionalExerciseProps {
@@ -203,14 +203,6 @@ export default function FunctionalExercise({
   };
 
   // The mode shows once it is minor ("Minor · Level 6"); the major levels read "Level 4" (designer §6.1).
-  // An offer (up or down) that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent.
-  const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
-  const suggestionMessage =
-    suggestion === null
-      ? ''
-      : offered && offered.mode !== question.mode
-        ? t(suggestion.kind === 'up' ? 'exercise.levelUpMode' : 'exercise.suggestionMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
-        : t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level });
   const levelName = chord && chordLevel !== null ? t('functional.chords.n', { n: chordLevel }) : custom ? t('level.custom') : t('level.n', { n: level });
   const modeBadge = question.mode === 'minor' ? t('functional.levelBadge', { mode: t('functional.mode.minor'), level: levelName }) : levelName;
   // A melody round names its melody level first: "Melody 2 · Level 3".
@@ -243,20 +235,17 @@ export default function FunctionalExercise({
       <ExerciseTopRow palette={palette} onHome={onHome} onSkip={onNext} score={totals} unscored={round.retry} />
 
       {suggestion !== null && (
-        <div className="pb-3 short-landscape:pb-1.5">
-          <SuggestionBanner
-            key={`${suggestion.kind}${suggestion.level}`}
-            suggestion={suggestion}
-            message={suggestionMessage}
-            beside
-            onAccept={onAcceptSuggestion}
-            onDismiss={() => {
-              onDismissSuggestion();
-              // The banner unmounts with the focused button: keep the focus in the exercise.
-              nextRef.current?.focus();
-            }}
-          />
-        </div>
+        <SuggestionBanner
+          key={`${suggestion.kind}${suggestion.level}`}
+          suggestion={suggestion}
+          message={offerMessage(t, suggestion, question.mode)}
+          onAccept={onAcceptSuggestion}
+          onDismiss={() => {
+            onDismissSuggestion();
+            // The banner unmounts with the focused button: keep the focus in the exercise.
+            nextRef.current?.focus();
+          }}
+        />
       )}
 
       <ExerciseColumns
@@ -359,7 +348,7 @@ export default function FunctionalExercise({
                 {answered ? (
                   <NextButton buttonRef={nextRef} onClick={onNext} />
                 ) : (
-                  <button type="button" onClick={firstClick(onCheck)} disabled={entries.length < (melody?.length ?? 0)} className={`${mainButtonClass} w-full disabled:opacity-40`}>
+                  <button type="button" onClick={firstClick(onCheck)} disabled={entries.length < (melody?.length ?? 0)} className={`${buttonClass} min-h-15 w-full text-accent-text short-landscape:min-h-13`}>
                     {t('functional.melody.check')} <CheckIcon />
                   </button>
                 )}

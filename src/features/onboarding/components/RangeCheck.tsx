@@ -119,7 +119,8 @@ export default function RangeCheck({
     <OnboardingPanel title={t(edge === 'low' ? 'onboarding.low' : 'onboarding.high')} titleRef={titleRef}>
       <div className="flex w-full flex-col items-center gap-7 short-portrait:gap-5 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-8">
         <div className="relative">
-          <HoldRing ringRef={holdRing} className="absolute -inset-2.5 short-landscape:-inset-2" />
+          {/* The ring fills while the note is held; a captured note shows only its own circle (the full ring stays for screen readers). */}
+          <HoldRing ringRef={holdRing} className={`absolute -inset-2.5 short-landscape:-inset-2 ${captured === undefined ? '' : 'opacity-0'}`} />
           <div
             className={`grid size-50 place-items-center short-portrait:size-40 rounded-full border-4 shadow-card transition-colors short-landscape:size-28 ${
               captured !== undefined ? 'border-accent-strong bg-accent-soft' : 'border-secondary/60 bg-surface'
@@ -170,7 +171,7 @@ export default function RangeCheck({
                 <button
                   type="button"
                   onClick={() => listen(edge)}
-                  className={buttonClass}
+                  className={`${buttonClass} min-h-15 short-landscape:min-h-13`}
                 >
                   {t('sing.retry')}
                 </button>

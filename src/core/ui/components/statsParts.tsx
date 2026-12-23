@@ -13,7 +13,7 @@ import { cardClass } from './styles';
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className={`${cardClass} rounded-[1.625rem] px-4 py-3.5`}>
+    <section className={`${cardClass} px-4 py-3.5`}>
       <h3 className="mb-2 text-[1.0625rem] leading-tight font-extrabold">{title}</h3>
       {children}
     </section>
@@ -30,7 +30,7 @@ export function Tile({
   extra?: ReactNode;
 }) {
   return (
-    <div className={`${cardClass} flex min-w-0 flex-col rounded-[1.375rem] px-3 pt-3 pb-2.5 max-[360px]:px-2`}>
+    <div className={`${cardClass} flex min-w-0 flex-col px-3 pt-3 pb-2.5 max-[360px]:px-2`}>
       <span className="text-[1.75rem] leading-tight tracking-tight max-[360px]:text-2xl font-extrabold tabular-nums">{value}</span>
       <span className="text-xs leading-tight font-bold text-muted">{label}</span>
       {extra}
@@ -63,7 +63,7 @@ export function ScoreRow({ name, spoken, pct, count, detail }: {
 
 export function Empty() {
   const { t } = useI18n();
-  return <p className={`${cardClass} rounded-[1.625rem] px-4 py-8 text-center text-sm text-muted`}>{t('stats.empty')}</p>;
+  return <p className={`${cardClass} px-4 py-8 text-center text-sm text-muted`}>{t('stats.empty')}</p>;
 }
 
 /** One day of a chart series: `points` of that day (not cumulative); `attempts` > 0 when practised. */

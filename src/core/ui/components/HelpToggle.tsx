@@ -95,7 +95,7 @@ export default function HelpToggle({ text, className = '' }: { text: string; cla
           <span
             ref={bubble}
             style={placement ? { left: placement.left, top: placement.top } : undefined}
-            className={`fixed z-40 w-70 max-w-[calc(100vw-1.5rem)] rounded-[1.125rem] border border-line bg-surface px-3.5 py-3 text-left text-sm leading-snug font-bold text-ink shadow-bubble ${placement ? '' : 'invisible'}`}
+            className={`fixed z-40 w-70 max-w-[calc(100vw-1.5rem)] rounded-button border border-line bg-surface px-3.5 py-3 text-left text-sm leading-snug font-bold text-ink shadow-bubble ${placement ? '' : 'invisible'}`}
           >
             <span
               aria-hidden="true"

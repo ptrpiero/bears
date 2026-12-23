@@ -14,7 +14,7 @@ import { emptyScores, updateScore } from '../../../core/intervals/logic/adaptive
 import { loadAdaptive, loadSettings, loadStats } from '../../../core/storage/storage';
 import { answerButton, homePage, renderApp, trainingStart } from '../../../test/app';
 import { engine } from '../../../test/audio';
-import { en, t } from '../../../test/i18n';
+import { en, spokenNoteName, t } from '../../../test/i18n';
 import { question, questions } from '../../../test/questions';
 import { seedAdaptive, seedSettings, seedStats, TEST_NOW } from '../../../test/seed';
 
@@ -440,8 +440,8 @@ describe('post-answer keyboard', () => {
     const other = answerButton('M3');
     expect(engine.playInterval).not.toHaveBeenCalled();
     // The keyboard comes with its legend: the start and the answer by name.
-    expect(screen.getByText(`${en['keys.start']} ${noteName(60, 'en')}`)).toBeInTheDocument();
-    expect(screen.getByText(`${en['keys.answer']} ${noteName(67, 'en')}`)).toBeInTheDocument();
+    expect(screen.getByText(en['keys.start'])).toHaveTextContent(`${en['keys.start']} ${noteName(60, 'en')}${spokenNoteName(60)}`);
+    expect(screen.getByText(en['keys.answer'])).toHaveTextContent(`${en['keys.answer']} ${noteName(67, 'en')}${spokenNoteName(67)}`);
     const saved = [loadStats(), loadAdaptive()];
     const total = scheduleTotal(intervalNotes(60, 64, direction === 'harmonic', NOTE_DURATION_MIN), () => 'sine');
     const startsInMs = 80;

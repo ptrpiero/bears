@@ -23,13 +23,13 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import type { FunctionalRound } from '../app/round';
 import type { FunctionalSingTotals } from '../app/useFunctionalSing';
 import type { DegreeId } from '../logic/degrees';
-import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
+import { offerMessage } from './offerMessage';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { sungOtherDegree } from '../logic/sing';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeMap from './DegreeMap';
 import { ResolutionButton } from './ResolutionButton';
-import { Spoken } from './Spoken';
+import { Spoken } from '../../../core/ui/components/Spoken';
 import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
 
 interface FunctionalSingExerciseProps {
@@ -124,14 +124,6 @@ export default function FunctionalSingExercise({
   const resolved = progress.points !== null;
   const cadenceLabel = t('functional.cadence');
   const droneLabel = t('functional.drone');
-  // An offer that changes the mode names it ("ready for level 7 (Major)?"), as in Listen.
-  const offered = isFunctionalLevel(suggestion?.level) ? FUNCTIONAL_LEVELS[suggestion.level] : null;
-  const suggestionMessage =
-    suggestion === null
-      ? ''
-      : offered && offered.mode !== question.mode
-        ? t('exercise.levelUpMode', { n: suggestion.level, mode: t(`functional.mode.${offered.mode}`) })
-        : t('exercise.levelUp', { n: suggestion.level });
   const levelName = custom ? t('level.custom') : t('level.n', { n: level });
   const key = keyNote(question.tonic, question.mode);
 
@@ -173,16 +165,13 @@ export default function FunctionalSingExercise({
       <ExerciseTopRow palette={settings.palette} onHome={onHome} onSkip={onNext} score={totals} stars />
 
       {suggestion !== null && (
-        <div className="pb-3 short-landscape:pb-1.5">
-          <SuggestionBanner
-            key={suggestion.level}
-            suggestion={suggestion}
-            message={suggestionMessage}
-            beside
-            onAccept={onAcceptSuggestion}
-            onDismiss={onDismissSuggestion}
-          />
-        </div>
+        <SuggestionBanner
+          key={suggestion.level}
+          suggestion={suggestion}
+          message={offerMessage(t, suggestion, question.mode)}
+          onAccept={onAcceptSuggestion}
+          onDismiss={onDismissSuggestion}
+        />
       )}
 
       <ExerciseColumns

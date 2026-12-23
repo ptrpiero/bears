@@ -130,7 +130,7 @@ export default function Tuner({ volume, active }: TunerProps) {
       <div
         role="img"
         aria-label={t('tuner.lane')}
-        className={`relative max-h-68 min-h-32 short-portrait:min-h-22 w-full flex-1 overflow-hidden rounded-[1.625rem] border border-line bg-surface shadow-card transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2 short-landscape:h-full short-landscape:max-h-none short-landscape:min-h-0 lg:min-h-36 ${
+        className={`relative max-h-68 min-h-32 short-portrait:min-h-22 w-full flex-1 overflow-hidden rounded-card border border-line bg-surface shadow-card transition-opacity short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-2 short-landscape:h-full short-landscape:max-h-none short-landscape:min-h-0 lg:min-h-36 ${
           listening ? '' : 'opacity-80'
         }`}
       >
@@ -142,7 +142,7 @@ export default function Tuner({ volume, active }: TunerProps) {
           className="absolute inset-x-0 -translate-y-1/2 bg-accent-soft"
           style={{ top: '50%', height: `${band * 2}%` }}
         />
-        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dotted border-accent-text" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dotted border-accent-strong" />
         <span ref={aboveEl} aria-hidden="true" className="absolute top-2 left-3 text-xs font-bold text-muted" />
         <span ref={belowEl} aria-hidden="true" className="absolute bottom-2 left-3 text-xs font-bold text-muted" />
         {!listening && <TunerGhost />}

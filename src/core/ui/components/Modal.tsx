@@ -44,7 +44,7 @@ const HEADER_CLASS: Record<ModalVariant, string> = {
   dialog: 'flex items-center justify-between gap-2 py-2 pr-2 pl-5',
 };
 
-const CLOSE_CLASS = 'grid shrink-0 place-items-center rounded-2xl border border-line bg-surface text-xl text-muted shadow-card hover:bg-surface-2 hover:text-ink';
+const CLOSE_CLASS = 'grid shrink-0 place-items-center rounded-2xl border border-line bg-surface text-xl text-ink shadow-card hover:bg-surface-2';
 
 function isOutside(dialog: HTMLDialogElement, x: number, y: number): boolean {
   const { left, right, top, bottom } = dialog.getBoundingClientRect();

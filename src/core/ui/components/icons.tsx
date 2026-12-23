@@ -148,15 +148,6 @@ export const DegreeIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Three chord blocks: the cadence of the Degrees exercise. */
-export const CadenceIcon = (p: IconProps) => (
-  <Base {...p}>
-    <rect x="2.5" y="9" width="5" height="11" rx="1.5" />
-    <rect x="9.5" y="5" width="5" height="11" rx="1.5" />
-    <rect x="16.5" y="9" width="5" height="11" rx="1.5" />
-    <path d="M4 13h2M4 16.5h2M11 8.5h2M11 12h2M18 13h2M18 16.5h2" />
-  </Base>
-);
 
 /** A single note: the question note of the Degrees exercise. */
 export const NoteIcon = (p: IconProps) => (

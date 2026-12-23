@@ -32,7 +32,7 @@ export function AidButton({
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
-      className={`flex min-h-17 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.125rem] px-1.5 text-[0.8125rem] leading-tight transition-colors ${active ? '' : 'disabled:opacity-60'} short-portrait:min-h-14 short-landscape:min-h-13 lg:min-h-18 ${choiceClass(active)}`}
+      className={`flex min-h-17 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-button px-1.5 text-[0.8125rem] leading-tight transition-colors ${active ? '' : 'disabled:opacity-60'} short-portrait:min-h-14 short-landscape:min-h-13 lg:min-h-18 ${choiceClass(active)}`}
     >
       <span className="text-2xl short-portrait:text-xl short-landscape:text-xl">{icon}</span>
       {short}

@@ -56,7 +56,7 @@ export default function VoiceCard({ guide, recording, tolerance, target, dotRef,
 /** The microphone cannot be used: why, where the live guide would be. The ways on are in `RecordBar`. */
 export function MicProblem({ message, alert }: { message: string; alert: boolean }) {
   return (
-    <div className={`${cardClass} flex items-start gap-3 rounded-[1.375rem] px-4 py-3.5`}>
+    <div className={`${cardClass} flex items-start gap-3 px-4 py-3.5`}>
       <MicIcon className="mt-px shrink-0 text-[1.375rem] text-muted" />
       {/* The others are announced by `SingLiveStatus`. */}
       <p role={alert ? 'alert' : undefined} aria-hidden={alert ? undefined : true} className="text-[0.9375rem] leading-snug">{message}</p>

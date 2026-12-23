@@ -205,16 +205,13 @@ export default function SingExercise({
       <ExerciseTopRow palette={settings.palette} onHome={onHome} onSkip={onNext} shortcut set={set} unscored={unscored} score={stats} stars />
 
       {suggestion !== null && (
-        <div className="pb-3 short-landscape:pb-1.5">
-          <SuggestionBanner
-            beside
-            key={`${suggestion.kind}${suggestion.level}`}
-            suggestion={suggestion}
-            message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
-            onAccept={onAcceptSuggestion}
-            onDismiss={onDismissSuggestion}
-          />
-        </div>
+        <SuggestionBanner
+          key={`${suggestion.kind}${suggestion.level}`}
+          suggestion={suggestion}
+          message={t(suggestion.kind === 'up' ? 'exercise.levelUp' : 'exercise.suggestion', { n: suggestion.level })}
+          onAccept={onAcceptSuggestion}
+          onDismiss={onDismissSuggestion}
+        />
       )}
 
       <ExerciseColumns

@@ -26,6 +26,30 @@ async function holdTogether(page: Page, a: number, b: number): Promise<void> {
   }
 }
 
+/** The lowest text contrast among the named keys, whatever their fill. */
+const lowestNameContrast = (page: Page): Promise<number> =>
+  board(page).locator('button:has(> span[aria-hidden="true"])').evaluateAll((keys) => {
+    const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    if (!pen) throw new Error('no canvas');
+    const luminance = (color: string): number => {
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return Math.min(...keys.map((el) => {
+      const [low = 0, high = 0] = [getComputedStyle(el).backgroundColor, getComputedStyle(el.firstElementChild ?? el).color].map(luminance).sort((a, b) => a - b);
+      return (high + 0.05) / (low + 0.05);
+    }));
+  });
+
+test('piano: a phone opens on the whole octave of middle C', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  for (const midi of [MIDDLE_C, MIDDLE_C + 11]) await expect(key(page, midi)).toBeInViewport({ ratio: 1 });
+});
+
 test('piano: two keys name both notes and the interval', async ({ page, seed }) => {
   await seed();
   await page.goto('/');
@@ -38,7 +62,7 @@ test('piano: two keys name both notes and the interval', async ({ page, seed }) 
 });
 
 test('piano: the last question chip replays it after a listening round', async ({ page, seed }) => {
-  await seed({ settings: { practice: 'choose', level: 1 } });
+  await seed({ settings: { practice: 'choose', level: 1, theme: 'dark' } });
   await page.goto('/');
   const h = home(page);
   await h.start();
@@ -50,6 +74,9 @@ test('piano: the last question chip replays it after a listening round', async (
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(h.piano.getByRole('status')).not.toHaveText('');
+  // The replayed keys keep a readable name in the dark theme too.
+  await expect(board(page).locator('.bg-accent-key').first()).toBeAttached();
+  expect(await lowestNameContrast(page)).toBeGreaterThanOrEqual(4.5);
   await h.tab(en['pager.train']).click();
   await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
   await openPiano(page);
@@ -221,7 +248,7 @@ test('piano: octave labels stay legible and touch targets respect instrument geo
 
   const labels = board(page).locator('button > span[aria-hidden="true"]');
   await expect(labels).toHaveCount(whites.length);
-  await expect(labels.first()).toHaveCSS('color', 'rgb(82, 82, 91)');
+  await expect(labels.first()).toHaveCSS('color', 'rgb(24, 24, 27)');
   await expect(key(page, LOWEST_BASE_C)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(keyLabel(page, MIDDLE_C)).toHaveCSS('color', 'rgb(24, 24, 27)');
 

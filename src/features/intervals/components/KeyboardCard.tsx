@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../../../core/i18n';
 import { cardClass } from '../../../core/ui/components/styles';
+import { Spoken } from '../../../core/ui/components/Spoken';
 import PianoStrip from './PianoStrip';
 
 /**
@@ -8,7 +9,7 @@ import PianoStrip from './PianoStrip';
  * Target and You when singing (`sung`). The keyboard runs from edge to edge; `children` goes under it, on the same card. In short landscape the
  * keyboard gives up the height of a level offer (`--offer`, set by the exercise).
  */
-export default function KeyboardCard({ start, target, sung, also, lit, low = false, className = '', children }: {
+export default function KeyboardCard({ start, target, sung, also, lit, low = false, children }: {
   start: number;
   target: number;
   sung?: number;
@@ -16,16 +17,15 @@ export default function KeyboardCard({ start, target, sung, also, lit, low = fal
   lit: readonly number[];
   /** Leaves more room to `children` in short landscape. */
   low?: boolean;
-  className?: string;
   children?: ReactNode;
 }) {
   const { t, noteName, spokenNoteName } = useI18n();
   const item = 'inline-flex items-center gap-1.5';
   return (
-    <div className={`${cardClass} flex flex-col overflow-hidden ${className}`}>
+    <div className={`${cardClass} flex flex-col overflow-hidden`}>
       <p aria-hidden={sung === undefined ? undefined : true} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-3 text-[0.8125rem] leading-tight text-muted short-landscape:py-2 lg:px-6 lg:text-sm">
-        <span className={item}><span aria-hidden="true" className="size-3 rounded-full border border-muted bg-zinc-900" />{t('keys.start')} {noteName(start)}</span>
-        <span className={item}><span aria-hidden="true" className="size-3 rounded-full border border-line bg-accent-key" />{t(sung === undefined ? 'keys.answer' : 'keys.target')} {noteName(target)}</span>
+        <span className={item}><span aria-hidden="true" className="size-3 rounded-full border border-muted bg-zinc-900" />{t('keys.start')} <Spoken visible={noteName(start)} spoken={spokenNoteName(start)} /></span>
+        <span className={item}><span aria-hidden="true" className="size-3 rounded-full border border-line bg-accent-key" />{t(sung === undefined ? 'keys.answer' : 'keys.target')} <Spoken visible={noteName(target)} spoken={spokenNoteName(target)} /></span>
         {sung !== undefined && <span className={`${item} text-secondary-text`}><span aria-hidden="true" className="size-3 rounded-full border border-line bg-secondary" />{t('keys.you')}</span>}
       </p>
       <PianoStrip

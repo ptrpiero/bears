@@ -67,7 +67,7 @@ export function GuideLane({
           <span key={c} className="absolute inset-x-0 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
         ))}
         <span
-          className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-text bg-accent-soft"
+          className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent-soft"
           style={{ top: '50%', height: `${band * 2}%` }}
         />
         {target && <span className="absolute top-1/2 left-3.5 -translate-y-1/2 rounded-full bg-accent-soft px-1 text-[1.0625rem] font-extrabold text-accent-text">{target}</span>}

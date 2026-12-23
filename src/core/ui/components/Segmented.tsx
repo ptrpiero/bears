@@ -30,7 +30,7 @@ export default function Segmented<T extends string | number>({
       role={label ? 'radiogroup' : undefined}
       aria-label={label}
       aria-describedby={describedBy}
-      className={`gap-1 border border-line bg-surface p-1 ${layout === 'grid' ? 'grid grid-cols-2 rounded-[1.625rem] [&>:last-child:nth-child(odd)]:col-span-2' : 'grid auto-cols-[minmax(min-content,1fr)] grid-flow-col rounded-full'} ${className}`}
+      className={`gap-1 border border-line bg-surface p-1 ${layout === 'grid' ? 'grid grid-cols-2 rounded-card [&>:last-child:nth-child(odd)]:col-span-2' : 'grid auto-cols-[minmax(min-content,1fr)] grid-flow-col rounded-full'} ${className}`}
     >
       {options.map((opt) => {
         const checked = opt.id === value;

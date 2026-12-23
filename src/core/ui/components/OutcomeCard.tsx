@@ -19,7 +19,7 @@ export default function OutcomeCard({ outcome, className = '' }: { outcome: Outc
     <div aria-live="polite" aria-atomic="true" className={outcome ? className : 'sr-only'}>
       {outcome && (
         <div
-          className={`flex items-center gap-3.5 rounded-[1.625rem] border px-4.5 py-4 shadow-card motion-safe:animate-rise short-landscape:gap-3 short-landscape:px-3.5 short-landscape:py-2.5 ${
+          className={`flex items-center gap-3.5 rounded-card border px-4.5 py-4 shadow-card motion-safe:animate-rise short-landscape:gap-3 short-landscape:px-3.5 short-landscape:py-2.5 ${
             outcome.right ? 'border-success bg-success-soft text-success-text' : 'border-danger bg-danger-soft text-danger-text'
           }`}
         >
