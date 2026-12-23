@@ -35,6 +35,19 @@ export function spokenNoteName(midi: number, language: Language, accidentals: Ac
   return formatNote(midi, names, ' ');
 }
 
+/** Usual spelling of a key on a black note, by pitch class: major keys take flats but F♯, minor ones sharps but E♭ and B♭. */
+const FLAT_KEYS = { major: [1, 3, 8, 10], minor: [3, 10] } as const;
+
+/** The tonic that names a key: its note without the octave, written and in words. German writes the minor keys in lower case ("a-Moll"). */
+export function keyNote(midi: number, mode: 'major' | 'minor', language: Language, accidentals: AccidentalPreference = DEFAULT_ACCIDENTALS): { name: string; spoken: string } {
+  const locale = localeOf(language);
+  const pc = pitchClass(midi);
+  const flat = accidentals === 'flat' || (accidentals === 'auto' && (FLAT_KEYS[mode] as readonly number[]).includes(pc));
+  const name = (flat ? locale.noteNamesFlat : locale.noteNames)[pc] ?? '';
+  const spoken = (flat ? locale.spokenNoteNamesFlat : locale.spokenNoteNames)[pc] ?? '';
+  return { name: language === 'de' && mode === 'minor' ? name.toLowerCase() : name, spoken };
+}
+
 export function formatSignedCents(language: Language, cents: number): string {
   return numberFormat(language, 'signedCents', { signDisplay: 'exceptZero', maximumFractionDigits: 0 }).format(cents);
 }

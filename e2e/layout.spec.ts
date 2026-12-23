@@ -1,10 +1,38 @@
 import { midiToFrequency } from '../src/shared/audio/midi';
 import { noteName } from '../src/core/i18n/format';
+import { createT, loadLocale } from '../src/core/i18n/translations';
 import { EXPERIENCES } from '../src/core/intervals/logic/levels';
 import { test, expect } from './fixtures';
 import { en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, setUpSinging, templatePattern } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
+
+test.describe('small phone (360 × 640)', () => {
+  test.use({ viewport: { width: 360, height: 640 } });
+
+  // Regression: with chips on two rows, or with the set action, the progress line slid behind the tab bar.
+  for (const language of ['en', 'it', 'de'] as const) {
+    test(`home: the progress line stays clear of the tab bar in both domains and practices @layout (${language})`, async ({ page, seed }) => {
+      const text = createT(language);
+      await loadLocale(language);
+      await seed({
+        settings: { language, trainingDomain: 'degrees' },
+        stats: [{ practice: 'choose', intervalId: 'M3', correct: true, direction: 'ascending', level: 1, date: new Date() }, { practice: 'sing', intervalId: 'M3', points: 3, direction: 'ascending', level: 1, date: new Date() }],
+        functional: { level: 1, answers: [{ asked: '1', answered: '1' }], sung: [{ degree: '1', points: 3 }] },
+      });
+      await page.goto('/');
+      for (const domain of ['pager.degrees', 'pager.intervals'] as const) {
+        await page.getByText(text(domain), { exact: true }).click();
+        for (const practice of ['practice.sing', 'practice.choose'] as const) {
+          await page.getByText(text(practice), { exact: true }).click();
+          const bar = await page.getByRole('progressbar', { name: text('start.nextLevel') }).boundingBox();
+          const tabs = await page.getByRole('tablist').boundingBox();
+          expect(bar && tabs && tabs.y - (bar.y + bar.height), `${domain}, ${practice}`).toBeGreaterThanOrEqual(4);
+        }
+      }
+    });
+  }
+});
 
 test.describe('narrow phone (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });
@@ -18,10 +46,10 @@ test.describe('narrow phone (320 px)', () => {
     await page.goto('/');
     const h = home(page);
     await expect(page.getByRole('img', { name: /streak/ })).toBeVisible();
-    for (const label of [en['stats.open'], en['themes.open'], en['app.settings']]) {
+    for (const label of [en['stats.open'], en['app.settings']]) {
       await expect(h.headerButton(label)).toBeInViewport({ ratio: 1 });
     }
-    // Below 400 px with the streak shown, the wordmark is visually hidden (still read by screen readers).
+    // Below 380 px with the streak shown, the wordmark is visually hidden (still read by screen readers).
     // The name is rendered twice: the styled "B" + "ears" (hidden from screen readers) and the plain one.
     const wordmark = await h.header.getByText(en['app.name'], { exact: true }).all();
     expect(wordmark).toHaveLength(2);
@@ -35,7 +63,6 @@ test.describe('narrow phone (320 px)', () => {
 
     for (const [button, title] of [
       [en['stats.open'], en['stats.title']],
-      [en['themes.open'], en['themes.title']],
       [en['app.settings'], en['settings.title']],
     ] as const) {
       await h.headerButton(button).click();
@@ -161,7 +188,7 @@ test.describe('short landscape after an answer @landscape', () => {
     };
     await check();
     await h.start();
-    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
     await expect(h.piano.getByRole('button', { name: templatePattern('piano.replayLast') })).toBeAttached();
     await check();
   });

@@ -5,7 +5,7 @@ import { INTRO_ROUNDS } from '../../../shared/logic/intro';
 import { CONFUSED_MIN, practiceTotals, type Attempt } from '../../../core/intervals/logic/stats';
 import { ADAPTIVE_KEY, loadSettings, loadStats, STATS_KEY } from '../../../core/storage/storage';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
-import { answerButton, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees, trainingStart } from '../../../test/app';
+import { answerButton, dialog, headerButton, homePage, renderApp, selectDegrees, trainingStart } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, escapeRegExp, t } from '../../../test/i18n';
 import { mic } from '../../../test/mic';
@@ -116,7 +116,7 @@ describe('a set of questions', () => {
     const { user } = renderApp();
     questions.push(question('M3', 60), question('P5', 61), question('M3', 62), question('M3', 63), question('P8', 64));
     await user.click(startSet());
-    expect(screen.getByText(t('placement.ear.progress', { n: 1, total: SET_SIZE }))).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: t('placement.ear.progress', { n: 1, total: SET_SIZE }) })).toBeInTheDocument();
     await user.click(answerButton('M3'));
     await user.click(next());
     await user.click(button(en['exercise.skip']));
@@ -137,12 +137,11 @@ describe('a set of questions', () => {
     expect(listened()).toBe(4);
   });
 
-  it('opens from the pair in Stats, also while a Degrees exercise runs', async () => {
+  it('opens from the pair in Stats, also from the In key page', async () => {
     seedStats(Array.from({ length: CONFUSED_MIN }, () => ({ practice: 'choose', intervalId: 'M3', correct: false, chosen: 'P8', direction: 'ascending', level: 1, date: TEST_NOW })));
     seedFunctional();
     const { user } = renderApp();
     selectDegrees();
-    await user.click(degreesStart());
     await user.click(headerButton(en['stats.open']));
     const stats = within(dialog(en['stats.title']));
     await user.click(stats.getByRole('radio', { name: en['stats.section.intervals'] }));

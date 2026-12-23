@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { DEFAULT_ACCIDENTALS, noteName, spokenNoteName, type AccidentalPreference } from './format';
+import { DEFAULT_ACCIDENTALS, keyNote, noteName, spokenNoteName, type AccidentalPreference } from './format';
 import { createT, DEFAULT_LANGUAGE, isLocaleLoaded, loadLocale, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
 
 export type { TFunction } from './translations';
@@ -11,6 +11,8 @@ interface I18nValue {
   t: TFunction;
   noteName: (midi: number) => string;
   spokenNoteName: (midi: number) => string;
+  /** The note that names a key, without its octave. */
+  keyNote: (midi: number, mode: 'major' | 'minor') => { name: string; spoken: string };
 }
 
 const I18nContext = createContext<I18nValue | null>(null);
@@ -48,6 +50,7 @@ export function I18nProvider({ preference, accidentals = DEFAULT_ACCIDENTALS, ch
     language, locale, t,
     noteName: (midi) => noteName(midi, language, accidentals),
     spokenNoteName: (midi) => spokenNoteName(midi, language, accidentals),
+    keyNote: (midi, mode) => keyNote(midi, mode, language, accidentals),
   }), [language, locale, t, accidentals]);
 
   useEffect(() => {

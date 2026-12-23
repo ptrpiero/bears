@@ -77,8 +77,8 @@ test.describe('listening levels at 320 px @layout', () => {
       await page.goto('/');
       await waitForAppFont(page);
       const start = page.getByRole('tabpanel', { name: t('pager.train') });
-      await start.getByRole('button', { name: t('level.n', { n: 1 }) }).click();
-      const sheet = page.getByRole('dialog', { name: t('start.level') });
+      await start.getByRole('button', { name: new RegExp(escapeRegExp(t('level.n', { n: 1 }))) }).click();
+      const sheet = page.getByRole('dialog', { name: t('functional.exercise') });
       const options = sheet.getByRole('radio');
       await expect(options).toHaveCount(LEVEL_NUMBERS.length + 1);
       expect(await options.evaluateAll(els => els.flatMap(el =>
@@ -90,6 +90,7 @@ test.describe('listening levels at 320 px @layout', () => {
       const last = sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('level.n', { n: MAX_LEVEL }))}\\s*,`) });
       await expect(last).toHaveAccessibleName(new RegExp(escapeRegExp(t('interval.P12.name'))));
       await sheet.getByText(t('level.n', { n: MAX_LEVEL }), { exact: true }).click();
+      await sheet.getByRole('button', { name: t('common.close') }).click();
       await start.getByRole('button', { name: t('start.begin') }).click();
       const answers = page.getByRole('group', { name: t('answers.group') }).getByRole('button');
       await expect(answers).toHaveCount(intervalsForLevel(MAX_LEVEL).length);

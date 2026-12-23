@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from '../../core/i18n';
+import { selectedClass } from '../../core/ui/components/styles';
 
 export interface PagerPage {
   label: string;
@@ -37,7 +38,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
   useEffect(() => {
     onPageChangeRef.current = onPageChange;
   });
-  /** Moves the indicator to a (fractional) page position; its width is one tab, so the percentage is one page. */
+  /** Moves the filled, ringed shape of the current tab to a (fractional) page position; its width is one tab, so 100% is one page. */
   const placeIndicator = useCallback((progress: number) => {
     if (indicator.current) indicator.current.style.transform = `translateX(${progress * 100}%)`;
   }, []);
@@ -65,7 +66,8 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
     if (tabs.current.includes(document.activeElement as HTMLButtonElement)) tabs.current[page]?.focus();
   }, [page, placeIndicator]);
 
-  // Opening, rotation or resize: stay on the current page.
+  // Opening, rotation or resize: stay on the current page. Only a new width moves the pages: a page that mounts and
+  // makes the pager taller must not stop a scroll on its way.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -74,7 +76,12 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       el.scrollTo({ left: pageRef.current * el.clientWidth, behavior: 'instant' });
     };
     align();
-    const observer = new ResizeObserver(align);
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      align();
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, [placeIndicator]);
@@ -100,7 +107,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="relative flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.625rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-10.25rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative -mx-4 flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.375rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-10.125rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
           <div
@@ -111,7 +118,8 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
             inert={page !== i}
             // `relative`: absolutely positioned content (e.g. `sr-only` headings) stays inside the
             // scroller; otherwise pages out of view widen the document and mobile browsers zoom out.
-            className="relative flex w-full shrink-0 snap-start snap-always flex-col short-landscape:overflow-y-auto short-portrait:overflow-y-auto short-portrait:overscroll-y-contain"
+            // The side padding is the page's margin: it keeps the shadows of the next page out of view.
+            className="relative flex w-full shrink-0 snap-start px-4 snap-always flex-col short-landscape:overflow-y-auto short-portrait:overflow-y-auto short-portrait:overscroll-y-contain"
           >
             {item.render(page === i)}
           </div>
@@ -119,20 +127,18 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       </div>
 
       {/* Sticky and in flow: the bar keeps its own height (pages are never covered), it is not part of the a11y tree. */}
-      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 max-[359px]:px-2 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-4 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 min-[375px]:px-4 max-[359px]:px-2 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)] short-portrait:pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-0 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
         <div
           role="tablist"
           aria-label={t('pager.label')}
           onKeyDown={onTabKeyDown}
-          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[28px] border border-line bg-surface shadow-[0_6px_20px_color-mix(in_oklab,var(--ink)_14%,transparent)] short-landscape:max-w-none short-landscape:rounded-2xl"
+          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[1.875rem] border border-line bg-surface p-1.5 shadow-card lg:max-w-120 short-landscape:max-w-none short-landscape:rounded-card short-landscape:p-1"
         >
           <span
             ref={indicator}
             aria-hidden="true"
-            className="pointer-events-none absolute top-2 left-0 flex h-8 w-1/3 justify-center short-landscape:top-1 short-landscape:h-9"
-          >
-            <span className="h-full w-14 rounded-full bg-accent-soft short-landscape:w-full" />
-          </span>
+            className={`pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-button short-landscape:inset-y-1 short-landscape:left-1 short-landscape:w-[calc((100%-0.5rem)/3)] ${selectedClass}`}
+          />
           {pages.map((item, i) => (
             <button
               key={i}
@@ -146,16 +152,14 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
               aria-controls={`pager-panel-${i}`}
               tabIndex={page === i ? 0 : -1}
               onClick={() => goTo(i)}
-              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-start gap-1 rounded-3xl px-0 pt-2 pb-1.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:justify-center short-landscape:gap-2 short-landscape:rounded-2xl short-landscape:py-0 ${
-                page === i ? 'text-ink' : 'text-muted hover:text-ink'
+              className={`relative flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.75 rounded-button px-0.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:gap-2 ${
+                page === i ? 'text-accent-text' : 'text-muted hover:text-ink'
               }`}
             >
-              <span
-                className={`flex h-8 w-14 shrink-0 items-center justify-center text-[22px] short-landscape:h-auto short-landscape:w-auto short-landscape:text-base ${page === i ? 'motion-safe:animate-tab-pop' : ''}`}
-              >
+              <span className={`text-2xl leading-none short-landscape:text-xl ${page === i ? 'motion-safe:animate-tab-pop' : ''}`}>
                 {item.icon}
               </span>
-              <span className="block w-full truncate text-center text-xs leading-4 font-semibold max-[359px]:text-[11px] max-[339px]:text-[10px] short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-xs">
+              <span className="block w-full truncate text-center text-xs leading-4 short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-sm">
                 {item.label}
               </span>
             </button>

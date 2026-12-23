@@ -46,6 +46,7 @@
  */
 import type { RecentAnswer } from './data';
 import { POSITIONS, type DegreeId } from './degrees';
+import { progressToward, type Progress } from '../../../shared/logic/progress';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type FunctionalLevel, type Register } from './levels';
 
 /** How many of a degree's latest questions (recall) and answers (precision) are looked at. */
@@ -110,6 +111,16 @@ export function isLevelMastered(recent: readonly RecentAnswer[], level: number):
 export function levelUpFor(recent: readonly RecentAnswer[], level: number): number | null {
   const up = level + 1;
   return (FUNCTIONAL_LEVEL_IDS as readonly number[]).includes(up) && isLevelMastered(recent, level) ? up : null;
+}
+
+/**
+ * How close the next level is: the answers of the stint out of the least that can master the level (enough right ones for
+ * every degree, `MASTERY_MIN_ANSWERS` at least). Null at the last level and before the first answer of the stint.
+ */
+export function nextLevelProgress(recent: readonly RecentAnswer[], level: number): Progress | null {
+  if (!isFunctionalLevel(level) || level === FUNCTIONAL_LEVEL_IDS.at(-1)) return null;
+  const window = Math.max(MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT * FUNCTIONAL_LEVELS[level].degrees.length);
+  return progressToward(levelEvidence(recent, level).length, window, isLevelMastered(recent, level));
 }
 
 /** How many of the latest answers of the stint are looked at for the level-down offer (and the least it needs). */

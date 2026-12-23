@@ -1,9 +1,10 @@
 import { act, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { engine } from '../../../test/audio';
-import { chipName, swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, trainingStart } from '../../../test/app';
+import { chipName, swipeTo, selectDegrees, dialog, headerButton, homePage, renderApp, setupList, trainingStart } from '../../../test/app';
 import { en, spokenDegree, t } from '../../../test/i18n';
-import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional } from '../../../test/functional';
+import { degreeSymbol, FUNCTIONAL_KEY, FUNCTIONAL_LEVELS, loadFunctional, MASTERY_MIN_ANSWERS, rightAnswer } from '../../../test/functional';
+import { loadSettings, saveSettings } from '../../../core/storage/storage';
 import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const pagerTabs = () => within(screen.getByRole('tablist')).getAllByRole('tab');
@@ -13,14 +14,27 @@ describe('Degrees page of the home pager', () => {
     seedSettings();
   });
 
-  it('centres Training and opens on Intervals', () => {
+  it('opens on Training, first of the tabs', () => {
     renderApp();
     expect(pagerTabs().map((tab) => tab.textContent)).toEqual([
-      en['pager.tuner'],
       en['pager.train'],
+      en['pager.tuner'],
       en['pager.piano'],
     ]);
     expect(screen.getByRole('tab', { name: en['pager.train'] })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('puts In key first in the switch and opens on it for someone with no saved choice, keeping a saved one', () => {
+    localStorage.clear();
+    saveSettings({ ...loadSettings(), language: 'en', onboarded: true });
+    const { unmount } = renderApp();
+    const domains = within(screen.getByRole('radiogroup', { name: en['pager.train'] })).getAllByRole('radio');
+    expect(domains.map((radio) => radio.parentElement?.textContent)).toEqual([en['pager.degrees'], en['pager.intervals']]);
+    expect(domains[0]).toBeChecked();
+    unmount();
+
+    seedSettings({ trainingDomain: 'intervals' });
+    renderApp();
     expect(screen.getByRole('radio', { name: en['pager.intervals'] })).toBeChecked();
   });
 
@@ -75,10 +89,10 @@ describe('Degrees page of the home pager', () => {
       const { user } = renderApp();
       swipeTo(2);
       selected(en['pager.piano']);
-      swipeTo(1);
+      swipeTo(0);
       selected(en['pager.train']);
       await user.click(trainingStart());
-      await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+      await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
       selected(en['pager.train']);
     });
 
@@ -91,7 +105,7 @@ describe('Degrees page of the home pager', () => {
       await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
       selected(en['pager.train']);
       await user.click(trainingStart());
-      await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+      await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
       selected(en['pager.train']);
     });
   });
@@ -114,18 +128,42 @@ describe('Degrees start page', () => {
 
   const levelChip = (page: HTMLElement, n: number) => within(page).getByRole('button', { name: chipName(t('level.n', { n })) });
 
-  it('shows the Start circle and the level 1 chip for a new user, under one sentence on what it asks', async () => {
-    const { page } = openDegrees();
+  it('shows the Start circle and the level 1 chip for a new user, the goal behind the "?"', async () => {
+    const { user, page } = openDegrees();
     expect(within(page).getByRole('heading', { name: en['functional.title'] })).toBeInTheDocument();
     expect(within(page).getByRole('button', { name: en['start.begin'] })).toBeInTheDocument();
-    expect(levelChip(page, 1)).toBeInTheDocument();
-    expect([...page.querySelectorAll('p')].map((p) => p.textContent)).toEqual([en['functional.goal.choose']]);
+    expect(within(page).getByRole('button', { name: `${en['functional.exercise']}: ${en['functional.kind.single']} · ${en['functional.mode.major']} · ${t('level.n', { n: 1 })}` })).toBeInTheDocument();
+    expect(within(page).queryByText(en['functional.goal.choose'])).toBeNull();
+    await user.click(within(page).getByRole('button', { name: en['help.open'] }));
+    expect(within(page).getByText(en['functional.goal.choose'])).toBeInTheDocument();
+  });
+
+  it('draws the progress to the next level for single notes, and none for melodies, chords, a custom set or the last level', () => {
+    const answers = ['1', '3', '5', '1', '3'].map((degree) => rightAnswer(degree as '1'));
+    const line = (page: HTMLElement) => within(page).queryByRole('progressbar', { name: en['start.nextLevel'] });
+    seedFunctional({ level: 1, answers });
+    const first = openDegrees();
+    expect(line(first.page)).toHaveAttribute('aria-valuenow', '25');
+    expect(within(first.page).getByText(t.plural('start.roundsLeft', MASTERY_MIN_ANSWERS - 5))).toBeInTheDocument();
+    first.unmount();
+    for (const seed of [{ melody: 1 }, { chord: 1 }, { custom: ['1', '3'] as const }, { level: 8 }, { level: 2 }]) {
+      seedFunctional({ level: 1, answers: answers.map((a) => ({ ...a, level: seed.level === 8 ? 8 : 1 })), ...seed });
+      const view = openDegrees();
+      expect(line(view.page), JSON.stringify(seed)).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('draws the progress of Sing from its own rounds', () => {
+    seedFunctional({ level: 1, practice: 'sing', answers: [rightAnswer('1')], sung: [{ degree: '1', points: 3 }, { degree: '3', points: 1 }, { degree: '5', points: 3 }] });
+    const { page } = openDegrees();
+    expect(within(page).getByText(t.plural('start.roundsLeft', 15))).toBeInTheDocument();
   });
 
   it('lists the eight levels with their degrees as hints, level 4 telling its wide register apart from level 3, the minor levels saying so, the chromatic ones with ♯ and ♭', async () => {
     const { user, page } = openDegrees();
     await user.click(levelChip(page, 1));
-    const sheet = within(dialog(en['start.level']));
+    const sheet = setupList(en['start.level']);
     // The eight levels, then Custom.
     expect(sheet.getAllByRole('radio')).toHaveLength(Object.keys(FUNCTIONAL_LEVELS).length + 1);
     expect(
@@ -171,7 +209,7 @@ describe('Degrees start page', () => {
     expect(localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
     await user.click(levelChip(page, 1));
     await user.click(
-      within(dialog(en['start.level'])).getByRole('radio', {
+      setupList(en['start.level']).getByRole('radio', {
         name: new RegExp(t('level.n', { n: 2 })),
       }),
     );
@@ -209,12 +247,12 @@ describe('Degrees start page', () => {
     } as unknown as Storage);
     await user.click(levelChip(page, 1));
     await user.click(
-      within(dialog(en['start.level'])).getByRole('radio', {
+      setupList(en['start.level']).getByRole('radio', {
         name: new RegExp(t('level.n', { n: 3 })),
       }),
     );
     await act(async () => {});
     expect(setItem).toHaveBeenCalled();
-    expect(await screen.findByRole('status')).toHaveTextContent(en['app.saveFailed']);
+    expect((await screen.findByText(en['app.saveFailed'])).closest('[role="status"]')).toBeInTheDocument();
   });
 });

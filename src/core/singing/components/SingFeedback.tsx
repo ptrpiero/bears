@@ -41,43 +41,42 @@ export function Stars({ value, earned, className = '' }: { value: number; earned
 const GRID = [-200, -100, 100, 200];
 
 /**
- * Live guide: a vertical lane with the target note's band (as wide as the tolerance) in the middle
- * and a dot that follows the voice. The dot is updated from outside through `dotRef`, without
- * rendering on every frame.
+ * Live guide: a wide lane with the target note's band (as high as the tolerance) in the middle, a dot that follows the
+ * voice and the trail it leaves. Dot and trail are updated from outside through their refs, without rendering on every
+ * frame. `target` writes the note's name in the band, once the player asked for it.
  */
 export function GuideLane({
   tolerance,
   dotRef,
-  active,
+  trailRef,
+  target = null,
 }: {
   tolerance: number;
   dotRef: RefObject<HTMLSpanElement | null>;
-  /** Recording in progress: the dot may appear. */
-  active: boolean;
+  trailRef: RefObject<SVGPathElement | null>;
+  target?: string | null;
 }) {
   const { t } = useI18n();
   const range = GUIDE_RANGE_CENTS;
   const toPct = (cents: number) => 50 - (cents / (2 * range)) * 100;
   const band = (tolerance / range) * 50;
   return (
-    <div
-      role="img"
-      aria-label={t('sing.guide')}
-      className="relative min-h-40 w-20 shrink-0 short-landscape:min-h-16 overflow-hidden rounded-2xl border border-line bg-surface-2"
-    >
-      <div className={`absolute inset-0 transition-opacity ${active ? '' : 'opacity-70'}`} aria-hidden="true">
+    <div role="img" aria-label={t('sing.guide')} className="absolute inset-0">
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
         {GRID.filter((c) => Math.abs(c) < range).map((c) => (
-          <span key={c} aria-hidden="true" className="absolute inset-x-3 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
+          <span key={c} className="absolute inset-x-0 h-px bg-line" style={{ top: `${toPct(c)}%` }} />
         ))}
         <span
-          aria-hidden="true"
-          className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent/25"
+          className="absolute inset-x-0 -translate-y-1/2 border-y-2 border-accent-strong bg-accent-soft"
           style={{ top: '50%', height: `${band * 2}%` }}
         />
+        {target && <span className="absolute top-1/2 left-3.5 -translate-y-1/2 rounded-full bg-accent-soft px-1 text-[1.0625rem] font-extrabold text-accent-text">{target}</span>}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full">
+          <path ref={trailRef} d="" fill="none" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-secondary" />
+        </svg>
         <span
           ref={dotRef}
-          aria-hidden="true"
-          className="absolute left-1/2 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 shadow-md shadow-secondary/40 transition-[top,opacity] duration-75 ease-linear"
+          className="absolute left-3/4 size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-secondary opacity-0 outline-[3px] outline-offset-6 outline-secondary/45 transition-opacity duration-75"
           style={{ top: '50%' }}
         />
       </div>
@@ -109,7 +108,7 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
           style={{ left: `${gaugePosition(errorCents, tolerance) * 100}%` }}
         />
       </div>
-      <span aria-hidden="true" className="w-20 text-right text-sm font-semibold whitespace-nowrap tabular-nums" lang={locale}>
+      <span aria-hidden="true" className="w-20 text-right text-sm font-bold whitespace-nowrap tabular-nums" lang={locale}>
         {t('sing.cents', { value })}
       </span>
     </div>
@@ -120,13 +119,13 @@ export function CentsGauge({ errorCents, tolerance }: { errorCents: number; tole
 export function VoiceRing({ ringRef }: { ringRef: RefObject<HTMLSpanElement | null> }) {
   const { t } = useI18n();
   return (
-    <div role="img" aria-label={t('sing.listening')} className="relative grid size-32 place-items-center short-landscape:size-16">
+    <div role="img" aria-label={t('sing.listening')} className="relative grid size-36 place-items-center short-landscape:size-24">
       <span
         ref={ringRef}
         aria-hidden="true"
         className="absolute inset-0 rounded-full bg-secondary/25 transition-transform duration-100"
       />
-      <span className="relative grid size-24 short-landscape:size-12 short-landscape:text-xl place-items-center rounded-full border-2 border-secondary/60 bg-surface text-4xl text-secondary-text">
+      <span className="relative grid size-26 short-landscape:size-16 short-landscape:text-2xl place-items-center rounded-full border border-line bg-surface shadow-card text-4xl text-secondary-text">
         <MicIcon />
       </span>
     </div>

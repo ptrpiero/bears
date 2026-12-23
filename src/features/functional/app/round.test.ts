@@ -8,7 +8,7 @@ const started = (question = fq('5')): FunctionalRoundState =>
 describe('functional round reducer', () => {
   it('starts each round with a new id, no answer and the cadence not heard', () => {
     const first = started();
-    expect(first.round).toEqual({ id: 1, question: fq('5'), answer: null, entries: [], submitted: false, cadenceHeard: false });
+    expect(first.round).toEqual({ id: 1, question: fq('5'), retry: false, answer: null, entries: [], submitted: false, cadenceHeard: false });
     const second = functionalRoundReducer(first, { type: 'new', question: fq('3', { tonic: 62 }) });
     expect(second.round).toMatchObject({ id: 2, answer: null, cadenceHeard: false });
     expect(second.round?.question.degree).toBe('3');

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { BackspaceIcon, CheckIcon, CrossIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { useI18n } from '../../../core/i18n';
-import { degreeSymbol, type DegreeId } from '../logic/degrees';
-import { Spoken } from './Spoken';
-import { useSpokenDegree } from './useDegreeName';
+import type { DegreeId } from '../logic/degrees';
+import { Spoken } from '../../../core/ui/components/Spoken';
+import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
 
 interface MelodyStripProps {
   /** The degrees of the melody: one slot each. Shown only once answered. */
@@ -34,6 +34,7 @@ interface MelodyStripProps {
 export default function MelodyStrip({ targets, entries, results, onUndo, onStep }: MelodyStripProps) {
   const { t } = useI18n();
   const { length } = targets;
+  const symbol = useDegreeSymbol();
   const spokenDegree = useSpokenDegree();
   // The announcement follows the entries: adjusted while rendering when they change (no effect).
   const [seen, setSeen] = useState(entries);
@@ -49,9 +50,9 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
   if (results) {
     return (
       <div className="flex items-center gap-2 short-landscape:gap-1">
-        <div aria-hidden="true" className="w-20 shrink-0 text-xs leading-5 font-medium text-muted short-landscape:w-18">
-          <p className="truncate">{t('functional.melody.strip')}</p>
-          <p className="truncate">{t('functional.melody.target')}</p>
+        <div aria-hidden="true" className="shrink-0 text-xs leading-5 whitespace-nowrap text-muted short-landscape:max-[40rem]:hidden">
+          <p>{t('functional.melody.strip')}</p>
+          <p>{t('functional.melody.target')}</p>
         </div>
         <ol role="list" aria-label={t('functional.melody.strip')} className="flex min-w-0 flex-1 items-center gap-2 short-landscape:gap-1">
           {entries.map((entry, i) => (
@@ -73,10 +74,10 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
           return (
             <li
               key={i}
-              className={`relative grid h-11 min-w-14 place-items-center rounded-xl border-2 bg-surface px-2 font-display text-2xl font-bold short-landscape:max-w-14 short-landscape:min-w-0 short-landscape:flex-1 short-landscape:px-0.5 short-landscape:text-xl ${entry ? 'border-accent-strong' : 'border-dashed border-line'}`}
+              className={`relative grid h-11 min-w-0 flex-1 place-items-center rounded-chip border-2 bg-surface px-2 text-2xl font-extrabold short-landscape:px-0.5 short-landscape:text-xl ${entry ? 'border-accent-strong' : 'border-dashed border-line'}`}
             >
               {entry ? (
-                <Spoken visible={degreeSymbol(entry)} spoken={spokenDegree(entry)} />
+                <Spoken visible={symbol(entry)} spoken={spokenDegree(entry)} />
               ) : (
                 <>
                   <span aria-hidden="true" className="h-0.5 w-5 rounded-full bg-line" />
@@ -94,7 +95,7 @@ export default function MelodyStrip({ targets, entries, results, onUndo, onStep 
         }}
         aria-disabled={!canUndo}
         aria-label={t('functional.undo')}
-        className="grid size-11 shrink-0 place-items-center rounded-xl border border-line text-xl text-ink transition-colors hover:bg-surface-2 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
+        className="grid size-11 shrink-0 place-items-center rounded-chip border border-line text-xl text-ink transition-colors hover:bg-surface-2 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent"
       >
         <BackspaceIcon />
       </button>
@@ -112,12 +113,13 @@ function AnsweredSlot({ entry, target, right, from, to, onStep }: {
   onStep: () => void;
 }) {
   const { t } = useI18n();
+  const symbol = useDegreeSymbol();
   const spokenDegree = useSpokenDegree();
-  const box = `relative grid h-11 w-full place-items-center rounded-xl border-2 bg-surface font-display text-base leading-none font-bold ${right ? 'border-success' : 'border-danger'}`;
+  const box = `relative grid h-11 w-full place-items-center rounded-chip border-2 bg-surface text-base leading-none font-extrabold ${right ? 'border-success' : 'border-danger'}`;
   const rows = (
     <>
-      <span aria-hidden="true">{degreeSymbol(entry)}</span>
-      <span aria-hidden="true" className="text-muted">{degreeSymbol(target)}</span>
+      <span aria-hidden="true">{symbol(entry)}</span>
+      <span aria-hidden="true" className="text-muted">{symbol(target)}</span>
       {right ? <CheckIcon className="absolute top-0.5 right-0.5 text-xs text-success" /> : <CrossIcon className="absolute top-0.5 right-0.5 text-xs text-danger" />}
     </>
   );

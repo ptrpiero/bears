@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CHROMATIC_DEGREES, degreeSymbol, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
+import { CHROMATIC_DEGREES, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, WIDE_BAND, widePositions } from './levels';
-import { resolutionDegrees, resolutionLabel, resolutionPath, resolutionSpoken } from './resolution';
+import { resolutionPath } from './resolution';
 
 const path = (degree: DegreeId, offset: number, tonic = TONIC_MIN) =>
   resolutionPath({ mode: 'major', degree, midi: tonic + offset, tonic }).map((step) => [step.degree, step.midi - tonic]);
@@ -134,41 +134,5 @@ describe('resolutionPath', () => {
         }
       }
     }
-  });
-});
-
-describe('resolution labels', () => {
-  it('shows a path by its ends and names it with every degree, for every major degree', () => {
-    const expected: Record<string, [string, string]> = {
-      1: ['1', '1'],
-      2: ['2→1', '2, 1'],
-      3: ['3→1', '3, 2, 1'],
-      4: ['4→1', '4, 3, 2, 1'],
-      5: ['5→1', '5, 6, 7, 1'],
-      6: ['6→1', '6, 7, 1'],
-      7: ['7→1', '7, 1'],
-    };
-    for (const degree of DIATONIC_DEGREES) {
-      const degrees = resolutionDegrees('major', degree);
-      expect([resolutionLabel(degrees), resolutionSpoken(degrees)]).toEqual(expected[degree]);
-    }
-  });
-
-  it('shows a minor path by its ends in symbols and names it with the caller\'s spoken degrees', () => {
-    for (const degree of MINOR_DEGREES) {
-      const degrees = resolutionDegrees('minor', degree);
-      const ends = degrees.length > 1 ? `${degreeSymbol(degrees[0]!)}→${degreeSymbol(degrees.at(-1)!)}` : degreeSymbol(degrees[0]!);
-      expect(resolutionLabel(degrees)).toBe(ends);
-      expect(resolutionSpoken(degrees, (d) => `<${d}>`)).toBe(degrees.map((d) => `<${d}>`).join(', '));
-      // Without a speaker the ids are joined as they are.
-      expect(resolutionSpoken(degrees)).toBe(degrees.join(', '));
-    }
-    expect(resolutionLabel(resolutionDegrees('minor', 'b6'))).toContain(degreeSymbol('b6'));
-  });
-
-  it('shows a chromatic path with its accidental: ♯4→1, ♭2→1', () => {
-    expect(resolutionLabel(resolutionDegrees('major', '#4'))).toBe('♯4→1');
-    expect(resolutionLabel(resolutionDegrees('major', 'b2'))).toBe('♭2→1');
-    expect(resolutionSpoken(resolutionDegrees('major', '#4'), (d) => `<${d}>`)).toBe('<#4>, <5>, <1>');
   });
 });

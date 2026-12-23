@@ -1,18 +1,20 @@
 import { useId, useState, type PointerEvent, type ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { cumulativePoints, keyToDate } from '../../../shared/logic/days';
+import { cardClass } from './styles';
 
 /**
  * Building blocks of the statistics sheet, shared by the interval section (`Stats.tsx`) and the functional
- * one (`features/functional/components/FunctionalStats.tsx`): a titled card, a figure tile, the empty card text and the
+ * one (`features/functional/components/FunctionalStats.tsx`): a titled card, a figure tile, a row with
+ * its bar, the empty card and the
  * 30-day `GrowthChart` (presentational: each domain feeds it its own per-day series and its own label for a
  * number of points, so the data of the two domains are never merged).
  */
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
-      <h3 className="mb-3 text-xs font-bold tracking-widest text-muted uppercase">{title}</h3>
+    <section className={`${cardClass} px-4 py-3.5`}>
+      <h3 className="mb-2 text-[1.0625rem] leading-tight font-extrabold">{title}</h3>
       {children}
     </section>
   );
@@ -28,17 +30,40 @@ export function Tile({
   extra?: ReactNode;
 }) {
   return (
-    <div className="relative flex min-w-0 flex-col rounded-2xl border border-line bg-surface px-3 py-3 max-[360px]:px-2">
-      <span className="font-display text-2xl leading-tight font-bold tabular-nums">{value}</span>
-      <span className="text-xs leading-tight font-medium text-muted">{label}</span>
+    <div className={`${cardClass} flex min-w-0 flex-col px-3 pt-3 pb-2.5 max-[360px]:px-2`}>
+      <span className="text-[1.75rem] leading-tight tracking-tight max-[360px]:text-2xl font-extrabold tabular-nums">{value}</span>
+      <span className="text-xs leading-tight font-bold text-muted">{label}</span>
       {extra}
     </div>
   );
 }
 
+/** One item of a "By interval", "By degree" or "By chord" card: its name, a bar and the sample ("3 of 5"). */
+export function ScoreRow({ name, spoken, pct, count, detail }: {
+  name: string;
+  /** What screen readers hear in place of the row. */
+  spoken: string;
+  /** Null when untried: an empty track. */
+  pct: number | null;
+  count: string;
+  /** A line under the bar. */
+  detail?: string;
+}) {
+  return (
+    <li aria-label={spoken} className="grid min-h-8.5 grid-cols-[4rem_1fr_auto] items-center gap-x-2.5 text-[0.9375rem]">
+      <span aria-hidden="true" className="truncate font-bold">{name}</span>
+      <span aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-surface-2">
+        {pct !== null && <span className="block h-full rounded-full bg-accent-strong" style={{ width: `${Math.max(pct, 2)}%` }} />}
+      </span>
+      <span aria-hidden="true" className="min-w-17 text-right text-sm font-extrabold whitespace-nowrap tabular-nums">{count}</span>
+      {detail && <span aria-hidden="true" className="col-span-2 col-start-2 min-w-0 pb-1.5 text-xs text-muted">{detail}</span>}
+    </li>
+  );
+}
+
 export function Empty() {
   const { t } = useI18n();
-  return <p className="py-6 text-center text-sm text-muted">{t('stats.empty')}</p>;
+  return <p className={`${cardClass} px-4 py-8 text-center text-sm text-muted`}>{t('stats.empty')}</p>;
 }
 
 /** One day of a chart series: `points` of that day (not cumulative); `attempts` > 0 when practised. */
@@ -50,7 +75,7 @@ export interface ChartDay {
 
 const MIN_CHART_DAYS = 2;
 
-/* Internal size of the chart: the SVG stretches in width, the strokes stay 2px. */
+/* Internal size of the chart: the SVG stretches in width, the strokes keep their width. */
 const W = 300;
 const H = 100;
 const PAD_TOP = 6;
@@ -92,8 +117,8 @@ function Chart({ series, label }: { series: readonly ChartDay[]; label: (points:
   return (
     <Card title={t('stats.month')}>
       <>
-          <p className="-mt-1 mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums" aria-hidden="true">
-            <span className="font-display text-lg font-bold">{label(values[shown] ?? 0)}</span>
+          <p className="mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums" aria-hidden="true">
+            <span className="text-lg font-extrabold">{label(values[shown] ?? 0)}</span>
             {active !== null && point && (
               <span className="text-sm text-muted">{active === last ? t('stats.today') : dateLabel(point.key)}</span>
             )}
@@ -119,7 +144,7 @@ function Chart({ series, label }: { series: readonly ChartDay[]; label: (points:
                 d={line}
                 fill="none"
                 stroke="var(--accent-strong)"
-                strokeWidth={2}
+                strokeWidth={4}
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
@@ -129,7 +154,7 @@ function Chart({ series, label }: { series: readonly ChartDay[]; label: (points:
               <span className="absolute inset-y-0 w-px bg-line" style={{ left: `${xPct(shown)}%` }} />
             )}
             <span
-              className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-strong ring-2 ring-surface"
+              className="absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-surface bg-accent-strong"
               style={{ left: `${xPct(shown)}%`, top: `${yPct(values[shown] ?? 0)}%` }}
             />
           </div>
@@ -137,7 +162,8 @@ function Chart({ series, label }: { series: readonly ChartDay[]; label: (points:
             <span>{dateLabel(series[0]!.key)}</span>
             <span>{t('stats.today')}</span>
           </div>
-          <table className="sr-only">
+          {/* A table keeps its height when visually hidden: the box around it does not. */}
+          <div className="sr-only"><table>
             <caption>{t('stats.month')}</caption>
             <thead>
               <tr>
@@ -155,7 +181,7 @@ function Chart({ series, label }: { series: readonly ChartDay[]; label: (points:
                 ) : null,
               )}
             </tbody>
-          </table>
+          </table></div>
       </>
     </Card>
   );

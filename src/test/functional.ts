@@ -113,7 +113,7 @@ export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../features/functional/
 export { isDiatonic, MIN_CUSTOM_DEGREES, type DegreeId, type Mode } from '../features/functional/logic/degrees';
 export { voiceCadence } from '../features/functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../features/functional/logic/timeline';
-export { resolutionDegrees, resolutionLabel, resolutionSpoken } from '../features/functional/logic/resolution';
+export { resolutionDegrees } from '../features/functional/logic/resolution';
 export { LEVEL_DOWN_MIN_WRONG, LEVEL_DOWN_WINDOW, MASTERY_MIN_ANSWERS, MASTERY_MIN_PER_POSITION, MASTERY_MIN_RIGHT, MASTERY_WINDOW } from '../features/functional/logic/mastery';
 export { ALPHA as ADAPTIVE_ALPHA, CONFUSION_LAST, degreeKey as adaptiveKey, PRIOR as ADAPTIVE_PRIOR, scoreOf as adaptiveScoreOf } from '../features/functional/logic/adaptive';
 export { MAX_DEGREE_REPEATS } from '../features/functional/logic/question';
@@ -122,3 +122,4 @@ export { MAX_DEGREE_REPEATS } from '../features/functional/logic/question';
 export function degreeSymbol(degree: string): string {
   return symbolOf(degree as DegreeId);
 }
+export { degreeFunction } from '../features/functional/logic/notation';

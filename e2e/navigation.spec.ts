@@ -1,8 +1,8 @@
 import { test, expect } from './fixtures';
-import { en } from './helpers';
+import { en, expectNotCovered } from './helpers';
 import { home } from './pages/home';
 
-const PAGES = [en['pager.tuner'], en['pager.train'], en['pager.piano']];
+const PAGES = [en['pager.train'], en['pager.tuner'], en['pager.piano']];
 
 test.describe('home pager @layout', () => {
   test('coming back from an exercise opens the Training page', async ({ page, seed }) => {
@@ -10,7 +10,7 @@ test.describe('home pager @layout', () => {
     await page.goto('/');
     const h = home(page);
     await h.start();
-    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     await h.tab(en['pager.piano']).click();
     await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
@@ -21,7 +21,7 @@ test.describe('home pager @layout', () => {
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
   });
 
-  test('opens on Intervals; arrows, Home and End reach the last page', async ({ page, seed }) => {
+  test('opens on Training; arrows, Home and End reach the last page', async ({ page, seed }) => {
     await seed();
     await page.goto('/');
     const h = home(page);
@@ -34,13 +34,15 @@ test.describe('home pager @layout', () => {
       await expect(h.panel(label)).toBeInViewport({ ratio: 0.9 });
     };
     await page.keyboard.press('ArrowRight');
+    await expectOn(en['pager.tuner']);
+    await page.keyboard.press('End');
     await expectOn(en['pager.piano']);
     await page.keyboard.press('ArrowRight');
     await expectOn(en['pager.piano']);
     await page.keyboard.press('ArrowLeft');
-    await expectOn(en['pager.train']);
-    await page.keyboard.press('Home');
     await expectOn(en['pager.tuner']);
+    await page.keyboard.press('Home');
+    await expectOn(en['pager.train']);
     await page.keyboard.press('End');
     await expectOn(en['pager.piano']);
   });
@@ -79,7 +81,7 @@ test.describe('home pager @layout', () => {
       await expect
         .poll(() =>
           h.tab(label).evaluate((tab) => {
-            const indicator = tab.parentElement?.querySelector<HTMLElement>(':scope > span[aria-hidden]:has(> span)');
+            const indicator = tab.parentElement?.querySelector<HTMLElement>(':scope > span[aria-hidden]');
             if (!indicator) return Number.NaN;
             const centre = (el: Element) => {
               const box = el.getBoundingClientRect();
@@ -121,5 +123,28 @@ test.describe('home pager @layout', () => {
     await expect(h.degreesChoice).toBeVisible();
     expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(stored);
     expect(new URL(page.url()).search).toBe('?degrees=off');
+  });
+});
+
+test.describe('home help bubble @layout', () => {
+  test('stays whole inside the screen, over the page, and gives the focus back', async ({ page, seed }) => {
+    await seed();
+    await page.goto('/');
+    const h = home(page);
+    const help = h.training.getByRole('button', { name: en['help.open'] });
+    for (const width of [null, 320]) {
+      if (width) await page.setViewportSize({ width, height: 640 });
+      await help.click();
+      const bubble = h.training.getByText(en['start.goal.choose']);
+      await expect(bubble).toBeInViewport({ ratio: 1 });
+      await expectNotCovered(bubble);
+      const box = (await bubble.boundingBox())!;
+      const right = await page.evaluate(() => document.documentElement.clientWidth);
+      expect(box.x).toBeGreaterThanOrEqual(12);
+      expect(box.x + box.width).toBeLessThanOrEqual(right - 12);
+      await page.keyboard.press('Escape');
+      await expect(bubble).toHaveCount(0);
+      await expect(help).toBeFocused();
+    }
   });
 });

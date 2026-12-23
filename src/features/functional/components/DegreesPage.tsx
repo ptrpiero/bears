@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { useI18n } from '../../../core/i18n';
-import { useSpokenDegree } from './useDegreeName';
-import OptionSheet from '../../../core/ui/components/OptionSheet';
-import StartButton from '../../../core/ui/components/StartButton';
-import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/icons';
-import { SetupChip, SetupDetails, setupSection } from '../../../core/ui/components/SetupDetails';
-import { PracticeToggle, SingSetup } from '../../../core/ui/components/PracticeChoice';
 import type { Practice, Settings } from '../../../core/settings/logic/settings';
-import CustomDegreesSheet from './CustomDegreesSheet';
+import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/icons';
+import OptionList from '../../../core/ui/components/OptionList';
+import { MicSupport, PracticeToggle, VoiceChip } from '../../../core/ui/components/PracticeChoice';
+import { SetupChip, SetupDetails } from '../../../core/ui/components/SetupDetails';
+import SetupSheet from '../../../core/ui/components/SetupSheet';
+import StartButton from '../../../core/ui/components/StartButton';
+import CustomDegrees from './CustomDegrees';
+import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import type { CustomSet, FunctionalData } from '../logic/data';
 import { hasAltered, type DegreeId } from '../logic/degrees';
-import type { CustomSet } from '../logic/data';
+import { nextLevelProgress } from '../logic/mastery';
+import { singNextLevelProgress } from '../logic/sing';
 import {
   CHORD_LEVEL_IDS,
   CHORD_LEVELS,
@@ -29,9 +32,9 @@ import {
   type MelodyLevel,
 } from '../logic/levels';
 
-type Sheet = 'exercise' | 'melody' | 'chord' | 'level' | 'custom';
-
 interface DegreesPageProps {
+  /** Says how close the next level is. */
+  data: FunctionalData;
   /** The chosen level (the functional store's). */
   level: number;
   onLevelChange: (level: number) => void;
@@ -55,20 +58,21 @@ interface DegreesPageProps {
 }
 
 /**
- * The Start screen of the Degrees exercises, built like Training's `Start`: the Listen / Sing cards (they never start the
- * microphone, Start does), Start, one sentence on what the chosen exercise asks, the chips that open the sheets and, in
- * Sing, the voices (`SingSetup`). It keeps no state besides the open sheet: the choices live in the functional store.
+ * The Start screen of the In key exercises, built like the intervals' `Start`: Start, Listen / Sing, one chip that sums the
+ * setup up ("Single note · Major · Level 2") and opens it, the voice in Sing and the progress line. It keeps no state
+ * besides the open sheet: the choices live in the functional store.
  *
- * - "Exercise" (Listen only: Sing has neither melodies nor chords) opens the three kinds, each with a short example:
- *   single note, melody, chords. Choosing melody or chords applies its first level and opens that kind's own sheet, as
- *   "Custom" does among the levels: the melody levels hint their notes ("3 notes · Leaps"), the chord levels their chords as
- *   Roman numerals ("I IV V · Inversions"; screen readers hear the roots, "1, 4, 5").
- * - The level chip's sheet hints the degrees as numbers (`degreesHint`), plus one word for a
- *   minor or wide-register level. A chord level gives the chords and the mode on its own, so with chords it is hidden.
- * - "Custom" closes the level list (#139, decision D33): choosing it, also when it already is the level, makes the custom
- *   set the level asked and opens `CustomDegreesSheet`; a numbered level switches it off but keeps the degrees.
+ * The setup sheet, in the order the choices narrow:
+ * - the kind (Listen only: Sing has neither melodies nor chords), each with a short example; melody and chords start from
+ *   their first level and show their own list: the melody levels hint their notes ("3 notes · Leaps"), the chord levels
+ *   their chords as Roman numerals ("I IV V · Inversions"; screen readers hear the roots, "1, 4, 5");
+ * - the level, whose hints are the degrees as numbers (`degreesHint`), plus one word for a minor or wide-register level.
+ *   A chord level gives the chords and the mode on its own, so with chords this list is hidden;
+ * - "Custom" closes the level list (#139, decision D33): choosing it makes the custom set the level asked and shows its
+ *   degrees; a numbered level switches it off but keeps the degrees.
  */
 export default function DegreesPage({
+  data,
   level,
   onLevelChange,
   custom,
@@ -85,13 +89,13 @@ export default function DegreesPage({
 }: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
-  const [sheet, setSheet] = useState<Sheet | null>(null);
-  // Closes only the given sheet: picking "Custom", "Melody" or "Chords" opens the next sheet as it closes.
-  const closeSheet = (which: Sheet) => setSheet((s) => (s === which ? null : s));
+  const symbol = useDegreeSymbol();
+  const [setupOpen, setSetupOpen] = useState(false);
   const melodyName = (m: MelodyLevel) => t('functional.melody.n', { n: m });
   const chordName = (c: ChordLevel) => t('functional.chords.n', { n: c });
-  const chords = practice === 'choose' && chord !== null;
-  const kind = chord !== null ? 'chord' : melody !== null ? 'melody' : 'single';
+  const sing = practice === 'sing';
+  // Sing asks single notes only: a melody or chord level chosen in Listen waits there.
+  const kind = sing ? 'single' : chord !== null ? 'chord' : melody !== null ? 'melody' : 'single';
   // One word after the chords tells C4 (inversions) and C5 (minor) apart.
   const chordHint = (c: ChordLevel, chordList: string) => {
     const { mode, inversions } = CHORD_LEVELS[c];
@@ -118,105 +122,98 @@ export default function DegreesPage({
   const levelOption = (value: string, label: string, spec: FunctionalLevelSpec) => ({
     value,
     label,
-    hint: levelHint(spec, degreesHint(spec.degrees)),
+    hint: levelHint(spec, degreesHint(spec.degrees, symbol)),
     ...(hasAltered(spec.degrees) && { hintSpoken: spokenHint(spec) }),
   });
+  const { mode } = kind === 'chord' && chord !== null ? CHORD_LEVELS[chord] : customActive ? customLevel : FUNCTIONAL_LEVELS[playableLevel(level)];
+  const kindName = kind === 'chord' && chord !== null ? chordName(chord) : kind === 'melody' && melody !== null ? melodyName(melody) : t('functional.kind.single');
+  const summary = [t(`functional.mode.${mode}`), ...(kind === 'chord' ? [] : [customActive ? t('level.custom') : levelName(level)])].join(' · ');
+  // Melodies and chords make no level offer: there is no next level to be near to.
+  const progress = customActive || kind !== 'single' ? null : sing ? singNextLevelProgress(data.sung?.recent ?? [], level) : nextLevelProgress(data.recent, level);
   return (
-    <section aria-labelledby="degrees-title" className={setupSection}>
+    <section aria-labelledby="degrees-title" className="contents">
       <h2 id="degrees-title" className="sr-only">
         {t('functional.title')}
       </h2>
 
-      <PracticeToggle value={practice} onChange={onPracticeChange} />
-
       <StartButton onStart={onStart} />
 
-      <SetupDetails goal={t(`functional.goal.${practice === 'sing' ? 'sing' : kind === 'single' ? 'choose' : kind}`)}>
-        <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={t('start.currentSettings')}>
-          {practice === 'choose' && (
-            <SetupChip label={t('functional.exercise')} onClick={() => setSheet('exercise')}>
-              {chord !== null ? chordName(chord) : melody !== null ? melodyName(melody) : t('functional.kind.single')}
-            </SetupChip>
-          )}
-          {!chords && (
-            <SetupChip onClick={() => setSheet('level')}>
-              {customActive ? t('level.custom') : levelName(level)}
-            </SetupChip>
-          )}
-        </div>
-        {practice === 'sing' && <SingSetup voices={voices} onChange={onVoicesChange} />}
+      <SetupDetails
+        practice={<PracticeToggle value={practice} onChange={onPracticeChange} />}
+        title={summary}
+        chip={(
+          <SetupChip label={t('functional.exercise')} onClick={() => setSetupOpen(true)}>
+            {kindName}
+            {/* On large screens the title beside it says the rest. */}
+            <span className="lg:sr-only"> · {summary}</span>
+          </SetupChip>
+        )}
+        extra={sing && <VoiceChip voices={voices} onChange={onVoicesChange} />}
+        progress={progress}
+      >
+        {sing && <MicSupport />}
       </SetupDetails>
 
-      <OptionSheet
-        open={sheet === 'level'}
-        title={t('start.level')}
-        value={customActive ? 'custom' : String(level)}
-        options={[
-          ...FUNCTIONAL_LEVEL_IDS.map((l) => levelOption(String(l), levelName(l), FUNCTIONAL_LEVELS[l])),
-          levelOption('custom', t('level.custom'), customLevel),
-        ]}
-        onSelect={(v) => {
-          if (v === 'custom') {
-            onCustomChange(customDegrees);
-            setSheet('custom');
-            return;
-          }
-          const next = Number(v);
-          if (isFunctionalLevel(next) && (next !== level || customActive)) onLevelChange(next);
-        }}
-        onClose={() => closeSheet('level')}
-      />
-
-      <CustomDegreesSheet open={sheet === 'custom'} selected={customDegrees} onChange={onCustomChange} onClose={() => closeSheet('custom')} />
-
-      <OptionSheet
-        open={sheet === 'exercise'}
-        title={t('functional.exercise')}
-        value={kind}
-        options={[
-          { value: 'single', label: t('functional.kind.single'), hint: '5', icon: <NoteIcon /> },
-          { value: 'melody', label: t('functional.kind.melody'), hint: '5 4 3', icon: <MelodyIcon /> },
-          { value: 'chord', label: t('functional.kind.chord'), hint: 'I IV V', hintSpoken: '1, 4, 5', icon: <ChordIcon /> },
-        ]}
-        onSelect={(v) => {
-          if (v === 'single') onMelodyChange(null);
-          else if (v === 'melody') {
-            if (kind !== 'melody') onMelodyChange(MELODY_LEVEL_IDS[0]);
-            setSheet('melody');
-          } else {
-            if (kind !== 'chord') onChordChange(CHORD_LEVEL_IDS[0]);
-            setSheet('chord');
-          }
-        }}
-        onClose={() => closeSheet('exercise')}
-      />
-      <OptionSheet
-        open={sheet === 'melody'}
-        title={t('functional.kind.melody')}
-        value={String(melody)}
-        options={MELODY_LEVEL_IDS.map((m) => ({ value: String(m), label: melodyName(m), hint: melodyHint(m) }))}
-        onSelect={(v) => {
-          const next = Number(v);
-          if (isMelodyLevel(next)) onMelodyChange(next);
-        }}
-        onClose={() => closeSheet('melody')}
-      />
-      <OptionSheet
-        open={sheet === 'chord'}
-        title={t('functional.kind.chord')}
-        value={String(chord)}
-        options={CHORD_LEVEL_IDS.map((c) => ({
-          value: String(c),
-          label: chordName(c),
-          hint: chordHint(c, chordLevelHint(c)),
-          hintSpoken: chordHint(c, CHORD_LEVELS[c].roots.map(spokenDegree).join(', ')),
-        }))}
-        onSelect={(v) => {
-          const next = Number(v);
-          if (isChordLevel(next)) onChordChange(next);
-        }}
-        onClose={() => closeSheet('chord')}
-      />
+      <SetupSheet open={setupOpen} onClose={() => setSetupOpen(false)}>
+        {!sing && (
+          <OptionList
+            title={t('functional.kind')}
+            value={kind}
+            options={[
+              { value: 'single', label: t('functional.kind.single'), hint: symbol('5'), hintSpoken: '5', icon: <NoteIcon /> },
+              { value: 'melody', label: t('functional.kind.melody'), hint: (['5', '4', '3'] as const).map(symbol).join(' '), hintSpoken: '5, 4, 3', icon: <MelodyIcon /> },
+              { value: 'chord', label: t('functional.kind.chord'), hint: 'I IV V', hintSpoken: '1, 4, 5', icon: <ChordIcon /> },
+            ]}
+            onSelect={(v) => {
+              if (v === 'single') onMelodyChange(null);
+              else if (v === 'melody') onMelodyChange(MELODY_LEVEL_IDS[0]);
+              else onChordChange(CHORD_LEVEL_IDS[0]);
+            }}
+          />
+        )}
+        {kind === 'melody' && (
+          <OptionList
+            title={t('functional.kind.melody')}
+            value={String(melody)}
+            options={MELODY_LEVEL_IDS.map((m) => ({ value: String(m), label: melodyName(m), hint: melodyHint(m) }))}
+            onSelect={(v) => {
+              const next = Number(v);
+              if (isMelodyLevel(next)) onMelodyChange(next);
+            }}
+          />
+        )}
+        {kind === 'chord' ? (
+          <OptionList
+            title={t('functional.kind.chord')}
+            value={String(chord)}
+            options={CHORD_LEVEL_IDS.map((c) => ({
+              value: String(c),
+              label: chordName(c),
+              hint: chordHint(c, chordLevelHint(c)),
+              hintSpoken: chordHint(c, CHORD_LEVELS[c].roots.map(spokenDegree).join(', ')),
+            }))}
+            onSelect={(v) => {
+              const next = Number(v);
+              if (isChordLevel(next)) onChordChange(next);
+            }}
+          />
+        ) : (
+          <OptionList
+            title={t('start.level')}
+            value={customActive ? 'custom' : String(level)}
+            options={[
+              ...FUNCTIONAL_LEVEL_IDS.map((l) => levelOption(String(l), levelName(l), FUNCTIONAL_LEVELS[l])),
+              levelOption('custom', t('level.custom'), customLevel),
+            ]}
+            onSelect={(v) => {
+              const next = Number(v);
+              if (v === 'custom') onCustomChange(customDegrees);
+              else if (isFunctionalLevel(next)) onLevelChange(next);
+            }}
+          />
+        )}
+        {kind !== 'chord' && customActive && <CustomDegrees selected={customDegrees} onChange={onCustomChange} />}
+      </SetupSheet>
     </section>
   );
 }

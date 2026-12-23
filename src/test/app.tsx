@@ -15,8 +15,13 @@ export function renderApp() {
   return { user, ...view };
 }
 
-/** The name of a setup chip: its value, then what it holds ("Level 1 · 3 intervals"); `label`: the setting it names. */
-export const chipName = (value: string, label?: string) => new RegExp(`^${label ? `${escapeRegExp(label)}: ` : ''}${escapeRegExp(value)}( |$)`);
+/** The name of the setup chip of a Start screen when it says `value` ("Exercise: Single note · Major · Level 2"). */
+export const chipName = (value: string) => new RegExp(`^${escapeRegExp(en['functional.exercise'])}: (.* · )?${escapeRegExp(value)}( ·|$)`);
+
+/** A list of the open setup sheet, by its title ("Level", "Direction"…). */
+export function setupList(title: string) {
+  return within(within(dialog(en['functional.exercise'])).getByRole('radiogroup', { name: title }));
+}
 
 /** A page of the home pager, by its tab label. */
 export function homePage(label: string): HTMLElement {
@@ -48,7 +53,26 @@ export function degreeKey(degree: string): HTMLElement {
   });
 }
 
-/** A header button (statistics, themes, settings). */
+const ANSWER_GROUPS = ['functional.answers.group', 'functional.answers.compare', 'functional.chord.group', 'functional.chord.compare'] as const;
+
+/** What the keys of the degree row show, without the words under the numerals ("home", "you", "it was"). */
+export function keyNumerals(): (string | null | undefined)[] {
+  return within(screen.getByRole('group', { name: new RegExp(`^(${ANSWER_GROUPS.map((key) => escapeRegExp(en[key])).join('|')})$`) }))
+    .getAllByRole('button')
+    .map((key) => key.firstElementChild?.textContent);
+}
+
+/** The button that plays the way home after an answer ("Hear 5 return home"), also while it plays. */
+export function resolutionButton(): HTMLElement {
+  return screen.getByRole('button', { name: new RegExp(`^(${escapeRegExp(en['functional.resolution']).replace('\\{degree\\}', '.+')}|${escapeRegExp(en['functional.resolution.home'])})`) });
+}
+
+/** The banner of a level offer, or null. */
+export function levelOffer(): HTMLElement | null {
+  return screen.queryByRole('button', { name: en['exercise.suggestionDismiss'] })?.closest<HTMLElement>('[role="status"]') ?? null;
+}
+
+/** A header button (statistics, settings). */
 export function headerButton(label: string): HTMLElement {
   return within(screen.getByRole('banner')).getByRole('button', { name: label });
 }
@@ -58,12 +82,14 @@ export function dialog(title: string): HTMLElement {
   return screen.getByRole('dialog', { name: title });
 }
 
-/**
- * A listening answer button. Its name is the visible text (short label, semitones) followed by the
- * full interval name, which is unique among the answers.
- */
+/** The listening answers: "Choose the interval" until the answer, "Listen to the intervals" after it. */
+export function answerGroup(): HTMLElement {
+  return screen.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['answers.group'])}|${escapeRegExp(en['answers.compare'])})$`) });
+}
+
+/** A listening answer button, by the full interval name, which is unique among the answers and always in its name. */
 export function answerButton(id: IntervalId): HTMLElement {
-  return within(screen.getByRole('group', { name: en['answers.group'] })).getByRole('button', {
+  return within(answerGroup()).getByRole('button', {
     name: new RegExp(t(`interval.${id}.name`)),
   });
 }

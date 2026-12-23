@@ -12,7 +12,8 @@ test.describe('Degrees start page @layout', () => {
 
     await degrees.chip(1).click();
     await page.getByRole('radio', { name: new RegExp(t('level.n', { n: 3 })) }).check({ force: true });
-    await expect(degrees.chip(3)).toBeVisible();
+    await degrees.closeSetup();
+    await expect(degrees.chip(3)).toBeFocused();
 
     await page.reload();
     const again = await openDegrees(page);

@@ -4,27 +4,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cadenceTimbre } from '../../../core/audio/envelope';
 import { dayKey } from '../../../shared/logic/days';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, dialog, headerButton, renderApp } from '../../../test/app';
+import { degreeGroup, degreeKey, degreesStart, dialog, headerButton, keyNumerals, renderApp, resolutionButton, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import {
   FUNCTIONAL_KEY,
   loadFunctional,
   NARROW_RANGE,
   RESOLUTION_TRIAD_OFFSETS,
-  resolutionDegrees,
-  resolutionSpoken,
   rightAnswer,
   voiceCadence,
   WIDE_RANGE,
   wrongAnswer,
 } from '../../../test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
-import { en, t } from '../../../test/i18n';
+import { keyNote } from '../../../core/i18n/format';
+import { en, keyNames, t } from '../../../test/i18n';
 import { pwa } from '../../../test/pwa';
 import { seedFunctional, seedSettings, TEST_NOW } from '../../../test/seed';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const cadenceButton = () => button(new RegExp(`^${en['functional.cadence']}`));
+/** The chip names the key it plays: "Hear the key: Key of C major". */
+const cadenceName = `${en['functional.cadence']}: ${t('functional.key.major', { note: keyNote(60, 'major', 'en').spoken })}`;
 const noteButton = () => button(new RegExp(`^${en['functional.note']}`));
 const next = () => button(new RegExp(en['exercise.next']));
 const skip = () => button(new RegExp(en['exercise.skip']));
@@ -38,12 +39,8 @@ const sessionScore = (correct: number, answered: number) =>
   within(screen.getByRole('region', { name: en['functional.question'] })).getByText(`${correct}/${answered}`, { exact: false });
 
 const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
-/** "Resolution 4, 3, 2, 1", whatever the path. */
-const resolutionName = new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `);
-const resolutionButton = () => button(resolutionName);
-/** The resolution button's name for the path of a major `degree`: "Resolution 3, 2, 1". */
-const resolutionOf = (degree: Parameters<typeof resolutionDegrees>[1]) =>
-  t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('major', degree)) });
+/** The resolution button's name after a question on `degree`: "Hear 3 return home". */
+const resolutionOf = (degree: string) => t('functional.resolution', { degree });
 /** The key lit as sounding (`aria-current`), if any. */
 const litKeys = () => within(degreeGroup()).queryAllByRole('button', { current: true });
 /** Waits for the first highlight timer: the key of `degree` lit, alone. */
@@ -93,10 +90,8 @@ describe('Degrees exercise', () => {
     functionalQuestions.push(fq('3'));
     await startDegrees();
     const keys = within(degreeGroup()).getAllByRole('button');
-    expect(keys.map((key) => key.textContent)).toEqual(['1', '3', '5']);
-    expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(
-      ['1', '3', '5'].map((degree) => t('functional.degree', { degree })),
-    );
+    expect(keyNumerals()).toEqual(['1', '3', '5']);
+    expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual(keyNames(['1', '3', '5']));
     // Of the seven slots, the four degrees outside level 1 are empty: no button, nothing for screen readers.
     expect(7 - keys.length).toBe(4);
     for (const degree of ['2', '4', '6', '7']) {
@@ -110,7 +105,7 @@ describe('Degrees exercise', () => {
     functionalQuestions.push(fq('7'));
     await startDegrees();
     expect(functionalQuestions.lastCall().level).toBe(3);
-    expect(within(degreeGroup()).getAllByRole('button').map((key) => key.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    expect(keyNumerals()).toEqual(['1', '2', '3', '4', '5', '6', '7']);
   });
 
   it('asks level 4 in the wide band and logs whether the note lay below or at or above the tonic', async () => {
@@ -154,8 +149,9 @@ describe('Degrees exercise', () => {
     await user.click(degreeKey('5'));
 
     expect(visible(en['exercise.wrong'])).toBeInTheDocument();
-    expect(visible(was('3'))).toBeInTheDocument();
-    expect(liveRegionOf(visible(chosen('5')))).toHaveAttribute('aria-live', 'polite');
+    const live = liveRegionOf(visible(en['exercise.wrong']));
+    expect(live).toHaveAttribute('aria-live', 'polite');
+    expect(live).toHaveTextContent(`${was('3')} ${chosen('5')}`);
     expect(degreeKey('3')).toHaveAccessibleName(t('functional.degree', { degree: '3' }) + en['answers.correctSuffix']);
     expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.wrongSuffix']);
     expect(sessionScore(0, 1)).toBeInTheDocument();
@@ -201,7 +197,7 @@ describe('Degrees exercise', () => {
     expect(functionalQuestions.lastCall().recent).toEqual(['5']);
   });
 
-  it('replays change nothing: Cadence plays the cadence only, Note the note only, before and after the answer', async () => {
+  it('replays change nothing: Cadence plays the cadence only, Note the note only, Replay both', async () => {
     const question = fq('5');
     functionalQuestions.push(question);
     const user = await startDegrees();
@@ -210,17 +206,10 @@ describe('Degrees exercise', () => {
     expect(lastSchedule()?.[0]).toEqual(notes.cadence(question, settings));
     await user.click(noteButton());
     expect(lastSchedule()?.[0]).toEqual(notes.note(question, settings));
+    await user.click(button(en['exercise.replay']));
+    expect(lastSchedule()?.[0]).toEqual(notes.round(question, settings));
     expect(localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
-
-    await user.click(degreeKey('5'));
-    const saved = localStorage.getItem(FUNCTIONAL_KEY);
-    const calls = engine.playSchedule.mock.calls.length;
-    await user.click(cadenceButton());
-    await user.click(noteButton());
-    expect(engine.playSchedule).toHaveBeenCalledTimes(calls + 2);
-    expect(lastSchedule()?.[0]).toEqual(notes.note(question, settings));
-    expect(localStorage.getItem(FUNCTIONAL_KEY)).toBe(saved);
-    expect(sessionScore(1, 1)).toBeInTheDocument();
+    expect(sessionScore(0, 0)).toBeInTheDocument();
     expect(functionalQuestions.calls).toHaveLength(1);
   });
 
@@ -250,30 +239,30 @@ describe('Degrees exercise', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('answering stops what is playing; a cadence cut short plays again before the note', async () => {
-    const question = fq('5');
-    functionalQuestions.push(question);
+  it('answering stops what is playing, and the outcome takes the place of the question', async () => {
+    seedSettings({ autoPlay: true });
+    functionalQuestions.push(fq('5'));
     const user = await startDegrees();
     engine.stopAll.mockClear();
     await user.click(degreeKey('3'));
     expect(engine.stopAll).toHaveBeenCalled();
-    expect(cadenceButton()).toHaveAccessibleName(en['functional.cadence']);
-    await user.click(noteButton());
-    expect(lastSchedule()?.[0]).toEqual(notes.round(question, settings));
+    for (const name of [en['functional.cadence'], en['functional.note'], en['exercise.replay']]) {
+      expect(screen.queryByRole('button', { name: new RegExp(`^${name}`) })).toBeNull();
+    }
   });
 
   it('going to the background stops the audio; Note then plays the cadence again before the note', async () => {
     const question = fq('3');
     functionalQuestions.push(question);
     const user = await startDegrees();
-    expect(cadenceButton()).toHaveAccessibleName(t('exercise.playing', { label: en['functional.cadence'] }));
+    expect(cadenceButton()).toHaveAccessibleName(t('exercise.playing', { label: cadenceName }));
     engine.stopAll.mockClear();
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(engine.stopAll).toHaveBeenCalled();
-    expect(cadenceButton()).toHaveAccessibleName(en['functional.cadence']);
+    expect(cadenceButton()).toHaveAccessibleName(cadenceName);
 
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     await user.click(noteButton());
@@ -289,7 +278,7 @@ describe('Degrees exercise', () => {
     const user = await startDegrees();
     await user.click(noteButton());
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     await user.click(degreesStart());
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -298,7 +287,7 @@ describe('Degrees exercise', () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
     engine.stopAll.mockClear();
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
 
     expect(engine.stopAll).toHaveBeenCalled();
     expect(localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
@@ -306,7 +295,7 @@ describe('Degrees exercise', () => {
     expect(screen.queryByRole('heading', { name: en['functional.question'] })).toBeNull();
   });
 
-  it('the header logo is a Home button during the exercise', async () => {
+  it('Home after an answer keeps it', async () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
     await user.click(degreeKey('5'));
@@ -319,7 +308,7 @@ describe('Degrees exercise', () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
     await user.click(degreeKey('5'));
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     await user.click(degreesStart());
     expect(sessionScore(0, 0)).toBeInTheDocument();
   });
@@ -329,14 +318,15 @@ describe('Degrees exercise', () => {
     const user = await startDegrees();
     pwa.newVersion();
     expect(screen.queryByRole('button', { name: en['update.reload'] })).toBeNull();
-    await user.click(button(en['exercise.home']));
+    await user.click(button(en['app.homeLabel']));
     expect(screen.getByRole('button', { name: en['update.reload'] })).toBeInTheDocument();
   });
 
-  it('Stats opens on Degrees during the exercise', async () => {
+  it('Stats opens on Degrees after the exercise', async () => {
     functionalQuestions.push(fq('5'));
     const user = await startDegrees();
     await user.click(degreeKey('5'));
+    await user.click(button(en['app.homeLabel']));
     await user.click(headerButton(en['stats.open']));
     const stats = within(dialog(en['stats.title']));
     expect(stats.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
@@ -364,11 +354,8 @@ describe('Degrees exercise', () => {
       const triad = RESOLUTION_TRIAD_OFFSETS.major!.map((offset) => 60 + offset);
       expect(scheduled?.map((n) => n.midi)).toEqual([64, 62, 60, ...triad]);
       await expectLit('3');
-      expect(cadenceButton()).toHaveAccessibleName(en['functional.cadence']);
-      expect(noteButton()).toHaveAccessibleName(en['functional.note']);
 
       expect(resolutionButton()).toHaveAccessibleName(t('exercise.playing', { label: resolutionOf('3') }));
-      expect(resolutionButton()).toHaveTextContent('3→1');
       // The button is not part of the announced feedback.
       expect(liveRegionOf(visible(was('3')))).not.toContainElement(resolutionButton());
     });
@@ -400,16 +387,14 @@ describe('Degrees exercise', () => {
       expect(degreeKey('5')).toHaveAccessibleName(t('functional.degree', { degree: '5' }) + en['answers.correctSuffix']);
       expect(degreeKey('3')).toHaveAccessibleName(t('functional.degree', { degree: '3' }) + en['answers.wrongSuffix']);
       expect(resolutionButton()).toHaveAccessibleName(t('exercise.playing', { label: resolutionOf('5') }));
-      expect(resolutionButton()).toHaveTextContent('5→1');
     });
 
-    it('the tonic resolves to itself: the button shows 1 alone', async () => {
+    it('the tonic resolves to itself: the button plays home', async () => {
       seedSettings({ autoPlay: false });
       functionalQuestions.push(fq('1'));
       const user = await startDegrees();
       await user.click(degreeKey('1'));
-      expect(resolutionButton()).toHaveAccessibleName(resolutionOf('1'));
-      expect(resolutionButton()).toHaveTextContent(/^1$/);
+      expect(resolutionButton()).toHaveAccessibleName(en['functional.resolution.home']);
     });
 
     it('with autoPlay off nothing plays by itself; the button plays the resolution, with its playing state', async () => {
@@ -432,25 +417,12 @@ describe('Degrees exercise', () => {
       expect(sessionScore(0, 1)).toBeInTheDocument();
     });
 
-    it('Cadence, Note, the background and Next stop it and clear the lit key and the playing state', async () => {
-      const question = fq('3');
-      functionalQuestions.push(question, fq('5', { tonic: 63 }));
+    it('the background and Next stop it and clear the lit key and the playing state', async () => {
+      functionalQuestions.push(fq('3'), fq('5', { tonic: 63 }));
       const user = await startDegrees();
       await user.click(degreeKey('3'));
       await expectLit('3');
 
-      await user.click(cadenceButton());
-      expect(lastSchedule()?.[0]).toEqual(notes.cadence(question, settings));
-      expect(litKeys()).toEqual([]);
-      expect(resolutionButton()).toHaveAccessibleName(resolutionOf('3'));
-
-      await user.click(resolutionButton());
-      await expectLit('3');
-      await user.click(noteButton());
-      expect(litKeys()).toEqual([]);
-      expect(resolutionButton()).toHaveAccessibleName(resolutionOf('3'));
-
-      await user.click(resolutionButton());
       engine.stopAll.mockClear();
       vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
       act(() => {
@@ -465,7 +437,7 @@ describe('Degrees exercise', () => {
       await expectLit('3');
       await user.click(next());
       expect(litKeys()).toEqual([]);
-      expect(screen.queryByRole('button', { name: resolutionName })).toBeNull();
+      expect(screen.queryByRole('button', { name: new RegExp(resolutionOf('3')) })).toBeNull();
     });
 
     it('Home stops it', async () => {
@@ -473,7 +445,7 @@ describe('Degrees exercise', () => {
       const user = await startDegrees();
       await user.click(degreeKey('3'));
       engine.stopAll.mockClear();
-      await user.click(button(en['exercise.home']));
+      await user.click(button(en['app.homeLabel']));
       expect(engine.stopAll).toHaveBeenCalled();
     });
   });

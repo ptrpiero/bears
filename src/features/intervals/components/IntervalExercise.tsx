@@ -1,4 +1,3 @@
-import { useI18n } from '../../../core/i18n';
 import type { useIntervalTraining } from '../app/useIntervalTraining';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { doneIn, SET_SIZE } from '../logic/set';
@@ -11,12 +10,12 @@ export default function IntervalExercise({ training, settings }: {
   training: ReturnType<typeof useIntervalTraining>;
   settings: Settings;
 }) {
-  const { t } = useI18n();
   const { round, set } = training;
   if (!round) return null;
   if (set?.recap) {
     return (
       <SetRecap
+        palette={settings.palette}
         set={set.tally}
         unscored={set.pair !== null}
         onPair={training.startSet}
@@ -25,9 +24,9 @@ export default function IntervalExercise({ training, settings }: {
       />
     );
   }
-  const position = set && t('placement.ear.progress', { n: Math.min(doneIn(set.tally) + (round.answer ? 0 : 1), SET_SIZE), total: SET_SIZE });
-  const label = [round.purpose === 'retry' ? null : position, round.purpose === 'scored' ? null : t('exercise.unscored')]
-    .filter((part) => part !== null).join(' · ') || undefined;
+  // Try again leaves the set where it is; a pair chosen from the recap is a set, but not scored.
+  const position = set && round.purpose !== 'retry' ? { question: Math.min(doneIn(set.tally) + (round.answer ? 0 : 1), SET_SIZE), total: SET_SIZE } : null;
+  const unscored = round.purpose !== 'scored';
   return training.singing ? (
     <SingExercise
       round={round}
@@ -36,6 +35,8 @@ export default function IntervalExercise({ training, settings }: {
       playing={training.playback.playing}
       audioError={training.playback.audioError}
       stats={training.stats}
+      set={position}
+      unscored={unscored}
       progress={training.sing.progress}
       suggestion={training.suggestion}
       mic={training.mic}
@@ -65,7 +66,8 @@ export default function IntervalExercise({ training, settings }: {
       onAnswer={training.answer}
       onReplay={training.replay}
       intro={training.intro}
-      label={label}
+      set={position}
+      unscored={unscored}
       onCompare={training.comparePair}
       onRetry={training.retry}
       onNext={() => training.next()}

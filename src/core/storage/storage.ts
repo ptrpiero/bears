@@ -13,7 +13,8 @@ import { emptyHistory, sanitizeHistory, UNKNOWN_DIRECTION, type StatsHistory } f
  * (theme and palette).
  */
 export const STORAGE_KEY = 'ear-training-intervalli:settings';
-export const SCHEMA_VERSION = 1;
+/** 2: Training opens on In key once for everyone, whatever version 1 had saved. */
+export const SCHEMA_VERSION = 2;
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -116,7 +117,11 @@ export function versionedStore<T>(spec: StoreSpec<T>): {
  * for an incompatible change (a renamed or reshaped field); new fields need none, `sanitizeSettings`
  * fills them with their defaults.
  */
-export const SETTINGS_MIGRATIONS: Migrations = {};
+export const SETTINGS_MIGRATIONS: Migrations = {
+  // v1 saved Intervals for everyone, chosen or not: the saved exercise is dropped, so the default (In key) applies until
+  // the player picks one. Everything else is kept.
+  1: (settings) => (isRecord(settings) ? { ...settings, trainingDomain: undefined } : settings),
+};
 
 const settingsStore = versionedStore<Settings>({
   key: STORAGE_KEY,

@@ -47,7 +47,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await expect(page.getByRole('status').filter({ hasText: en['sing.micRequesting'] })).toHaveText(en['sing.micRequesting']);
     await expect(page.locator('p[aria-hidden="true"]').filter({ hasText: en['sing.micRequesting'] })).toBeVisible();
 
-    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
     await expect(home(page).startButton).toBeVisible();
     await voice.grant();
     await expect.poll(() => voice.trackState()).toBe('ended');
@@ -102,7 +102,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await voice.holdPermission();
     await round.record.click();
     await expect.poll(() => voice.pendingRequests()).toBe(1);
-    await page.getByRole('button', { name: en['sing.skip'] }).click();
+    await page.getByRole('button', { name: en['exercise.skip'] }).click();
     await voice.grant();
     await expect(round.record).toBeEnabled();
     await expect(round.stop).toHaveCount(0);

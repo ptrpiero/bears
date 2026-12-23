@@ -12,49 +12,58 @@ export async function openDegrees(page: Page) {
   await expect(h.degreesChoice).toBeChecked();
   return {
     start: h.degrees.getByRole('button', { name: en['start.begin'] }),
-    chip: (n: number) => h.degrees.getByRole('button', { name: t('level.n', { n }) }),
-    /** The level chip while the custom degree set is the level ("Custom", #139). */
-    customChip: h.degrees.getByRole('button', { name: en['level.custom'] }),
-    /** The exercise chip: "Exercise: Single note", else "Exercise: Melody n" (#142). */
-    melodyChip: (n: number | null) => h.degrees.getByRole('button', { name: `${en['functional.exercise']}: ${n === null ? en['functional.kind.single'] : t('functional.melody.n', { n })}` }),
-    /** Chooses the kind of exercise in its open sheet; melody and chords then open their levels. */
-    pickKind: (kind: 'single' | 'melody' | 'chord') =>
-      page.getByRole('dialog', { name: en['functional.exercise'] }).getByText(en[`functional.kind.${kind}`], { exact: true }).click(),
-    /** The chip set to a chord level ("Chords n", #143). */
-    chordChip: (n: number) => h.degrees.getByRole('button', { name: t('functional.chords.n', { n }) }),
+    /** The setup chip when it says a level, Custom, a melody level (null: single notes) or a chord level. */
+    chip: (n: number) => h.setupChip(t('level.n', { n })),
+    customChip: h.setupChip(en['level.custom']),
+    melodyChip: (n: number | null) => h.setupChip(n === null ? en['functional.kind.single'] : t('functional.melody.n', { n })),
+    chordChip: (n: number) => h.setupChip(t('functional.chords.n', { n })),
+    setup: h.setup,
+    setupList: h.setupList,
+    closeSetup: h.closeSetup,
+    /** Chooses the kind of exercise in the open setup sheet; melody and chords then show their levels there. */
+    pickKind: (kind: 'single' | 'melody' | 'chord') => h.setupList(en['functional.kind']).getByText(en[`functional.kind.${kind}`], { exact: true }).click(),
     practice: h.practice,
   };
 }
 
-/** A play button by its fixed label, also while it shows the playing state ("Note (playing)"). */
-const playButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}( |$)`) });
+/** A play button by its fixed label, also with what it plays ("Hear the key: Key of C major") and while it plays ("Hear the note (playing)"). */
+const playButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}(:| |$)`) });
+
+/** The way home after an answer: "Hear 5 return home", "Hear home" for 1, "Hear chord 2, minor return home". `playing`: only while it sounds. */
+function resolutionButton(page: Page, playing = false) {
+  const labels = [
+    escapeRegExp(en['functional.resolution']).replace(escapeRegExp('{degree}'), '.+'),
+    escapeRegExp(en['functional.resolution.home']),
+    escapeRegExp(en['functional.chord.resolution']).replace(escapeRegExp('{chord}'), '.+'),
+  ].join('|');
+  const sounding = escapeRegExp(t('exercise.playing', { label: '' }));
+  return page.getByRole('button', { name: new RegExp(`^(${labels})${playing ? sounding : `(${sounding})?`}$`) });
+}
 
 /** The Degrees exercise: play buttons, degree keys, feedback and Skip / Next. */
 export function degreesExercise(page: Page) {
   // "Choose the degree" until the answer, "Listen to the degrees" after it.
   const row = page.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.answers.group'])}|${escapeRegExp(en['functional.answers.compare'])})$`) });
-  // The visible feedback line ("Not quite. It was 3 / You chose 5"), found by its text.
-  const feedback = page.getByText(templatePattern('functional.was')).and(page.locator(':not([aria-live]):not(.sr-only)'));
+  // The outcome ("Almost! It was 3. You chose 5."), announced as one.
+  const feedback = page.locator('[aria-live="polite"][aria-atomic="true"]').filter({ hasText: templatePattern('functional.was') });
   return {
     heading: page.getByRole('heading', { name: en['functional.question'] }),
     cadence: playButton(page, en['functional.cadence']),
     note: playButton(page, en['functional.note']),
-    /** The Melody play button of a melody round ("Melody", "Melody (playing)"), not the melody replay after the answer. */
+    /** Plays the melody: the big button of the question and, once answered, the replay that lights its keys. Also while it plays. */
     melody: page.getByRole('button', {
       name: new RegExp(`^(${escapeRegExp(en['functional.melody'])}|${escapeRegExp(t('exercise.playing', { label: en['functional.melody'] }))})$`),
-    }),
-    /** The melody replay of the feedback card ("Melody 5, 4, 3", also while it plays). */
-    melodyReplay: page.getByRole('button', {
-      name: new RegExp(`^${escapeRegExp(en['functional.melody.replay'].split('{degrees}')[0] ?? '')}(?!${escapeRegExp(t('exercise.playing', { label: '' }).trim())})`),
     }),
     /** The answer strip of a melody round, its slots and its Undo button. */
     strip: page.getByRole('list', { name: en['functional.melody.strip'] }),
     slots: page.getByRole('list', { name: en['functional.melody.strip'] }).getByRole('listitem'),
     undo: page.getByRole('button', { name: en['functional.undo'] }),
     /** A play button while its part sounds. */
-    playing: (label: string) => page.getByRole('button', { name: t('exercise.playing', { label }) }),
+    playing: (label: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}(:.*)?${escapeRegExp(t('exercise.playing', { label: '' }))}$`) }),
     row,
     keys: row.getByRole('button'),
+    /** What the keys show, without the words under them ("home", "you", "it was"). */
+    numerals: row.getByRole('button').locator('> span:first-child'),
     /** The key of a degree ("Degree 5", plus the correct / your-answer suffix after the answer). */
     key: (degree: string) => row.getByRole('button', { name: new RegExp(`^${escapeRegExp(degreeName(degree))}(?!\\d)`) }),
     /** The Chord play button of a chord round ("Chord", "Chord (playing)", #143). */
@@ -65,11 +74,10 @@ export function degreesExercise(page: Page) {
     chordRow: page.getByRole('group', { name: new RegExp(`^(${escapeRegExp(en['functional.chord.group'])}|${escapeRegExp(en['functional.chord.compare'])})$`) }),
     /** The key of a chord by its root ("Chord 2, minor", plus the correct / your-answer suffix after the answer). */
     chordKey: (mode: 'major' | 'minor', root: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(chordName(mode, root))}`) }),
-    /** The resolution replay in the feedback card ("Resolution 4, 3, 2, 1"). */
-    resolution: page.getByRole('button', { name: templatePattern('functional.resolution', true) }),
+    resolution: resolutionButton(page),
     skip: page.getByRole('button', { name: en['exercise.skip'] }),
     next: page.getByRole('button', { name: en['exercise.next'] }),
-    home: page.getByRole('button', { name: en['exercise.home'], exact: true }),
+    home: page.getByRole('button', { name: en['app.homeLabel'], exact: true }),
     feedback,
 
     /**
@@ -81,7 +89,7 @@ export function degreesExercise(page: Page) {
         const seen: string[] = [];
         new MutationObserver((records) => {
           for (const { target } of records) {
-            if (target instanceof HTMLElement && target.getAttribute('aria-current') === 'true') seen.push(target.textContent ?? '');
+            if (target instanceof HTMLElement && target.getAttribute('aria-current') === 'true') seen.push(target.firstElementChild?.textContent ?? '');
           }
         }).observe(group, { subtree: true, attributeFilter: ['aria-current'] });
         return seen;
@@ -94,15 +102,14 @@ export function degreesExercise(page: Page) {
     /** The keys lit as sounding now. */
     lit: row.locator('[aria-current="true"]'),
 
-    /** The degrees of a melody, read from the feedback once answered ("It was 5 4 3", ids as `b3` / `#4`). */
+    /** The degrees of a melody, read from what the feedback says once answered ("It was 5, 4, flat 3.", ids as `b3` / `#4`). */
     async melodyAnswer(): Promise<string[]> {
       await expect(feedback).toBeVisible();
-      const was = new RegExp(escapeRegExp(en['functional.was']).replace(escapeRegExp('{degree}'), '([♭♯]?\\d(?: [♭♯]?\\d)+)'));
+      const was = new RegExp(escapeRegExp(en['functional.melody.was']).replace(escapeRegExp('{degrees}'), '((?:\\w+ )?\\d(?:, (?:\\w+ )?\\d)+)'));
       const degrees = was.exec((await feedback.textContent()) ?? '')?.[1];
       if (!degrees) throw new Error(`No melody in the feedback: ${await feedback.textContent()}`);
-      return degrees.split(' ').map((d) => d.replace('♭', 'b').replace('♯', '#'));
+      return degrees.split(', ').map((d) => d.replace(/^flat /, 'b').replace(/^sharp /, '#'));
     },
-    /** The chord asked, read from the feedback once answered: its Roman numeral ("It was ii", "It was V6"). */
     /** The root of the chord asked, among `roots`, read from the feedback once answered ("It was ii.", "It was V6."). */
     async chordAnswer(mode: Mode, roots: readonly DegreeId[]): Promise<DegreeId> {
       await expect(feedback).toBeVisible();
@@ -131,19 +138,14 @@ export function degreesSing(page: Page, voice: FakeVoice) {
   const holdRing = page.getByRole('progressbar', { name: en['sing.noteHeld'] });
   return {
     heading: page.getByRole('heading', { name: templatePattern('functional.sing') }),
-    cadence: page.getByRole('button', { name: new RegExp(`^${escapeRegExp(en['functional.cadence'])}( |$)`) }),
+    cadence: playButton(page, en['functional.cadence']),
     record,
     stop,
     gauge,
     next: page.getByRole('button', { name: en['exercise.next'] }),
-    home: page.getByRole('button', { name: en['exercise.home'], exact: true }),
-    resolution: page.getByRole('button', { name: templatePattern('functional.resolution', true) }),
-    /** The resolution while it sounds ("Resolution 5, 6, 7, 1 (playing)"). */
-    resolutionPlaying: page.getByRole('button', {
-      name: new RegExp(
-        escapeRegExp(en['exercise.playing']).replace(escapeRegExp('{label}'), escapeRegExp(en['functional.resolution']).replace(escapeRegExp('{path}'), '.+')),
-      ),
-    }),
+    home: page.getByRole('button', { name: en['app.homeLabel'], exact: true }),
+    resolution: resolutionButton(page),
+    resolutionPlaying: resolutionButton(page, true),
     /** The tonic drone hint, also while it sounds ("Tonic drone (playing)"). */
     drone: page.getByRole('button', { name: new RegExp(`^${escapeRegExp(en['functional.drone'])}( |$)`) }),
     dronePlaying: page.getByRole('button', { name: t('exercise.playing', { label: en['functional.drone'] }) }),

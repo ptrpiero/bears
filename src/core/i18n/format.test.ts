@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent, formatSignedCents, noteName, spokenNoteName } from './format';
+import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent, formatSignedCents, keyNote, noteName, spokenNoteName } from './format';
 import { LANGUAGES, localeOf } from './translations';
 
 describe('noteName', () => {
@@ -21,6 +21,24 @@ describe('noteName', () => {
         expect(name.endsWith('♯'), `${language} ${name}`).toBe([1, 3, 6, 8, 10].includes(i));
       }
     }
+  });
+});
+
+describe('keyNote', () => {
+  it('names a key by its usual spelling: flats for the major keys on black notes but F♯, sharps for the minor ones but E♭ and B♭', () => {
+    const names = (mode: 'major' | 'minor') => Array.from({ length: 12 }, (_, pc) => keyNote(60 + pc, mode, 'en').name);
+    expect(names('major')).toEqual(['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B']);
+    expect(names('minor')).toEqual(['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B']);
+  });
+
+  it('follows an explicit choice of sharps or flats, has no octave and is said in words', () => {
+    expect(keyNote(61, 'major', 'en', 'sharp')).toEqual({ name: 'C♯', spoken: 'C sharp' });
+    expect(keyNote(54, 'major', 'it', 'flat')).toEqual({ name: 'Sol♭', spoken: 'Sol bemolle' });
+  });
+
+  it('writes the minor keys of German in lower case', () => {
+    expect(keyNote(57, 'minor', 'de').name).toBe('a');
+    expect(keyNote(57, 'major', 'de').name).toBe('A');
   });
 });
 

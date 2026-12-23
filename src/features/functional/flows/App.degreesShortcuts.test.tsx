@@ -1,7 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { degreeGroup, degreeKey, degreesStart, headerButton, dialog, renderApp, selectDegrees } from '../../../test/app';
+import { degreeGroup, degreeKey, degreesStart, renderApp, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { COMPARE_GUARD_MS } from '../../../test/functional';
 import { mic } from '../../../test/mic';
@@ -99,17 +99,6 @@ describe('Degrees digit shortcuts (#139)', () => {
     (document.activeElement as HTMLElement).blur();
     await user.keyboard('5');
     openGroup();
-  });
-
-  it('does nothing while a sheet is open', async () => {
-    seedFunctional({ level: 3 });
-    functionalQuestions.push(fq('3'));
-    const user = await startDegrees();
-    await user.click(headerButton(en['app.settings']));
-    expect(dialog(en['settings.title'])).toBeInTheDocument();
-    await user.keyboard('5');
-    await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.close'] }));
-    await waitFor(() => openGroup());
   });
 
   it('ignores a repeated key press and a key typed in an editable element inside the exercise', async () => {

@@ -1,13 +1,12 @@
-import type { Aid } from '../../intervals/logic/score';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { hintCostsStars, type RoundProgress } from '../logic/points';
-import { FlagIcon, GuideIcon, StairsIcon } from '../../ui/components/icons';
+import { GuideIcon, MelodyIcon, StairsIcon } from '../../ui/components/icons';
+import { choiceClass } from '../../ui/components/styles';
 
-/** The singing hints: passing scale, live guide (when it is not always on) and target note. */
 /**
- * One hint button: an icon and a short visible label (touch has no tooltip); the accessible name is the longer form.
- * `active`: the hint is on (the guide) or sounding (the Degrees tonic drone).
+ * One hint: a large button with an icon over a short visible label (touch has no tooltip); the accessible name is the
+ * longer form. `active`: the hint is on or sounding; `pressed` only for the ones that stay on.
  */
 export function AidButton({
   label,
@@ -33,17 +32,9 @@ export function AidButton({
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
-      className="group flex w-13 flex-col items-center text-xs leading-4 font-semibold text-muted disabled:opacity-40"
+      className={`flex min-h-17 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-button px-1.5 text-[0.8125rem] leading-tight transition-colors ${active ? '' : 'disabled:opacity-60'} short-portrait:min-h-14 short-landscape:min-h-13 lg:min-h-18 ${choiceClass(active)}`}
     >
-      <span
-        className={`grid size-11 place-items-center rounded-full border text-xl transition-colors ${
-          active
-            ? 'border-accent-strong bg-accent-soft text-accent-text'
-            : 'border-line bg-surface text-accent-text group-enabled:group-hover:border-accent'
-        }`}
-      >
-        {icon}
-      </span>
+      <span className="text-2xl short-portrait:text-xl short-landscape:text-xl">{icon}</span>
       {short}
     </button>
   );
@@ -55,42 +46,37 @@ export function AidButton({
  */
 export function AidCost({ progress }: { progress: RoundProgress }) {
   const { t } = useI18n();
-  return <span className="block h-4 text-xs leading-4 font-semibold text-muted">{hintCostsStars(progress) && t('sing.aidCost')}</span>;
+  return <span className="block h-4 text-xs leading-4 text-muted">{hintCostsStars(progress) && t('sing.aidCost')}</span>;
 }
 
-/** The hint buttons of a singing round, disabled while recording. */
+/**
+ * The hints of an interval round, disabled while recording: Scale plays the passing notes; Guide and Target stay on for
+ * the round until turned off (Target also plays the note, and names it on the lane).
+ */
 export default function SingAids({
-  offerGuide,
   offerScale,
   guide,
+  target,
   disabled,
-  onAid,
+  onScale,
+  onGuide,
+  onTarget,
 }: {
-  /** The live guide is a hint (it is not always on in the settings). */
-  offerGuide: boolean;
   /** The interval has at least one passing note. */
   offerScale: boolean;
-  /** The live guide is on for this round. */
   guide: boolean;
+  target: boolean;
   disabled: boolean;
-  onAid: (aid: Aid) => void;
+  onScale: () => void;
+  onGuide: () => void;
+  onTarget: () => void;
 }) {
   const { t } = useI18n();
   return (
-    <div role="group" aria-label={t('sing.aids')} className="flex gap-1">
-      {offerScale && <AidButton label={t('sing.aidScale')} short={t('sing.aidScaleShort')} icon={<StairsIcon />} disabled={disabled} onClick={() => onAid('scale')} />}
-      {offerGuide && (
-        <AidButton
-          label={t('sing.aidGuide')}
-          short={t('sing.aidGuideShort')}
-          icon={<GuideIcon />}
-          active={guide}
-          pressed={guide}
-          disabled={disabled || guide}
-          onClick={() => onAid('guide')}
-        />
-      )}
-      <AidButton label={t('sing.aidTarget')} short={t('sing.aidTargetShort')} icon={<FlagIcon />} disabled={disabled} onClick={() => onAid('target')} />
+    <div role="group" aria-label={t('sing.aids')} className="flex gap-2.5 short-landscape:gap-2">
+      {offerScale && <AidButton label={t('sing.aidScale')} short={t('sing.aidScaleShort')} icon={<StairsIcon />} disabled={disabled} onClick={onScale} />}
+      <AidButton label={t('sing.aidGuide')} short={t('sing.aidGuideShort')} icon={<GuideIcon />} active={guide} pressed={guide} disabled={disabled} onClick={onGuide} />
+      <AidButton label={t('sing.aidTarget')} short={t('sing.aidTargetShort')} icon={<MelodyIcon />} active={target} pressed={target} disabled={disabled} onClick={onTarget} />
     </div>
   );
 }

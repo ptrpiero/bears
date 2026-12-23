@@ -4,25 +4,18 @@ import { en, OFF_PITCH, sendToBackground, waitForAppFont } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
-test('compare with real audio and preserve the question card @layout @engines', async ({ page, seed }) => {
+test('compare with real audio: the keyboard shows the notes, ringed while they sound @layout @engines', async ({ page, seed }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await seed({ settings: { practice: 'choose', level: 1, autoPlay: false, mode: 'ascending' } });
   await page.goto('/');
   await home(page).start();
   await waitForAppFont(page);
-  const title = page.getByRole('heading', { name: en['exercise.question'] });
-  const card = title.locator('../..');
-  const keys = card.locator('.ring-accent-key');
-  const lit = card.locator('.bg-accent-key');
-  await expect(keys).toHaveCount(0);
-  const height = (await card.boundingBox())!.height;
+  const legend = page.getByText(new RegExp(`^${en['keys.start']} [A-G]`));
+  const lit = page.getByRole('region', { name: en['exercise.question'] }).locator('.ring-4');
+  await expect(legend).toHaveCount(0);
   await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
-  await expect(title).toHaveClass(/sr-only/);
-  expect((await card.boundingBox())!.height).toBe(height);
-  await expect(keys).toHaveCount(2);
-  if (page.viewportSize()!.height <= 416) await expect(keys.first()).toBeHidden();
-  else await expect(keys.first()).toBeVisible();
-  await expect(keys.first()).toHaveCSS('transition-duration', '0s');
+  await expect(legend).toBeInViewport({ ratio: 1 });
+  await expect(lit).toHaveCount(0);
   const buttons = page.getByRole('group', { name: en['answers.compare'] }).getByRole('button');
   for (const button of await buttons.all()) {
     await expect(button).toBeEnabled();
@@ -33,6 +26,7 @@ test('compare with real audio and preserve the question card @layout @engines', 
   await expect(choice).toHaveAttribute('aria-current', 'true');
   await expect(page.getByRole('button', { name: en['exercise.next'] })).toBeFocused();
   await expect(lit).toHaveCount(1);
+  await expect(lit.first()).toHaveCSS('transition-duration', '0s');
   await expect(choice).not.toHaveAttribute('aria-current');
   await expect(lit).toHaveCount(0);
   await choice.click();
@@ -60,6 +54,5 @@ for (const language of ['en', 'de', 'pt'] as const) {
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(64);
     expect(await retry.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(true);
-    await expect(retry.locator('span')).toHaveCSS('text-overflow', 'clip');
   });
 }

@@ -29,13 +29,17 @@ function fakeColorScheme(initiallyDark: boolean) {
   };
 }
 
-describe('themes sheet', () => {
+/** "Auto" is also a language: read it in the theme's own group. */
+const themeRadio = (sheet: HTMLElement, theme: 'system') =>
+  within(within(sheet).getByRole('radiogroup', { name: en['themes.mode'] })).getByRole('radio', { name: en[`theme.${theme}`] });
+
+describe('theme and colour in Settings', () => {
   it('light and dark toggle the `dark` class on <html> and persist', async () => {
     seedSettings({ theme: 'light' });
     const { user } = renderApp();
     expect(document.documentElement).not.toHaveClass('dark');
-    await user.click(headerButton(en['themes.open']));
-    const sheet = dialog(en['themes.title']);
+    await user.click(headerButton(en['app.settings']));
+    const sheet = dialog(en['settings.title']);
 
     await user.click(within(sheet).getByRole('radio', { name: en['theme.dark'] }));
     expect(document.documentElement).toHaveClass('dark');
@@ -51,15 +55,15 @@ describe('themes sheet', () => {
     seedSettings({ theme: 'system' });
     const { user } = renderApp();
     expect(document.documentElement).toHaveClass('dark');
-    await user.click(headerButton(en['themes.open']));
-    const sheet = dialog(en['themes.title']);
-    expect(within(sheet).getByRole('radio', { name: en['theme.system'] })).toBeChecked();
+    await user.click(headerButton(en['app.settings']));
+    const sheet = dialog(en['settings.title']);
+    expect(themeRadio(sheet, 'system')).toBeChecked();
 
     await user.click(within(sheet).getByRole('radio', { name: en['theme.light'] }));
     expect(document.documentElement).not.toHaveClass('dark');
-    expect(within(sheet).getByRole('radio', { name: en['theme.system'] })).not.toBeChecked();
+    expect(themeRadio(sheet, 'system')).not.toBeChecked();
 
-    await user.click(within(sheet).getByRole('radio', { name: en['theme.system'] }));
+    await user.click(themeRadio(sheet, 'system'));
     expect(document.documentElement).toHaveClass('dark');
     expect(loadSettings().theme).toBe('system');
 
@@ -73,8 +77,8 @@ describe('themes sheet', () => {
     seedSettings();
     const { user } = renderApp();
     expect(document.documentElement).toHaveAttribute('data-palette', 'sky');
-    await user.click(headerButton(en['themes.open']));
-    const sheet = dialog(en['themes.title']);
+    await user.click(headerButton(en['app.settings']));
+    const sheet = dialog(en['settings.title']);
     for (const palette of [...PALETTES].reverse()) {
       await user.click(within(sheet).getByRole('radio', { name: en[`palette.${palette}`] }));
       expect(document.documentElement).toHaveAttribute('data-palette', palette);

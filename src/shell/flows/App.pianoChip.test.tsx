@@ -17,7 +17,7 @@ const chips = () => {
 };
 
 type User = ReturnType<typeof renderApp>['user'];
-const home = (user: User) => user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+const home = (user: User) => user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
 const openPiano = (user: User) => user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
 
 describe('Piano chip replaying the last Degrees question', () => {
@@ -44,7 +44,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const chip = degreesChip();
     expect(chip).not.toBeNull();
     // The label gives away nothing of the question.
-    expect(chip).toHaveTextContent(en['pager.degrees']);
+    expect(chip).toHaveTextContent(en['piano.lastQuestion']);
     await user.click(chip!);
     expect(engine.playSchedule).toHaveBeenCalledTimes(1);
     expect(engine.playSchedule.mock.calls[0]![0]).toEqual(scheduledNotes.round(asked, settings));
@@ -59,7 +59,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await openPiano(user);
     expect(degreesChip()).toBeNull();
     expect(chips()).toHaveLength(1);
-    swipeTo(1);
+    swipeTo(0);
     selectDegrees();
     await user.click(degreesStart());
     await home(user);
@@ -68,7 +68,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     expect(chips()).toHaveLength(1);
     // And the other way round: an interval exercise after a Degrees one takes the chip back.
     questions.push(question('M3', 60, 'ascending'));
-    swipeTo(1);
+    swipeTo(0);
     fireEvent.click(screen.getByRole('radio', { name: en['pager.intervals'] }));
     await user.click(trainingStart());
     await home(user);
@@ -87,7 +87,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     swipeTo(2);
     await user.click(degreesChip()!);
     engine.stopAll.mockClear();
-    swipeTo(1);
+    swipeTo(0);
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
@@ -113,7 +113,7 @@ describe('Piano chip replaying the last Degrees question', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
     engine.stopAll.mockClear();
-    swipeTo(1);
+    swipeTo(0);
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
@@ -143,7 +143,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     // Leaving the Piano page stops the replay; the next exercise's resolution then plays untouched.
     const asked = fq('3');
     functionalQuestions.push(asked);
-    swipeTo(1);
+    swipeTo(0);
     selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('3'));
@@ -164,7 +164,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     const user = await replayFromPiano();
     engine.playSchedule.mockRejectedValueOnce(new Error('no audio'));
     await user.click(degreesChip()!);
-    swipeTo(1);
+    swipeTo(0);
     selectDegrees();
     await user.click(degreesStart());
     expect(screen.queryByRole('alert')).toBeNull();
@@ -190,9 +190,9 @@ describe('Piano chip replaying the last Interval', () => {
     engine.stopAll.mockClear();
     await user.click(chips()[0]!);
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
-    swipeTo(1);
+    swipeTo(0);
     swipeTo(2);
-    swipeTo(1);
+    swipeTo(0);
     expect(engine.stopAll).toHaveBeenCalledTimes(1);
     await act(async () => finish({ total: 1, startsInMs: 0 }));
     swipeTo(2);
@@ -203,7 +203,7 @@ describe('Piano chip replaying the last Interval', () => {
     const user = await visit();
     engine.stopAll.mockClear();
     engine.playInterval.mockClear();
-    swipeTo(1);
+    swipeTo(0);
     expect(engine.stopAll).not.toHaveBeenCalled();
     await user.click(trainingStart());
     expect(engine.playInterval).toHaveBeenCalledTimes(1);

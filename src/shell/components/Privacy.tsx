@@ -33,7 +33,7 @@ export default function Privacy({ open, onClose }: { open: boolean; onClose: () 
             href={SOURCE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold [overflow-wrap:anywhere] text-accent-text underline underline-offset-2"
+            className="font-bold [overflow-wrap:anywhere] text-accent-text underline underline-offset-2"
           >
             {SOURCE_URL.replace('https://', '')}
           </a>

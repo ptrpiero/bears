@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { chipName, degreeKey, degreesStart, dialog, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { chipName, degreeKey, degreesStart, dialog, homePage, keyNumerals, renderApp, selectDegrees, setupList } from '../../../test/app';
 import { customSpec, listeningRange, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, MIN_CUSTOM_DEGREES, rightAnswer, MASTERY_MIN_ANSWERS, MASTERY_MIN_RIGHT, type DegreeId } from '../../../test/functional';
 import { rangeForVoices } from '../../../core/music/logic/voices';
 import { MAX_POINTS } from '../../../core/singing/logic/points';
@@ -12,14 +12,15 @@ import { seedFunctional, seedSettings } from '../../../test/seed';
 
 const degreesPage = () => homePage(en['pager.train']);
 const levelChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name) });
-const levelSheet = () => within(dialog(en['start.level']));
+const levelSheet = () => setupList(en['start.level']);
+const closeSetup = (user: UserEvent) => user.click(within(dialog(en['functional.exercise'])).getByRole('button', { name: en['common.close'] }));
 const customRadio = () => levelSheet().getByRole('radio', { name: new RegExp(`^${en['level.custom']}`) });
 const customSheetTitle = () => en['functional.custom.title'];
-/** The sheet's count, in its polite live region. */
-const count = (n: number) => within(dialog(customSheetTitle())).getByRole('status').textContent === t.plural('functional.custom.count', n, { n });
-const customSheet = () => within(dialog(customSheetTitle()));
+/** The picker's count, in its polite live region. */
+const count = (n: number) => customSheet().getByRole('status').textContent === t.plural('functional.custom.count', n, { n });
+/** The degrees of the custom set, in the open setup sheet. */
+const customSheet = () => within(within(dialog(en['functional.exercise'])).getByRole('group', { name: customSheetTitle() }));
 const checkbox = (degree: DegreeId) => customSheet().getByRole('checkbox', { name: degreeName(degree) });
-const keys = () => within(screen.getByRole('group', { name: en['functional.answers.group'] })).getAllByRole('button');
 
 function openDegrees(): UserEvent {
   const { user } = renderApp();
@@ -44,7 +45,7 @@ describe('Degrees: custom degree set (#139)', () => {
     expect(customRadio()).not.toBeChecked();
   });
 
-  it('opens the degrees sheet when picked, again when already picked, and never switches to a numbered level', async () => {
+  it('shows its degrees when picked, still there when reopened, and never switches to a numbered level', async () => {
     seedFunctional({ level: 1 });
     const user = openDegrees();
     await user.click(levelChip(t('level.n', { n: 1 })));
@@ -53,17 +54,15 @@ describe('Degrees: custom degree set (#139)', () => {
     expect(loadFunctional().custom).toEqual({ degrees: ['1', '3', '5'], active: true });
     await user.click(checkbox('2'));
     await user.click(checkbox('4'));
-    expect(screen.getByRole('dialog', { name: customSheetTitle() })).toBeInTheDocument();
-    await user.click(within(dialog(customSheetTitle())).getByRole('button', { name: en['common.close'] }));
-    expect(screen.queryByRole('dialog', { name: customSheetTitle() })).toBeNull();
+    await closeSetup(user);
+    expect(screen.queryByRole('group', { name: customSheetTitle() })).toBeNull();
     // The chip says Custom, not a level, and the stored level stays the numbered one it came from.
     expect(levelChip(en['level.custom'])).toBeInTheDocument();
     expect(loadFunctional()).toMatchObject({ level: 1, custom: { degrees: ['1', '2', '3', '4', '5'], active: true } });
     await user.click(levelChip(en['level.custom']));
     expect(customRadio()).toBeChecked();
     expect(customRadio().parentElement).toHaveTextContent('1 2 3 4 5');
-    await user.click(customRadio());
-    expect(screen.getByRole('dialog', { name: customSheetTitle() })).toBeInTheDocument();
+    expect(customSheet().getAllByRole('checkbox', { checked: true })).toHaveLength(5);
   });
 
   it('names the degrees as the keys do, the flat ones in words, and shows them as symbols', async () => {
@@ -111,7 +110,7 @@ describe('Degrees: custom degree set (#139)', () => {
     // Adds b7 and takes b3 out: 1 5 ♭7 is major, and wide with its altered degree.
     await user.click(checkbox('b7'));
     await user.click(checkbox('b3'));
-    await user.click(within(dialog(customSheetTitle())).getByRole('button', { name: en['common.close'] }));
+    await closeSetup(user);
     await user.click(levelChip(en['level.custom']));
     expect(customRadio().parentElement).toHaveTextContent(t('functional.levelHint', { degrees: `1 5 ${degreeSymbol('b7')}`, word: en['functional.level.wide'] }));
   });
@@ -135,7 +134,7 @@ describe('Degrees: custom degree set (#139)', () => {
     const user = openDegrees();
     await user.click(degreesStart());
     expect(functionalQuestions.lastCall()?.level).toEqual(customSpec(['1', 'b3', '5']));
-    expect(keys().map((key) => key.textContent)).toEqual(['1', 'b3', '5'].map(degreeSymbol));
+    expect(keyNumerals()).toEqual(['1', 'b3', '5'].map(degreeSymbol));
     expect(screen.getByText(t('functional.levelBadge', { mode: en['functional.mode.minor'], level: en['level.custom'] }))).toBeInTheDocument();
     expect(customSpec(['1', 'b3', '5']).register).toBe('narrow');
     expect(functionalQuestions.lastCall()?.range).toEqual(listeningRange(customSpec(['1', 'b3', '5']).register));
@@ -172,7 +171,7 @@ describe('Degrees: custom degree set (#139)', () => {
     const user = openDegrees();
     await user.click(degreesStart());
     expect(functionalQuestions.melodyCalls.at(-1)?.level).toEqual(customSpec(['1', '3', '5']));
-    expect(keys().map((key) => key.textContent)).toEqual(['1', '3', '5'].map(degreeSymbol));
+    expect(keyNumerals()).toEqual(['1', '3', '5'].map(degreeSymbol));
   });
 
   it('is sung too: rounds at the set, stored without a level, with no next level on offer', async () => {
@@ -183,7 +182,7 @@ describe('Degrees: custom degree set (#139)', () => {
     const user = openDegrees();
     await user.click(degreesStart());
     expect(functionalQuestions.lastCall()).toMatchObject({ level: customSpec(['1', '3', '5']), range: rangeForVoices(['A']), singing: true });
-    expect(screen.getByText(en['level.custom'])).toBeInTheDocument();
+    expect(screen.getByText(en['level.custom'], { exact: false })).toBeInTheDocument();
     await singAttempt(user, q.midi + 12);
     const { sung } = loadFunctional();
     expect(sung?.recent).toHaveLength(1);

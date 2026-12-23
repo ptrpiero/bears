@@ -79,7 +79,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   palette: DEFAULT_PALETTE,
   language: 'system',
   accidentals: DEFAULT_ACCIDENTALS,
-  trainingDomain: 'intervals',
+  trainingDomain: 'degrees',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
   voiceSet: false,
@@ -142,7 +142,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     accidentals: isAccidentalPreference(r.accidentals) ? r.accidentals : d.accidentals,
-    trainingDomain: r.trainingDomain === 'degrees' ? 'degrees' : 'intervals',
+    trainingDomain: r.trainingDomain === 'intervals' ? 'intervals' : d.trainingDomain,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],

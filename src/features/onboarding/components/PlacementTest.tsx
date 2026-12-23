@@ -8,22 +8,24 @@ import { intervalName, intervalShort, levelLabel } from '../../../core/i18n/labe
 import { noteProgress } from '../../../core/singing/logic/attempt';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
 import { intervalsForLevel, type LevelNumber } from '../../../core/intervals/logic/levels';
-import { isMicFailure, micMessage } from '../../../core/singing/logic/mic';
+import { isMicFailure } from '../../../core/singing/logic/mic';
 import { earPlacement, placedEar, placedVoice, PLACEMENT_PAUSE_MS, voicePlacement, type EarQuestion, type VoiceQuestion } from '../logic/placement';
 import type { Settings } from '../../../core/settings/logic/settings';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import AnswerButtons from '../../../core/intervals/components/AnswerButtons';
 import { setHoldRing } from '../../../core/singing/components/holdRing';
-import { CheckIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, HeadphonesIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
+import { buttonClass, cardClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import OnboardingPanel from './OnboardingPanel';
-import RecordBar from '../../../core/singing/components/RecordBar';
+import { RecordButton } from '../../../core/singing/components/RecordBar';
 
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };
 /** What the listening part found: the level it suggests and the intervals recognised, its reason. */
 interface EarResult { level: LevelNumber; recognised: readonly IntervalId[]; total: number }
-const heading = 'font-display text-3xl leading-tight font-bold text-balance short-landscape:text-2xl focus:outline-none';
-const retryClass = 'min-h-12 rounded-2xl border border-line bg-surface px-5 font-semibold hover:border-accent';
+const heading = 'text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl lg:text-4xl short-landscape:text-2xl focus:outline-none';
+/** The icon of a level in the result. */
+const tile = 'grid size-10 shrink-0 place-items-center rounded-chip bg-surface-2 text-[1.375rem]';
 
 function Progress({ kind, index, total }: { kind: 'ear' | 'voice'; index: number; total: number }) {
   const { t } = useI18n();
@@ -32,7 +34,7 @@ function Progress({ kind, index, total }: { kind: 'ear' | 'voice'; index: number
     <>
       <span role="img" aria-label={label} className="flex justify-center gap-2">
         {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={i <= index ? 'size-2 rounded-full bg-accent' : 'size-2 rounded-full bg-line'} />
+          <span key={i} className={i <= index ? 'size-2 rounded-full bg-accent-strong' : 'size-2 rounded-full bg-line'} />
         ))}
       </span>
       <p role="status" className="sr-only">{label}</p>
@@ -101,12 +103,12 @@ function EarPlacement({ questions, settings, onFinish }: {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center short-landscape:grid short-landscape:grid-cols-[12rem_minmax(0,1fr)] short-landscape:gap-x-4">
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center short-portrait:gap-2 short-landscape:grid short-landscape:grid-cols-[12rem_minmax(0,1fr)] short-landscape:gap-x-4">
       <div className="flex flex-col items-center gap-3 short-landscape:col-start-1 short-landscape:row-start-1">
         <h2 id="onboarding-title" className={heading}>{t('exercise.question')}</h2>
         <Progress kind="ear" index={index} total={questions.length} />
         <button type="button" ref={replay} aria-label={t(played ? 'exercise.replay' : 'exercise.play')} onClick={play}
-          className="grid size-20 shrink-0 place-items-center rounded-full bg-brand text-3xl text-accent-ink short-landscape:size-16">
+          className="grid size-20 shrink-0 place-items-center rounded-full bg-brand text-3xl text-accent-ink shadow-main transition hover:brightness-105 active:scale-95 short-portrait:size-16 short-landscape:size-16">
           {played ? <ReplayIcon /> : <PlayIcon />}
         </button>
         {playback.audioError && <p role="status" className="text-sm text-muted">{t('exercise.audioError', { label: t('exercise.replay') })}</p>}
@@ -114,7 +116,7 @@ function EarPlacement({ questions, settings, onFinish }: {
       <AnswerButtons intervals={entry.answers} correct={entry.question.intervalId} answer={null} comparing={null} names={settings.intervalNames}
         placement={{ selected, ready: played && !unsure }} onAnswer={answer} />
       <button type="button" onClick={() => answer(null)} disabled={!played || selected !== null || unsure}
-        className="min-h-11 rounded-xl px-4 text-sm font-semibold text-accent-text hover:bg-surface-2 disabled:opacity-50 short-landscape:col-start-1 short-landscape:row-start-2">
+        className={`${quietButtonClass} disabled:opacity-50 short-landscape:col-start-1 short-landscape:row-start-2`}>
         {t('placement.unsure')}
       </button>
     </div>
@@ -191,23 +193,16 @@ function VoicePlacement({ questions, settings, onFinish }: {
         <div>
           <p role="status" className="text-sm text-muted">{t('sing.noVoice')}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" className={retryClass} onClick={() => { attempt.clearResult(); void attempt.toggle(); }}>{t('sing.retry')}</button>
-            <button type="button" className={retryClass} onClick={() => onFinish(null)}>{t('placement.skipVoice')}</button>
+            <button type="button" className={buttonClass} onClick={() => { attempt.clearResult(); void attempt.toggle(); }}>{t('sing.retry')}</button>
+            <button type="button" className={buttonClass} onClick={() => onFinish(null)}>{t('placement.skipVoice')}</button>
           </div>
         </div>
       ) : (
-        <RecordBar
-          notice={mic.status === 'requesting' ? micMessage(mic.status) : null}
-          noVoice={attempt.noVoice}
-          resolved={false}
-          recording={attempt.recording}
-          canRecord={mic.status !== 'requesting'}
-          ringRef={ringRef}
-          holdRingRef={holdRingRef}
-          onToggle={() => void attempt.toggle()}
-          onNext={() => onFinish(null)}
-          skipLabel={t('placement.skipVoice')}
-        />
+        <div className="flex flex-col items-center gap-2 short-landscape:gap-1">
+          <p role="status" className="min-h-5 text-sm text-muted">{mic.status === 'requesting' ? t('sing.micRequesting') : attempt.noVoice && t('sing.quiet')}</p>
+          <RecordButton recording={attempt.recording} canRecord={mic.status !== 'requesting'} ringRef={ringRef} holdRingRef={holdRingRef} onToggle={() => void attempt.toggle()} />
+          <button type="button" onClick={() => onFinish(null)} className={quietButtonClass}>{t('placement.skipVoice')}</button>
+        </div>
       )}
     </OnboardingPanel>
   );
@@ -224,30 +219,30 @@ function PlacementResult({ levels, ear, onPick, onUse }: {
   useEffect(() => { title.current?.focus(); }, []);
   return (
     <OnboardingPanel title={t('placement.result')} titleRef={title}>
-      <p>
+      <p className="-mt-3 font-bold short-landscape:-mt-1">
         {t('placement.reason', { n: ear.recognised.length, total: ear.total })}
         {ear.recognised.length > 0 && <span className="text-muted"> ({ear.recognised.map((id) => intervalShort(t, id)).join(', ')})</span>}
       </p>
       {/* Sideways the levels sit beside what to do with them. */}
-      <div className="flex w-full flex-col items-center gap-6 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-5 short-landscape:gap-y-2">
-        <div className="w-full max-w-sm space-y-2 rounded-3xl border border-line bg-surface p-4 text-left short-landscape:row-span-2 short-landscape:p-3">
-          <div className="flex items-start gap-3">
-            <SpeakerIcon className="shrink-0 text-lg text-accent-text" />
+      <div className="flex w-full flex-col items-center gap-6 short-landscape:grid short-landscape:grid-cols-2 short-landscape:gap-x-5 short-landscape:gap-y-1">
+        <div className={`${cardClass} w-full max-w-sm divide-y divide-line px-4 py-1 text-left short-landscape:row-span-2`}>
+          <div className="flex items-center gap-3 py-3 short-landscape:py-2">
+            <span className={`${tile} text-accent-text`}><HeadphonesIcon /></span>
             <div>
-              <p className="font-semibold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
+              <p className="text-[1.0625rem] leading-tight font-extrabold">{t('practice.choose')} · {levelLabel(t, levels.level)}</p>
               <p className="text-sm text-muted">{intervalsForLevel(levels.level).map((id) => intervalShort(t, id)).join(' · ')}</p>
             </div>
           </div>
           {levels.singLevel !== undefined && (
-            <p className="flex items-center gap-3 font-semibold">
-              <MicIcon className="shrink-0 text-lg text-accent-text" />{t('practice.sing')} · {levelLabel(t, levels.singLevel)}
+            <p className="flex items-center gap-3 py-3 text-[1.0625rem] font-extrabold short-landscape:py-2">
+              <span className={`${tile} text-secondary-text`}><MicIcon /></span>{t('practice.sing')} · {levelLabel(t, levels.singLevel)}
             </p>
           )}
         </div>
         <p className="text-sm text-muted">{t('placement.provisional')}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" onClick={() => onUse(levels)} className="min-h-14 rounded-2xl bg-brand px-6 font-bold text-accent-ink">{t('placement.use')}</button>
-          <button type="button" onClick={onPick} className="min-h-11 px-4 text-sm font-semibold text-accent-text">{t('placement.pick')}</button>
+        <div className="flex w-full flex-col items-center gap-1.5 short-landscape:gap-0">
+          <button type="button" onClick={() => onUse(levels)} className={`${mainButtonClass} w-full max-w-xs`}>{t('placement.use')}</button>
+          <button type="button" onClick={onPick} className={quietButtonClass}>{t('placement.pick')}</button>
         </div>
       </div>
     </OnboardingPanel>

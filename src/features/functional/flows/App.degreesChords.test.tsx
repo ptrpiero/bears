@@ -3,17 +3,14 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dayKey } from '../../../shared/logic/days';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { chipName, degreesStart, dialog, headerButton, homePage, renderApp, selectDegrees } from '../../../test/app';
+import { chipName, degreesStart, dialog, headerButton, homePage, keyNumerals, renderApp, selectDegrees, setupList } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import {
   CHORD_LEVELS,
-  CHORD_PATHS,
   chordLevelHint,
   chordSymbol,
   COMPARE_GUARD_MS,
   loadFunctional,
-  resolutionLabel,
-  resolutionSpoken,
   romanNumeral,
 } from '../../../test/functional';
 import { fc, fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
@@ -33,9 +30,9 @@ const lastSchedule = () => engine.playSchedule.mock.calls.at(-1);
 const said = (mode: Mode, root: Root, key = false) => chordName(mode, root, !key);
 const chordGroup = () => screen.getByRole('group', { name: new RegExp(`^(${en['functional.chord.group']}|${en['functional.chord.compare']})$`) });
 const chordKey = (mode: Mode, root: Root) => within(chordGroup()).getByRole('button', { name: new RegExp(`^${escapeRegExp(said(mode, root, true))}`) });
-const typeChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name, en['functional.exercise']) });
+const typeChip = (name: string) => within(degreesPage()).getByRole('button', { name: chipName(name) });
 const exerciseKind = (kind: 'single' | 'chord') =>
-  within(dialog(en['functional.exercise'])).getByRole('radio', { name: new RegExp(`^${en[`functional.kind.${kind}`]} ?,`) });
+  setupList(en['functional.kind']).getByRole('radio', { name: new RegExp(`^${en[`functional.kind.${kind}`]} ?,`) });
 
 async function startDegrees(): Promise<UserEvent> {
   const { user } = renderApp();
@@ -51,13 +48,13 @@ describe('Degrees chord functions (#143)', () => {
     settings = seedSettings({ timbre: 'sine', noteDuration: 0.8, volume: 0.6 });
   });
 
-  it('picks a chord level through the exercise chip, hiding the level chip, and goes back to single degrees', async () => {
+  it('picks a chord level through the exercise chip, hiding the levels, and goes back to single degrees', async () => {
     seedFunctional({ level: 3, melody: 2 });
     const { user } = renderApp();
     selectDegrees();
     await user.click(typeChip(t('functional.melody.n', { n: 2 })));
     await user.click(exerciseKind('chord'));
-    const sheet = within(dialog(en['functional.kind.chord']));
+    const sheet = setupList(en['functional.kind.chord']);
     // Roman numerals on screen, the roots as degrees for screen readers; one word for C4 and C5.
     const c5 = sheet.getByRole('radio', { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) });
     const minor = en['functional.mode.minor'];
@@ -100,8 +97,10 @@ describe('Degrees chord functions (#143)', () => {
       expect(lastSchedule()?.[0]).toEqual(notes.round(question, settings));
       await waitFor(() => expect(button(new RegExp(`^${en['functional.chord']}( \\(|$)`))).toHaveFocus());
       const keys = within(chordGroup()).getAllByRole('button');
-      expect(keys.map((k) => k.textContent)).toEqual(CHORD_LEVELS[2].roots.map((r) => romanNumeral('major', r)));
-      expect(keys.map((k) => k.getAttribute('aria-label'))).toEqual(CHORD_LEVELS[2].roots.map((r) => said('major', r, true)));
+      expect(keyNumerals()).toEqual(CHORD_LEVELS[2].roots.map((r) => romanNumeral('major', r)));
+      expect(keys.map((k) => k.getAttribute('aria-label'))).toEqual(
+        CHORD_LEVELS[2].roots.map((r) => (r === '1' ? `${said('major', r, true)}, ${en['functional.label.home']}` : said('major', r, true))),
+      );
       expect(keys[1]).toHaveAccessibleName(t('functional.chord.name', { n: '2', quality: en['functional.chord.minor'] }));
     });
 
@@ -128,9 +127,8 @@ describe('Degrees chord functions (#143)', () => {
       // autoPlay: ii – V – I, each chord's key lit in turn.
       expect(lastSchedule()?.[0]).toEqual(notes.resolution(question, settings));
       await waitFor(() => expect(within(chordGroup()).queryAllByRole('button', { current: true })).toEqual([chordKey('major', '2')]));
-      const path = CHORD_PATHS.major['2'] ?? [];
-      const replay = button(new RegExp(`^${escapeRegExp(t('functional.resolution', { path: resolutionSpoken(path, (r) => said('major', r)) }))}`));
-      expect(replay).toHaveTextContent(resolutionLabel(path, (r) => romanNumeral('major', r)));
+      const replay = button(new RegExp(`^${escapeRegExp(t('functional.chord.resolution', { chord: said('major', '2') }))}`));
+      expect(replay).toHaveTextContent(t('functional.resolution', { degree: romanNumeral('major', '2') }));
     });
 
     it('says an inverted chord with its figure, compares chords after the answer and offers no level change', async () => {

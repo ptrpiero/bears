@@ -1,7 +1,7 @@
 import { createT, LANGUAGES, type Language } from '../src/core/i18n/translations';
 import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
-import { en, expectNoHorizontalOverflow, expectNotCovered, t, waitForAppFont } from './helpers';
+import { en, expectNoHorizontalOverflow, expectNotCovered, t, templatePattern, waitForAppFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { SET_SIZE } from '../src/features/intervals/logic/set';
@@ -53,13 +53,13 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
       const next = page.getByRole('button', { name: en['exercise.next'] });
       let misses = 0;
       for (let n = 1; n <= SET_SIZE; n++) {
-        await expect(page.getByText(t('placement.ear.progress', { n, total: SET_SIZE }))).toBeVisible();
+        await expect(page.getByRole('img', { name: t('placement.ear.progress', { n, total: SET_SIZE }) })).toBeVisible();
         await answers(page).first().click();
         await expectReachable(next);
         const retry = page.getByRole('button', { name: new RegExp(`^${en['sing.retry']}`) });
         if (await retry.isVisible()) {
           misses++;
-          await expectReachable(retry, page.getByRole('button', { name: new RegExp(`^${en['sing.compare']}`) }));
+          await expectReachable(retry, page.getByRole('button', { name: templatePattern('exercise.comparePair', true) }));
         }
         await expectNoHorizontalOverflow(page);
         await next.click();

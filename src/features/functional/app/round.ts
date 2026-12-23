@@ -14,11 +14,16 @@ import type { FunctionalQuestion } from '../logic/question';
  * A melody round (#142) fills `entries` instead, one degree per `answer`, in order, and `undo` takes the last one back;
  * it is answered once every note has an entry and the answer is `submitted`: by the last entry itself or, when that one is
  * on `hold` (the `melodyCheck` setting), by a `submit` (the Check button). Nothing changes after that.
+ *
+ * A `retry` round (Try again after a miss) is practice only: it never reaches the statistics, the adaptive scores, the
+ * streak, the session totals or the level offers.
  */
 export interface FunctionalRound {
   /** Identifies the round: changes with every new question. */
   id: number;
   question: FunctionalQuestion;
+  /** Another go after a miss, not scored. */
+  retry: boolean;
   /** The answer of a single-degree round (null for a melody round). */
   answer: DegreeId | null;
   /** The degrees entered so far in a melody round, in order (empty for a single-degree round). */
@@ -42,7 +47,7 @@ export interface FunctionalRoundState {
 
 export type FunctionalRoundAction =
   /** A new round (its cadence not heard yet). */
-  | { type: 'new'; question: FunctionalQuestion }
+  | { type: 'new'; question: FunctionalQuestion; retry?: boolean }
   /** The answer (only the first one counts); in a melody round, the next note's degree: the last one submits unless on `hold`. */
   | { type: 'answer'; answer: DegreeId; hold?: boolean }
   /** Hands in a melody round's full strip. */
@@ -63,7 +68,7 @@ export function functionalRoundReducer(state: FunctionalRoundState, action: Func
   switch (action.type) {
     case 'new': {
       const id = state.lastId + 1;
-      return { lastId: id, round: { id, question: action.question, answer: null, entries: [], submitted: false, cadenceHeard: false } };
+      return { lastId: id, round: { id, question: action.question, retry: action.retry ?? false, answer: null, entries: [], submitted: false, cadenceHeard: false } };
     }
     case 'answer': {
       if (!round || isAnswered(round)) return state;

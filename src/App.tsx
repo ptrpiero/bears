@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { deferredView, useIdlePreload } from './shared/app/deferredViews';
-import { PlayIcon } from './core/ui/components/icons';
 import { useTrainingBack } from './shell/app/useTrainingBack';
 import HomeScreen from './shell/components/HomeScreen';
 import type { PianoReplay } from './features/piano';
 import { Start, useIntervalTraining } from './features/intervals';
 import Header from './shell/components/Header';
-import { ModeIcon } from './core/intervals/components/ModeIcon';
 import SaveNotice from './shell/components/SaveNotice';
 import UpdateNotice from './shell/components/UpdateNotice';
 import { useTheme } from './shell/theme';
 import { useInstallPrompt } from './shell/app/useInstallPrompt';
 import type { Language } from './core/i18n/translations';
 import { I18nProvider, useI18n } from './core/i18n';
-import { intervalName, intervalShort } from './core/i18n/labels';
+import { intervalName } from './core/i18n/labels';
 import { useDayStreak } from './shell/app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './shell/app/useSaveNotice';
 import { useFunctionalSing, useFunctionalStore, useFunctionalTraining, type FunctionalStore } from './features/functional';
@@ -24,7 +22,6 @@ import { usePersistentState, type PersistentState } from './core/storage/app/use
 const IntervalExercise = deferredView(() => import('./features/intervals/components/IntervalExercise'));
 const Settings = deferredView(() => import('./shell/components/Settings'));
 const Stats = deferredView(() => import('./features/stats/components/Stats'));
-const Themes = deferredView(() => import('./shell/components/Themes'));
 const DegreesPage = deferredView(() => import('./features/functional/components/DegreesPage'));
 const Onboarding = deferredView(() => import('./features/onboarding/components/Onboarding'));
 const FunctionalStats = deferredView(() => import('./features/functional/components/FunctionalStats'));
@@ -48,7 +45,7 @@ export default function App({ entryLanguage }: { entryLanguage?: Language }) {
   );
 }
 
-const TRAINING_PAGE = 1;
+const TRAINING_PAGE = 0;
 
 function AppContent({
   store,
@@ -68,13 +65,12 @@ function AppContent({
   const [visit, setVisit] = useState<'range' | 'voice' | null>(null);
   const trainingStartRef = useRef<HTMLButtonElement>(null);
   const focusAfterOnboarding = useRef(false);
-  const [themesOpen, setThemesOpen] = useState<boolean | null>(null);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>();
   const viewsReady = useIdlePreload();
   const installation = useInstallPrompt();
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const domain = settings.trainingDomain;
-  const { dayStreak, flamePops, markDay } = useDayStreak(practicedDays);
+  const { dayStreak, streakGrew, flamePopped, markDay } = useDayStreak(practicedDays);
   // A functional round or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
@@ -94,17 +90,13 @@ function AppContent({
   const training = useIntervalTraining({ ...store, onResultRecorded: markDay });
   const { round, lastQuestion, updateSettings, home: goHome } = training;
   useTheme(settings.theme, settings.palette);
-  // Stats opens on Degrees from the Degrees page and during a functional exercise.
-  const degreesContext = (activePage === TRAINING_PAGE && domain === 'degrees') || degreesRunning;
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay: PianoReplay | null =
     lastDomain === 'degrees' && degrees.hasLast
-      ? { label: t('pager.degrees'), icon: <PlayIcon className="text-accent-text" />, onReplay: degrees.replayLast, onStop: degrees.stopReplay }
+      ? { label: t('pager.degrees'), onReplay: degrees.replayLast, onStop: degrees.stopReplay }
       : lastQuestion && {
         label: intervalName(t, lastQuestion.intervalId),
-        shortLabel: intervalShort(t, lastQuestion.intervalId),
-        icon: <><PlayIcon className="text-accent-text" /><ModeIcon mode={lastQuestion.direction} className="text-accent-text" /></>,
         keys: [lastQuestion.startMidi, lastQuestion.endMidi],
         onReplay: training.replayLast,
         onStop: training.stopReplay,
@@ -157,21 +149,23 @@ function AppContent({
 
   return (
     <div
-      className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-6 short-landscape:max-w-none short-landscape:pl-[max(env(safe-area-inset-left),1rem)] short-landscape:pr-[max(env(safe-area-inset-right),1rem)] short-landscape:pt-[max(env(safe-area-inset-top),0.25rem)] ${
+      className={`mx-auto flex min-h-dvh max-w-lg flex-col px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl lg:px-8 lg:pb-4 short-landscape:max-w-none short-landscape:pl-[max(env(safe-area-inset-left),1rem)] short-landscape:pr-[max(env(safe-area-inset-right),1rem)] short-landscape:pt-[max(env(safe-area-inset-top),0.25rem)] ${
         // The home tab bar and an exercise handle the bottom safe area themselves.
         onboarding ? 'pb-[max(env(safe-area-inset-bottom),1rem)]' : ''
       }`}
     >
-      <Header
-        palette={settings.palette}
-        dayStreak={dayStreak}
-        flamePops={flamePops}
-        onHome={exitExercise}
-        actionsHidden={onboarding}
-        onStats={() => setStatsOpenedAt(new Date())}
-        onThemes={() => setThemesOpen(true)}
-        onSettings={() => setSettingsOpen(true)}
-      />
+      {/* An exercise has its own top row (`ExerciseTopRow`): the way home, the progress and Skip. */}
+      {!exerciseActive && (
+        <Header
+          palette={settings.palette}
+          dayStreak={dayStreak}
+          streakGrew={streakGrew}
+          onFlamePopped={flamePopped}
+          actionsHidden={onboarding}
+          onStats={() => setStatsOpenedAt(new Date())}
+          onSettings={() => setSettingsOpen(true)}
+        />
+      )}
 
       {saveNotice.shown && <SaveNotice onDismiss={saveNotice.dismiss} />}
 
@@ -179,6 +173,7 @@ function AppContent({
         {degrees.round ? (
           <FunctionalExercise
             round={degrees.round}
+            palette={settings.palette}
             level={degrees.level}
             custom={degrees.custom}
             melodyLevel={degrees.melodyLevel}
@@ -191,8 +186,11 @@ function AppContent({
             suggestion={degrees.suggestion}
             onCadence={degrees.cadence}
             onNote={degrees.note}
+            onReplay={degrees.replay}
             onResolution={degrees.resolution}
             onCompare={degrees.compare}
+            onComparePair={degrees.comparePair}
+            onRetry={degrees.retry}
             onAnswer={degrees.answer}
             onUndo={degrees.undo}
             melodyCheck={settings.melodyCheck}
@@ -259,10 +257,17 @@ function AppContent({
             onPageChange={setActivePage}
             settings={settings}
             pianoReplay={pianoReplay}
+            help={t(
+              domain === 'intervals' ? `start.goal.${settings.practice}`
+                : functional.practice === 'sing' ? 'functional.goal.sing'
+                  : degrees.chordLevel !== null ? 'functional.goal.chord'
+                    : degrees.melodyLevel !== null ? 'functional.goal.melody' : 'functional.goal.choose',
+            )}
             viewsReady={viewsReady}
             training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
             degrees={(
               <DegreesPage
+                data={functional.data}
                 // The level the exercise runs at (`playableLevel`), so the chip and the exercise agree.
                 level={degrees.level}
                 onLevelChange={functional.setLevel}
@@ -293,25 +298,16 @@ function AppContent({
         onClose={() => setSettingsOpen(false)}
         onMeasureAgain={() => {
           setSettingsOpen(false);
-          exitExercise?.();
           setActivePage(TRAINING_PAGE);
           setVisit('range');
         }}
-      />}
-
-      {themesOpen !== null && <Themes
-        open={themesOpen}
-        palette={settings.palette}
-        theme={settings.theme}
-        onChange={updateSettings}
-        onClose={() => setThemesOpen(false)}
       />}
 
       {statsOpenedAt !== undefined && <Stats
         openedAt={statsOpenedAt}
         history={history}
         practice={settings.practice}
-        initialDomain={degreesContext ? 'degrees' : 'intervals'}
+        initialDomain={domain}
         functional={{
           hasData: functional.hasProgress,
           practice: functional.practice,
@@ -319,7 +315,6 @@ function AppContent({
         }}
         onPractisePair={(pair) => {
           setStatsOpenedAt(null);
-          if (degreesRunning) exitExercise?.();
           setActivePage(TRAINING_PAGE);
           setLastDomain('intervals');
           training.startSet(pair);

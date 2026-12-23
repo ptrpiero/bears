@@ -9,7 +9,9 @@ const board = (page: Page) => home(page).piano.getByRole('group', { name: en['pi
 const key = (page: Page, midi: number) =>
   board(page).getByRole('button', { name: spokenNoteName(midi, 'en'), exact: true });
 const keyLabel = (page: Page, midi: number) => key(page, midi).getByText(noteName(midi, 'en'), { exact: true });
-const heldWhite = /bg-\[color-mix/;
+const heldWhite = /(^|\s)bg-accent(\s|$)/;
+/** A note's badge in the reading card. */
+const badge = (page: Page, midi: number) => home(page).piano.getByRole('status').getByText(noteName(midi, 'en'), { exact: true });
 
 async function openPiano(page: Page): Promise<void> {
   const tab = home(page).tab(en['pager.piano']);
@@ -24,30 +26,57 @@ async function holdTogether(page: Page, a: number, b: number): Promise<void> {
   }
 }
 
+/** The lowest text contrast among the named keys, whatever their fill. */
+const lowestNameContrast = (page: Page): Promise<number> =>
+  board(page).locator('button:has(> span[aria-hidden="true"])').evaluateAll((keys) => {
+    const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    if (!pen) throw new Error('no canvas');
+    const luminance = (color: string): number => {
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = [...pen.getImageData(0, 0, 1, 1).data].map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return Math.min(...keys.map((el) => {
+      const [low = 0, high = 0] = [getComputedStyle(el).backgroundColor, getComputedStyle(el.firstElementChild ?? el).color].map(luminance).sort((a, b) => a - b);
+      return (high + 0.05) / (low + 0.05);
+    }));
+  });
+
+test('piano: a phone opens on the whole octave of middle C', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  for (const midi of [MIDDLE_C, MIDDLE_C + 11]) await expect(key(page, midi)).toBeInViewport({ ratio: 1 });
+});
+
 test('piano: two keys name both notes and the interval', async ({ page, seed }) => {
   await seed();
   await page.goto('/');
   await home(page).tab(en['pager.piano']).click();
   await holdTogether(page, 60, 67);
   const held = intervalBetween(60, 67);
-  await expect(home(page).piano.getByText(`${noteName(60, 'en')}${en['piano.rangeSep']}${noteName(67, 'en')}`)).toBeVisible();
+  for (const midi of [60, 67]) await expect(badge(page, midi)).toBeVisible();
   if (!held) throw new Error('Expected two different keys');
   await expect(home(page).piano.getByText(pianoIntervalName(t, held), { exact: true })).toBeVisible();
 });
 
 test('piano: the last question chip replays it after a listening round', async ({ page, seed }) => {
-  await seed({ settings: { practice: 'choose', level: 1 } });
+  await seed({ settings: { practice: 'choose', level: 1, theme: 'dark' } });
   await page.goto('/');
   const h = home(page);
   await h.start();
   await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
-  await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+  await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
   await h.tab(en['pager.piano']).click();
 
   const chip = h.piano.getByRole('button', { name: templatePattern('piano.replayLast') });
   await expect(chip).toBeVisible();
   await chip.click();
-  await expect(h.piano.getByText(/^\S+ – \S+$/)).toBeVisible();
+  await expect(h.piano.getByRole('status')).not.toHaveText('');
+  // The replayed keys keep a readable name in the dark theme too.
+  await expect(board(page).locator('.bg-accent-key').first()).toBeAttached();
+  expect(await lowestNameContrast(page)).toBeGreaterThanOrEqual(4.5);
   await h.tab(en['pager.train']).click();
   await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
   await openPiano(page);
@@ -76,7 +105,7 @@ test('piano: the computer keyboard plays the keys while the page is in view @lay
   await page.keyboard.down(computerKey(high));
   await expect(key(page, low)).toHaveClass(heldWhite);
   await expect(key(page, high)).toHaveClass(heldWhite);
-  await expect(h.piano.getByText(`${noteName(low, 'en')}${en['piano.rangeSep']}${noteName(high, 'en')}`)).toBeVisible();
+  for (const midi of [low, high]) await expect(badge(page, midi)).toBeVisible();
   await expect(h.piano.getByText(t('interval.M3.name'), { exact: true })).toBeVisible();
 
   await page.keyboard.up(computerKey(low));
@@ -218,8 +247,8 @@ test('piano: octave labels stay legible and touch targets respect instrument geo
   }
 
   const labels = board(page).locator('button > span[aria-hidden="true"]');
-  await expect(labels).toHaveCount((LAST_KEY - LOWEST_BASE_C) / 12 + 1);
-  await expect(labels.first()).toHaveCSS('color', 'rgb(82, 82, 91)');
+  await expect(labels).toHaveCount(whites.length);
+  await expect(labels.first()).toHaveCSS('color', 'rgb(24, 24, 27)');
   await expect(key(page, LOWEST_BASE_C)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(keyLabel(page, MIDDLE_C)).toHaveCSS('color', 'rgb(24, 24, 27)');
 
@@ -249,8 +278,9 @@ test('piano: sequential taps announce one interval and clear after release', asy
   await key(page, 64).tap();
   const status = home(page).piano.getByRole('status');
   const interval = t('interval.M3.name');
+  const semitones = t.plural('answers.semitone', 4);
   await expect(status.getByText(t('piano.reading', {
-    low: spokenNoteName(60, 'en'), high: spokenNoteName(64, 'en'), interval,
+    low: spokenNoteName(60, 'en'), high: spokenNoteName(64, 'en'), interval: `${interval}, ${semitones}`,
   }))).toHaveClass('sr-only');
   await expect(status.getByText(interval, { exact: true })).toBeVisible();
   await expect(status).toHaveText('');

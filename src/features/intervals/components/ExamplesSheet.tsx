@@ -7,6 +7,7 @@ import { getInterval, type IntervalId } from '../../../core/intervals/logic/inte
 import { generateQuestion, type Question } from '../../../core/intervals/logic/question';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { CheckIcon, CrossIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { mainButtonClass } from '../../../core/ui/components/styles';
 import Modal from '../../../core/ui/components/Modal';
 
 /** Every example starts here (C4), so that only the interval changes. */
@@ -78,14 +79,14 @@ function Examples({ intervals, settings }: ExamplesProps) {
               key={id}
               type="button"
               onClick={() => pick(id)}
-              className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-surface-2 short-landscape:min-h-11 ${
+              className={`flex min-h-12 items-center gap-3 rounded-chip px-3 text-left transition-colors hover:bg-surface-2 short-landscape:min-h-11 ${
                 playback.comparing === id ? 'bg-accent-soft text-accent-text' : ''
               }`}
             >
               {!asking && <SpeakerIcon className="shrink-0 text-lg text-accent-text" />}
-              <span className="min-w-0 flex-1 font-semibold">
+              <span className="min-w-0 flex-1 font-bold">
                 {name}
-                {name !== short && <span className="font-normal text-muted"> · {short}</span>}
+                {name !== short && <span className="font-bold text-muted"> · {short}</span>}
                 {right && <span className="sr-only">{t('answers.correctSuffix')}</span>}
                 {wrong && <span className="sr-only">{t('answers.wrongSuffix')}</span>}
               </span>
@@ -98,11 +99,11 @@ function Examples({ intervals, settings }: ExamplesProps) {
       <button
         type="button"
         onClick={ask}
-        className="sticky bottom-2 mt-2 inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl bg-brand px-4 font-bold text-accent-ink shadow-lg shadow-accent/25 short-landscape:min-h-11"
+        className={`${mainButtonClass} sticky bottom-2 mt-2`}
       >
         {asking && <ReplayIcon />}
         {label}
-        <span className="text-sm font-normal"> · {t('exercise.unscored')}</span>
+        <span className="text-sm font-bold"> · {t('exercise.unscored')}</span>
       </button>
     </div>
   );

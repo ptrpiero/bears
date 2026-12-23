@@ -1,11 +1,18 @@
 import { useI18n } from '../../../core/i18n';
 import { chordQuality } from '../logic/chords';
+import { writeDegree } from '../logic/notation';
 import { degreeAccidental, type DegreeId, type Mode } from '../logic/degrees';
+
+/** How a degree is written on screen, in the notation of the language (`writeDegree`: `V` in Italian, `5` elsewhere). Visible text only. */
+export function useDegreeSymbol(): (degree: DegreeId) => string {
+  const { language } = useI18n();
+  return (degree) => writeDegree(language, degree);
+}
 
 /**
  * How a degree is said, for text a screen reader reads (designer §7.2): "5", "flat 3", "sharp 4". Screen
  * readers read the ♭ and ♯ glyphs unreliably, so the accidental is a word from a per-language template (word order
- * differs) and the glyph (`degreeSymbol`) is only ever visible text, hidden from them wherever it sits in announced text.
+ * differs) and the glyph (`useDegreeSymbol`) is only ever visible text, hidden from them wherever it sits in announced text.
  */
 export function useSpokenDegree(): (degree: DegreeId) => string {
   const { t } = useI18n();

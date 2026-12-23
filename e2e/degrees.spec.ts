@@ -6,11 +6,10 @@ import {
   MASTERY_MIN_ANSWERS,
   MASTERY_WINDOW,
   resolutionDegrees,
-  resolutionSpoken,
   rightAnswer,
 } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { degreeName, degreeSymbol, en, escapeRegExp, expectNotCovered, spokenDegree, t } from './helpers';
+import { degreeName, degreeSymbol, en, escapeRegExp, expectNotCovered, keyNames, spokenDegree, t } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 
@@ -20,7 +19,7 @@ const EXPECT_TIMEOUT_MS = 5_000;
 /** The smallest key, each way (designer §10.4). */
 const MIN_KEY = 44;
 
-/** Whether a degree id is altered (`b3`, `#4`): its key sits on the top row. */
+/** Whether a degree id is altered (`b3`, `#4`): its key floats over the staircase. */
 const isAltered = (degree: Parameters<typeof isDiatonic>[0]) => !isDiatonic(degree);
 
 /**
@@ -53,7 +52,7 @@ function recordAudioContext(): void {
   };
 }
 
-test('a round on the real engine: cadence, note, answer, replay, statistics and next @engines', async ({ page, seed }) => {
+test('a round on the real engine: cadence, note, answer, replay, next and statistics @engines', async ({ page, seed }) => {
   // The longest note: its playing state lasts long enough to be seen after the cadence's has ended.
   await seed({ settings: { noteDuration: NOTE_DURATION_MAX } });
   await page.addInitScript(recordAudioContext);
@@ -90,7 +89,7 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
   const litKeys = path.filter((degree) => FUNCTIONAL_LEVELS[1].degrees.includes(degree));
   await expect.poll(lit.read).toEqual(litKeys);
   await expect(ex.lit).toHaveCount(0);
-  await expect(ex.resolution).toHaveAccessibleName(t('functional.resolution', { path: resolutionSpoken(path) }));
+  await expect(ex.resolution).toHaveAccessibleName(asked === '1' ? en['functional.resolution.home'] : t('functional.resolution', { degree: asked }));
   // One of the first rounds: the way home closes the feedback.
   const homeward = asked === '1' ? t('functional.home', { home: '1' }) : t('functional.homeward', { home: '1', degree: asked });
   if (asked === chosen) {
@@ -122,30 +121,23 @@ test('a round on the real engine: cadence, note, answer, replay, statistics and 
     .toEqual(resolutionDegrees('major', tapped).filter((degree) => FUNCTIONAL_LEVELS[1].degrees.includes(degree)).map(degreeSymbol));
   await expect(ex.lit).toHaveCount(0);
 
-  // A replay after the answer plays again and changes nothing.
-  await ex.cadence.click();
-  await expect(ex.playing(cadence)).toBeVisible();
+  await ex.next.click();
+  await expect(ex.feedback).toHaveCount(0);
+  await expect(ex.skip).toBeVisible();
+  await expect(ex.keys.first()).toBeEnabled();
 
-  // Statistics open on Degrees during the exercise, with the degree asked counted once.
+  // Statistics open on Degrees after the exercise, with the degree asked counted once.
+  await ex.home.click();
+  await expect(home(page).degreesChoice).toBeChecked();
   await home(page).headerButton(en['stats.open']).click();
   const stats = page.getByRole('dialog', { name: en['stats.title'] });
   await expect(stats.getByRole('radio', { name: en['stats.section.degrees'] })).toBeChecked();
   const right = asked === chosen ? 1 : 0;
   const row = t('stats.degreeValue', { degree: t('functional.degree', { degree: asked }), correct: right, n: 1 });
   await expect(stats.getByRole('listitem', { name: new RegExp(`^${escapeRegExp(row)}$`) })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(stats).toBeHidden();
-
-  await ex.next.click();
-  await expect(ex.feedback).toHaveCount(0);
-  await expect(ex.skip).toBeVisible();
-  await expect(ex.keys.first()).toBeEnabled();
-
-  await ex.home.click();
-  await expect(home(page).degreesChoice).toBeChecked();
 });
 
-/** Every control of the round is fully in view and on top: Cadence, Note, every key and Skip, then Next. */
+/** Every control of the round is fully in view and on top: Skip, Cadence, Note and every key, then the outcome, the keys, the way home and Next. */
 async function expectRoundFits(page: Page, level: 3 | 6 | 7 | 8 = 3): Promise<void> {
   const ex = degreesExercise(page);
   await expect(ex.keys).toHaveCount(FUNCTIONAL_LEVELS[level].degrees.length);
@@ -154,12 +146,9 @@ async function expectRoundFits(page: Page, level: 3 | 6 | 7 | 8 = 3): Promise<vo
     await expect(control).toBeInViewport({ ratio: 1 });
     await expectNotCovered(control);
   }
-  // The feedback area keeps its height: Next lands where Skip was.
-  const skipBox = await ex.skip.boundingBox();
   await ex.keys.first().click();
   await expect(ex.feedback).toBeVisible();
-  expect((await ex.next.boundingBox())?.y).toBeCloseTo(skipBox?.y ?? NaN, 0);
-  for (const control of [ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next]) {
+  for (const control of [...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next]) {
     await expect(control).toBeInViewport({ ratio: 1 });
     await expectNotCovered(control);
   }
@@ -209,14 +198,14 @@ for (const viewport of [
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
+      // Two columns: the keys sit to the right of the question.
+      const note = await ex.note.boundingBox();
+      const firstKey = await ex.keys.first().boundingBox();
+      expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
       await expectRoundFits(page);
       await expectNoVerticalScroll(page);
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       expect(noOverflow, 'the page is wider than the screen').toBe(true);
-      // Two columns: the keys sit to the right of the question card.
-      const note = await ex.note.boundingBox();
-      const firstKey = await ex.keys.first().boundingBox();
-      expect(note && firstKey && firstKey.x > note.x + note.width).toBe(true);
     });
 
     test('level 6: the eight keys in two rows, the card, Skip and Next all fit and are not covered', async ({ page, seed }) => {
@@ -238,7 +227,7 @@ for (const viewport of [
         await page.evaluate(() => {
           document.body.style.fontFamily = '"DejaVu Sans", system-ui, sans-serif';
         });
-        await expectTwoRows(page, level);
+        await expectFloatingKeys(page, level);
         await expectRoundFits(page, level);
         await expectNoVerticalScroll(page);
         const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -289,7 +278,7 @@ for (const viewport of [
         for (const control of [accept, stay, ex.next]) await control.scrollIntoViewIfNeeded();
         return;
       }
-      const controls = [banner, accept, stay, ex.cadence, ex.note, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next];
+      const controls = [banner, accept, stay, ...(await ex.keys.all()), ex.feedback, ex.resolution, ex.next];
       for (const control of controls) {
         await expect(control).toBeInViewport({ ratio: 1 });
         await expectNotCovered(control);
@@ -314,26 +303,25 @@ test('level 4 plays wide-register notes and their resolution on the real engine'
 });
 
 /**
- * The keys of a two-row level: pitch order in the DOM, none overlapping another; above 348 px the altered ones on a row
- * above the others, each between its neighbours (its centre between those of the nearest plain keys below and above
+ * The keys of a level with altered degrees: pitch order in the DOM, none overlapping another; above 348 px the altered ones
+ * float over the staircase, each over the gap between its neighbours (its centre between those of the nearest plain keys below and above
  * it in pitch). Below 348 px the row wraps to rows of four in pitch order (no top row): the n-th key on row n / 4.
  */
-async function expectTwoRows(page: Page, level: 6 | 7 | 8): Promise<void> {
+async function expectFloatingKeys(page: Page, level: 6 | 7 | 8): Promise<void> {
   const ex = degreesExercise(page);
   const { degrees } = FUNCTIONAL_LEVELS[level];
   await expect(ex.keys).toHaveCount(degrees.length);
-  expect(await ex.keys.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(degrees.map((degree) => degreeName(degree)));
+  expect(await ex.keys.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(keyNames(degrees));
   const boxes = await Promise.all((await ex.keys.all()).map((key) => key.boundingBox()));
   const rows = degrees.map((degree, i) => ({ degree, box: boxes[i]! }));
   const wrapped = (page.viewportSize()?.width ?? Infinity) < 348;
   if (!wrapped) {
-    const plain = rows.filter(({ degree }) => !isAltered(degree));
     const centre = ({ box }: (typeof rows)[number]) => box.x + box.width / 2;
     for (const [i, top] of rows.entries()) {
       if (!isAltered(top.degree)) continue;
-      for (const other of plain) expect(top.box.y + top.box.height, `${top.degree} above ${other.degree}`).toBeLessThanOrEqual(other.box.y + 0.5);
       const lower = rows.slice(0, i).reverse().find(({ degree }) => !isAltered(degree));
       const upper = rows.slice(i + 1).find(({ degree }) => !isAltered(degree));
+      if (lower) expect(top.box.y, `${top.degree} higher than ${lower.degree}`).toBeLessThan(lower.box.y);
       if (lower) expect(centre(top), `${top.degree} right of ${lower.degree}`).toBeGreaterThan(centre(lower));
       if (upper) expect(centre(top), `${top.degree} left of ${upper.degree}`).toBeLessThan(centre(upper));
     }
@@ -359,7 +347,7 @@ for (const level of [6, 7, 8] as const) {
     await page.goto('/');
     await (await openDegrees(page)).start.click();
     const ex = degreesExercise(page);
-    await expectTwoRows(page, level);
+    await expectFloatingKeys(page, level);
     for (const key of await ex.keys.all()) {
       await expect(key).toBeInViewport({ ratio: 1 });
       await expectNotCovered(key);
@@ -376,7 +364,7 @@ test('level 6 at the phone width: the keys are at least 44 px each way', async (
   await seed({ functional: { level: 6 } });
   await page.goto('/');
   await (await openDegrees(page)).start.click();
-  await expectTwoRows(page, 6);
+  await expectFloatingKeys(page, 6);
   for (const key of await degreesExercise(page).keys.all()) {
     const box = await key.boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(MIN_KEY);
@@ -410,6 +398,7 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
   await expect(ex.next).toBeFocused();
 
   // The statistics keep the minor answer in its own card.
+  await ex.home.click();
   await home(page).headerButton(en['stats.open']).click();
   const stats = page.getByRole('dialog', { name: en['stats.title'] });
   await expect(stats.getByText(t('stats.byDegreeMode', { mode: en['functional.mode.minor'] }))).toBeVisible();
@@ -419,7 +408,7 @@ test('a minor level 6 round on the real engine: badge, minor cadence and note, a
 
 test.describe('Degrees chromatic levels @layout', () => {
   for (const level of [7, 8] as const) {
-    test(`level ${level}: the altered keys between their neighbours on a top row, every key at least 44 px each way, in view and not covered`, async ({
+    test(`level ${level}: the altered keys over the gap between their neighbours, every key at least 44 px each way, in view and not covered`, async ({
       page,
       seed,
     }) => {
@@ -427,7 +416,7 @@ test.describe('Degrees chromatic levels @layout', () => {
       await page.goto('/');
       await (await openDegrees(page)).start.click();
       const ex = degreesExercise(page);
-      await expectTwoRows(page, level);
+      await expectFloatingKeys(page, level);
       for (const key of await ex.keys.all()) {
         await expect(key).toBeInViewport({ ratio: 1 });
         await expectNotCovered(key);

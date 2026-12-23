@@ -14,8 +14,8 @@
  * The selectors also match a nested `[data-palette]` element, so a preview can show another palette
  * (the theme picker cards). `palettes.test.ts` checks that every block defines every token, the
  * contrast of text tokens on their backgrounds and of graphics (WCAG 1.4.11, 3:1).
- * `accent-strong`: accent for focus outlines, selection borders and meaningful graphics on the app's
- * backgrounds (the light `accent` is too pale for 3:1). `accent-key`: accent on the piano keys, which
+ * `accent-strong`: accent for meaningful graphics (bars, points, sliders, bands) on the app's backgrounds (the light
+ * `accent` is too pale for 3:1). `accent-text`: accent as text, and the selection ring and focus outline. `accent-key`: accent on the piano keys, which
  * stay white and black in every theme, so it is the same mid-tone in light and dark.
  */
 :root,
@@ -258,7 +258,26 @@
   --danger-text: #fecaca;
 }
 
+/*
+ * Shadows, the same in every palette: `card` lifts a surface off the page, `main` belongs to the one main action
+ * (Start, play, Next) and takes the palette's accent, `bubble` to what floats over the page (the "?" bubble).
+ */
+html {
+  --elevation-card: 0 1px 2px rgb(11 22 32 / 0.05), 0 6px 18px -10px rgb(11 22 32 / 0.16);
+  --elevation-bubble: 0 14px 34px -14px rgb(11 22 32 / 0.4), 0 1px 2px rgb(11 22 32 / 0.06);
+  --elevation-main-strength: 60%;
+}
+
+html.dark {
+  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 18px -10px rgb(0 0 0 / 0.6);
+  --elevation-bubble: 0 14px 34px -14px rgb(0 0 0 / 0.8), 0 1px 2px rgb(0 0 0 / 0.4);
+  --elevation-main-strength: 50%;
+}
+
 @theme inline {
+  --shadow-card: var(--elevation-card);
+  --shadow-bubble: var(--elevation-bubble);
+  --shadow-main: 0 10px 24px -10px color-mix(in srgb, var(--accent-strong) var(--elevation-main-strength), transparent);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -289,9 +308,15 @@
 
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Rounded everywhere: the system rounded face on Apple devices, Nunito elsewhere (self-hosted, latin subset,
-     bold only: imported in main.tsx; another weight with `font-display` needs its file imported too). */
+  /* The app's only face (`#root` below) and the landing pages' headings: the system rounded face on Apple devices, Nunito
+     elsewhere (self-hosted, latin subset, bold and extra bold: imported in main.tsx; another weight needs its file too). */
   --font-display: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* One shape family: chips and small tiles, buttons, cards, sheets; round controls use `rounded-full`. */
+  --radius-chip: 0.875rem;
+  --radius-button: 1.25rem;
+  --radius-card: 1.75rem;
+  --radius-sheet: 2rem;
 
   --animate-ring: ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
   --animate-cue: ring 0.8s cubic-bezier(0.2, 0.6, 0.3, 1) 2 both;
@@ -437,17 +462,75 @@
   body {
     @apply bg-bg font-sans text-ink antialiased;
   }
+  #root {
+    @apply font-display font-bold;
+  }
   button,
   input,
   a,
   [tabindex] {
-    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-strong;
+    @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent-text;
   }
   button:not(:disabled) {
     cursor: pointer;
   }
   dialog::backdrop {
-    background: rgb(10 8 6 / 0.55);
-    backdrop-filter: blur(2px);
+    background: rgb(11 22 32 / 0.38);
+  }
+  .dark dialog::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+}
+
+/*
+ * The sliders of Settings: a thick track filled with `accent-strong` up to a round thumb. `--fill` (0 to 1) is set by
+ * `Slider`. With forced colours the browser's own slider stays.
+ */
+@layer components {
+  .slider {
+    height: 2.75rem;
+    accent-color: var(--accent-strong);
+    cursor: pointer;
+  }
+  .slider:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  @media (forced-colors: none) {
+    .slider {
+      --track: linear-gradient(to right, var(--accent-strong) calc(0.875rem + var(--fill) * (100% - 1.75rem)), var(--surface-2) 0);
+      appearance: none;
+      border-radius: 99px;
+      background: transparent;
+    }
+    .slider::-webkit-slider-runnable-track {
+      height: 0.75rem;
+      border-radius: 99px;
+      background: var(--track);
+    }
+    .slider::-moz-range-track {
+      height: 0.75rem;
+      border-radius: 99px;
+      background: var(--track);
+    }
+    .slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 1.75rem;
+      height: 1.75rem;
+      margin-top: -0.5rem;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgb(11 22 32 / 0.3);
+    }
+    .slider::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgb(11 22 32 / 0.3);
+    }
   }
 }
