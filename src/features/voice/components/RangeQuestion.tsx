@@ -65,7 +65,7 @@ export default function RangeQuestion({ settings, onAnswer, onClose }: {
 
   return (
     <>
-      <ExerciseTopRow palette={settings.palette} onHome={onClose} onClose={measuring ? backToChoice : onClose} />
+      <ExerciseTopRow palette={settings.palette} onHome={onClose} action={{ label: t('common.close'), onClick: measuring ? backToChoice : onClose }} />
       <section aria-labelledby="onboarding-title" className="mx-auto flex w-full max-w-md flex-1 flex-col short-landscape:max-w-2xl lg:max-w-170">
         {measuring ? (
           <RangeCheck micStatus={mic.status} onRestart={() => void mic.start()} titleRef={titleRef}
