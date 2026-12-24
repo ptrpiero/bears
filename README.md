@@ -1,9 +1,10 @@
 # Bears – Ear training for intervals, scale degrees and singing
 
-Bears is a mobile-first PWA for ear training: intervals and scale degrees, by listening and by singing. It needs no
-account and works offline. It is built with React 19, TypeScript, Vite and Tailwind 4. There is no backend: settings,
-statistics and adaptive scores are stored in `localStorage`. All sound is synthesized with the Web Audio API, with no
-audio files or audio libraries. The interface is in English, Italian, Spanish, Brazilian Portuguese, French and German.
+Bears is a mobile-first PWA for ear training: intervals and scale degrees, by listening and by singing, with a section
+to warm up and train the voice. It needs no account and works offline. It is built with React 19, TypeScript, Vite and
+Tailwind 4. There is no backend: settings, statistics and adaptive scores are stored in `localStorage`. All sound is
+synthesized with the Web Audio API, with no audio files or audio libraries. The interface is in English, Italian,
+Spanish, Brazilian Portuguese, French and German.
 
 ## Features
 
@@ -11,6 +12,7 @@ The full tour is in [docs/features.md](docs/features.md).
 
 - **Intervals**: name an interval by ear, or sing its target note. [More](docs/features.md#training-intervals)
 - **Degrees**: name or sing a scale degree after a cadence. [More](docs/features.md#training-degrees), [decisions](docs/functional/README.md)
+- **Voice**: a guided four-minute warm-up and two exercises, Hold a note and Arpeggios. [More](docs/features.md#voice)
 - **Piano**: an 88-key on-screen keyboard with a synthesized timbre. [More](docs/features.md#piano)
 - **Tuner**: the nearest note, the error in cents and a trail of the voice. [More](docs/features.md#tuner)
 - **Progress**: levels, adaptive questions, statistics and a day streak. [More](docs/features.md#statistics-streak-and-themes)
@@ -49,7 +51,7 @@ The service worker is registered only in the production build: `npm run build &&
 src/
   main.tsx, App.tsx   entry and app state
   shell/              app chrome: home pager, header, settings, theme, update notice
-  features/<name>/    intervals, functional (Degrees), piano, tuner, onboarding, stats
+  features/<name>/    intervals, functional (Degrees), voice, piano, tuner, onboarding, stats
   core/<name>/        app-specific modules shared by features: audio, i18n, storage, settings, intervals, singing, ui…
   shared/<name>/      app-agnostic modules: audio (pitch, MIDI, piano model), logic (days, hold, announce, intro), app (deferred views)
   landing/            static presentation pages

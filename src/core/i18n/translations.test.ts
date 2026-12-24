@@ -17,31 +17,31 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   it: [
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
-    'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
+    'voice.B', 'voice.S.name', 'voice.arpeggio.done.one', 'voice.seconds', 'voice.warmUp.minutes', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
   es: [
     'settings.toleranceManual',
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'sing.cents', 'stats.total',
-    'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime',
+    'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'voice.seconds', 'voice.warmUp.minutes', 'palette.lime',
   ],
   fr: [
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
-    'voice.S.name', 'voice.A.name', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
+    'voice.S.name', 'voice.A.name', 'voice.note', 'voice.seconds', 'voice.warmUp.minutes', 'voice.hold.done.one', 'voice.hold.done.other', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
     'piano.compound.24', 'functional.melody.notes.one', 'functional.melody.notes.other',
   ],
   pt: [
     'settings.toleranceManual',
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'settings.guide',
-    'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
+    'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'voice.seconds', 'voice.warmUp.minutes', 'palette.lime', 'stats.total', 'sing.cents',
   ],
   de: [
     'pager.train', 'keys.start', 'sing.prompt',
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
-    'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'palette.lime',
+    'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'voice.seconds', 'palette.lime',
   ],
 };
 

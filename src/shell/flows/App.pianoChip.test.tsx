@@ -40,7 +40,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await home(user);
     engine.playSchedule.mockClear();
     await openPiano(user);
-    swipeTo(2);
+    swipeTo(3);
     const chip = degreesChip();
     expect(chip).not.toBeNull();
     // The label gives away nothing of the question.
@@ -84,7 +84,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
-    swipeTo(2);
+    swipeTo(3);
     await user.click(degreesChip()!);
     engine.stopAll.mockClear();
     swipeTo(0);
@@ -99,7 +99,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await user.click(degreesStart());
     await home(user);
     await openPiano(user);
-    swipeTo(2);
+    swipeTo(3);
     return user;
   }
 
@@ -155,7 +155,7 @@ describe('Piano chip replaying the last Degrees question', () => {
     await home(user);
     expect(engine.stopAll).toHaveBeenCalled();
     await openPiano(user);
-    swipeTo(2);
+    swipeTo(3);
     await user.click(degreesChip()!);
     expect(engine.playSchedule.mock.calls.at(-1)?.[0]).toEqual(scheduledNotes.round(asked, settings));
   });
@@ -179,7 +179,7 @@ describe('Piano chip replaying the last Interval', () => {
     await user.click(trainingStart());
     await home(user);
     await openPiano(user);
-    swipeTo(2);
+    swipeTo(3);
     return user;
   }
 
@@ -191,11 +191,11 @@ describe('Piano chip replaying the last Interval', () => {
     await user.click(chips()[0]!);
     expect(engine.playInterval).toHaveBeenLastCalledWith(60, 64, 'ascending', expect.anything());
     swipeTo(0);
-    swipeTo(2);
+    swipeTo(3);
     swipeTo(0);
     expect(engine.stopAll).toHaveBeenCalledTimes(1);
     await act(async () => finish({ total: 1, startsInMs: 0 }));
-    swipeTo(2);
+    swipeTo(3);
     expect(pianoPage().getByRole('status').textContent).toBe('');
   });
 

@@ -3,7 +3,8 @@ import { SpeakerIcon } from '../../../core/ui/components/icons';
 import { useI18n } from '../../../core/i18n';
 import { chordSymbol } from '../logic/chords';
 import type { FunctionalQuestion } from '../logic/question';
-import { useChordName, useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
+import { useChordName } from './useChordName';
 
 /** "Hear 5 return home": plays the way from the note (or the chord) of the round back to the tonic. */
 export function ResolutionButton({ question, playing, onClick }: { question: FunctionalQuestion; playing: boolean; onClick: () => void }) {

@@ -17,7 +17,7 @@ import {
   voiceChordPath,
   voiceNear,
 } from './chords';
-import { DEGREE_SEMITONES, MODES, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, MODES, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
 import { CHORD_LEVEL_IDS, CHORD_LEVELS, chordLevelHint, isChordLevel } from './levels';
 import { generateChordQuestion, MAX_DEGREE_REPEATS, type FunctionalQuestion } from './question';
 import { cadencesOf } from './cadences';

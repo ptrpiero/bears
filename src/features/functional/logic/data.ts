@@ -47,7 +47,8 @@
 import { isValidDayKey } from '../../../shared/logic/days';
 import { isPractice, type Practice } from '../../../core/settings/logic/settings';
 import { adaptiveFromRecent, sanitizeAdaptive, type AdaptiveData } from './adaptive';
-import { CHROMATIC_DEGREES, isDegreeId, isMode, isPosition, isQuestionKind, MIN_CUSTOM_DEGREES, type DegreeId, type Position } from './degrees';
+import { CHROMATIC_DEGREES, isDegreeId, isMode, type DegreeId } from '../../../core/music/logic/degrees';
+import { isPosition, isQuestionKind, MIN_CUSTOM_DEGREES, type Position } from './degrees';
 import { emptySung, recordSungRound, sanitizeSung, sungDays, type SungResult, type SungResults } from './sung';
 import {
   emptyHistory,

@@ -4,6 +4,8 @@ import { emptyHistory, recordAttempt } from '../src/core/intervals/logic/stats';
 import { sanitizeSettings, type Settings } from '../src/core/settings/logic/settings';
 import { saveSettings, saveStats } from '../src/core/storage/storage';
 import { saveFunctional } from '../src/features/functional/storage';
+import { emptyVoiceData, type VoiceData } from '../src/features/voice/logic/data';
+import { saveVoice } from '../src/features/voice/storage';
 import { functionalData, type FunctionalSeed } from '../src/test/functional';
 
 /** Defaults of every seeded test: past the onboarding, in English, one fixed voice, on Intervals (a new player starts on In key). */
@@ -18,12 +20,16 @@ export interface SeedOptions {
    * An answer without a `date` counts as the day the seed is built: pass an explicit date when a test depends on "today".
    */
   functional?: FunctionalSeed;
+  /** Voice's own key, over an empty one. */
+  voice?: Partial<VoiceData>;
 }
 
 /** Test-side handle of the fake microphone installed by the `voice` fixture. */
 export interface FakeVoice {
   /** A steady sine at `hz` from now on. */
   sing(hz: number): Promise<void>;
+  /** A sine that goes through these frequencies, evenly in `ms`, and stays on the last. */
+  glide(hz: readonly number[], ms: number): Promise<void>;
   silence(): Promise<void>;
   /** The next getUserMedia call rejects with NotAllowedError. */
   deny(): Promise<void>;
@@ -37,6 +43,13 @@ export interface FakeVoice {
   pendingRequests(): Promise<number>;
   /** Answers the waiting getUserMedia calls and stops holding the next ones. */
   grant(): Promise<void>;
+  /**
+   * A call takes the audio while the page stays visible: the app's audio contexts stop, playback and microphone, and cannot
+   * be resumed until `endInterruption()`. The microphone's track stays live.
+   */
+  interrupt(): Promise<void>;
+  /** The call is over: the contexts that were stopped run again. */
+  endInterruption(): Promise<void>;
 }
 
 interface Fixtures {
@@ -51,12 +64,13 @@ interface Fixtures {
 }
 
 /** Builds the localStorage entries with the app's own storage functions (no hand-written JSON). */
-function storageEntries({ settings = {}, stats, functional }: SeedOptions): Record<string, string> {
+function storageEntries({ settings = {}, stats, functional, voice }: SeedOptions): Record<string, string> {
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value) };
   if (settings !== null) saveSettings(sanitizeSettings({ ...SEED_SETTINGS, ...settings }), storage);
   if (stats) saveStats(stats.reduce(recordAttempt, emptyHistory()), storage);
   if (functional) saveFunctional(functionalData(functional), storage);
+  if (voice) saveVoice({ ...emptyVoiceData(), ...voice }, storage);
   return Object.fromEntries(map);
 }
 
@@ -64,6 +78,7 @@ declare global {
   interface Window {
     __fakeVoice?: {
       sing(hz: number): void;
+      glide(hz: readonly number[], ms: number): void;
       silence(): void;
       deny(): void;
       trackState(): MediaStreamTrackState | null;
@@ -71,6 +86,8 @@ declare global {
       holdPermission(): void;
       pendingRequests(): number;
       grant(): void;
+      interrupt(): Promise<void>;
+      endInterruption(): Promise<void>;
     };
     __cspViolations?: string[];
   }
@@ -92,9 +109,23 @@ function installFakeVoice(): void {
   let waiting: (() => void)[] = [];
   const LEVEL = 0.3;
 
+  /** The contexts of the app; the fake voice has its own, which no call stops. */
+  const appContexts: AudioContext[] = [];
+  let stopped: AudioContext[] | null = null;
+  const RealContext = window.AudioContext;
+  window.AudioContext = class extends RealContext {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      appContexts.push(this);
+    }
+    override resume(): Promise<void> {
+      return stopped ? new Promise(() => undefined) : super.resume();
+    }
+  };
+
   function ensure(): { context: AudioContext; oscillator: OscillatorNode; gain: GainNode } {
     if (!context || !oscillator || !gain) {
-      context = new AudioContext();
+      context = new RealContext();
       oscillator = context.createOscillator();
       oscillator.type = 'sine';
       gain = context.createGain();
@@ -129,6 +160,11 @@ function installFakeVoice(): void {
       nodes.oscillator.frequency.setValueAtTime(hz, nodes.context.currentTime);
       nodes.gain.gain.setValueAtTime(LEVEL, nodes.context.currentTime);
     },
+    glide(hz, ms) {
+      const nodes = ensure();
+      nodes.oscillator.frequency.setValueCurveAtTime([...hz], nodes.context.currentTime, ms / 1000);
+      nodes.gain.gain.setValueAtTime(LEVEL, nodes.context.currentTime);
+    },
     silence() {
       if (gain && context) gain.gain.setValueAtTime(0, context.currentTime);
     },
@@ -152,6 +188,15 @@ function installFakeVoice(): void {
       const answers = waiting;
       waiting = [];
       for (const resolve of answers) resolve();
+    },
+    async interrupt() {
+      stopped = appContexts.filter(({ state }) => state === 'running');
+      await Promise.all(stopped.map((app) => app.suspend()));
+    },
+    async endInterruption() {
+      const back = stopped ?? [];
+      stopped = null;
+      await Promise.all(back.filter(({ state }) => state !== 'closed').map((app) => app.resume()));
     },
   };
 }
@@ -203,6 +248,7 @@ export const test = base.extend<Fixtures>({
       await page.addInitScript(installFakeVoice);
       await use({
         sing: (hz) => page.evaluate((f) => window.__fakeVoice?.sing(f), hz),
+        glide: (hz, ms) => page.evaluate(([f, length]) => window.__fakeVoice?.glide(f, length), [hz, ms] as const),
         silence: () => page.evaluate(() => window.__fakeVoice?.silence()),
         deny: () => page.evaluate(() => window.__fakeVoice?.deny()),
         trackState: () => page.evaluate(() => window.__fakeVoice?.trackState() ?? null),
@@ -210,6 +256,8 @@ export const test = base.extend<Fixtures>({
         holdPermission: () => page.evaluate(() => window.__fakeVoice?.holdPermission()),
         pendingRequests: () => page.evaluate(() => window.__fakeVoice?.pendingRequests() ?? 0),
         grant: () => page.evaluate(() => window.__fakeVoice?.grant()),
+        interrupt: () => page.evaluate(() => window.__fakeVoice?.interrupt()),
+        endInterruption: () => page.evaluate(() => window.__fakeVoice?.endInterruption()),
       });
     },
     { auto: true },

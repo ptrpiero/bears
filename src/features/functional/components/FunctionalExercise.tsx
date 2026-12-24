@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { CheckIcon, CompareIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { PlayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, CompareIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import ActionButton from '../../../core/ui/components/ActionButton';
 import ExerciseColumns, { actionBarClass } from '../../../core/ui/components/ExerciseColumns';
 import ExerciseTopRow from '../../../core/ui/components/ExerciseTopRow';
@@ -15,11 +16,11 @@ import type { Palette } from '../../../core/theme/logic/palettes';
 import { isAnswered, type FunctionalRound } from '../app/round';
 import type { FunctionalSessionTotals } from '../app/useFunctionalTraining';
 import { chordSymbol } from '../logic/chords';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { isCorrect, melodyResults } from '../logic/evaluate';
 import { offerMessage } from './offerMessage';
-import { degreeFunction } from '../logic/notation';
+import { degreeFunction } from '../../../core/music/logic/notation';
 import { degreeForDigit } from '../logic/shortcuts';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeRow from './DegreeRow';
@@ -27,7 +28,8 @@ import { KeyChip } from './KeyChip';
 import MelodyStrip from './MelodyStrip';
 import { ResolutionButton } from './ResolutionButton';
 import { Spoken } from '../../../core/ui/components/Spoken';
-import { useChordName, useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
+import { useChordName } from './useChordName';
 
 interface FunctionalExerciseProps {
   round: FunctionalRound;

@@ -12,7 +12,7 @@ import { questionPool } from '../../../core/intervals/logic/pool';
 import type { StatsHistory } from '../../../core/intervals/logic/stats';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { effectiveTolerance } from '../../../core/singing/logic/singing';
-import { CheckIcon } from '../../../core/ui/components/icons';
+import { CheckIcon } from '../../../core/ui/components/viewIcons';
 import OptionList from '../../../core/ui/components/OptionList';
 import SetupSheet from '../../../core/ui/components/SetupSheet';
 import { choiceClass } from '../../../core/ui/components/styles';

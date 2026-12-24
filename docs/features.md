@@ -3,10 +3,11 @@
 A tour of what the app does, for developers. Constants and rules are documented in the module headers linked
 below; when this page and a header disagree, the header is right.
 
-The home screen has three pages, side by side with native `scroll-snap` ([`HomePager`](../src/shell/components/HomePager.tsx)):
-**Training**, **Tuner** and **Piano**. A horizontal swipe or the tab bar switches between them. The app opens on
-Training, on *In key* until another exercise type is chosen, remembers the last one, and returns to Training from a tool or an exercise. The tab bar is hidden
-during exercises.
+The home screen has four pages, side by side with native `scroll-snap` ([`HomePager`](../src/shell/components/HomePager.tsx)):
+**Training**, **Voice**, **Tuner** and **Piano**. A horizontal swipe or the tab bar switches between them. The app opens on
+Training, on *In key* until another exercise type is chosen, remembers the last one, and returns to Training from a tool or an exercise (Voice returns to its own home). The tab bar is hidden
+during exercises. The sections do not link to each other; they share the voice range and the day streak
+([ADR 0002](decisions/0002-self-contained-sections.md)).
 
 ## First run
 
@@ -16,7 +17,7 @@ Start in Sing.
 
 - **Voice.** Pick Soprano, Alto, Tenor or Bass (one or more), or measure your own range: hold your lowest, then your
   highest comfortable note while a ring fills. The measured range is checked for plausible endpoints and span, and
-  can be set by hand. Intervals and Degrees singing both use it. The microphone is asked for only when you measure.
+  can be set by hand. Singing in Intervals and Degrees uses it, and so does Voice. The microphone is asked for only when you measure.
 - **Level.** Not sure, beginner, intermediate or advanced. An optional placement test asks five listening questions
   and, with a range and a microphone, three sung notes. It sets only the starting levels of the two practices.
 - The setup can be run again from Settings.
@@ -83,6 +84,34 @@ degrees are written as Roman numerals.
 Degrees has its own statistics section and shares the day streak. Details and decisions:
 [`docs/functional/README.md`](functional/README.md).
 
+## Voice
+
+A section for the singing voice ([`src/features/voice/`](../src/features/voice/)): a warm-up that grades nothing and two
+short exercises, with no stars, points or statistics. Its home suggests one thing at a time: the warm-up, then *Hold a
+note*, then *Arpeggios*, then "All done for today". Nothing is locked, and what was done today can be done again.
+
+- **Range.** The first Start asks which range feels comfortable, unless a measured range is active: one voice type, or a
+  range measured there. It is the range of the whole app, and the chip on the Voice home changes it. Every note stays inside
+  the *safe range*, two semitones in from each end (less when the range is narrow)
+  ([`logic/notes.ts`](../src/features/voice/logic/notes.ts)).
+- **Warm-up.** Four minutes from one tap: Breathe, Hum, Lip trill, Siren and Scale, heard and then sung in turn
+  ([`logic/warmUp.ts`](../src/features/voice/logic/warmUp.ts)). The voice is drawn as a line. The lip trill never depends on
+  being heard. Steps can be skipped, and it also runs without the microphone.
+- **One flow for both exercises.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
+  ([`logic/flow.ts`](../src/features/voice/logic/flow.ts)). The notes are blue, the voice amber, and an arrow marks a miss.
+  The result is one sentence, without cents. A miss offers *Try again* and *Compare*, which plays the pitches sung and then
+  the right ones with the app's own sound. Any octave counts. A call or another app pauses the exercise, and *Resume*
+  starts the turn again. The screen stays awake while it runs, where the browser allows it.
+- **Hold a note.** One easy note, which the player can move, held steady for 4 seconds, then 7, then 10. The seconds count
+  while the voice stays within 50 cents of the note it is singing
+  ([`logic/hold.ts`](../src/features/voice/logic/hold.ts)).
+- **Arpeggios.** 1‑3‑5‑3‑1 in one breath, major and then minor, each note judged within 35 cents
+  ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)). A landed turn moves the next one up a semitone. The third
+  is sung without seeing the voice; once it lands, *Higher* gives three more turns.
+- **Growing.** After two *successful days* (two of three turns landed in a run) the next goal or level is offered, and *Stay
+  here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)). The level of Arpeggios can also be chosen.
+- **Day.** Reaching an ending with the voice heard counts for the shared day streak.
+
 ## Piano
 
 A polyphonic 88-key keyboard (A0–C8) that scrolls horizontally and opens on middle C
@@ -104,11 +133,12 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
 
 ## Statistics, streak and themes
 
-- **Statistics** (chart button in the header, [`src/features/stats/`](../src/features/stats/)): per practice,
+- **Statistics** (chart button in the header, not on the Voice page, [`src/features/stats/`](../src/features/stats/)): per practice,
   questions, accuracy or score and the best day, the pair mixed up most (with a button to practise it), the latest
   answers against the earlier ones at the same level, from the second day a 30-day chart, and the score per interval or
-  degree; an *In key / Intervals* switch selects the section, starting on the one of the home. A reset clears statistics and progress.
-- **Streak.** The flame in the header counts consecutive days of practice from the first day.
+  degree; an *In key / Intervals* switch selects the section, starting on the one of the home. A reset clears statistics and progress, and
+  the days of Voice; it keeps the levels and the range.
+- **Streak.** The flame in the header counts consecutive days of practice, in Training or in Voice, from the first day.
 - **Settings** come in groups: look, sound, practice, singing (when singing is chosen) and language.
 - **Look** (first in Settings): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
   Kiwi, Lemonade and Bubblegum, each with its own logo
@@ -121,7 +151,7 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
 The microphone needs HTTPS (or `localhost`) and consent. It starts only from a user action and stops on return home,
 when its page leaves the view, and when the app goes to the background. Its audio is analysed on the device and never
 saved or sent. When it is refused, missing or in use, the exercise says which and offers to try again, listen instead,
-hear the answer or skip. Headphones keep the reference note out of the microphone.
+hear the answer or skip; in Voice, to try again or go back, and the warm-up can continue without it. Headphones keep the reference note out of the microphone.
 
 ## Updates and offline use
 

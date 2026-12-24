@@ -91,7 +91,7 @@ export function renderLanding({ id, tag }: (typeof locales)[number]) {
         ${button(page.open)}
       </section>
       <div class="grid gap-4 sm:grid-cols-2">
-        ${Object.values(page.sections).map(([heading, text]) => `<section class="rounded-3xl border border-line bg-surface p-6">
+        ${Object.values(page.sections).map(([heading, text]) => `<section class="rounded-3xl border border-line bg-surface p-6 sm:odd:last:col-span-2">
           <h2 class="font-display text-xl font-bold">${escape(heading)}</h2>
           <p class="mt-2 text-muted">${escape(text)}</p>
         </section>`).join('\n        ')}

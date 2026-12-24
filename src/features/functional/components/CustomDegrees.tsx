@@ -1,10 +1,11 @@
 import { useId } from 'react';
 import { useI18n } from '../../../core/i18n';
-import { CheckIcon } from '../../../core/ui/components/icons';
+import { CheckIcon } from '../../../core/ui/components/viewIcons';
 import { choiceClass } from '../../../core/ui/components/styles';
-import { CHROMATIC_DEGREES, MIN_CUSTOM_DEGREES, type DegreeId } from '../logic/degrees';
+import { CHROMATIC_DEGREES, type DegreeId } from '../../../core/music/logic/degrees';
+import { MIN_CUSTOM_DEGREES } from '../logic/degrees';
 import { toggleCustomDegree } from '../logic/levels';
-import { useDegreeName, useDegreeSymbol } from './useDegreeName';
+import { useDegreeName, useDegreeSymbol } from '../../../core/music/components/useDegreeName';
 
 interface CustomDegreesProps {
   selected: readonly DegreeId[];

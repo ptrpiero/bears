@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHROMATIC_DEGREES, DIATONIC_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
+import { CHROMATIC_DEGREES, DIATONIC_DEGREES, type DegreeId } from '../../../core/music/logic/degrees';
+import { MINOR_DEGREES } from './degrees';
 import { degreeOfMidi, TONIC_MIN, TONICS } from './keys';
 import { degreePositions, WIDE_BAND, widePositions } from './levels';
 import { resolutionPath } from './resolution';

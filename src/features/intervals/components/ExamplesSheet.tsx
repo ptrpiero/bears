@@ -6,7 +6,8 @@ import { usePlayback } from '../../../core/intervals/app/usePlayback';
 import { getInterval, type IntervalId } from '../../../core/intervals/logic/intervals';
 import { generateQuestion, type Question } from '../../../core/intervals/logic/question';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { CheckIcon, CrossIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CrossIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { mainButtonClass } from '../../../core/ui/components/styles';
 import Modal from '../../../core/ui/components/Modal';
 

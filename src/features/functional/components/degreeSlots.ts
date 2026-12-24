@@ -2,7 +2,7 @@
  * Where each degree sits in the degree row (designer §7.1, §7.2), shared by the answer keys (`DegreeRow`) and the sing
  * exercise's picture of the key (`DegreeMap`).
  */
-import { CHROMATIC_DEGREES, DIATONIC_DEGREES, isDiatonic, type DegreeId } from '../logic/degrees';
+import { CHROMATIC_DEGREES, DIATONIC_DEGREES, isDiatonic, type DegreeId } from '../../../core/music/logic/degrees';
 
 export interface Slot {
   degree: DegreeId;

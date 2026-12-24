@@ -6,15 +6,14 @@ import { useI18n } from '../../../core/i18n';
 import { EXPERIENCES } from '../../../core/intervals/logic/levels';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../../../core/music/logic/voices';
-import { ArrowLeftIcon, CheckIcon, HeadphonesIcon, MelodyIcon, MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
-import { chipClass, choiceClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
-import OnboardingPanel from './OnboardingPanel';
+import { HeadphonesIcon, MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { ArrowLeftIcon, CheckIcon, MelodyIcon } from '../../../core/ui/components/viewIcons';
+import { chipClass, mainButtonClass, quietButtonClass, voiceCardClass } from '../../../core/ui/components/styles';
+import OnboardingPanel from '../../../core/ui/components/OnboardingPanel';
 import PlacementTest from './PlacementTest';
-import RangeCheck from './RangeCheck';
+import RangeCheck from '../../../core/singing/components/RangeCheck';
 import RangeLabel from '../../../core/music/components/RangeLabel';
 
-const card = (active: boolean) =>
-  `relative flex min-h-21 flex-col items-center justify-center gap-1 rounded-button px-3 py-3 font-bold shadow-card short-portrait:min-h-16 short-portrait:py-1.5 short-landscape:min-h-14 short-landscape:py-1 ${choiceClass(active)}`;
 /** A choice that moves on when tapped. */
 const goCard = 'border border-line bg-surface text-ink shadow-card transition-colors hover:bg-surface-2';
 
@@ -108,7 +107,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
             {VOICES.map((voice) => {
               const active = !useRange && voices.includes(voice);
               return (
-                <button key={voice} type="button" role="checkbox" aria-checked={active} className={card(active)}
+                <button key={voice} type="button" role="checkbox" aria-checked={active} className={voiceCardClass(active)}
                   onClick={() => send({ type: 'setVoices', voices: useRange ? [voice] : toggleVoice(voices, voice) })}>
                   {active && <CheckIcon aria-hidden="true" className="absolute top-2 right-2 text-sm" />}
                   <span className="text-[1.1875rem] leading-tight font-extrabold">{t(`voice.${voice}.name`)}</span>
@@ -118,7 +117,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
             })}
             {range && (
               <button type="button" role="checkbox" aria-checked={useRange} onClick={() => send({ type: 'useRange' })}
-                className={card(useRange) + ' col-span-2 lg:col-span-4 short-landscape:col-span-4'}>
+                className={voiceCardClass(useRange) + ' col-span-2 lg:col-span-4 short-landscape:col-span-4'}>
                 <MicIcon aria-hidden="true" className="absolute top-2 left-2 text-secondary-text" />
                 {useRange && <CheckIcon aria-hidden="true" className="absolute top-2 right-2 text-sm" />}
                 <span className="text-[1.1875rem] leading-tight font-extrabold">{t('voice.mine')}</span>

@@ -51,17 +51,8 @@
  * the note count: the triad ending first (the leap limit stays), then the leap limit (`melodyContours`).
  */
 import { chordRoots, romanNumeral } from './chords';
-import {
-  CHROMATIC_DEGREES,
-  DEGREE_SEMITONES,
-  degreeSymbol,
-  DIATONIC_DEGREES,
-  hasAltered,
-  MIN_CUSTOM_DEGREES,
-  MINOR_DEGREES,
-  type DegreeId,
-  type Mode,
-} from './degrees';
+import { CHROMATIC_DEGREES, DEGREE_SEMITONES, degreeSymbol, DIATONIC_DEGREES, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
+import { hasAltered, MIN_CUSTOM_DEGREES, MINOR_DEGREES } from './degrees';
 
 export const FUNCTIONAL_LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 

@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { useI18n } from '../../../core/i18n';
 import type { Practice, Settings } from '../../../core/settings/logic/settings';
-import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/icons';
+import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/viewIcons';
 import OptionList from '../../../core/ui/components/OptionList';
 import { MicSupport, PracticeToggle, VoiceChip } from '../../../core/ui/components/PracticeChoice';
 import { SetupChip, SetupDetails } from '../../../core/ui/components/SetupDetails';
 import SetupSheet from '../../../core/ui/components/SetupSheet';
 import StartButton from '../../../core/ui/components/StartButton';
 import CustomDegrees from './CustomDegrees';
-import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
 import type { CustomSet, FunctionalData } from '../logic/data';
-import { hasAltered, type DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
+import { hasAltered } from '../logic/degrees';
 import { nextLevelProgress } from '../logic/mastery';
 import { singNextLevelProgress } from '../logic/sing';
 import {

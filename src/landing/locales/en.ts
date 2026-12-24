@@ -23,6 +23,10 @@ export default {
       "Sing intervals in tune",
       "Hear a starting note and sing the requested interval. Live feedback shows whether you’re sharp or flat and by how many cents. Choose a voice type, set your range or sing your lowest and highest notes to measure it.",
     ],
+    voice: [
+      "Warm up and train your voice",
+      "Follow a guided four-minute warm-up, from slow breaths to a five-note scale. Then try two short exercises, Hold a note and Arpeggios, and watch your voice drawn over the notes. Everything stays within your range.",
+    ],
     progress: [
       "Practise what you find tricky",
       "Intervals you miss come up more often. Bears suggests the next level when you’re ready. Pick your own intervals or degrees, check your progress in the statistics and follow your practice streak.",
@@ -72,7 +76,7 @@ export default {
     ],
     microphone: [
       "Do I need a microphone?",
-      "Only for singing feedback, measuring your vocal range and the tuner. Headphones help keep the reference note out of the microphone.",
+      "Only for singing feedback, the Voice exercises, measuring your vocal range and the tuner. You can warm up without one. Headphones help keep the reference note out of the microphone.",
     ],
     devices: [
       "Which devices and browsers can I use?",

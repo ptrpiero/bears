@@ -1,12 +1,16 @@
 /**
  * Types shared by the language modules (`locales/*.ts`) and the registry (`translations.ts`).
- * English (`locales/en.ts`) is the reference: its dictionary defines `TranslationKey`, and every
- * other language is typed against it, so a missing or misspelt key fails the build.
+ * English (`locales/en.ts` and its lazy parts `locales/en.<views>.ts`) is the reference: its keys define
+ * `TranslationKey`, and every other language is typed against it, so a missing or misspelt key fails the build.
  */
 import type { NoteNames } from '../singing/logic/singing';
-import type { dictionary as reference } from './locales/en';
+import type { dictionary as startup } from './locales/en';
+import type { dictionary as settingsViews } from './locales/en.settings';
+import type { dictionary as statsViews } from './locales/en.stats';
+import type { dictionary as voiceViews } from './locales/en.voice';
 
-export type TranslationKey = keyof typeof reference;
+type StartupKey = keyof typeof startup;
+export type TranslationKey = StartupKey | keyof typeof settingsViews | keyof typeof statsViews | keyof typeof voiceViews;
 
 /** CLDR plural categories, as returned by `Intl.PluralRules.select()`. */
 export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
@@ -58,3 +62,6 @@ export interface Locale<Id extends string = string> {
   zeroIsOther?: boolean;
   dictionary: Dictionary;
 }
+
+/** English as the startup bundle has it: without the strings that lazy views register (`registerEnglish`). */
+export type StartupLocale = Omit<Locale<'en'>, 'dictionary'> & { dictionary: Readonly<Record<StartupKey, string>> };

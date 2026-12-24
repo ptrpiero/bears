@@ -45,7 +45,8 @@
  * 46. Revisit the constants after the user test (C7).
  */
 import type { RecentAnswer } from './data';
-import { POSITIONS, type DegreeId } from './degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
+import { POSITIONS } from './degrees';
 import { progressToward, type Progress } from '../../../shared/logic/progress';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type FunctionalLevel, type Register } from './levels';
 

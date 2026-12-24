@@ -1,6 +1,6 @@
 # Glossary
 
-The words of Bears' ear-training domain. One meaning each; use these terms in code, tests, copy and reviews.
+The words of Bears. One meaning each; use these terms in code, tests, copy and reviews.
 
 **Domain**:
 What Training asks about: In key (Degrees in code) or Intervals.
@@ -18,7 +18,7 @@ _Avoid_: mode
 A note's place in a key, counted from the tonic, which is 1.
 
 **Mode**:
-Major or minor. Degrees only.
+Major or minor. Degrees, and the levels of Arpeggios in Voice.
 
 **Direction**:
 How the two notes of an interval are heard: ascending, descending or harmonic (together), or mixed as a setting. Intervals only, where code also calls the setting `mode`.
@@ -49,3 +49,61 @@ _Avoid_: attempt
 
 **Melody notes**:
 The individual notes of the melodies answered, shown apart from the round count so a melody missed on one note still shows the notes that were right.
+
+## The app and its Voice section
+
+**Section**:
+One of the four tabs of the home: Training, Voice, Tuner, Piano. Each stands alone and never sends the player to another.
+_Avoid_: domain (that is what Training asks about), page, module
+
+**Voice**:
+The section that trains the singing voice: the warm-up and the exercises.
+_Avoid_: Voice for soprano, alto, tenor or bass (that is the voice type)
+
+**Voice type**:
+Soprano, alto, tenor or bass: a nominal range to start from when the player has not measured their own.
+_Avoid_: voice (on its own), register
+
+**Range**:
+The lowest and highest notes the player sings comfortably, measured or taken from the voice type. There is one per player, shared by every section.
+
+**Safe range**:
+The range less a small margin at each end. Everything Voice asks for stays inside it.
+
+**Warm-up**:
+The guided four minutes that prepare the voice, made of five steps. It grades nothing.
+_Avoid_: exercise, lesson
+
+**Step**:
+One part of the warm-up: Breathe, Hum, Lip trill, Siren or Scale.
+
+**Cycle**:
+One go through what a step asks: a breath in and out, or a Listen and the singing after it. A step is made of several.
+_Avoid_: round, turn (that is for the exercises)
+
+**Exercise**:
+In Voice, Hold a note or Arpeggios: three turns and an ending. Arpeggios can go on for three more, a little higher.
+_Avoid_: technique, round (Voice has none)
+
+**Turn**:
+One note or one arpeggio of an exercise, first heard and then sung ("Arpeggio 1 of 3").
+_Avoid_: round, set
+
+**Try**:
+One go at a turn. "Try again" is a new try at the same turn.
+_Avoid_: attempt
+
+**Landed**:
+Said of a turn sung as asked: every note of the arpeggio in tune, or the note held steady to its goal.
+_Avoid_: correct, passed
+
+**Goal**:
+The seconds to hold in Hold a note: 4, then 7, then 10.
+_Avoid_: level (that is for Arpeggios), target (that is the note)
+
+**Easy note**:
+The note Hold a note asks for: near the middle of the range, or the one the player chose inside the safe range.
+
+**Successful day**:
+A day with a run of an exercise in which at least two of the three turns landed; three turns more after Higher are a run of their own. After two, the next goal or level is offered.
+_Avoid_: practice day (that one only needs the voice to be heard)
