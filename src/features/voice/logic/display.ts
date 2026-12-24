@@ -29,7 +29,7 @@ export interface Line {
 const HOLE_MS = 200;
 
 /** The readings that place a voice with no note: enough for one wrong octave not to count. */
-const FIRST_READINGS = 8;
+export const FIRST_READINGS = 8;
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 

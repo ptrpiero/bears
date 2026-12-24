@@ -3,14 +3,15 @@
  * state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing here is graded.
  *
  * A step is a list of rounds and a round a list of cues, each with its length: one breath in and out, or a Listen and the
- * player's turn. The cues follow one another by themselves, on time whether or not a voice is heard. A pause stops the clock,
+ * player's turn on the same notes or the same glide, with a rest where one is needed. The cues follow one another by themselves, on time whether or not a voice is heard. A pause stops the clock,
  * and Resume starts the round again: nobody can go on from the middle of a sound or of a breath.
  */
 import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
 import { QUIET_AFTER_SOUND_MS, voiceHeard } from './flow';
-import { arpeggioRoot } from './notes';
+import type { Glide } from './glide';
+import { arpeggioRoot, PATTERN_SPAN, safeRange } from './notes';
 
 const BREATHS = 3;
 const IN_MS = 4000;
@@ -23,6 +24,17 @@ const HUM_LISTEN_MS = 3000;
 const HUM_SING_MS = 6000;
 /** How long a guide note sounds (s). */
 const HUM_S = 2;
+
+/** Lip trills, each a semitone above the one before; the next Listen is the rest between two. */
+const TRILLS = 5;
+/** Up and back. */
+const TRILL_MS = 4000;
+const TRILL_LISTEN_MS = 5000;
+
+/** Up and back, small or whole. */
+const SIREN_MS = 8000;
+const SIREN_LISTEN_MS = 9000;
+const SIREN_REST_MS = 3000;
 
 /** The five notes of the scale, up and down. */
 export const SCALE: readonly DegreeId[] = ['1', '2', '3', '4', '5', '4', '3', '2', '1'];
@@ -47,17 +59,23 @@ export interface TimedNote {
   duration: number;
 }
 
-export type StepId = 'breathe' | 'hum' | 'scale';
+export type StepId = 'breathe' | 'hum' | 'lips' | 'siren' | 'scale';
+
+/** What is heard and then sung: notes (none: any note), or a glide. */
+export type Asked = { notes: readonly TimedNote[]; glide?: undefined } | { glide: Glide; notes?: undefined };
 
 export type Cue =
-  | { kind: 'in' | 'out'; ms: number }
-  /** The notes are heard. */
-  | { kind: 'listen'; ms: number; notes: readonly TimedNote[] }
-  /** The player's turn on the same notes; none: any note. */
-  | { kind: 'sing'; ms: number; notes: readonly TimedNote[] };
+  | { kind: 'in' | 'out'; ms: number; glide?: undefined; notes?: undefined }
+  | ({ kind: 'listen'; ms: number } & Asked)
+  /** The player's turn. */
+  | ({ kind: 'sing'; ms: number } & Asked)
+  /** After a glide, which stays on screen with the voice. */
+  | { kind: 'rest'; ms: number; glide: Glide; notes?: undefined };
 
 interface StepRules {
   id: StepId;
+  /** The voice may well not be heard: nothing is said about it. */
+  soft?: true;
   /** The length of the step: its cues add up to it. */
   ms: number;
   rounds: (range: NoteRange) => readonly (readonly Cue[])[];
@@ -65,13 +83,20 @@ interface StepRules {
 
 export interface Step {
   id: StepId;
+  soft?: true;
   ms: number;
   rounds: readonly (readonly Cue[])[];
 }
 
-/** The guide, then the player's turn on the same notes. */
-const heardThenSung = (notes: readonly TimedNote[], listenMs: number, singMs: number): Cue[] =>
-  [{ kind: 'listen', ms: listenMs, notes }, { kind: 'sing', ms: singMs, notes }];
+/** The guide, then the player's turn on the same. */
+const heardThenSung = (asked: Asked, listenMs: number, singMs: number): Cue[] =>
+  [{ kind: 'listen', ms: listenMs, ...asked }, { kind: 'sing', ms: singMs, ...asked }];
+
+/** Up a fifth and back, from the start note or `up` semitones above it. */
+function fifth(range: NoteRange, up: number, ms: number): Glide {
+  const low = arpeggioRoot(range, up);
+  return { low, high: low + PATTERN_SPAN, ms };
+}
 
 /** The steps in order. A new one needs only its place here and its words (`voice.warmUp.*`), its icon (`components/stepIcons.ts`) and its picture (`components/WarmUp.tsx`). */
 export const WARM_UP_STEPS: readonly StepRules[] = [
@@ -85,13 +110,29 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
     ms: 45_000,
     rounds: (range) => [
       [{ kind: 'sing', ms: FREE_HUM_MS, notes: [] }],
-      ...Array.from({ length: GUIDES }, (_, up) => heardThenSung([{ midi: arpeggioRoot(range, 0) + up, at: 0, duration: HUM_S }], HUM_LISTEN_MS, HUM_SING_MS)),
+      ...Array.from({ length: GUIDES }, (_, up) => heardThenSung({ notes: [{ midi: arpeggioRoot(range, 0) + up, at: 0, duration: HUM_S }] }, HUM_LISTEN_MS, HUM_SING_MS)),
     ],
+  },
+  {
+    id: 'lips',
+    ms: 45_000,
+    soft: true,
+    rounds: (range) => Array.from({ length: TRILLS }, (_, up) => heardThenSung({ glide: fifth(range, up, TRILL_MS) }, TRILL_LISTEN_MS, TRILL_MS)),
+  },
+  {
+    id: 'siren',
+    ms: 60_000,
+    rounds: (range) => {
+      const small = fifth(range, 0, SIREN_MS);
+      return [small, small, { ...safeRange(range), ms: SIREN_MS }].map((glide) => [
+        ...heardThenSung({ glide }, SIREN_LISTEN_MS, SIREN_MS), { kind: 'rest', ms: SIREN_REST_MS, glide },
+      ]);
+    },
   },
   {
     id: 'scale',
     ms: 60_000,
-    rounds: (range) => SCALE_CLIMB.map((up) => heardThenSung(scaleNotes(arpeggioRoot(range, up)), SCALE_LISTEN_MS, SCALE_SING_MS)),
+    rounds: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(arpeggioRoot(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
   },
 ];
 
@@ -110,7 +151,7 @@ export const WARM_UP_MINUTES = Math.round(WARM_UP_STEPS.reduce((sum, { ms }) => 
 
 /** The warm-up for a range: every note is inside its safe range. */
 export function warmUpPlan(range: NoteRange): Step[] {
-  return WARM_UP_STEPS.map(({ id, ms, rounds }) => ({ id, ms, rounds: rounds(range) }));
+  return WARM_UP_STEPS.map(({ rounds, ...step }) => ({ ...step, rounds: rounds(range) }));
 }
 
 export interface WarmUp {
@@ -128,7 +169,7 @@ export interface WarmUp {
   soundEnd: number;
   /** The player goes on with the microphone. */
   mic: boolean;
-  /** What was sung in this cue. */
+  /** What was sung in this cue, or in the one before a rest. */
   samples: readonly Sample[];
   /** Nothing has been heard in this turn for a while. */
   quiet: boolean;
@@ -176,8 +217,11 @@ type Place = Pick<WarmUp, 'step' | 'round' | 'cue'>;
 
 /** `at` from its beginning. */
 function cueFrom(plan: readonly Step[], state: WarmUp, at: Place, since: number): WarmUp {
-  const soundEnd = cueOf(plan, at).kind === 'listen' ? Infinity : state.soundEnd;
-  return { ...state, ...at, since, second: 0, soundEnd, samples: [], quiet: false };
+  const { kind } = cueOf(plan, at);
+  return {
+    ...state, ...at, since, second: 0, soundEnd: kind === 'listen' ? Infinity : state.soundEnd,
+    samples: kind === 'rest' ? state.samples : [], quiet: false,
+  };
 }
 
 const ended = (state: WarmUp): WarmUp => ({ ...state, phase: 'ended', samples: [], quiet: false });
@@ -200,7 +244,7 @@ function tick(plan: readonly Step[], state: WarmUp, now: number): WarmUp {
   const end = Math.max(state.since + cue.ms, cue.kind === 'listen' ? state.soundEnd : 0);
   if (now >= end) return nextCue(plan, state, Math.max(end, now - MAX_LAG_MS));
   const second = Math.floor((now - state.since) / 1000);
-  const quiet = state.mic && cue.kind === 'sing' && now - state.since >= QUIET_HINT_MS && !voiceHeard(state.samples);
+  const quiet = state.mic && cue.kind === 'sing' && !plan[state.step]!.soft && now - state.since >= QUIET_HINT_MS && !voiceHeard(state.samples);
   return second === state.second && quiet === state.quiet ? state : { ...state, second, quiet };
 }
 

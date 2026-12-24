@@ -1,6 +1,7 @@
-import { Fragment, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
+import { useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
 import { ArrowDownIcon, ArrowUpIcon } from '../../../core/ui/components/viewIcons';
 import { heightOf, type Line, type Scale } from '../logic/display';
+import PitchNames, { type PitchName } from './PitchNames';
 
 /** Draws the voice; called with every frame, so it writes to the elements and never to React state. */
 export interface VoiceDrawing {
@@ -22,15 +23,8 @@ export interface DisplayNote {
 /** More seconds than this do not fit under a note on the narrowest phone. */
 const MOST_NUMBERS = 7;
 
-interface Name {
-  midi: number;
-  name: string;
-  /** Smaller, under the name: the pitch of a degree. */
-  note?: string;
-}
-
 /**
- * The one picture of every singing exercise: the notes to sing in blue, their names at the left edge, and the voice in
+ * The picture of every singing exercise made of notes (a glide has its own, `GlideDisplay`): the notes to sing in blue, their names at the left edge, and the voice in
  * amber over them. `scale` stays the same for a whole exercise, so nothing moves from Ready to Result. A single long note
  * counts its `seconds`; several short ones stand on a line per pitch.
  */
@@ -43,7 +37,7 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
   noteCents: number;
   notes: readonly DisplayNote[];
   /** What the left edge says, once per pitch. */
-  names: readonly Name[];
+  names: readonly PitchName[];
   /** A long note: its centre line, and a number under each second (every other one when they are too many for a phone); 0: no numbers. */
   seconds?: number;
   /** The note the app is playing: it is filled, and so are the ones before it. */
@@ -83,15 +77,7 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
 
   return (
     <div role="img" aria-label={label} className="absolute inset-0">
-      {names.map(({ midi, name, note }) => (
-        <Fragment key={midi}>
-          {!long && <span style={{ top: `${heightOf(midi, scale)}%` }} className="absolute right-2 left-12 h-[1.5px] -translate-y-1/2 bg-line" />}
-          <span style={{ top: `${heightOf(midi, scale)}%` }} className={`absolute left-0 -translate-y-1/2 text-center text-xl leading-none font-extrabold ${long ? 'w-15.5 short-landscape:text-lg' : 'w-13'}`}>
-            {name}
-            {note && <span className="absolute inset-x-0 top-full mt-1.5 text-sm leading-none font-bold text-muted">{note}</span>}
-          </span>
-        </Fragment>
-      ))}
+      <PitchNames names={names} scale={scale} long={long} />
       <div className={`absolute inset-y-0 ${free ? 'inset-x-4' : long ? 'right-4 left-15.5' : 'right-3.5 left-14.5'}`}>
         {!free && notes.map(({ midi, from, to }, i) => (
           <span

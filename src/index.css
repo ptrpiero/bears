@@ -328,6 +328,7 @@ html.dark {
   --animate-shake: shake 0.35s ease-in-out both;
   --animate-sheet: sheet 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both;
   --animate-breath: breath ease-in-out both;
+  --animate-glide: glide-x linear both, glide-y cubic-bezier(0.37, 0, 0.63, 1) both;
   --animate-ghost-trail: ghost-trail 5s ease-in-out infinite;
   --animate-ghost-dot: ghost-dot 5s ease-in-out infinite;
 
@@ -335,6 +336,25 @@ html.dark {
   @keyframes breath {
     from {
       transform: scale(0.6);
+    }
+  }
+
+  /* The warm-up's lip trill: the dot that sets the pace, over the curve of `glideAt`. */
+  @keyframes glide-x {
+    from {
+      left: 0;
+    }
+    to {
+      left: 100%;
+    }
+  }
+  @keyframes glide-y {
+    0%,
+    100% {
+      top: var(--glide-low);
+    }
+    50% {
+      top: var(--glide-high);
     }
   }
 

@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { VOICE_RANGES, VOICES, type NoteRange } from '../../../core/music/logic/voices';
 import { QUIET_AFTER_SOUND_MS } from './flow';
+import { glideNote } from './glide';
 import { safeRange } from './notes';
-import { cueOf, initialWarmUp, progress, QUIET_HINT_MS, stepsDone, stepWarmUp, WARM_UP_STEPS, warmUpPlan, type WarmUp, type WarmUpEvent } from './warmUp';
+import { cueOf, initialWarmUp, progress, QUIET_HINT_MS, stepsDone, stepWarmUp, WARM_UP_MINUTES, WARM_UP_STEPS, warmUpPlan, type WarmUp, type WarmUpEvent } from './warmUp';
 
 const TENOR = warmUpPlan(VOICE_RANGES.T);
 const FRAME = 50;
 const rounds = (range: NoteRange, id: string) => warmUpPlan(range).find((step) => step.id === id)!.rounds;
-/** The notes sung in each round, from the lowest of the first. */
-const sung = (range: NoteRange, id: string) => rounds(range, id).map((round) => round.flatMap((cue) => (cue.kind === 'sing' ? cue.notes.map((n) => n.midi) : [])));
+/** The notes sung in each round. */
+const sung = (range: NoteRange, id: string) => rounds(range, id).map((round) => round.flatMap((cue) => (cue.kind === 'sing' ? cue.notes?.map((n) => n.midi) ?? [] : [])));
+/** The ends of the glide of each round. */
+const glides = (range: NoteRange, id: string) => rounds(range, id).map((round) => round.flatMap((cue) => (cue.kind === 'sing' && cue.glide ? [cue.glide.low, cue.glide.high] : [])));
 
 /** A warm-up on its clock: the sound of each Listen plays for `soundMs`; `midi` is what is sung meanwhile (null: silence). */
 function player(plan = TENOR, { mic = true, soundMs = 100 } = {}) {
@@ -39,8 +42,24 @@ function player(plan = TENOR, { mic = true, soundMs = 100 } = {}) {
 
 describe('the plan of the warm-up', () => {
   it('has every step as long as it says', () => {
-    expect(WARM_UP_STEPS.map(({ id, ms }) => [id, ms])).toEqual([['breathe', 30_000], ['hum', 45_000], ['scale', 60_000]]);
+    expect(WARM_UP_STEPS.map(({ id, ms }) => [id, ms])).toEqual([
+      ['breathe', 30_000], ['hum', 45_000], ['lips', 45_000], ['siren', 60_000], ['scale', 60_000],
+    ]);
     for (const { ms, rounds } of TENOR) expect(rounds.flat().reduce((sum, cue) => sum + cue.ms, 0)).toBe(ms);
+    expect(WARM_UP_MINUTES).toBe(4);
+  });
+
+  it('trills up a fifth and back from the start note, a semitone higher each time', () => {
+    expect(glides(VOICE_RANGES.T, 'lips')).toEqual([[52, 59], [53, 60], [54, 61], [55, 62], [56, 63]]);
+  });
+
+  it('glides over a fifth twice, then over the whole safe range: 4 s up, 4 s down and 3 s of rest', () => {
+    expect(glides(VOICE_RANGES.T, 'siren')).toEqual([[52, 59], [52, 59], [50, 65]]);
+    for (const round of rounds(VOICE_RANGES.T, 'siren')) {
+      expect(round.map(({ kind }) => kind)).toEqual(['listen', 'sing', 'rest']);
+      expect(round[1]).toMatchObject({ ms: 8000, glide: { ms: 8000 } });
+      expect(round[2]!.ms).toBe(3000);
+    }
   });
 
   it('breathes in for 4 and out for 6, three times', () => {
@@ -69,10 +88,11 @@ describe('the plan of the warm-up', () => {
         for (const round of rounds) {
           const [listen, sing] = round;
           if (listen?.kind !== 'listen') continue;
-          expect(sing).toMatchObject({ kind: 'sing', notes: listen.notes });
-          const last = listen.notes.at(-1)!;
+          expect(sing).toEqual({ ...listen, kind: 'sing', ms: sing!.ms });
+          const { glide, notes = [] } = listen;
+          const last = glide ? glideNote(glide) : notes.at(-1)!;
           expect((last.at + last.duration) * 1000).toBeLessThan(listen.ms);
-          for (const { midi } of listen.notes) {
+          for (const { midi } of glide ? glideNote(glide).slide : notes) {
             expect(midi).toBeGreaterThanOrEqual(low);
             expect(midi).toBeLessThanOrEqual(high);
           }
@@ -95,9 +115,9 @@ describe('the clock of the warm-up', () => {
       if (seen.at(-1) !== id) seen.push(id);
       p.run(FRAME, 52);
     }
-    expect(seen).toEqual(['breathe', 'hum', 'scale']);
-    expect(p.now - from).toBe(135_000);
-    expect(p.state).toMatchObject({ phase: 'ended', heard: true, done: [true, true, true] });
+    expect(seen).toEqual(['breathe', 'hum', 'lips', 'siren', 'scale']);
+    expect(p.now - from).toBe(240_000);
+    expect(p.state).toMatchObject({ phase: 'ended', heard: true, done: [true, true, true, true, true] });
   });
 
   it('counts the seconds of a cue and fills the step', () => {
@@ -183,6 +203,52 @@ describe('the voice in the warm-up', () => {
   });
 });
 
+describe('the voice in a glide', () => {
+  /** On the player's turn of the first glide of a step. */
+  function gliding(id: 'lips' | 'siren', mic = true) {
+    const p = player(TENOR, { mic });
+    p.start();
+    for (const { id: before } of TENOR) {
+      if (before === id) break;
+      p.wait(1);
+      p.send({ type: 'skip', now: p.now });
+    }
+    p.run(p.cue().ms);
+    expect(p.cue()).toMatchObject({ kind: 'sing', glide: { low: 52 } });
+    return p;
+  }
+
+  it('is never asked for in the lip trill, however long it is not heard', () => {
+    const p = gliding('lips');
+    for (let t = 0; t < 40_000 - FRAME; t += FRAME) {
+      expect(p.state.quiet).toBe(false);
+      p.run(FRAME);
+    }
+    expect(TENOR[p.state.step]!.id).toBe('lips');
+    p.run(FRAME);
+    expect(p.state).toMatchObject({ step: 3, heard: false, done: [false, false, true, false, false] });
+  });
+
+  it('is told to take its time in the siren', () => {
+    const p = gliding('siren');
+    p.run(QUIET_HINT_MS);
+    expect(p.state.quiet).toBe(true);
+  });
+
+  it('stays on screen in the rest that follows, and nothing more is heard', () => {
+    const p = gliding('siren');
+    p.run(8000, 52);
+    expect(p.cue().kind).toBe('rest');
+    const { samples } = p.state;
+    expect(samples.length).toBeGreaterThan(100);
+    p.run(2000, 60);
+    expect(p.state.samples).toBe(samples);
+    p.run(1000);
+    expect(p.cue().kind).toBe('listen');
+    expect(p.state.samples).toEqual([]);
+  });
+});
+
 describe('leaving steps out', () => {
   it('goes on to the next step, which starts from its beginning, and does not count the one skipped', () => {
     const p = player();
@@ -192,9 +258,9 @@ describe('leaving steps out', () => {
     p.run(10_000);
     p.send({ type: 'skip', now: p.now });
     expect(p.state).toMatchObject({ phase: 'running', step: 2, round: 0, cue: 0, second: 0 });
-    p.run(60_000);
+    p.run(165_000);
     expect(p.state.phase).toBe('ended');
-    expect(stepsDone(p.state)).toBe(2);
+    expect(stepsDone(p.state)).toBe(4);
   });
 
   it('skipping while paused stays paused, on the next step', () => {
