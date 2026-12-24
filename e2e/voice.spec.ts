@@ -39,6 +39,15 @@ async function expectFitsIn(area: Page | Locator, page: Page, parts: readonly Lo
   }
   await expectNoHorizontalOverflow(page);
 }
+/** The words of a button stay on one line. */
+async function expectOneLine(button: Locator): Promise<void> {
+  const lines = await button.evaluate((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el.lastChild!);
+    return new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size;
+  });
+  expect(lines, `lines of "${await button.textContent()}"`).toBe(1);
+}
 const expectFits = (page: Page, ...parts: Locator[]): Promise<void> => expectFitsIn(page, page, parts);
 
 const MAJOR = ARPEGGIOS.major;
@@ -559,6 +568,25 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
       });
     }
 
+    for (const language of LANGUAGES) {
+      test(`${language}: without microphone support the warm-up says so and goes on, its button on one line`, async ({ page, seed }) => {
+        await page.addInitScript(() => {
+          Object.defineProperty(Navigator.prototype, 'mediaDevices', { configurable: true, get: () => undefined });
+        });
+        const tl = createT(language);
+        await seed({ settings: { ...TENOR.settings, language }, voice: TENOR.voice });
+        await page.goto('/');
+        await waitForAppFont(page);
+        await page.getByRole('tab', { name: tl('pager.voice') }).click();
+        await page.getByRole('region', { name: tl('voice.warmUp') }).getByRole('button', { name: tl('start.begin'), exact: true }).click();
+        const goOn = page.getByRole('button', { name: tl('voice.warmUp.noMic'), exact: true });
+        await expectFits(page, page.getByText(tl('sing.micUnsupported')), goOn);
+        await expectOneLine(goOn);
+        await goOn.click();
+        await expect(page.getByRole('status').getByText(tl('voice.breathe'), { exact: true })).toBeVisible();
+      });
+    }
+
     // German has the longest words.
     test('Hold a note keeps its picture in place and its actions in view, from Ready to the ending', async ({ page, seed, voice }) => {
       const tl = createT('de');
@@ -655,6 +683,8 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await singArpeggio(page, voice, ROOT + 1, turn);
         await expect(announced(page)).toHaveText(landed);
         await expectFits(page, page.getByText(tl('voice.arpeggio.ask')), page.getByText(tl('voice.arpeggio.easy')), button(tl('exercise.suggestionDismiss')), button(tl('voice.arpeggio.higher')), button(tl('common.done')));
+        await expectOneLine(button(tl('exercise.suggestionDismiss')));
+        await expectOneLine(button(tl('voice.arpeggio.higher')));
         await inPlace();
         await button(tl('exercise.suggestionDismiss')).click();
         await expectFits(page, button(tl('common.done')), button(tl('voice.again')), page.getByText(tl.plural('voice.arpeggio.done', 2)));
