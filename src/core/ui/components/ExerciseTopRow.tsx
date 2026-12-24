@@ -41,7 +41,7 @@ interface ExerciseTopRowProps {
 function SetMarks({ question, total, label }: { question: number; total: number; label?: string }) {
   const { t } = useI18n();
   return (
-    <span role="img" aria-label={label ?? t('placement.ear.progress', { n: question, total })} className="flex gap-1.5">
+    <span role="img" aria-label={label ?? t('placement.ear.progress', { n: question, total })} className="flex max-w-full gap-1.5">
       {Array.from({ length: total }, (_, i) => (
         <span key={i} className={`h-3 w-7 rounded-full border max-[359px]:w-5 ${i < question ? 'border-accent-strong bg-accent-strong' : 'border-line bg-surface'}`} />
       ))}

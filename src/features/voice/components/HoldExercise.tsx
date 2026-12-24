@@ -140,7 +140,7 @@ export default function HoldExercise({ settings, range, dayStreak, onPractised, 
                 <SpeakerIcon className={actionIcon} /> {t('sing.compare')}
               </button>
             )}
-            <button ref={mainRef} type="button" onClick={firstClick(result.landed ? next : retry)} aria-describedby={result.heard ? undefined : 'voice-closer'} className={`${mainButtonClass} flex-[1.3] px-3`}>
+            <button ref={mainRef} type="button" onClick={firstClick(result.landed ? next : retry)} aria-describedby={result.heard ? undefined : 'voice-closer'} className={`${mainButtonClass} flex-[1.3] px-3 short-landscape:max-[40rem]:text-base`}>
               {result.landed
                 ? <>{t('exercise.next')} <ArrowRightIcon className={actionIcon} /></>
                 : <><ReplayIcon className={actionIcon} /> {t('sing.retry')}</>}

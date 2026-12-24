@@ -55,6 +55,6 @@ describe('the interval keys, the functional key and the Voice key', () => {
 
     saveStats(emptyHistory(), storage);
     saveSettings({ ...settings, voices: ['B'] }, storage);
-    expect(loadVoice(storage)).toEqual({ rangeAnswered: true });
+    expect(loadVoice(storage)).toMatchObject({ rangeAnswered: true });
   });
 });

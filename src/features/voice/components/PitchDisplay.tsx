@@ -50,7 +50,7 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
       if (!dot.current) return;
       dot.current.hidden = !end;
       if (end) {
-        dot.current.style.left = `${Math.min(100, end.x)}%`;
+        dot.current.style.left = `${end.x}%`;
         dot.current.style.top = `${end.y}%`;
       }
     },
@@ -71,7 +71,11 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
           >
             {seconds !== undefined && (
               <>
-                {!sounding && <span className="w-full border-t-2 border-dotted border-accent-strong" />}
+                {!sounding && (
+                  <svg className="h-0.5 w-full overflow-visible stroke-accent-strong">
+                    <line x2="100%" y1="1" y2="1" strokeWidth="2" strokeDasharray="0.1 7" strokeLinecap="round" />
+                  </svg>
+                )}
                 <span className="absolute inset-x-0 top-full mt-2 text-[0.9375rem] leading-none text-muted tabular-nums">
                   {Array.from({ length: seconds }, (_, n) => (
                     <span
@@ -87,16 +91,18 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
             )}
           </span>
         ))}
-        {/* The line keeps its width however the box is stretched. */}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-          <path ref={path} fill="none" vectorEffect="non-scaling-stroke" className="stroke-secondary [stroke-width:5]" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <span ref={dot} hidden className="absolute size-5.5 -translate-1/2 rounded-full border-2 border-surface bg-secondary" />
-        {arrow && (
-          <span style={{ left: `${Math.min(97, arrow.x)}%`, top: `${arrow.y}%` }} className={`absolute -translate-x-1/2 text-[2rem] ${arrow.up ? 'mt-5' : '-mt-13'}`}>
-            {arrow.up ? <ArrowUpIcon /> : <ArrowDownIcon />}
-          </span>
-        )}
+        {/* The voice keeps clear of the ends of the notes, and its width however the box is stretched. */}
+        <div className="absolute inset-x-2 inset-y-0">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+            <path ref={path} fill="none" vectorEffect="non-scaling-stroke" className="stroke-secondary [stroke-width:5]" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span ref={dot} hidden className="absolute size-5.5 -translate-1/2 rounded-full border-2 border-surface bg-secondary" />
+          {arrow && (
+            <span style={{ left: `${Math.min(97, arrow.x)}%`, top: `${arrow.y}%` }} className={`absolute -translate-x-1/2 text-[2rem] ${arrow.up ? 'mt-5' : '-mt-13'}`}>
+              {arrow.up ? <ArrowUpIcon /> : <ArrowDownIcon />}
+            </span>
+          )}
+        </div>
       </div>
       {children}
     </div>

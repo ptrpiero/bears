@@ -20,6 +20,11 @@ describe('the pitch display', () => {
     expect(line.dot).toEqual({ x: 52.5, y: 50 });
   });
 
+  it('never draws past the right edge', () => {
+    const samples = [{ time: 2900, midi: 57 }, { time: 3050, midi: 57 }];
+    expect(voiceLine(samples, scale, { from: 1000, ms: 2000 })).toEqual({ path: 'M95 50L100 50', dot: { x: 100, y: 50 } });
+  });
+
   it('has no dot once the voice has stopped, and leaves out what came before', () => {
     const samples = [{ time: 900, midi: 57 }, { time: 1000, midi: 57 }, { time: 1050, midi: null }];
     expect(voiceLine(samples, scale, { from: 1000, ms: 2000 })).toEqual({ path: 'M0 50L0 50', dot: null });

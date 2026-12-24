@@ -41,7 +41,7 @@ export function voiceLine(samples: readonly Sample[], scale: Scale, { from, ms }
   let strokes = 0;
   for (const { time, midi } of samples) {
     if (midi === null || time < from) continue;
-    const x = round(((time - from) / ms) * 100);
+    const x = round(Math.min(100, ((time - from) / ms) * 100));
     const y = heightOf(midi, scale);
     const joined: boolean = last !== null && time - last.time < HOLE_MS;
     path += `${joined ? 'L' : 'M'}${x} ${y}`;

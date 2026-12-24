@@ -45,35 +45,36 @@ export default function ExerciseFrame({ palette, title, titleRef, task, help, ph
   const { t } = useI18n();
   const band = phase === 'listen' || phase === 'breathe' || phase === 'sing' ? BANDS[phase] : null;
   return (
-    <>
-      <ExerciseTopRow
-        palette={palette}
-        onHome={onHome}
-        set={phase === 'ready' ? null : { question: turn + 1, total: TURNS, label: t('placement.voice.progress', { n: turn + 1, total: TURNS }) }}
-        action={action}
-      />
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2.5 short-portrait:gap-1.5 short-landscape:-mt-11 short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] short-landscape:grid-rows-[auto_1fr] short-landscape:gap-x-6">
-        <div className="flex items-center gap-2 short-landscape:pt-11">
+    <div className="mx-auto flex w-full max-w-md flex-1 flex-col short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] short-landscape:grid-rows-[auto_1fr] short-landscape:gap-x-6 short-landscape:max-[40rem]:grid-cols-[13.5rem_minmax(0,1fr)] short-landscape:max-[40rem]:gap-x-4">
+      <div>
+        <ExerciseTopRow
+          palette={palette}
+          onHome={onHome}
+          set={phase === 'ready' ? null : { question: turn + 1, total: TURNS, label: t('placement.voice.progress', { n: turn + 1, total: TURNS }) }}
+          action={action}
+        />
+        <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <h2 ref={titleRef} tabIndex={-1} className="text-[1.75rem] leading-[1.1] font-extrabold tracking-tight outline-none short-portrait:text-[1.375rem] short-landscape:text-[1.375rem]">{title}</h2>
             <p className="text-[0.9375rem] leading-snug text-muted short-portrait:text-sm short-landscape:text-sm">{task}</p>
           </div>
           <HelpToggle text={help} />
         </div>
-        <section className={`${cardClass} relative flex max-h-128 min-h-52 flex-1 flex-col overflow-hidden short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:mb-3 short-landscape:max-h-none`}>
-          <div className={`flex h-16 shrink-0 items-center justify-center px-3.5 text-center text-[1.3125rem] leading-[1.15] font-extrabold short-portrait:h-13 short-portrait:text-lg short-landscape:h-13 short-landscape:text-lg ${band?.className ?? ''}`}>
-            {chip}
-            <p role="status" className="flex items-center gap-2.5">
-              {band && <><band.icon className="text-2xl" />{t(band.word)}</>}
-              {result}
-            </p>
-          </div>
-          <div className="relative flex-1">{children}</div>
-        </section>
-        <div className="mt-auto flex min-h-24 flex-col items-center justify-end gap-2.5 pb-[max(env(safe-area-inset-bottom),1.25rem)] short-portrait:pb-[max(env(safe-area-inset-bottom),0.75rem)] short-landscape:col-start-1 short-landscape:min-h-0">
-          {actions}
-        </div>
       </div>
-    </>
+      <section className={`${cardClass} relative my-2.5 flex max-h-128 min-h-52 flex-1 flex-col overflow-hidden short-portrait:my-1.5 short-landscape:col-start-2 short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:mt-1 short-landscape:mb-3 short-landscape:max-h-none`}>
+        <div className={`flex h-16 shrink-0 items-center justify-center px-3.5 text-center text-[1.3125rem] leading-[1.15] font-extrabold short-portrait:h-13 short-portrait:text-lg short-landscape:h-13 short-landscape:text-lg ${band?.className ?? ''}`}>
+          {chip}
+          <p role="status" className="flex items-center gap-2.5">
+            {band && <><band.icon className="text-2xl" />{t(band.word)}</>}
+            {result}
+          </p>
+        </div>
+        <div className="relative flex-1">{children}</div>
+      </section>
+      <div className="mt-auto pb-[max(env(safe-area-inset-bottom),1.25rem)] short-portrait:pb-[max(env(safe-area-inset-bottom),0.75rem)] short-landscape:col-start-1">
+        {/* Tall enough for a line over a button, and for the round one (5.5rem): the card never changes size. */}
+        <div className="flex min-h-23 flex-col items-center justify-end gap-2.5 short-landscape:min-h-0">{actions}</div>
+      </div>
+    </div>
   );
 }
