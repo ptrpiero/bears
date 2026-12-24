@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { CrossIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { BackspaceIcon, CheckIcon } from '../../../core/ui/components/viewIcons';
 import { useI18n } from '../../../core/i18n';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { Spoken } from '../../../core/ui/components/Spoken';
-import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
 
 interface MelodyStripProps {
   /** The degrees of the melody: one slot each. Shown only once answered. */

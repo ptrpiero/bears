@@ -4,7 +4,7 @@ import { isIntroRound } from '../../../shared/logic/intro';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { adaptiveOf } from '../logic/data';
 import { isCorrect } from '../logic/evaluate';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';
 import { activeCustomSpec, CHORD_LEVELS, isChordLevel, isMelodyLevel, playableLevel, specOf, type ChordLevel, type FunctionalLevel, type LevelRef, type MelodyLevel } from '../logic/levels';
 import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';

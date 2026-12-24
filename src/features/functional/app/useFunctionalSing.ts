@@ -3,7 +3,7 @@ import { unlockAudio } from '../../../core/audio/engine';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { afterAttempt, afterHelp, EMPTY_PROGRESS, MAX_POINTS, type Points, type RoundProgress } from '../../../core/singing/logic/points';
 import type { Settings } from '../../../core/settings/logic/settings';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { activeCustomSpec, playableLevel, specOf, type FunctionalLevel, type LevelRef } from '../logic/levels';
 import { pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
 import { singLevelUpFor } from '../logic/sing';

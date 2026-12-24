@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHROMATIC_DEGREES, DEGREE_SEMITONES, DIATONIC_DEGREES, MIN_CUSTOM_DEGREES, MINOR_DEGREES, type DegreeId } from './degrees';
+import { CHROMATIC_DEGREES, DEGREE_SEMITONES, DIATONIC_DEGREES, type DegreeId } from '../../../core/music/logic/degrees';
+import { MIN_CUSTOM_DEGREES, MINOR_DEGREES } from './degrees';
 import {
   customSpec,
   degreePositions,
@@ -19,7 +20,7 @@ import {
   WIDE_BAND,
   widePositions,
 } from './levels';
-import { writeDegree } from './notation';
+import { writeDegree } from '../../../core/music/logic/notation';
 
 describe('functional levels', () => {
   it('asks 1 3 5, then 1–5, then 1–7 in major (wide at level 4), then the minor levels 5 and 6, narrow, then the chromatic levels 7 and 8, major and wide', () => {

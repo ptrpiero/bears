@@ -22,7 +22,7 @@ import { availablePoints, type RoundProgress } from '../../../core/singing/logic
 import type { Settings } from '../../../core/settings/logic/settings';
 import type { FunctionalRound } from '../app/round';
 import type { FunctionalSingTotals } from '../app/useFunctionalSing';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { offerMessage } from './offerMessage';
 import type { FunctionalSuggestion } from '../logic/mastery';
 import { sungOtherDegree } from '../logic/sing';
@@ -30,7 +30,7 @@ import type { Sounding, TimelinePart } from '../logic/timeline';
 import DegreeMap from './DegreeMap';
 import { ResolutionButton } from './ResolutionButton';
 import { Spoken } from '../../../core/ui/components/Spoken';
-import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
 
 interface FunctionalSingExerciseProps {
   round: FunctionalRound;

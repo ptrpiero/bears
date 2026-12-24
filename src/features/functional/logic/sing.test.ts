@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHROMATIC_DEGREES, DEGREE_SEMITONES } from './degrees';
+import { CHROMATIC_DEGREES, DEGREE_SEMITONES } from '../../../core/music/logic/degrees';
 import { MAX_POINTS, type Points } from '../../../core/singing/logic/points';
 import { FUNCTIONAL_LEVELS } from './levels';
 import { isSungLevelMastered, SING_MASTERY_ROUNDS, SING_MASTERY_SHARE, singLevelUpFor, singNextLevelProgress, sungDegree, sungOtherDegree } from './sing';
