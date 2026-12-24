@@ -1,6 +1,6 @@
 /**
  * The flow of a Voice exercise, shared by all of them: Ready → Listen → Breathe in → Your turn → Result, three times, then
- * the ending. A pure state machine: `step` gives the next state for an event, or the same object when nothing changed. It
+ * the ending. Paused, a turn goes back to Listen. A pure state machine: `step` gives the next state for an event, or the same object when nothing changed. It
  * reads no clock (every event carries its time) and knows no exercise: `TurnRules` say when a turn has reached its goal and
  * what was sung. `useExerciseFlow` drives it.
  */
@@ -13,7 +13,10 @@ export const BREATHE_MS = 2000;
 /** The microphone is not trusted for this long after a sound: it may still hear it. */
 export const QUIET_AFTER_SOUND_MS = 300;
 
-export type Phase = 'ready' | 'listen' | 'breathe' | 'sing' | 'result' | 'ending';
+export type Phase = 'ready' | 'listen' | 'breathe' | 'sing' | 'paused' | 'result' | 'ending';
+
+/** The phases that go on by themselves, with the microphone open: the ones that can be paused. */
+export const isRunning = (phase: Phase): boolean => phase === 'listen' || phase === 'breathe' || phase === 'sing';
 
 /** What a try was worth. `V` is the exercise's own verdict, which picks the sentence. */
 export type TurnResult<V> = { heard: false; landed: false } | { heard: true; landed: boolean; verdict: V };
@@ -41,7 +44,7 @@ export interface Flow<V> {
 }
 
 export type FlowEvent =
-  /** Start, inside its tap. */
+  /** Start, or Resume: the turn on screen from Listen, inside the tap. */
   | { type: 'start'; now: number }
   /** The notes of Listen are scheduled and end at `until`. */
   | { type: 'sounding'; until: number }
@@ -51,10 +54,10 @@ export type FlowEvent =
   | { type: 'retry'; now: number }
   /** Next, or Skip: the following turn, or the ending after the last. */
   | { type: 'next'; now: number }
-  /** The sound or the microphone failed: back to Ready, on the same turn. */
-  | { type: 'break' }
   /** From the last result: as many turns again, after the ones done. */
   | { type: 'more'; now: number }
+  /** By the player, or because the sound or the microphone stopped: the try is dropped and costs nothing. */
+  | { type: 'pause' }
   /** From the ending, a new exercise. */
   | { type: 'again' };
 
@@ -122,8 +125,8 @@ function listen<V>(flow: Flow<V>, now: number, at: Pick<Flow<V>, 'turn' | 'tries
 export function step<V>(flow: Flow<V>, event: FlowEvent, rules: TurnRules<V>): Flow<V> {
   const { phase, turn, tries } = flow;
   if (event.type === 'again') return phase === 'ending' ? initialFlow() : flow;
-  if (event.type === 'start') return phase === 'ready' ? listen(flow, event.now, { turn, tries }) : flow;
-  if (phase === 'ready' || phase === 'ending') return flow;
+  if (event.type === 'start') return phase === 'ready' || phase === 'paused' ? listen(flow, event.now, { turn, tries }) : flow;
+  if (phase === 'ready' || phase === 'paused' || phase === 'ending') return flow;
   switch (event.type) {
     case 'sounding':
       return phase === 'listen' ? { ...flow, soundEnd: event.until } : flow;
@@ -148,7 +151,7 @@ export function step<V>(flow: Flow<V>, event: FlowEvent, rules: TurnRules<V>): F
       return phase === 'result' && isLastTurn(flow)
         ? listen({ ...flow, landed: [...flow.landed, ...NONE], sung: [...flow.sung, ...NONE] }, event.now, { turn: turn + 1, tries: 0 })
         : flow;
-    case 'break':
-      return { ...flow, phase: 'ready', samples: [], result: null };
+    case 'pause':
+      return isRunning(phase) ? { ...flow, phase: 'paused', samples: [] } : flow;
   }
 }

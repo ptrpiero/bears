@@ -235,31 +235,4 @@ describe('Hold a note', () => {
     expect(mic.listening.size).toBe(0);
     expect(loadVoice().practiceDays).toEqual([]);
   });
-
-  it('stays on Ready with a message when the microphone or the sound fails', async () => {
-    mic.deny = true;
-    const user = await openHold();
-    await user.click(button(en['start.begin']));
-    expect(await screen.findByText(en['sing.micDenied'])).toBeInTheDocument();
-    expect(engine.playNote).not.toHaveBeenCalled();
-    mic.deny = false;
-    engine.playNote.mockRejectedValueOnce(new Error('audio-blocked'));
-    await user.click(button(en['start.begin']));
-    expect(await screen.findByText(t('exercise.audioError', { label: en['start.begin'] }))).toBeInTheDocument();
-    expect(mic.listening.size).toBe(0);
-    await user.click(button(en['start.begin']));
-    await toMyTurn();
-  });
-
-  it('goes back to Ready, on the same turn, when the microphone stops by itself', async () => {
-    const user = await openHold();
-    await land(user, en['start.begin']);
-    await user.click(button(en['exercise.next']));
-    await toMyTurn();
-    mic.interrupt();
-    expect(button(en['start.begin'])).toBeInTheDocument();
-    await user.click(button(en['start.begin']));
-    turnShown(2);
-    await toMyTurn();
-  });
 });

@@ -263,6 +263,53 @@ describe('Arpeggios', () => {
     expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
   });
 
+  it('pauses, by hand or in the background: Resume plays the same notes, and the third turn is still by ear', async () => {
+    const user = await openArpeggios();
+    await land(user, en['start.begin'], START);
+    await user.click(button(en['exercise.next']));
+    await user.click(button(en['sing.skip']));
+    await toMyTurn();
+    mic.hold(midiToFrequency(START + 1), NOTE_MS);
+    await user.click(button(en['voice.pause']));
+    said(en['voice.paused']);
+    expect(mic.listening.size).toBe(0);
+    engine.playSchedule.mockClear();
+    await user.click(button(en['voice.resume']));
+    expect(played()).toEqual(arpeggioNotes(START + 1, MAJOR.degrees));
+    turnShown(3);
+    await toMyTurn();
+    mic.interrupt();
+    said(en['voice.paused']);
+    await user.click(button(en['voice.resume']));
+    await toMyTurn();
+    mic.hold(midiToFrequency(START + 1), NOTE_MS);
+    expect(lineDrawn()).toBe(false);
+  });
+
+  it('says why the microphone does not open, and Try again starts the turn', async () => {
+    mic.deny = true;
+    const user = await openArpeggios();
+    await user.click(button(en['start.begin']));
+    expect(screen.getByText(en['sing.micDenied'])).toBeInTheDocument();
+    expect(engine.playSchedule).not.toHaveBeenCalled();
+    mic.deny = false;
+    await user.click(button(en['sing.retry']));
+    await toMyTurn();
+  });
+
+  it('goes higher once the microphone is back, when it was lost on the offer', async () => {
+    const user = await openArpeggios();
+    await landThree(user);
+    mic.interrupt();
+    mic.fail = 'busy';
+    await user.click(button(en['voice.arpeggio.higher']));
+    expect(screen.getByText(en['sing.micBusy'])).toBeInTheDocument();
+    mic.fail = false;
+    await user.click(button(en['sing.retry']));
+    expect(played()).toEqual(arpeggioNotes(START + 3, MAJOR.degrees));
+    turnShown(1);
+  });
+
   it('writes the degrees in Roman numerals in Italian, once per line', async () => {
     seedSettings({ voices: ['T'], voiceSet: true, language: 'it' });
     seedVoice({ rangeAnswered: true });

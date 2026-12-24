@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { playNote, playSequence } from '../../../core/audio/engine';
 import { audibleTimbre } from '../../../core/audio/envelope';
 import { useI18n } from '../../../core/i18n';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import type { Sample } from '../../../core/singing/logic/attempt';
-import { micMessage } from '../../../core/singing/logic/mic';
 import { firstClick } from '../../../core/ui/components/firstClick';
 import { ChevronDownIcon, PlayIcon } from '../../../core/ui/components/icons';
 import { Spoken } from '../../../core/ui/components/Spoken';
@@ -57,12 +56,11 @@ export default function HoldExercise({ settings, range, store: { data, update },
 
   const drawing = useRef<VoiceDrawing>(null);
   const live = useRef<HTMLSpanElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
   /** The voice in the octave of the note, near enough to be drawn. */
   const drawn = useCallback((samples: readonly Sample[]) => samples.map(({ time, midi }) => ({ time, midi: midi === null ? null : nearTarget(note, midi, LINE_REACH) })), [note]);
 
-  const { flow, micStatus, audioError, start, retry, next, again } = useExerciseFlow<HoldVerdict>({
+  const run = useExerciseFlow<HoldVerdict>({
     rules,
     play: () => playNote(note, { ...options, duration: GUIDE_S }),
     onStep(now) {
@@ -73,12 +71,8 @@ export default function HoldExercise({ settings, range, store: { data, update },
       if (ended.heard) onPractised(ended.landed);
     },
   });
-  const { phase, turn, tries, result } = flow;
-
-  // The title takes the focus from a button that is gone; the result gives it to the way on.
-  useEffect(() => {
-    (phase === 'result' ? mainRef : titleRef).current?.focus();
-  }, [phase, turn, tries, nextGoal]);
+  const { flow, start, retry, next, again } = run;
+  const { phase, result } = flow;
 
   if (phase === 'ending') {
     const sung = flow.sung.filter(Boolean).length;
@@ -98,8 +92,6 @@ export default function HoldExercise({ settings, range, store: { data, update },
       : verdict.kind !== 'short' ? t(`voice.hold.${verdict.kind}`)
         : verdict.seconds > 0 ? t.plural('voice.hold.short', verdict.seconds) : t('voice.hold.brief');
   const seconds = verdict && verdict.seconds > 0 ? t('voice.hold.seconds', { n: verdict.seconds, goal }) : null;
-  const problem = micMessage(micStatus);
-  const message = phase !== 'ready' ? null : audioError ? t('exercise.audioError', { label: t('start.begin') }) : problem && t(problem.key);
   const picture = t('voice.hold.notes', { note: spokenNoteName(note), goal });
 
   function compare(): void {
@@ -107,55 +99,56 @@ export default function HoldExercise({ settings, range, store: { data, update },
   }
 
   return (
-    <ExerciseFrame
-      palette={settings.palette}
-      title={t('voice.hold.title')}
-      titleRef={titleRef}
-      task={t('voice.hold.task')}
-      help={t('voice.hold.help')}
-      phase={phase}
-      turn={turn}
-      onHome={onHome}
-      action={phase === 'ready' || result?.landed ? null : { label: t(missed ? 'exercise.next' : 'sing.skip'), onClick: next }}
-      chip={phase === 'ready' && (
-        <button type="button" onClick={() => setChoosingNote(true)} aria-haspopup="dialog" className={`${chipClass} text-base`}>
-          <span><Spoken visible={t('voice.note', { note: noteName(note) })} spoken={t('voice.note', { note: spokenNoteName(note) })} /></span>
-          <ChevronDownIcon className="-mr-1 shrink-0" />
-        </button>
-      )}
-      result={sentence && <span>{sentence}{seconds && <span className="sr-only"> {seconds}</span>}</span>}
-      actions={phase === 'ready' ? nextGoal !== null ? (
-        <LevelOffer
-          question={t('voice.hold.offer', { n: nextGoal })}
-          accept={t('voice.hold.tryGoal', { n: nextGoal })}
-          onAccept={() => update(changeHold((hold) => moveTo(hold, nextGoal)))}
-          onStay={() => update(changeHold(stay))}
-        />
-      ) : (
-        <button type="button" onClick={firstClick(start)} className={`${mainButtonClass} w-full`}>
-          <PlayIcon className="text-xl" /> {t('start.begin')}
-        </button>
-      ) : result && (
-        <ResultActions landed={result.landed} heard={result.heard} mainRef={mainRef} onRetry={retry} onNext={next} onCompare={up || down ? compare : null} />
-      )}
-    >
-      <PitchDisplay
-        ref={drawing}
-        label={verdict ? `${picture} ${t('voice.hold.drawn')}` : picture}
-        scale={scale}
-        noteCents={2 * STEADY_CENTS}
-        notes={[{ midi: note, from: 0, to: 1 }]}
-        names={[{ midi: note, name: noteName(note) }]}
-        seconds={goal}
-        sounding={phase === 'listen' ? 0 : null}
-        arrow={lineEnd && { on: 0, ...lineEnd, up: !!up }}
+    <>
+      <ExerciseFrame
+        palette={settings.palette}
+        title={t('voice.hold.title')}
+        task={t('voice.hold.task')}
+        help={t('voice.hold.help')}
+        run={run}
+        mainRef={mainRef}
+        offer={nextGoal}
+        onHome={onHome}
+        action={phase === 'ready' || result?.landed ? null : { label: t(missed ? 'exercise.next' : 'sing.skip'), onClick: next }}
+        chip={phase === 'ready' && (
+          <button type="button" onClick={() => setChoosingNote(true)} aria-haspopup="dialog" className={`${chipClass} text-base`}>
+            <span><Spoken visible={t('voice.note', { note: noteName(note) })} spoken={t('voice.note', { note: spokenNoteName(note) })} /></span>
+            <ChevronDownIcon className="-mr-1 shrink-0" />
+          </button>
+        )}
+        result={sentence && <span>{sentence}{seconds && <span className="sr-only"> {seconds}</span>}</span>}
+        actions={phase === 'ready' ? nextGoal !== null ? (
+          <LevelOffer
+            question={t('voice.hold.offer', { n: nextGoal })}
+            accept={t('voice.hold.tryGoal', { n: nextGoal })}
+            onAccept={() => update(changeHold((hold) => moveTo(hold, nextGoal)))}
+            onStay={() => update(changeHold(stay))}
+          />
+        ) : (
+          <button type="button" onClick={firstClick(start)} className={`${mainButtonClass} w-full`}>
+            <PlayIcon className="text-xl" /> {t('start.begin')}
+          </button>
+        ) : result && (
+          <ResultActions landed={result.landed} heard={result.heard} mainRef={mainRef} onRetry={retry} onNext={next} onCompare={up || down ? compare : null} />
+        )}
       >
-        <span className="absolute inset-x-0 bottom-[5%] text-center">
-          <span ref={live} hidden={phase !== 'sing'} className="text-[3.5rem] leading-none font-extrabold text-secondary-text tabular-nums short-portrait:text-4xl short-landscape:text-4xl" />
-          {seconds && <span className="text-xl leading-none text-muted">{seconds}</span>}
-        </span>
-      </PitchDisplay>
-      {message && <p role="alert" className="absolute inset-x-5 bottom-[5%] text-center text-[0.9375rem] leading-snug text-muted">{message}</p>}
+        <PitchDisplay
+          ref={drawing}
+          label={verdict ? `${picture} ${t('voice.hold.drawn')}` : picture}
+          scale={scale}
+          noteCents={2 * STEADY_CENTS}
+          notes={[{ midi: note, from: 0, to: 1 }]}
+          names={[{ midi: note, name: noteName(note) }]}
+          seconds={goal}
+          sounding={phase === 'listen' ? 0 : null}
+          arrow={lineEnd && { on: 0, ...lineEnd, up: !!up }}
+        >
+          <span className="absolute inset-x-0 bottom-[5%] text-center">
+            <span ref={live} hidden={phase !== 'sing'} className="text-[3.5rem] leading-none font-extrabold text-secondary-text tabular-nums short-portrait:text-4xl short-landscape:text-4xl" />
+            {seconds && <span className="text-xl leading-none text-muted">{seconds}</span>}
+          </span>
+        </PitchDisplay>
+      </ExerciseFrame>
       <EasyNoteSheet
         open={choosingNote}
         note={note}
@@ -164,6 +157,6 @@ export default function HoldExercise({ settings, range, store: { data, update },
         onListen={() => playNote(note, { ...options, duration: GUIDE_S })}
         onClose={() => setChoosingNote(false)}
       />
-    </ExerciseFrame>
+    </>
   );
 }

@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useId, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { playSchedule, type ScheduledNote } from '../../../core/audio/engine';
 import { audibleTimbre } from '../../../core/audio/envelope';
 import { useI18n } from '../../../core/i18n';
 import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { micMessage } from '../../../core/singing/logic/mic';
 import { firstClick } from '../../../core/ui/components/firstClick';
 import { PlayIcon } from '../../../core/ui/components/icons';
 import { Spoken } from '../../../core/ui/components/Spoken';
-import { buttonClass, mainButtonClass } from '../../../core/ui/components/styles';
-import { ArrowUpIcon } from '../../../core/ui/components/viewIcons';
+import { mainButtonClass } from '../../../core/ui/components/styles';
 import { useExerciseFlow } from '../app/useExerciseFlow';
 import { useSoundingNote } from '../app/useSoundingNote';
 import { arpeggioLines, arpeggioNotes, arpeggioRules, BEAT_MS, byEar, climbed, inTime, TUNE_CENTS, type Arpeggio, type ArpeggioVerdict } from '../logic/arpeggio';
@@ -19,6 +17,7 @@ import { isLastTurn, type Flow } from '../logic/flow';
 import { arpeggioRoot, PATTERN_SPAN } from '../logic/notes';
 import ExerciseEnding from './ExerciseEnding';
 import ExerciseFrame from './ExerciseFrame';
+import HigherOffer from './HigherOffer';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import ResultActions from './ResultActions';
 
@@ -59,13 +58,10 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
   const sound = (root: number) => ({ volume: settings.volume, timbre: audibleTimbre(settings.timbre, root) });
 
   const drawing = useRef<VoiceDrawing>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
-  const offerRef = useRef<HTMLParagraphElement>(null);
-  const offerId = useId();
   const { sounding, play, forget } = useSoundingNote();
 
-  const { flow, micStatus, audioError, start, retry, next, more, again } = useExerciseFlow<ArpeggioVerdict>({
+  const run = useExerciseFlow<ArpeggioVerdict>({
     rules,
     play: (now) => play(scheduled(notesOf(now), BEAT_MS / 1000), sound(rootOf(now))),
     onStep(now) {
@@ -77,15 +73,11 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
       if (ended.heard) onPractised(ended.landed);
     },
   });
-  const { phase, turn, tries, result } = flow;
+  const { flow, start, retry, next, more, again } = run;
+  const { phase, result } = flow;
   useEffect(() => {
     if (phase !== 'listen') forget();
   }, [phase, forget]);
-
-  // The title takes the focus from a button that is gone; the result gives it to the way on, or to the question.
-  useEffect(() => {
-    (phase === 'result' ? offerRef.current ?? mainRef.current : titleRef.current)?.focus();
-  }, [phase, turn, tries]);
 
   if (phase === 'ending') {
     const sung = flow.sung.filter(Boolean).length;
@@ -109,8 +101,6 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
     : t(verdict.octave === -1 ? 'voice.arpeggio.octaveBelow' : verdict.octave === 1 ? 'voice.arpeggio.octaveAbove' : 'voice.arpeggio.octaves');
   const picture = t('voice.arpeggio.notes', { degrees: degrees.map(spokenDegree).join(', '), note: spokenNoteName(root) });
   const mode = t(`functional.mode.${arpeggio.mode}`);
-  const problem = micMessage(micStatus);
-  const message = phase !== 'ready' ? null : audioError ? t('exercise.audioError', { label: t('start.begin') }) : problem && t(problem.key);
 
   function compare(): void {
     if (!verdict) return;
@@ -122,11 +112,10 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
     <ExerciseFrame
       palette={settings.palette}
       title={t('voice.arpeggio.title')}
-      titleRef={titleRef}
       task={t('voice.arpeggio.task')}
       help={t('voice.arpeggio.help')}
-      phase={phase}
-      turn={turn}
+      run={run}
+      mainRef={mainRef}
       marks="voice.arpeggio.progress"
       onHome={onHome}
       action={phase === 'ready' || (result?.landed && !higher) ? null : { label: t(higher ? 'common.done' : result ? 'exercise.next' : 'sing.skip'), onClick: next }}
@@ -139,16 +128,7 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
           <PlayIcon className="text-xl" /> {t('start.begin')}
         </button>
       ) : higher ? (
-        <>
-          <div className="text-center">
-            <p ref={offerRef} id={offerId} tabIndex={-1} className="text-xl leading-tight font-extrabold outline-none short-portrait:text-lg short-landscape:text-lg">{t('voice.arpeggio.ask')}</p>
-            <p id={`${offerId}-easy`} className="text-[0.9375rem] leading-tight text-muted short-portrait:text-sm">{t('voice.arpeggio.easy')}</p>
-          </div>
-          <div role="group" aria-labelledby={offerId} aria-describedby={`${offerId}-easy`} className="flex w-full gap-3 short-landscape:gap-2">
-            <button type="button" onClick={firstClick(next)} className={`${buttonClass} min-h-15 flex-1 px-3`}>{t('exercise.suggestionDismiss')}</button>
-            <button type="button" onClick={firstClick(more)} className={`${buttonClass} min-h-15 flex-1 px-3`}><ArrowUpIcon className="text-[1.375rem]" /> {t('voice.arpeggio.higher')}</button>
-          </div>
-        </>
+        <HigherOffer onStay={next} onHigher={more} />
       ) : result && (
         <ResultActions landed={result.landed} heard={result.heard} again={kind === 'most' ? 'voice.arpeggio.listenAgain' : 'sing.retry'} mainRef={mainRef}
           onRetry={retry} onNext={next} onCompare={worst === null ? null : compare} />
@@ -167,7 +147,6 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
       >
         {octave && <span className="absolute inset-x-0 bottom-3.5 px-3.5 text-center text-[0.9375rem] leading-tight font-bold text-secondary-text">{octave}</span>}
       </PitchDisplay>
-      {message && <p role="alert" className="absolute inset-x-5 bottom-[5%] text-center text-[0.9375rem] leading-snug text-muted">{message}</p>}
     </ExerciseFrame>
   );
 }

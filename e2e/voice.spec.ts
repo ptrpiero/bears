@@ -6,7 +6,7 @@ import { holdNote } from '../src/features/voice/logic/notes';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
-import { en, escapeRegExp, expectNoHorizontalOverflow, expectNotCovered, t, templatePattern, waitForAppFont } from './helpers';
+import { bringToForeground, en, escapeRegExp, expectNoHorizontalOverflow, expectNotCovered, sendToBackground, t, templatePattern, waitForAppFont } from './helpers';
 import { home } from './pages/home';
 
 /** A tenor who answered the range question. */
@@ -18,6 +18,21 @@ const PHASE_TIMEOUT = { timeout: BREATHE_MS + GOAL * 1000 + 5000 };
 /** What the card of an exercise announces; the first status region is the "?" bubble's. */
 const announced = (page: Page) => page.getByRole('status').last();
 const holdTile = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(title)}`) });
+
+/** These parts show whole, every button can be tapped, and the page does not scroll sideways. */
+async function expectFits(page: Page, ...parts: Locator[]): Promise<void> {
+  for (const part of parts) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+    await expectNotCovered(part);
+    // A tight line of text is a little taller than its box, a button never.
+    expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth && (el.tagName !== 'BUTTON' || el.scrollHeight <= el.clientHeight))).toBe(true);
+  }
+  for (const control of await page.getByRole('button').all()) {
+    const box = (await control.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await expectNoHorizontalOverflow(page);
+}
 
 const historyLength = (page: Page) => page.evaluate(() => history.length);
 
@@ -100,12 +115,54 @@ test('Back leaves Hold a note for the Voice home, with the microphone off', asyn
   expect(await voice.liveTracks()).toBe(0);
 });
 
+test('a call or another app pauses Hold a note; Resume starts the turn again, and the microphone is only on in between', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  await holdTile(page, en['voice.hold.title']).click();
+  // The headers of the site allow the lock that keeps the screen on.
+  expect(await page.evaluate(() => (document as Document & { featurePolicy: { allowsFeature(name: string): boolean } }).featurePolicy.allowsFeature('screen-wake-lock'))).toBe(true);
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
+  expect(await voice.liveTracks()).toBe(1);
+
+  await sendToBackground(page);
+  await expect(announced(page)).toHaveText(en['voice.paused']);
+  expect(await voice.liveTracks()).toBe(0);
+  await bringToForeground(page);
+  const resume = page.getByRole('button', { name: en['voice.resume'] });
+  await expect(resume).toBeFocused();
+  await expect(announced(page)).toHaveText(en['voice.paused']);
+  expect(await voice.liveTracks()).toBe(0);
+
+  await resume.click();
+  await expect(announced(page)).toHaveText(en['voice.listen']);
+  await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
+  await voice.sing(midiToFrequency(NOTE));
+  await expect(announced(page)).toContainText(en['voice.hold.steady'], PHASE_TIMEOUT);
+});
+
+test('a permission given after leaving Hold a note leaves the microphone off', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  await holdTile(page, en['voice.hold.title']).click();
+  await voice.holdPermission();
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+  await page.getByRole('button', { name: en['voice.back'] }).click();
+  await expect(holdTile(page, en['voice.hold.title'])).toBeFocused();
+  await expect.poll(() => voice.pendingRequests()).toBe(1);
+  await voice.grant();
+  await expect.poll(() => voice.liveTracks()).toBe(0);
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [568, 320]] as const) {
   test.describe(`Voice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
 
     for (const language of LANGUAGES) {
-      test(`${language}: the home and the range question show whole, with their action in view`, async ({ page, seed }) => {
+      test(`${language}: the home, a pause, a refused microphone and the range question show whole, with their action in view`, async ({ page, seed, voice }) => {
         const tl = createT(language);
         // A measured range adds the fifth card, the most the question has to fit.
         await seed({ settings: { language, measuredRange: VOICE_RANGES.T } });
@@ -128,7 +185,15 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
           await expectNotCovered(part);
         }
         await expectNoHorizontalOverflow(page);
-        await page.getByRole('button', { name: tl('app.homeLabel') }).click();
+
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        await start.click();
+        await button(tl('voice.pause')).click();
+        await expectFits(page, button(tl('voice.resume')), button(tl('voice.stop')), announced(page));
+        await voice.deny();
+        await button(tl('voice.resume')).click();
+        await expectFits(page, button(tl('sing.retry')), button(tl('voice.back')), page.getByText(tl('sing.micDenied')));
+        await button(tl('voice.back')).click();
         await chip.click();
 
         const next = page.getByRole('button', { name: tl('onboarding.next'), exact: true });
@@ -207,28 +272,22 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
       const picture = page.getByRole('img', { name: templatePattern('voice.hold.notes', false, 'de') });
       const place = await picture.boundingBox();
       const turnMarks = (n: number) => page.getByRole('img', { name: tl('placement.voice.progress', { n, total: TURNS }) });
-      const fits = async (...parts: Locator[]) => {
-        for (const part of parts) {
-          await expect(part).toBeInViewport({ ratio: 1 });
-          await expectNotCovered(part);
-          // A tight line of text is a little taller than its box, a button never.
-          expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth && (el.tagName !== 'BUTTON' || el.scrollHeight <= el.clientHeight))).toBe(true);
-        }
-        for (const control of await page.getByRole('button').all()) {
-          const box = (await control.boundingBox())!;
-          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-        }
-        await expectNoHorizontalOverflow(page);
-      };
+      const fits = (...parts: Locator[]) => expectFits(page, ...parts);
       const inPlace = async () => expect(await picture.boundingBox()).toEqual(place);
 
       await button(tl('start.begin')).click();
       await expect(announced(page)).toHaveText(tl('voice.listen'));
-      await fits(turnMarks(1), button(tl('sing.skip')));
+      await fits(turnMarks(1), button(tl('sing.skip')), button(tl('voice.pause')));
       const [marks, skip] = [(await turnMarks(1).boundingBox())!, (await button(tl('sing.skip')).boundingBox())!];
       expect(marks.x + marks.width).toBeLessThanOrEqual(skip.x);
       await inPlace();
+      const pausePlace = await button(tl('voice.pause')).boundingBox();
+      await button(tl('voice.pause')).click();
+      await expect(announced(page)).toHaveText(tl('voice.paused'));
+      await inPlace();
+      await button(tl('voice.resume')).click();
       await expect(announced(page)).toHaveText(tl('voice.turn'), PHASE_TIMEOUT);
+      expect(await button(tl('voice.pause')).boundingBox()).toEqual(pausePlace);
       await inPlace();
       // A semitone low, up to the goal.
       await voice.sing(midiToFrequency(NOTE - 1));
