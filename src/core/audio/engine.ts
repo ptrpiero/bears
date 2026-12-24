@@ -3,7 +3,9 @@
  * and a compressor; every sounding note is a voice in the `voices` set, so `stopAll` can silence them
  * all. `unlockAudio` must run inside a user gesture (mobile autoplay policy). Timbres are `sine`,
  * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
- * to stay light on mobile). Engine unit tests use a fake context; end-to-end tests run Web Audio.
+ * to stay light on mobile). A note with a `slide` ignores them: it is one soft tone, a triangle (a sine is
+ * nearly inaudible low on a phone), whose pitch moves. Engine unit tests use a fake context; end-to-end
+ * tests run Web Audio.
  *
  * `playSchedule` plays any set of overlapping notes (a cadence's chords, then the question note) with
  * one call; the caller builds the notes, the engine knows nothing about cadences. Its notes are voices
@@ -48,6 +50,7 @@ import {
   playableNotes,
   type AttackSchedule,
   type PlacedNote,
+  type Sound,
 } from './envelope';
 import { midiToFrequency } from '../../shared/audio/midi';
 import { pianoVoice } from '../../shared/audio/piano';
@@ -380,14 +383,19 @@ function buildSources(
   context: AudioContext,
   gain: GainNode,
   midi: number,
-  timbre: Timbre,
+  timbre: Sound,
   start: number,
   maxPartials?: number,
+  slide?: PlacedNote['slide'],
 ): VoiceSources {
   if (timbre === 'piano') return buildPianoSources(context, gain, midi, start, maxPartials);
   const osc = context.createOscillator();
-  osc.type = timbre;
+  osc.type = timbre === 'slide' ? 'triangle' : timbre;
   osc.frequency.value = midiToFrequency(midi);
+  if (slide) {
+    osc.frequency.setValueAtTime(midiToFrequency(midi), start);
+    for (const point of slide) osc.frequency.exponentialRampToValueAtTime(midiToFrequency(point.midi), start + point.at);
+  }
   osc.connect(gain);
   return { sources: [osc], oneShots: [], nodes: [] };
 }
@@ -432,8 +440,9 @@ function scheduleNote(
   start: number,
   duration: number,
   peak: number,
-  timbre: Timbre,
+  timbre: Sound,
   maxPartials?: number,
+  slide?: PlacedNote['slide'],
 ): Voice {
   const { sustain } = ENVELOPES[timbre];
   const gain = context.createGain();
@@ -450,7 +459,7 @@ function scheduleNote(
   g.exponentialRampToValueAtTime(MIN_GAIN, schedule.end);
   gain.connect(destination);
 
-  return startVoice(buildSources(context, gain, midi, timbre, start, maxPartials), gain, start, schedule.end + STOP_AFTER_FADE);
+  return startVoice(buildSources(context, gain, midi, timbre, start, maxPartials, slide), gain, start, schedule.end + STOP_AFTER_FADE);
 }
 
 /** Single notes use the same lead, cancellation and speaker clock as intervals. */
@@ -513,13 +522,13 @@ export async function playSchedule(
   if (readiness === 'stopped') return { total: 0, startsInMs: 0 };
   if (readiness === 'blocked') throw new Error('audio-blocked');
 
-  const timbreOf = (note: ScheduledNote): Timbre => note.timbre ?? options.timbre;
+  const timbreOf = (note: ScheduledNote): Sound => (note.slide ? 'slide' : note.timbre ?? options.timbre);
   const budgets = overlapBudget(playable, timbreOf);
   const peak = peakGain(options.volume, 1);
   const t0 = context.currentTime + STOPPED_LEAD + LEAD_PER_NOTE * playable.length;
   playable.forEach((note, i) => {
     const notePeak = Math.max(MIN_GAIN, peak * Math.min(1, Math.max(0, note.gain ?? 1)));
-    scheduleNote(context, destination, note.midi, t0 + note.at, note.duration, notePeak, timbreOf(note), budgets[i]);
+    scheduleNote(context, destination, note.midi, t0 + note.at, note.duration, notePeak, timbreOf(note), budgets[i], note.slide);
   });
   return {
     total: scheduleTotal(playable, timbreOf),

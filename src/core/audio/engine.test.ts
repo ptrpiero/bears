@@ -297,4 +297,40 @@ describe('playback scheduling', () => {
     }
     expect(audio.oscillators).toHaveLength(offset);
   });
+
+  it('slides one soft tone through its points, whatever the sound chosen', async () => {
+    await engine.unlockAudio();
+    const slide = [{ midi: 59, at: 2 }, { midi: 52, at: 4 }];
+    const result = await engine.playSchedule([{ midi: 52, at: 0, duration: 4, slide }, { midi: 60, at: 5, duration: 1 }], { volume: 0.8, timbre: 'sine' });
+    const audio = context();
+    const onset = audio.currentTime + result.startsInMs / 1000;
+    expect(audio.oscillators.map(({ type }) => type), 'the fixed note keeps the sound chosen').toEqual(['triangle', 'sine']);
+    const [tone] = audio.oscillators;
+    expect(tone!.frequency.setValueAtTime).toHaveBeenCalledExactlyOnceWith(midiToFrequency(52), onset);
+    expect(tone!.frequency.exponentialRampToValueAtTime.mock.calls).toEqual([[midiToFrequency(59), onset + 2], [midiToFrequency(52), onset + 4]]);
+    const gain = audio.gains[1]!.gain.exponentialRampToValueAtTime.mock.calls;
+    expect(gain[0]![1] - onset, 'it swells in').toBeGreaterThan(0.1);
+    expect(gain.at(-1)![1], 'it fades after the last point').toBeGreaterThan(onset + 4.1);
+  });
+
+  it('makes the sliding tone quieter with the volume', async () => {
+    const note = { midi: 52, at: 0, duration: 1, slide: [{ midi: 59, at: 1 }] };
+    await engine.playSchedule([note], { volume: 1, timbre: 'piano' });
+    await engine.playSchedule([note], { volume: 0.5, timbre: 'piano' });
+    const [loud, soft] = context().gains.slice(1).map(({ gain }) => gain.exponentialRampToValueAtTime.mock.calls[0]![0]);
+    expect(soft! / loud!).toBeCloseTo(0.25);
+  });
+
+  it.each([
+    ['stopAll', () => engine.stopAll()],
+    ['the background', () => document.show('hidden')],
+  ])('%s cuts the sliding tone before its end', async (_, stop) => {
+    await engine.playSchedule([{ midi: 52, at: 0, duration: 8, slide: [{ midi: 67, at: 4 }, { midi: 52, at: 8 }] }], options);
+    const audio = context();
+    audio.advance(3);
+    stop();
+    const { stop: stopped } = audio.oscillators[0]!;
+    expect(stopped.mock.calls.at(-1)![0]).toBeLessThan(3.1);
+    expect(audio.gains[1]!.gain.cancelScheduledValues).toHaveBeenCalledWith(3);
+  });
 });

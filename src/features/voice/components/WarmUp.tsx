@@ -10,12 +10,16 @@ import { useSoundingNote } from '../app/useSoundingNote';
 import { useWarmUp } from '../app/useWarmUp';
 import { TUNE_CENTS } from '../logic/arpeggio';
 import { freeScale, patternScale, timeInView, voiceLine, type Line } from '../logic/display';
+import { voiceHeard } from '../logic/flow';
+import { glideLine, glideNote, glideScale } from '../logic/glide';
 import { nearTarget, STEADY_CENTS } from '../logic/hold';
+import { PATTERN_SPAN, safeRange } from '../logic/notes';
 import { scaleLines } from '../logic/scale';
 import { cueOf, progress, SCALE, stepsDone, WARM_UP_MINUTES, type Cue, type StepId, type WarmUp as WarmUpState } from '../logic/warmUp';
 import { BANDS } from './bands';
 import BreathCircle from './BreathCircle';
 import ExerciseEnding from './ExerciseEnding';
+import GlideDisplay from './GlideDisplay';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import StepMarks from './StepMarks';
 import VoiceFrame, { MainAction, PauseButton, QuietAction, type Band } from './VoiceFrame';
@@ -28,9 +32,11 @@ const FULL_TUNE = `${PART_TUNE}S264 58 290 58S322 140 344 140`;
 const HUM_VIEW = 6;
 const humScale = (note: number) => ({ top: note + HUM_VIEW / 2, semitones: HUM_VIEW });
 
-/** The voice over what the player's turn asks for. */
-function linesOf(step: StepId, { samples }: WarmUpState, cue: Cue): Line[] {
+/** The voice over what the player's turn asks for; a glide keeps it in the rest that follows. */
+function linesOf(step: StepId, range: NoteRange, { samples, since }: WarmUpState, cue: Cue): Line[] {
+  if (cue.kind === 'rest') return [glideLine(samples, cue.glide, since - cue.glide.ms, glideScale(safeRange(range), cue.glide))];
   if (cue.kind !== 'sing') return [];
+  if (cue.glide) return [glideLine(samples, cue.glide, since, glideScale(safeRange(range), cue.glide))];
   const view = timeInView(samples, cue.ms);
   const notes = cue.notes.map(({ midi }) => midi);
   const [note] = notes;
@@ -62,9 +68,12 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
   const { sounding, play, forget } = useSoundingNote();
 
   const run = useWarmUp(range, {
-    play: (notes) => play(notes, { volume: settings.volume, timbre: audibleTimbre(settings.timbre, Math.min(...notes.map(({ midi }) => midi))) }),
+    play: ({ glide, notes = [] }) => {
+      const heard = glide ? [glideNote(glide)] : notes;
+      return play(heard, { volume: settings.volume, timbre: audibleTimbre(settings.timbre, Math.min(...heard.map(({ midi }) => midi))) });
+    },
     onStep(now, cue) {
-      drawing.current?.draw(linesOf(run.plan[now.step]!.id, now, cue), now.phase === 'running');
+      drawing.current?.draw(linesOf(run.plan[now.step]!.id, range, now, cue), now.phase === 'running' && cue.kind === 'sing');
     },
     onEnd(now) {
       if (stepsDone(now) === 0) onHome();
@@ -87,7 +96,7 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
   }, [wayOn, problem?.kind]);
 
   const { id } = plan[step]!;
-  const notes = cue.kind === 'listen' || cue.kind === 'sing' ? cue.notes : [];
+  const { glide, notes = [] } = cue;
   const first = notes[0]?.midi;
   const last = notes.at(-1);
   const length = last ? last.at + last.duration : 1;
@@ -122,6 +131,7 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
       case 'in': return { ...BANDS.breathe, word: t('voice.breathe') };
       case 'out': return { ...BANDS.breathe, word: t('voice.breatheOut') };
       case 'listen': return { ...BANDS.listen, word: t('voice.listen') };
+      case 'rest': return voiceHeard(state.samples) ? null : { ...BANDS.breathe, word: t('voice.warmUp.breathe') };
       case 'sing': return { ...BANDS.sing, icon: state.mic ? MicIcon : MicOffIcon, word: t(state.quiet ? 'voice.takeTime' : 'voice.turn') };
     }
   }
@@ -152,6 +162,14 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
       const breath = running && (cue.kind === 'in' || cue.kind === 'out') ? { out: cue.kind === 'out', ms: cue.ms, count: state.second + 1 } : null;
       return <BreathCircle label={task} breath={breath} />;
     }
+    if (glide) {
+      return (
+        <GlideDisplay ref={drawing} label={`${t('voice.warmUp.glide', { low: spokenNoteName(glide.low), high: spokenNoteName(glide.high) })} ${drawn}`}
+          scale={glideScale(safeRange(range), glide)} glide={glide} small={glide.high - glide.low === PATTERN_SPAN} sounding={listening}
+          names={[glide.high, glide.low].map((midi) => ({ midi, name: noteName(midi) }))}
+          pace={id === 'lips' ? (running && cue.kind === 'sing' ? state : null) : undefined} />
+      );
+    }
     if (first === undefined) {
       return <PitchDisplay ref={drawing} label={`${task} ${drawn}`} scale={freeScale([])} noteCents={0} notes={[{ midi: 0, from: 0, to: 1 }]} names={[]} seconds={0} free />;
     }
@@ -169,7 +187,12 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
   }
 
   /** What helps, under the picture. */
-  const hint = running && state.mic ? (id === 'breathe' ? t('voice.warmUp.micReady') : state.quiet ? t('voice.closer') : null) : null;
+  function hint(): string | null {
+    if (!running) return null;
+    if (id === 'lips') return cue.kind === 'sing' ? t('voice.warmUp.lips.soft') : null;
+    if (!state.mic) return null;
+    return id === 'breathe' ? t('voice.warmUp.micReady') : state.quiet ? t('voice.closer') : null;
+  }
 
   return (
     <VoiceFrame
@@ -182,12 +205,13 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
       marks={phase === 'waiting' ? null : <StepMarks step={step} total={plan.length} progress={progress(plan, state)} />}
       action={phase === 'waiting' || problem?.kind === 'requesting' ? null : { label: t('sing.skip'), onClick: run.skip }}
       band={band()}
+      result={running && cue.kind === 'rest' && voiceHeard(state.samples) ? t('voice.warmUp.smooth') : null}
       problem={problem}
       stopped={!running}
       actions={actions()}
     >
       {picture()}
-      <p role="status" className="absolute inset-x-0 bottom-3.5 px-3.5 text-center text-sm leading-tight text-muted short-landscape:bottom-2.5">{hint}</p>
+      <p role="status" className="absolute inset-x-0 bottom-3.5 px-3.5 text-center text-sm leading-tight text-muted short-landscape:bottom-2.5">{hint()}</p>
     </VoiceFrame>
   );
 }

@@ -221,6 +221,20 @@ export const HoldIcon = (p: IconProps) => (
   </Base>
 );
 
+/** A mouth: the lip trill. */
+export const LipsIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 12.5c2.8-4.2 5.6-5.2 9-3 3.4-2.2 6.2-1.2 9 3-3 4.8-6 6-9 6s-6-1.2-9-6zM3 12.5h18" />
+  </Base>
+);
+
+/** A curve up and back down: the siren. */
+export const GlideIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 17c4.5 0 4.5-10 9-10s4.5 10 9 10" />
+  </Base>
+);
+
 /** Steps going up: the arpeggios, and the scale of the warm-up. */
 export const StepsIcon = (p: IconProps) => (
   <Base {...p}>

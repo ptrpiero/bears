@@ -1,5 +1,5 @@
 /**
- * Runs the warm-up (`logic/warmUp.ts`) hands-free: reads the clock on a short tick, plays the notes of each Listen and owns
+ * Runs the warm-up (`logic/warmUp.ts`) hands-free: reads the clock on a short tick, plays the notes or the glide of each Listen and owns
  * the microphone.
  *
  * - It opens in the tap on Start: the microphone is asked at once, and the clock starts with the answer. `withoutMic` goes on
@@ -14,14 +14,14 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { frequencyToSample } from '../../../core/singing/logic/attempt';
 import { micMessage } from '../../../core/singing/logic/mic';
-import { cueOf, initialWarmUp, stepWarmUp, warmUpPlan, type Cue, type Step, type TimedNote, type WarmUp, type WarmUpEvent } from '../logic/warmUp';
+import { cueOf, initialWarmUp, stepWarmUp, warmUpPlan, type Asked, type Cue, type Step, type WarmUp, type WarmUpEvent } from '../logic/warmUp';
 import { TICK_MS, type Problem } from './useExerciseFlow';
 import { useGuide } from './useGuide';
 import { useWakeLock } from './useWakeLock';
 
 export interface WarmUpHandlers {
-  /** Plays the notes of a Listen. */
-  play: (notes: readonly TimedNote[]) => Promise<ScheduleResult>;
+  /** Plays the notes or the glide of a Listen. */
+  play: (cue: Asked) => Promise<ScheduleResult>;
   /** After every change, frames included: draws what moves. */
   onStep: (state: WarmUp, cue: Cue) => void;
   /** It is over, to the last step or before. */
@@ -79,7 +79,7 @@ export function useWarmUp(range: NoteRange, handlers: WarmUpHandlers): WarmUpRun
     const cue = cueOf(plan, live.current);
     if (cue.kind !== 'listen') return;
     listen(
-      () => latest.current.play(cue.notes),
+      () => latest.current.play(cue),
       (until) => apply({ type: 'sounding', until }),
       () => {
         setAudioError(true);

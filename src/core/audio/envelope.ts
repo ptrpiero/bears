@@ -15,14 +15,18 @@ export interface Envelope {
   release: number;
 }
 
+/** How a note sounds: a timbre of the settings, or the soft sliding tone (`PlacedNote.slide`), which nobody chooses. */
+export type Sound = Timbre | 'slide';
+
 /**
  * Short ADSR envelopes, in seconds. For the piano only the attack applies:
- * decay (per partial) and release depend on the register and live in `piano.ts`.
+ * decay (per partial) and release depend on the register and live in `piano.ts`. The sliding tone swells in and fades out.
  */
-export const ENVELOPES: Record<Timbre, Envelope> = {
+export const ENVELOPES: Record<Sound, Envelope> = {
   sine: { attack: 0.015, decay: 0.12, sustain: 0.7, release: 0.12 },
   triangle: { attack: 0.012, decay: 0.12, sustain: 0.65, release: 0.12 },
   piano: { attack: 0.004, decay: 0, sustain: 1, release: 0.18 },
+  slide: { attack: 0.2, decay: 0.2, sustain: 0.8, release: 0.25 },
 };
 
 /** Silence between two notes played one after the other (s). */
@@ -31,7 +35,7 @@ export const GAP_BETWEEN_NOTES = 0.12;
 export const HARMONIC_LENGTH = 1.6;
 
 /** Duration of a note's final release (s): by register for the piano. */
-export function noteRelease(timbre: Timbre, midi: number): number {
+export function noteRelease(timbre: Sound, midi: number): number {
   return timbre === 'piano' ? releaseTime(midi) : ENVELOPES[timbre].release;
 }
 
@@ -54,7 +58,7 @@ export interface NoteSchedule extends AttackSchedule {
 }
 
 /** The attack of a note; a held note (no `releaseStart`) always decays to the sustain level, except the piano. */
-export function attackSchedule(timbre: Timbre, start: number, releaseStart = Number.POSITIVE_INFINITY): AttackSchedule {
+export function attackSchedule(timbre: Sound, start: number, releaseStart = Number.POSITIVE_INFINITY): AttackSchedule {
   const env = ENVELOPES[timbre];
   const attackEnd = start + env.attack;
   const decayEnd = attackEnd + env.decay;
@@ -62,7 +66,7 @@ export function attackSchedule(timbre: Timbre, start: number, releaseStart = Num
 }
 
 /** The gain schedule of a note lasting `duration` (at least its attack), with a release of `release` seconds. */
-export function noteSchedule(timbre: Timbre, start: number, duration: number, release: number): NoteSchedule {
+export function noteSchedule(timbre: Sound, start: number, duration: number, release: number): NoteSchedule {
   const releaseStart = Math.max(start + ENVELOPES[timbre].attack, start + duration);
   return { ...attackSchedule(timbre, start, releaseStart), releaseStart, end: releaseStart + release };
 }
@@ -102,6 +106,11 @@ export interface PlacedNote {
   at: number;
   duration: number;
   gain?: number;
+  /**
+   * The pitch slides from `midi` through these points (`at`: s from the onset), evenly in pitch between two of them, as one
+   * soft tone in place of the timbre.
+   */
+  slide?: readonly { midi: number; at: number }[];
 }
 
 /** Times closer than this (s) are the same instant: sums of seconds are not exact. */
@@ -119,7 +128,7 @@ export function playableNotes<N extends PlacedNote>(notes: readonly N[]): N[] {
  * When each note of a schedule has finished sounding (s from the schedule's start), as the engine plays
  * it (`noteSchedule`: held at least for its attack, then its release).
  */
-function noteEnds<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number[] {
+function noteEnds<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Sound): number[] {
   return notes.map((note) => {
     const timbre = timbreOf(note);
     return noteSchedule(timbre, note.at, note.duration, noteRelease(timbre, note.midi)).end;
@@ -133,7 +142,7 @@ function noteEnds<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N)
  * schedule, so a cadence would starve its last chords. Notes starting together count each other,
  * whatever their order.
  */
-export function overlapBudget<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number[] {
+export function overlapBudget<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Sound): number[] {
   const ends = noteEnds(notes, timbreOf);
   return notes.map((note, i) => {
     const sounding = notes.filter(
@@ -144,7 +153,7 @@ export function overlapBudget<N extends PlacedNote>(notes: readonly N[], timbreO
 }
 
 /** How long a schedule sounds, from its start to the end of its last release (s; 0 when empty). */
-export function scheduleTotal<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Timbre): number {
+export function scheduleTotal<N extends PlacedNote>(notes: readonly N[], timbreOf: (note: N) => Sound): number {
   return Math.max(0, ...noteEnds(notes, timbreOf));
 }
 
