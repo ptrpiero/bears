@@ -126,9 +126,16 @@ let recovery = new AbortController();
 let resuming: Promise<boolean> | undefined;
 let cancelGesture: (() => void) | undefined;
 const waitingKeys = new Set<() => void>();
+const lostListeners = new Set<() => void>();
 
 export function isAudioSupported(): boolean {
   return getAudioContextCtor() !== null;
+}
+
+/** Calls `listener` when a call or another app takes the audio while the page stays visible: what was playing is cut. Returns the way to stop. */
+export function onPlaybackLost(listener: () => void): () => void {
+  lostListeners.add(listener);
+  return () => void lostListeners.delete(listener);
 }
 
 function clearGesture(): void {
@@ -177,6 +184,8 @@ function watchPlayback(context: AudioContext): void {
     if (wasRunning) startWaitingKeys();
     if (lost) {
       stopAll();
+      // They may stop sounds of their own, which would cancel a recovery under way.
+      for (const listener of lostListeners) listener();
       void recover(context);
     }
   });

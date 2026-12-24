@@ -63,6 +63,23 @@ describe('playback interruption', () => {
     expect(audio.resume).toHaveBeenCalledTimes(2);
   });
 
+  it('tells who listens that a playback was lost, not that the page went to the background', async () => {
+    await engine.unlockAudio();
+    const lost = vi.fn(() => engine.stopAll());
+    const forget = engine.onPlaybackLost(lost);
+    await engine.playNote(60, options);
+    context().setState('interrupted');
+    expect(lost).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(context().state, 'the recovery outlives a listener that stops every sound').toBe('running');
+    document.show('hidden');
+    document.show('visible');
+    expect(lost).toHaveBeenCalledTimes(1);
+    forget();
+    context().setState('interrupted');
+    expect(lost).toHaveBeenCalledTimes(1);
+  });
+
   it('stopAll disarms the gesture fallback', async () => {
     await engine.unlockAudio();
     const audio = context();

@@ -92,8 +92,13 @@ export function voiceHeard(samples: readonly Sample[]): boolean {
   return false;
 }
 
-/** The goal, the silence after a voice, no voice at all, or a turn that never ends. */
-function turnOver<V>({ samples, since }: Flow<V>, now: number, rules: TurnRules<V>): boolean {
+/**
+ * The goal, the silence after a voice, no voice at all, or a turn that never ends. Up to the last frame, whatever the clock
+ * says: silence is what frames without a voice say, and with no frames the microphone was interrupted.
+ */
+function turnOver<V>({ samples, since }: Flow<V>, rules: TurnRules<V>): boolean {
+  const now = samples.at(-1)?.time;
+  if (now === undefined) return false;
   const last = lastVoicedTime(samples);
   if (last === null) return now - since >= NO_VOICE_HINT_MS;
   if (now - samples.find((s) => s.midi !== null)!.time >= MAX_ATTEMPT_MS) return true;
@@ -139,7 +144,7 @@ export function step<V>(flow: Flow<V>, event: FlowEvent, rules: TurnRules<V>): F
       const { now } = event;
       if (phase === 'listen' && now >= flow.soundEnd) return { ...flow, phase: 'breathe', since: now };
       if (phase === 'breathe' && now - flow.since >= BREATHE_MS) return { ...flow, phase: 'sing', since: now };
-      return phase === 'sing' && turnOver(flow, now, rules) ? finishTry(flow, now, rules) : flow;
+      return phase === 'sing' && turnOver(flow, rules) ? finishTry(flow, now, rules) : flow;
     }
     case 'retry':
       return phase === 'result' ? listen(flow, event.now, { turn, tries: tries + 1 }) : flow;

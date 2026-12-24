@@ -5,25 +5,23 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { micMessage } from '../../../core/singing/logic/mic';
 import { midiToFrequency } from '../../../shared/audio/midi';
 import { dayKey } from '../../../shared/logic/days';
-import { homePage, renderApp, swipeTo } from '../../../test/app';
+import { homePage } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, spokenNoteName, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
-import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
+import { TEST_NOW } from '../../../test/seed';
+import { button, loseFrames, noButton, openVoicePage, settle, type User } from '../../../test/voice';
 import { glideNote, type Glide } from '../logic/glide';
 import { arpeggioRoot, safeRange } from '../logic/notes';
 import { QUIET_HINT_MS, WARM_UP_MINUTES, WARM_UP_STEPS, warmUpPlan, type Cue, type StepId } from '../logic/warmUp';
 import { loadVoice } from '../storage';
 
-type User = ReturnType<typeof renderApp>['user'];
 const PLAN = warmUpPlan(VOICE_RANGES.T);
 const START_NOTE = arpeggioRoot(VOICE_RANGES.T, 0);
 const ALL = PLAN.length;
 const [BREATHE, HUM, LIPS, SIREN, SCALE] = PLAN;
 const cuesOf = (step: (typeof PLAN)[number] | undefined): Cue[] => step!.rounds.flat();
 
-const button = (name: string) => screen.getByRole('button', { name });
-const noButton = (name: string) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
 const card = () => within(homePage(en['pager.voice'])).getByRole('region', { name: en['voice.warmUp'] });
 const start = () => within(card()).getByRole('button', { name: en['start.begin'] });
 /** What Start becomes once the warm-up is done. */
@@ -45,17 +43,9 @@ function slides(glide: Glide): void {
   const { low, high } = glide;
   expect(screen.getByRole('img', { name: new RegExp(t('voice.warmUp.glide', { low: spokenNoteName(low), high: spokenNoteName(high) })) })).toBeInTheDocument();
 }
-const settle = () => act(async () => undefined);
 /** The voice line, in the colour of the voice: a glide is a path too. */
 const lineDrawn = () => [...document.querySelectorAll('[role="img"] path.stroke-secondary')].some((path) => path.getAttribute('d'));
 
-async function openHome(settings: Partial<Settings> = {}, voice: Parameters<typeof seedVoice>[0] = { rangeAnswered: true }): Promise<User> {
-  seedSettings({ voices: ['T'], voiceSet: true, ...settings });
-  seedVoice(voice);
-  const { user } = renderApp();
-  swipeTo(1);
-  return user;
-}
 /** A tap that starts a cue: the first frame comes a moment later. */
 async function tap(user: User, target: HTMLElement): Promise<void> {
   await user.click(target);
@@ -63,7 +53,7 @@ async function tap(user: User, target: HTMLElement): Promise<void> {
   mic.advance(FRAME_MS);
 }
 async function startWarmUp(settings: Partial<Settings> = {}): Promise<User> {
-  const user = await openHome(settings);
+  const user = openVoicePage({}, settings);
   await tap(user, start());
   return user;
 }
@@ -77,7 +67,7 @@ async function pass(cues: readonly Cue[], midi: number | null = null): Promise<v
 
 describe('the warm-up on the Voice home', () => {
   it('is the main card, with its length and its steps in order', async () => {
-    await openHome();
+    openVoicePage();
     expect(within(card()).getByText(t('voice.warmUp.minutes', { n: WARM_UP_MINUTES }))).toBeInTheDocument();
     expect(within(card()).getAllByRole('listitem').map((item) => item.textContent)).toEqual(WARM_UP_STEPS.map(({ id }) => en[`voice.warmUp.${id}`]));
     expect(within(card()).getByText(en['voice.rest'])).toBeInTheDocument();
@@ -86,7 +76,7 @@ describe('the warm-up on the Voice home', () => {
 
   it('asks the range first when it is unanswered, then the microphone, with the clock stopped until the answer', async () => {
     mic.defer = true;
-    const user = await openHome({}, { rangeAnswered: false });
+    const user = openVoicePage({ rangeAnswered: false });
     await user.click(start());
     expect(heading(en['onboarding.voice'])).toBeInTheDocument();
     expect(mic.starts).toBe(0);
@@ -426,6 +416,33 @@ describe('a warm-up, interrupted', () => {
     said(en['voice.breathe']);
   });
 
+  it('a call that stops the frames with the page still visible pauses it, in the round on screen', async () => {
+    const user = await startWarmUp();
+    await tap(user, button(en['sing.skip']));
+    await pass(cuesOf(HUM).slice(0, 2));
+    said(en['voice.turn']);
+    mic.hold(midiToFrequency(START_NOTE), 1000);
+    await loseFrames();
+    said(en['voice.paused']);
+    expect(mic.listening.size).toBe(0);
+    await tap(user, button(en['voice.resume']));
+    said(en['voice.listen']);
+    expect(played()).toEqual([START_NOTE]);
+  });
+
+  it('a call during a Listen without the microphone pauses it: nobody heard that guide to its end', async () => {
+    mic.deny = true;
+    const user = await startWarmUp();
+    await user.click(button(en['voice.warmUp.noMic']));
+    await tap(user, button(en['sing.skip']));
+    await tap(user, button(en['sing.skip']));
+    slides({ low: START_NOTE, high: START_NOTE + 7, ms: 4000 });
+    act(() => engine.onPlaybackLost.mock.lastCall![0]());
+    said(en['voice.paused']);
+    await tap(user, button(en['voice.resume']));
+    slides({ low: START_NOTE, high: START_NOTE + 7, ms: 4000 });
+  });
+
   it('a lost microphone pauses it, and it can go on without', async () => {
     const user = await startWarmUp();
     mic.interrupt('error');
@@ -448,7 +465,7 @@ describe('a warm-up, interrupted', () => {
 
   it('a refused microphone can be asked again', async () => {
     mic.defer = true;
-    const user = await openHome();
+    const user = openVoicePage();
     await user.click(start());
     await mic.refuse();
     expect(button(en['voice.warmUp.noMic'])).toBeInTheDocument();

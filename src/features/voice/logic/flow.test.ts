@@ -116,6 +116,24 @@ describe('the exercise flow', () => {
     expect(p.flow).toMatchObject({ phase: 'result', result: { heard: true } });
   });
 
+  it('never takes missing frames for a silence: the clock alone ends no turn, whatever was sung', () => {
+    const p = player();
+    const deaf = (ms: number) => {
+      for (let at = FRAME; at <= ms; at += FRAME) p.send({ type: 'tick', now: p.now + at });
+    };
+    p.start();
+    p.listen();
+    const silent = p.flow;
+    deaf(2 * NO_VOICE_HINT_MS);
+    expect(p.flow).toBe(silent);
+    p.run(60, 1000);
+    const singing = p.flow;
+    deaf(2 * MAX_ATTEMPT_MS);
+    expect(p.flow).toBe(singing);
+    p.pause();
+    expect(p.flow).toMatchObject({ phase: 'paused', tries: 0, samples: [], result: null });
+  });
+
   it('ends a turn that goes on for too long, counted from the first voice', () => {
     const p = player();
     p.start();

@@ -1,27 +1,25 @@
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { spokenNoteName } from '../../../core/i18n/format';
 import { VOICE_RANGES } from '../../../core/music/logic/voices';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { midiToFrequency } from '../../../shared/audio/midi';
 import { dayKey } from '../../../shared/logic/days';
-import { dialog, homePage, renderApp, swipeTo } from '../../../test/app';
+import { dialog, homePage } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
-import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
-import { emptyVoiceData, type HoldGoal, type VoiceData } from '../logic/data';
-import { BREATHE_MS } from '../logic/flow';
+import { TEST_NOW } from '../../../test/seed';
+import { button, land, openVoicePage, type User } from '../../../test/voice';
+import { type HoldGoal, type VoiceData } from '../logic/data';
 import { safeRange } from '../logic/notes';
 import { loadVoice } from '../storage';
 
-type User = ReturnType<typeof renderApp>['user'];
 const TODAY = dayKey(TEST_NOW);
 const SAFE = safeRange(VOICE_RANGES.T);
 /** The usual note of a tenor. */
 const A3 = 57;
 
-const button = (name: string) => screen.getByRole('button', { name });
 const title = () => screen.getByRole('heading', { name: en['voice.hold.title'] });
 const picture = (goal: number, note = A3) => screen.getByRole('img', { name: t('voice.hold.notes', { note: spokenNoteName(note, 'en'), goal }) });
 const chip = (note = A3) => button(t('voice.note', { note: spokenNoteName(note, 'en') }));
@@ -30,10 +28,7 @@ const hold = (level: HoldGoal, ...successDays: string[]): Pick<VoiceData, 'hold'
 
 /** Hold a note of a tenor who answered the range question, on Ready. */
 async function openHold(data: Partial<VoiceData> = {}, settings: Partial<Settings> = {}): Promise<User> {
-  seedSettings({ voices: ['T'], voiceSet: true, ...settings });
-  seedVoice({ ...emptyVoiceData(), rangeAnswered: true, ...data });
-  const { user } = renderApp();
-  swipeTo(1);
+  const user = openVoicePage(data, settings);
   await openTile(user);
   return user;
 }
@@ -41,17 +36,12 @@ async function openTile(user: User): Promise<void> {
   await user.click(within(homePage(en['pager.voice'])).getByRole('button', { name: new RegExp(`^${en['voice.hold.title']}`) }));
 }
 /** Sings the note for `seconds`, from the tap on `name`. */
-async function land(user: User, name: string, seconds: number, note = A3): Promise<void> {
-  await user.click(button(name));
-  await act(async () => undefined);
-  mic.hold(null, 2 * FRAME_MS + BREATHE_MS);
-  mic.hold(midiToFrequency(note), seconds * 1000 + FRAME_MS);
-  expect(screen.getAllByRole('status').at(-1)).toHaveTextContent(en['voice.hold.steady']);
-}
+const landWith = (user: User, name: string, seconds: number, note = A3) =>
+  land(user, name, () => mic.hold(midiToFrequency(note), seconds * 1000 + FRAME_MS), en['voice.hold.steady']);
 /** A run with two turns landed, up to the ending. */
 async function successfulRun(user: User, seconds: number): Promise<void> {
-  await land(user, en['start.begin'], seconds);
-  await land(user, en['exercise.next'], seconds);
+  await landWith(user, en['start.begin'], seconds);
+  await landWith(user, en['exercise.next'], seconds);
   await user.click(button(en['exercise.next']));
   await user.click(button(en['sing.skip']));
   expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
@@ -136,7 +126,7 @@ describe('the easy note', () => {
     expect(mic.starts).toBe(0);
     await user.click(inSheet(en['common.close']));
     expect(picture(4, A3 + 1)).toBeInTheDocument();
-    await land(user, en['start.begin'], 4, A3 + 1);
+    await landWith(user, en['start.begin'], 4, A3 + 1);
     expect(engine.playNote).toHaveBeenLastCalledWith(A3 + 1, expect.anything());
   });
 

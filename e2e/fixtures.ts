@@ -41,6 +41,13 @@ export interface FakeVoice {
   pendingRequests(): Promise<number>;
   /** Answers the waiting getUserMedia calls and stops holding the next ones. */
   grant(): Promise<void>;
+  /**
+   * A call takes the audio while the page stays visible: the app's audio contexts stop, playback and microphone, and cannot
+   * be resumed until `endInterruption()`. The microphone's track stays live.
+   */
+  interrupt(): Promise<void>;
+  /** The call is over: the contexts that were stopped run again. */
+  endInterruption(): Promise<void>;
 }
 
 interface Fixtures {
@@ -76,6 +83,8 @@ declare global {
       holdPermission(): void;
       pendingRequests(): number;
       grant(): void;
+      interrupt(): Promise<void>;
+      endInterruption(): Promise<void>;
     };
     __cspViolations?: string[];
   }
@@ -97,9 +106,23 @@ function installFakeVoice(): void {
   let waiting: (() => void)[] = [];
   const LEVEL = 0.3;
 
+  /** The contexts of the app; the fake voice has its own, which no call stops. */
+  const appContexts: AudioContext[] = [];
+  let stopped: AudioContext[] | null = null;
+  const RealContext = window.AudioContext;
+  window.AudioContext = class extends RealContext {
+    constructor(options?: AudioContextOptions) {
+      super(options);
+      appContexts.push(this);
+    }
+    override resume(): Promise<void> {
+      return stopped ? new Promise(() => undefined) : super.resume();
+    }
+  };
+
   function ensure(): { context: AudioContext; oscillator: OscillatorNode; gain: GainNode } {
     if (!context || !oscillator || !gain) {
-      context = new AudioContext();
+      context = new RealContext();
       oscillator = context.createOscillator();
       oscillator.type = 'sine';
       gain = context.createGain();
@@ -158,6 +181,15 @@ function installFakeVoice(): void {
       waiting = [];
       for (const resolve of answers) resolve();
     },
+    async interrupt() {
+      stopped = appContexts.filter(({ state }) => state === 'running');
+      await Promise.all(stopped.map((app) => app.suspend()));
+    },
+    async endInterruption() {
+      const back = stopped ?? [];
+      stopped = null;
+      await Promise.all(back.filter(({ state }) => state !== 'closed').map((app) => app.resume()));
+    },
   };
 }
 
@@ -215,6 +247,8 @@ export const test = base.extend<Fixtures>({
         holdPermission: () => page.evaluate(() => window.__fakeVoice?.holdPermission()),
         pendingRequests: () => page.evaluate(() => window.__fakeVoice?.pendingRequests() ?? 0),
         grant: () => page.evaluate(() => window.__fakeVoice?.grant()),
+        interrupt: () => page.evaluate(() => window.__fakeVoice?.interrupt()),
+        endInterruption: () => page.evaluate(() => window.__fakeVoice?.endInterruption()),
       });
     },
     { auto: true },

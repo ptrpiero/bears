@@ -188,6 +188,63 @@ test('a call or another app pauses Hold a note; Resume starts the turn again, an
   await expect(announced(page)).toContainText(en['voice.hold.steady'], PHASE_TIMEOUT);
 });
 
+test('a call that leaves the page visible pauses Hold a note in Listen and in Your turn, and the try costs nothing', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.voice']).click();
+  await expect(h.tab(en['pager.voice'])).toHaveAttribute('aria-selected', 'true');
+  await holdTile(page, en['voice.hold.title']).click();
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  await expect(announced(page)).toHaveText(en['voice.listen']);
+  await voice.interrupt();
+  await expect(announced(page)).toHaveText(en['voice.paused']);
+  expect(await voice.liveTracks()).toBe(0);
+  await voice.endInterruption();
+
+  const resume = page.getByRole('button', { name: en['voice.resume'] });
+  await resume.click();
+  await expect(announced(page)).toHaveText(en['voice.listen']);
+  await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
+  const held = page.getByText(t('voice.seconds', { n: 1 }), { exact: true });
+  await voice.sing(midiToFrequency(NOTE));
+  await expect(held).toBeVisible();
+  await voice.interrupt();
+  await expect(announced(page)).toHaveText(en['voice.paused']);
+  await expect(resume).toBeFocused();
+  await voice.silence();
+  await voice.endInterruption();
+
+  // The same turn; and a voice that stops by itself still ends it.
+  await resume.click();
+  await expect(page.getByRole('img', { name: t('placement.voice.progress', { n: 1, total: TURNS }) })).toBeVisible();
+  await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
+  await voice.sing(midiToFrequency(NOTE));
+  await expect(held).toBeVisible();
+  await voice.silence();
+  await expect(announced(page)).toContainText(t.plural('voice.hold.short', 1), PHASE_TIMEOUT);
+});
+
+test('a call during a warm-up without the microphone pauses it: a guide cut short is not passed over', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.voice']).click();
+  await expect(h.tab(en['pager.voice'])).toHaveAttribute('aria-selected', 'true');
+  const says = (text: string) => page.getByRole('status').getByText(text, { exact: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await voice.deny();
+  await h.voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
+  await button(en['voice.warmUp.noMic']).click();
+  for (let i = 0; i < WARM_UP_STEPS.findIndex(({ id }) => id === 'lips'); i++) await button(en['sing.skip']).click();
+  await expect(says(en['voice.listen'])).toBeVisible();
+  await voice.interrupt();
+  await expect(says(en['voice.paused'])).toBeVisible();
+  await voice.endInterruption();
+  await button(en['voice.resume']).click();
+  await expect(says(en['voice.listen'])).toBeVisible();
+});
+
 test('a permission given after leaving Hold a note leaves the microphone off', async ({ page, seed, voice }) => {
   await seed(TENOR);
   await page.goto('/');

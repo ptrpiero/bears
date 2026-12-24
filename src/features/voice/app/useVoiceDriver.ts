@@ -5,19 +5,19 @@
  * - The microphone opens only inside a tap (`ask`) and closes on a pause, at the ending and on leaving. The machine moves once
  *   it is granted; until then, and when it is refused, `problem` says so.
  * - React sees a change of place or of `detail`. What changes with every frame goes to `onStep`, for the display's refs.
- * - A microphone that stops (the app in the background, a call) or a sound that cannot play pauses it. Nothing starts again
- *   by itself. A result stays as it is.
+ * - The background, a microphone that stops, and a call or another app that takes the audio while the page stays visible all
+ *   pause it, and so does a sound that cannot play. Such a call shows at once on the playback, and as missing frames on the
+ *   microphone, which reports a failure only seconds later. Nothing starts again by itself. A result stays as it is.
  * - The screen is kept awake while it runs.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
+import { onPlaybackLost, unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
 import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { frequencyToSample, type Sample } from '../../../core/singing/logic/attempt';
 import { micMessage, type MicMessageKey } from '../../../core/singing/logic/mic';
+import { deafFor, LOST_MS, TICK_MS } from '../logic/clock';
 import { useGuide } from './useGuide';
 import { useWakeLock } from './useWakeLock';
-
-const TICK_MS = 50;
 
 /** What the driver tells a machine by itself. */
 export type DriverEvent =
@@ -82,6 +82,8 @@ export function useVoiceDriver<State, Tap extends { type: string }>(initial: () 
   const [waiting, setWaiting] = useState<Tap | null>(null);
   /** The state between renders: the frames of a turn are only here. */
   const live = useRef(state);
+  /** For how long the microphone has given no frame (ms), while the clock runs; null until its first one. */
+  const deaf = useRef<number | null>(null);
   const latest = useRef(machine);
   useLayoutEffect(() => {
     latest.current = machine;
@@ -127,24 +129,36 @@ export function useVoiceDriver<State, Tap extends { type: string }>(initial: () 
   useWakeLock(running);
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => dispatch({ type: 'tick', now: performance.now() }), TICK_MS);
+    let last = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      if (deaf.current !== null) deaf.current = deafFor(deaf.current, now - last);
+      last = now;
+      if (deaf.current !== null && deaf.current >= LOST_MS) pause();
+      else dispatch({ type: 'tick', now });
+    }, TICK_MS);
+    const forget = onPlaybackLost(pause);
     // Without the microphone, nothing else notices the background.
     const onHidden = () => { if (document.hidden) pause(); };
     document.addEventListener('visibilitychange', onHidden);
     return () => {
       window.clearInterval(timer);
+      forget();
       document.removeEventListener('visibilitychange', onHidden);
     };
   }, [running, dispatch, pause]);
   useFrameHandler(registerFrameHandler, (pitch, time) => {
+    deaf.current = 0;
     dispatch({ type: 'frame', sample: frequencyToSample(time, pitch?.frequency ?? null) });
     dispatch({ type: 'tick', now: time });
   });
 
   // The microphone stopped by itself: whatever is sung now would not be heard.
   useEffect(() => {
+    if (micStatus === 'listening') return;
+    deaf.current = null;
     const { stage, withoutMic } = latest.current;
-    if (micStatus !== 'listening' && stage(live.current) === 'running' && !withoutMic?.(live.current)) pause();
+    if (stage(live.current) === 'running' && !withoutMic?.(live.current)) pause();
   }, [micStatus, pause]);
 
   function begin(tap: Tap | null): void {
