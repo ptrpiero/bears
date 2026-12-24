@@ -17,7 +17,7 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   it: [
     'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
-    'voice.B', 'voice.S.name', 'voice.seconds', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
+    'voice.B', 'voice.S.name', 'voice.arpeggio.done.one', 'voice.seconds', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
   es: [
     'settings.toleranceManual',
