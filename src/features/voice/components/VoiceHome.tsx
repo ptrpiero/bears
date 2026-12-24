@@ -8,13 +8,10 @@ import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../cor
 import { CheckIcon, HoldIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
 import { ARPEGGIOS } from '../logic/arpeggio';
-import { VOICE_PARTS, type ArpeggioLevel, type DoneDays, type VoicePart } from '../logic/data';
+import type { ArpeggioLevel, DoneDays, VoicePart } from '../logic/data';
+import { EXERCISES, nextPart, type ExerciseId } from '../logic/today';
 import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../logic/warmUp';
 import { STEP_ICONS } from './stepIcons';
-
-/** The exercises, in the order they are suggested. */
-const EXERCISES = VOICE_PARTS.filter((part) => part !== 'warmUp');
-type ExerciseId = (typeof EXERCISES)[number];
 
 const mainCardClass = `${cardClass} flex flex-col gap-3.5 p-4 short-portrait:gap-1.5 short-portrait:px-3.5 short-portrait:py-2.5 short-landscape:gap-2 short-landscape:px-3.5 short-landscape:py-3 short-landscape:max-[40rem]:gap-1.5 short-landscape:max-[40rem]:py-2`;
 
@@ -47,9 +44,8 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
 }) {
   const { t } = useI18n();
   const isDone = (part: VoicePart): boolean => done[part] === today;
-  const warm = isDone('warmUp');
-  const next = warm ? EXERCISES.find((id) => !isDone(id)) : undefined;
-  const allDone = warm && !next;
+  const next = nextPart(done, today);
+  const allDone = next === null;
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
     arpeggio: {
@@ -69,7 +65,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
       <PlayIcon className="text-[1.375rem]" /> {t('start.begin')}
     </button>
   );
-  const rest = <p className="text-center text-[0.9375rem] leading-tight text-balance short-portrait:text-[0.8125rem] short-landscape:max-[40rem]:text-[0.8125rem]">{t('voice.rest')}</p>;
+  const rest = (moved = '') => <p className={`text-center text-[0.9375rem] leading-tight text-balance short-portrait:text-[0.8125rem] short-landscape:max-[40rem]:text-[0.8125rem] ${moved}`}>{t('voice.rest')}</p>;
 
   /** Alone in its row, a tile lies down. */
   function tile(id: ExerciseId, alone: boolean): ReactNode {
@@ -117,7 +113,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
           <ReplayIcon className="text-xl" /> {t('voice.again')}
         </button>
       ) : start('warmUp', 'warm-up')}
-      {rest}
+      {rest()}
     </section>
   );
 
@@ -125,13 +121,13 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   const nextCards = (id: ExerciseId) => (
     <>
       <section aria-labelledby="warm-up" className={`${cardClass} @container px-4 py-3 short-portrait:px-3.5 short-portrait:py-2 short-landscape:px-3.5 short-landscape:py-2`}>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 @max-[16rem]:gap-2">
           <span className={`${badgeClass(true)} size-11 rounded-full text-2xl`}><CheckIcon /></span>
           <div className="min-w-0 flex-1">
             <h2 id="warm-up" className="text-[1.1875rem] leading-tight font-extrabold short-portrait:text-[1.0625rem] short-landscape:text-[1.0625rem]">{t('voice.warmUp')}</h2>
             <p className="text-sm leading-tight text-secondary-text">{t('voice.today.done')}</p>
           </div>
-          <button {...opens('warmUp')} aria-describedby="warm-up" className={`${buttonClass} min-h-11! shrink-0 px-3.5! shadow-none!`}>
+          <button {...opens('warmUp')} aria-describedby="warm-up" className={`${buttonClass} min-h-11! shrink-0 px-3.5! shadow-none! @max-[16rem]:px-3!`}>
             {/* Beside a long name there is room for the icon alone. */}
             <ReplayIcon className="text-xl" /> <span className="@max-[19rem]:sr-only">{t('voice.again')}</span>
           </button>
@@ -139,24 +135,25 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
       </section>
       <section aria-labelledby="voice-next" className={mainCardClass}>
         <div className="flex items-center gap-3.5">
-          <span className={`${badgeClass(false)} size-14 rounded-button text-[1.75rem] short-portrait:size-11 short-portrait:text-2xl short-landscape:size-11 short-landscape:text-2xl`}>{exercises[id].icon}</span>
+          <span className={`${badgeClass(false)} size-14 rounded-button text-[1.75rem] short-portrait:size-11 short-portrait:text-2xl short-landscape:size-11 short-landscape:text-2xl short-landscape:max-[40rem]:hidden`}>{exercises[id].icon}</span>
           <div className="min-w-0">
             <p className="text-[0.8125rem] leading-tight text-muted">{t('voice.today.next')}</p>
             <h2 id="voice-next" className="text-[1.625rem] leading-[1.1] font-extrabold short-portrait:text-[1.375rem] short-landscape:text-[1.375rem]">{exercises[id].name}</h2>
-            <p className="text-sm leading-tight text-muted">{exercises[id].task}</p>
+            <p className="text-sm leading-tight text-muted short-landscape:max-[40rem]:text-[0.8125rem]">{exercises[id].task}</p>
           </div>
         </div>
         {start(id, 'voice-next')}
-        {rest}
+        {/* The lowest screens have no room for it under two cards: there it goes under the tile, in the other column. */}
+        {rest('short-landscape:[@media(height<24rem)]:absolute short-landscape:[@media(height<24rem)]:top-31 short-landscape:[@media(height<24rem)]:right-0 short-landscape:[@media(height<24rem)]:w-[calc(50%-0.625rem)]')}
       </section>
     </>
   );
 
   const tiles = EXERCISES.filter((id) => id !== next);
   return (
-    <section aria-label={t('pager.voice')} className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-3.5 pt-2 pb-3 short-portrait:gap-1.5 short-portrait:pt-0 short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-x-5 short-landscape:pt-0 short-landscape:pb-1">
+    <section aria-label={t('pager.voice')} className="relative mx-auto flex w-full max-w-lg flex-1 flex-col gap-3.5 pt-2 pb-3 short-portrait:gap-1.5 short-portrait:pt-0 short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-x-5 short-landscape:pt-0 short-landscape:pb-1">
       <div className="flex flex-col gap-3.5 short-portrait:gap-2 short-landscape:gap-2 short-landscape:max-[40rem]:gap-1.5">
-        {next ? nextCards(next) : warmUpCard}
+        {next && next !== 'warmUp' ? nextCards(next) : warmUpCard}
       </div>
       <div className="flex flex-col gap-2 short-portrait:gap-1 short-landscape:gap-1.5">
         <div className="flex min-h-11 items-center justify-between gap-2 pl-1">

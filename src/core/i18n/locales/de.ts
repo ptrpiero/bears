@@ -395,7 +395,7 @@ const dictionary: Dictionary = {
   'voice.exercises': 'Übungen',
   'voice.today.done': 'Heute geschafft',
   'voice.today.next': 'Als Nächstes',
-  'voice.today.all': 'Alles geschafft für heute',
+  'voice.today.all': 'Heute alles geschafft',
   'voice.warmUp': 'Aufwärmen',
   'voice.warmUp.minutes': '{n} Min.',
   'voice.warmUp.all': '{n} Schritte · {min} Min.',

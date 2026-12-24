@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StorageLike } from '../../core/storage/storage';
-import { answerRange, doneOn, emptyVoiceData, hasProgress, practisedOn, resetProgress, type VoiceData } from './logic/data';
+import { answerRange, emptyVoiceData, hasProgress, practisedOn, resetProgress, type VoiceData } from './logic/data';
+import { doneOn } from './logic/today';
 import { loadVoice, saveVoice, VOICE_KEY, VOICE_VERSION } from './storage';
 
 function memory(text?: string): StorageLike & { map: Map<string, string> } {
@@ -13,7 +14,7 @@ describe('the Voice key', () => {
   it('is named like the other keys and starts unanswered', () => {
     expect(VOICE_KEY).toBe('ear-training-intervalli:voice');
     expect(loadVoice(memory())).toEqual({
-      rangeAnswered: false, practiceDays: [], done: { warmUp: null, hold: null, arpeggio: null }, easyNote: null,
+      rangeAnswered: false, practiceDays: [], done: {}, easyNote: null,
       hold: { level: 4, successDays: [], stayedOn: null }, arpeggio: { level: 'major', successDays: [], stayedOn: null },
     });
   });
@@ -37,7 +38,7 @@ describe('the Voice key', () => {
     const once = doneOn(emptyVoiceData(), 'hold', '2026-06-15');
     expect(doneOn(once, 'hold', '2026-06-15')).toBe(once);
     saveVoice(doneOn(once, 'hold', '2026-06-16'), storage);
-    expect(loadVoice(storage).done).toEqual({ warmUp: null, hold: '2026-06-16', arpeggio: null });
+    expect(loadVoice(storage).done).toEqual({ hold: '2026-06-16' });
   });
 
   it.each([
@@ -45,7 +46,7 @@ describe('the Voice key', () => {
     ['no object', '2026-06-15'],
     ['days that do not exist', { warmUp: '2026-02-30', hold: 7, piano: '2026-06-15' }],
   ])('reads %s as no part done', (_, done) => {
-    expect(loadVoice(memory(stored({ done }))).done).toEqual({ warmUp: null, hold: null, arpeggio: null });
+    expect(loadVoice(memory(stored({ done }))).done).toEqual({});
   });
 
   it('keeps the easy note and the goal of Hold a note', () => {
@@ -108,7 +109,7 @@ describe('the reset of the statistics', () => {
   const used: VoiceData = {
     rangeAnswered: true,
     practiceDays: ['2026-06-14', '2026-06-15'],
-    done: { warmUp: '2026-06-15', hold: '2026-06-14', arpeggio: null },
+    done: { warmUp: '2026-06-15', hold: '2026-06-14' },
     easyNote: 57,
     hold: { level: 7, successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
     arpeggio: { level: 'minor', successDays: ['2026-06-14'], stayedOn: null },

@@ -30,7 +30,7 @@ const ways = () => page().getAllByRole('button').map((el) => el.textContent?.tri
 const start = () => page().getByRole('button', { name: en['start.begin'] });
 const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.dayStreak', n) });
 
-const on = (day: string, ...parts: VoicePart[]): DoneDays => ({ warmUp: null, hold: null, arpeggio: null, ...Object.fromEntries(parts.map((part) => [part, day])) });
+const on = (day: string, ...parts: VoicePart[]): DoneDays => Object.fromEntries(parts.map((part) => [part, day]));
 
 function openHome(data: Partial<VoiceData> = {}): User {
   seedSettings({ voices: ['T'], voiceSet: true });
@@ -214,7 +214,7 @@ describe('the reset in Statistics', () => {
 
     expect(resetButton()).not.toBeInTheDocument();
     expect(loadVoice()).toEqual({
-      rangeAnswered: true, practiceDays: [], done: on(TODAY), easyNote: 57,
+      rangeAnswered: true, practiceDays: [], done: {}, easyNote: 57,
       hold: { level: 7, successDays: [], stayedOn: null }, arpeggio: { level: 'minor', successDays: [], stayedOn: null },
     });
     await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));

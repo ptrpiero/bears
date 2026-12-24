@@ -17,8 +17,8 @@ import { isValidDayKey } from '../../../shared/logic/days';
 /** What there is to do in Voice, in the order the home suggests it. */
 export const VOICE_PARTS = ['warmUp', 'hold', 'arpeggio'] as const;
 export type VoicePart = (typeof VOICE_PARTS)[number];
-/** The last day (`YYYY-MM-DD`) each part was done, or null. */
-export type DoneDays = Readonly<Record<VoicePart, string | null>>;
+/** The last day (`YYYY-MM-DD`) each part was done; a part never done is left out. */
+export type DoneDays = Readonly<Partial<Record<VoicePart, string>>>;
 
 /** The seconds to hold in Hold a note, in order. */
 export const HOLD_GOALS = [4, 7, 10] as const;
@@ -51,23 +51,15 @@ export function firstGrowth<L>(levels: readonly L[]): Growth<L> {
   return { level: levels[0]!, successDays: [], stayedOn: null };
 }
 
-const NOT_DONE: DoneDays = { warmUp: null, hold: null, arpeggio: null };
-
 export function emptyVoiceData(): VoiceData {
-  return { rangeAnswered: false, practiceDays: [], done: NOT_DONE, easyNote: null, hold: firstGrowth(HOLD_GOALS), arpeggio: firstGrowth(ARPEGGIO_LEVELS) };
+  return { rangeAnswered: false, practiceDays: [], done: {}, easyNote: null, hold: firstGrowth(HOLD_GOALS), arpeggio: firstGrowth(ARPEGGIO_LEVELS) };
 }
 
 const isDay = (raw: unknown): raw is string => typeof raw === 'string' && isValidDayKey(raw);
 const readDays = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter(isDay))] : []);
 
-function readDone(raw: unknown): DoneDays {
-  const done: Record<VoicePart, string | null> = { ...NOT_DONE };
-  for (const part of VOICE_PARTS) {
-    const day = (raw as Partial<Record<VoicePart, unknown>> | null | undefined)?.[part];
-    if (isDay(day)) done[part] = day;
-  }
-  return done;
-}
+const readDone = (raw: unknown): DoneDays =>
+  Object.fromEntries(VOICE_PARTS.map((part) => [part, (raw as DoneDays | null | undefined)?.[part]]).filter(([, day]) => isDay(day)));
 
 /** Days at a level that is not known say nothing about the first one: all starts over. */
 export function sanitizeGrowth<L>(raw: unknown, levels: readonly L[]): Growth<L> {
@@ -97,20 +89,11 @@ export function practisedOn(data: VoiceData, day: string): VoiceData {
   return data.practiceDays.includes(day) ? data : { ...data, practiceDays: [...data.practiceDays, day] };
 }
 
-/** The ending of `part` was reached on `day`. */
-export function doneOn(data: VoiceData, part: VoicePart, day: string): VoiceData {
-  return data.done[part] === day ? data : { ...data, done: { ...data.done, [part]: day } };
-}
-
 /** Whether a reset would clear anything. A successful day is always a practice day too. */
-export function hasProgress({ practiceDays, done }: VoiceData): boolean {
-  return practiceDays.length > 0 || VOICE_PARTS.some((part) => done[part] !== null);
-}
+export const hasProgress = ({ practiceDays, done }: VoiceData): boolean => practiceDays.length + Object.keys(done).length > 0;
 
 /** The reset of the statistics: every day goes; the levels, the easy note and the answer about the range stay. */
 export function resetProgress(data: VoiceData): VoiceData {
-  if (!hasProgress(data)) return data;
   const { rangeAnswered, easyNote, hold, arpeggio } = data;
-  const cleared = { successDays: [], stayedOn: null };
-  return { ...emptyVoiceData(), rangeAnswered, easyNote, hold: { ...hold, ...cleared }, arpeggio: { ...arpeggio, ...cleared } };
+  return hasProgress(data) ? { ...emptyVoiceData(), rangeAnswered, easyNote, hold: firstGrowth([hold.level]), arpeggio: firstGrowth([arpeggio.level]) } : data;
 }
