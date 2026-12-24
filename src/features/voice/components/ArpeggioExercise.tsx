@@ -12,17 +12,15 @@ import { mainButtonClass } from '../../../core/ui/components/styles';
 import { useExerciseFlow } from '../app/useExerciseFlow';
 import { useSoundingNote } from '../app/useSoundingNote';
 import { arpeggioLines, arpeggioNotes, arpeggioRules, BEAT_MS, byEar, climbed, inTime, TUNE_CENTS, type Arpeggio, type ArpeggioVerdict } from '../logic/arpeggio';
-import { heightOf, type Scale } from '../logic/display';
+import { heightOf, patternScale } from '../logic/display';
 import { isLastTurn, type Flow } from '../logic/flow';
-import { arpeggioRoot, PATTERN_SPAN } from '../logic/notes';
+import { arpeggioRoot } from '../logic/notes';
 import ExerciseEnding from './ExerciseEnding';
 import ExerciseFrame from './ExerciseFrame';
 import HigherOffer from './HigherOffer';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import ResultActions from './ResultActions';
 
-/** Semitones in view, and how many of them are above the highest note. */
-const VIEW = { semitones: 10, above: 1.5 };
 /** Silence between two notes of the guide (s). */
 const GAP_S = 0.08;
 /** Compare is heard at twice the pace, with a rest of one of its beats between the two. */
@@ -54,7 +52,6 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
   const rootOf = useCallback((at: Flow<ArpeggioVerdict>) => arpeggioRoot(range, climbed(at)), [range]);
   const notesOf = useCallback((at: Flow<ArpeggioVerdict>) => arpeggioNotes(rootOf(at), degrees), [rootOf, degrees]);
   const rules = useMemo(() => arpeggioRules(notesOf), [notesOf]);
-  const scaleOf = (root: number): Scale => ({ top: root + PATTERN_SPAN + VIEW.above, semitones: VIEW.semitones });
   const sound = (root: number) => ({ volume: settings.volume, timbre: audibleTimbre(settings.timbre, root) });
 
   const drawing = useRef<VoiceDrawing>(null);
@@ -65,7 +62,7 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
     rules,
     play: (now) => play(scheduled(notesOf(now), BEAT_MS / 1000), sound(rootOf(now))),
     onStep(now) {
-      const { lines, current } = arpeggioLines(now.samples, notesOf(now), scaleOf(rootOf(now)), now.phase === 'sing');
+      const { lines, current } = arpeggioLines(now.samples, notesOf(now), patternScale(rootOf(now)), now.phase === 'sing');
       const hidden = byEar(now);
       drawing.current?.draw(hidden ? [] : lines, now.phase === 'sing', hidden ? current : null);
     },
@@ -89,7 +86,7 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
 
   const root = rootOf(flow);
   const notes = notesOf(flow);
-  const scale = scaleOf(root);
+  const scale = patternScale(root);
   const timed = inTime(notes);
   const beats = timed.reduce((sum, note) => sum + note.beats, 0);
   const verdict = result?.heard ? result.verdict : null;

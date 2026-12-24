@@ -6,7 +6,6 @@
  * player's turn. The cues follow one another by themselves, on time whether or not a voice is heard. A pause stops the clock,
  * and Resume starts the round again: nobody can go on from the middle of a sound or of a breath.
  */
-import type { PlacedNote } from '../../../core/audio/envelope';
 import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
@@ -41,14 +40,21 @@ export const QUIET_HINT_MS = 3000;
 /** The clock keeps its time when a tick comes late, up to this much (ms). Later than that the phone was asleep. */
 const MAX_LAG_MS = 250;
 
+/** A note to hear and to sing: when it begins and how long it is held (s, from the start of its cue). */
+export interface TimedNote {
+  midi: number;
+  at: number;
+  duration: number;
+}
+
 export type StepId = 'breathe' | 'hum' | 'scale';
 
 export type Cue =
   | { kind: 'in' | 'out'; ms: number }
   /** The notes are heard. */
-  | { kind: 'listen'; ms: number; notes: readonly PlacedNote[] }
+  | { kind: 'listen'; ms: number; notes: readonly TimedNote[] }
   /** The player's turn on the same notes; none: any note. */
-  | { kind: 'sing'; ms: number; notes: readonly PlacedNote[] };
+  | { kind: 'sing'; ms: number; notes: readonly TimedNote[] };
 
 interface StepRules {
   id: StepId;
@@ -64,10 +70,10 @@ export interface Step {
 }
 
 /** The guide, then the player's turn on the same notes. */
-const heardThenSung = (notes: readonly PlacedNote[], listenMs: number, singMs: number): Cue[] =>
+const heardThenSung = (notes: readonly TimedNote[], listenMs: number, singMs: number): Cue[] =>
   [{ kind: 'listen', ms: listenMs, notes }, { kind: 'sing', ms: singMs, notes }];
 
-/** The steps in order. A new one needs only its place here and its words and icon in `components/warmUpSteps.ts`. */
+/** The steps in order. A new one needs only its place here and its words (`voice.warmUp.*`), its icon (`components/stepIcons.ts`) and its picture (`components/WarmUp.tsx`). */
 export const WARM_UP_STEPS: readonly StepRules[] = [
   {
     id: 'breathe',
@@ -90,7 +96,7 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
 ];
 
 /** The scale in time: one length each, and two for the last. */
-function scaleNotes(root: number): PlacedNote[] {
+function scaleNotes(root: number): TimedNote[] {
   const length = SCALE_NOTE_MS / 1000;
   return SCALE.map((degree, i) => ({
     midi: root + DEGREE_SEMITONES[degree],

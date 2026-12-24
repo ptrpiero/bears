@@ -1,16 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useI18n } from '../../../core/i18n';
 import { logoSrc, type Palette } from '../../../core/theme/logic/palettes';
 import ExerciseTopRow from '../../../core/ui/components/ExerciseTopRow';
-import { FlameIcon } from '../../../core/ui/components/icons';
+import { FlameIcon, type IconProps } from '../../../core/ui/components/icons';
 import { mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import { CheckIcon } from '../../../core/ui/components/viewIcons';
 
 /** The voice that comes out of the picture: three notes held. */
 const HELD_NOTES = 'M150 150C166 150 166 128 182 128H222M240 128H282M300 128H342';
 
-/** The end of a Voice exercise: what was done and, when the voice was heard, the day streak it counts for. */
-export default function ExerciseEnding({ palette, title, done, tune = HELD_NOTES, dayStreak, onDone, onAgain }: {
+/** The end of a Voice exercise or of the warm-up: what was done and, when the voice was heard, the day streak it counts for. */
+export default function ExerciseEnding({ palette, title, done, tune = HELD_NOTES, dayStreak, next, onDone, onAgain }: {
   palette: Palette;
   title: string;
   /** "3 notes"; nothing when there is nothing to count. */
@@ -19,8 +19,10 @@ export default function ExerciseEnding({ palette, title, done, tune = HELD_NOTES
   tune?: string;
   /** Null when the voice was not heard: nothing is said about it. */
   dayStreak: number | null;
+  /** What to go on to. It takes the place of Done, which becomes the quiet way out. */
+  next?: { label: string; icon: (props: IconProps) => ReactNode; onClick: () => void };
   onDone: () => void;
-  onAgain: () => void;
+  onAgain?: () => void;
 }) {
   const { t } = useI18n();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -49,10 +51,11 @@ export default function ExerciseEnding({ palette, title, done, tune = HELD_NOTES
           )}
         </div>
         <div className="flex flex-col items-center gap-1.5 pb-[max(env(safe-area-inset-bottom),1.25rem)] short-landscape:flex-1 short-landscape:pb-0">
-          <button type="button" onClick={onDone} className={`${mainButtonClass} w-full`}>
-            <CheckIcon className="text-[1.375rem]" /> {t('common.done')}
+          <button type="button" onClick={next?.onClick ?? onDone} className={`${mainButtonClass} w-full`}>
+            {next ? <next.icon className="text-[1.375rem]" /> : <CheckIcon className="text-[1.375rem]" />} {next?.label ?? t('common.done')}
           </button>
-          <button type="button" onClick={onAgain} className={quietButtonClass}>{t('voice.again')}</button>
+          {next && <button type="button" onClick={onDone} className={quietButtonClass}>{t('common.done')}</button>}
+          {onAgain && <button type="button" onClick={onAgain} className={quietButtonClass}>{t('voice.again')}</button>}
         </div>
       </div>
     </div>

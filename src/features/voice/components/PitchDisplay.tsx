@@ -34,7 +34,7 @@ interface Name {
  * amber over them. `scale` stays the same for a whole exercise, so nothing moves from Ready to Result. A single long note
  * counts its `seconds`; several short ones stand on a line per pitch.
  */
-export default function PitchDisplay({ ref, label, scale, noteCents, notes, names, seconds, sounding = null, arrow, faint = false, children }: {
+export default function PitchDisplay({ ref, label, scale, noteCents, notes, names, seconds, sounding = null, arrow, faint = false, free = false, children }: {
   ref: Ref<VoiceDrawing>;
   /** Everything the picture says, in words. */
   label: string;
@@ -44,7 +44,7 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
   notes: readonly DisplayNote[];
   /** What the left edge says, once per pitch. */
   names: readonly Name[];
-  /** A long note: its centre line, and a number under each second (every other one when they are too many for a phone). */
+  /** A long note: its centre line, and a number under each second (every other one when they are too many for a phone); 0: no numbers. */
   seconds?: number;
   /** The note the app is playing: it is filled, and so are the ones before it. */
   sounding?: number | null;
@@ -52,6 +52,8 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
   arrow?: { on: number; x: number; y: number; up: boolean } | null;
   /** The voice stays in the background: there is no single thing to say about it. */
   faint?: boolean;
+  /** Any note will do: `notes` is only the place of the voice, and is not drawn. */
+  free?: boolean;
   /** Over the lower part, such as the seconds held. Part of the picture: say it elsewhere too. */
   children?: ReactNode;
 }) {
@@ -89,8 +91,8 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
           </span>
         </Fragment>
       ))}
-      <div className={`absolute inset-y-0 ${long ? 'right-4 left-15.5' : 'right-3.5 left-14.5'}`}>
-        {notes.map(({ midi, from, to }, i) => (
+      <div className={`absolute inset-y-0 ${free ? 'inset-x-4' : long ? 'right-4 left-15.5' : 'right-3.5 left-14.5'}`}>
+        {!free && notes.map(({ midi, from, to }, i) => (
           <span
             key={i}
             ref={(el) => { boxes.current[i] = el; }}

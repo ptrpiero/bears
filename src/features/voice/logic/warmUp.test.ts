@@ -218,7 +218,7 @@ describe('leaving steps out', () => {
   it('all skipped, nothing is done', () => {
     const p = player();
     p.start();
-    for (const _ of TENOR) p.send({ type: 'skip', now: p.now });
+    TENOR.forEach(() => p.send({ type: 'skip', now: p.now }));
     expect(p.state.phase).toBe('ended');
     expect(stepsDone(p.state)).toBe(0);
   });
