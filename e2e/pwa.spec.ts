@@ -3,10 +3,9 @@ import { test, expect } from './fixtures';
 import { en, it, waitForAppFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
+import { announced, exerciseTile, openVoice, PHASE_TIMEOUT, says } from './pages/voice';
 import { LANGUAGE_NAMES } from '../src/core/i18n/translations';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
-import { HOLD_GOALS } from '../src/features/voice/logic/data';
-import { BREATHE_MS } from '../src/features/voice/logic/flow';
 import { holdNote } from '../src/features/voice/logic/notes';
 import { midiToFrequency } from '../src/shared/audio/midi';
 
@@ -63,19 +62,18 @@ test('Voice works offline from the first visit: the range question, the warm-up,
   await context.setOffline(true);
   await page.reload();
   await waitForAppFont(page);
-  await home(page).tab(en['pager.voice']).click();
+  await openVoice(page);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await home(page).voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
   await button(en['onboarding.next']).click();
-  await expect(page.getByRole('status').getByText(en['voice.breathe'], { exact: true })).toBeVisible();
+  await expect(says(page, en['voice.breathe'])).toBeVisible();
   await page.getByRole('button', { name: en['app.homeLabel'] }).click();
 
-  await home(page).voice.getByRole('button', { name: new RegExp(`^${en['voice.hold.title']}`) }).click();
+  await exerciseTile(page, en['voice.hold.title']).click();
   await button(en['start.begin']).click();
-  const card = page.getByRole('status').last();
-  await expect(card).toHaveText(en['voice.turn'], { timeout: BREATHE_MS + 5000 });
+  await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
   await voice.sing(midiToFrequency(holdNote(VOICE_RANGES.T)));
-  await expect(card).toContainText(en['voice.hold.steady'], { timeout: HOLD_GOALS[0] * 1000 + 5000 });
+  await expect(announced(page)).toContainText(en['voice.hold.steady'], PHASE_TIMEOUT);
 });
 
 test('opens a deferred sheet and changes to a language never selected before while offline', async ({ page, context, seed }) => {

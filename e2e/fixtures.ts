@@ -20,7 +20,7 @@ export interface SeedOptions {
    * An answer without a `date` counts as the day the seed is built: pass an explicit date when a test depends on "today".
    */
   functional?: FunctionalSeed;
-  /** Voice's own key: whether its range question was answered. */
+  /** Voice's own key, over an empty one. */
   voice?: Partial<VoiceData>;
 }
 
@@ -28,6 +28,8 @@ export interface SeedOptions {
 export interface FakeVoice {
   /** A steady sine at `hz` from now on. */
   sing(hz: number): Promise<void>;
+  /** A sine that goes through these frequencies, evenly in `ms`, and stays on the last. */
+  glide(hz: readonly number[], ms: number): Promise<void>;
   silence(): Promise<void>;
   /** The next getUserMedia call rejects with NotAllowedError. */
   deny(): Promise<void>;
@@ -76,6 +78,7 @@ declare global {
   interface Window {
     __fakeVoice?: {
       sing(hz: number): void;
+      glide(hz: readonly number[], ms: number): void;
       silence(): void;
       deny(): void;
       trackState(): MediaStreamTrackState | null;
@@ -155,6 +158,11 @@ function installFakeVoice(): void {
     sing(hz) {
       const nodes = ensure();
       nodes.oscillator.frequency.setValueAtTime(hz, nodes.context.currentTime);
+      nodes.gain.gain.setValueAtTime(LEVEL, nodes.context.currentTime);
+    },
+    glide(hz, ms) {
+      const nodes = ensure();
+      nodes.oscillator.frequency.setValueCurveAtTime([...hz], nodes.context.currentTime, ms / 1000);
       nodes.gain.gain.setValueAtTime(LEVEL, nodes.context.currentTime);
     },
     silence() {
@@ -240,6 +248,7 @@ export const test = base.extend<Fixtures>({
       await page.addInitScript(installFakeVoice);
       await use({
         sing: (hz) => page.evaluate((f) => window.__fakeVoice?.sing(f), hz),
+        glide: (hz, ms) => page.evaluate(([f, length]) => window.__fakeVoice?.glide(f, length), [hz, ms] as const),
         silence: () => page.evaluate(() => window.__fakeVoice?.silence()),
         deny: () => page.evaluate(() => window.__fakeVoice?.deny()),
         trackState: () => page.evaluate(() => window.__fakeVoice?.trackState() ?? null),

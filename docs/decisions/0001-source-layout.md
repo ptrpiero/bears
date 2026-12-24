@@ -29,7 +29,7 @@ From top to bottom. A layer imports only from itself and the layers below it.
 |---|---|---|
 | Entry | `src/main.tsx`, `src/App.tsx` | Bootstrapping and the composition root: all app state, the only bridge between features |
 | Shell | `src/shell/` | App chrome and wiring: header, home pager, Settings, Look (theme and palette), notices, deferred views, streak |
-| Features | `src/features/<name>/` | One folder per feature: `intervals`, `functional` (Degrees), `piano`, `tuner`, `onboarding`, `stats` |
+| Features | `src/features/<name>/` | One folder per feature: `intervals`, `functional` (Degrees), `voice`, `piano`, `tuner`, `onboarding`, `stats` |
 | Core | `src/core/<name>/` | Code specific to this app that several features need: `settings`, `storage`, `i18n`, `intervals`, `music`, `singing`, `audio`, `theme`, `ui` |
 | Shared | `src/shared/<name>/` | App-agnostic code: `audio` (context, MIDI, pitch detection, piano partials), `logic` (days, hold, announce) |
 
