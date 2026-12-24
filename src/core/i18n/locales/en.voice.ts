@@ -30,6 +30,11 @@ export const dictionary = {
   'voice.turn': 'Your turn',
   'voice.closer': 'Hold the phone a little closer.',
   'voice.again': 'Again',
+  'voice.pause': 'Pause',
+  'voice.paused': 'Paused',
+  'voice.resume': 'Resume',
+  'voice.stop': 'Stop here',
+  'voice.back': 'Back to Voice',
   'voice.finished': 'Nice work!',
 };
 

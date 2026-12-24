@@ -415,6 +415,11 @@ const dictionary: Dictionary = {
   'voice.turn': 'Tocca a te',
   'voice.closer': 'Tieni il telefono un po’ più vicino.',
   'voice.again': 'Ripeti',
+  'voice.pause': 'Pausa',
+  'voice.paused': 'In pausa',
+  'voice.resume': 'Riprendi',
+  'voice.stop': 'Fermati qui',
+  'voice.back': 'Torna a Voce',
   'voice.finished': 'Bel lavoro!',
 
   'sing.up': 'In su',

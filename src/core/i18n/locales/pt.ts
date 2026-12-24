@@ -418,6 +418,11 @@ const dictionary: Dictionary = {
   'voice.turn': 'Sua vez',
   'voice.closer': 'Aproxime um pouco o celular.',
   'voice.again': 'Repetir',
+  'voice.pause': 'Pausar',
+  'voice.paused': 'Em pausa',
+  'voice.resume': 'Retomar',
+  'voice.stop': 'Parar por aqui',
+  'voice.back': 'Voltar para Voz',
   'voice.finished': 'Bom trabalho!',
 
   'sing.up': 'Para cima',

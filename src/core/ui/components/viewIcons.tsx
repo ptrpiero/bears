@@ -159,6 +159,12 @@ export const DroneIcon = (p: IconProps) => (
   </Base>
 );
 
+export const PauseIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8.5 5v14M15.5 5v14" />
+  </Base>
+);
+
 /** Filled square: stop recording. */
 export const StopIcon = (p: IconProps) => (
   <Base {...p}>
