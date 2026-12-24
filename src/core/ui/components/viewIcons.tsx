@@ -200,7 +200,14 @@ export const CompareIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Wind: breathe in. */
+/** A microphone crossed out: the player goes on without it. */
+export const MicOffIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3.5a3 3 0 0 0-3 3V11a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16" />
+  </Base>
+);
+
+/** Wind: breathe in and out. */
 export const BreathIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M3 9h10.5a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5M3 19h7" />
@@ -214,7 +221,7 @@ export const HoldIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Steps going up: the arpeggios. */
+/** Steps going up: the arpeggios, and the scale of the warm-up. */
 export const StepsIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 19h4v-4h4v-4h4V7h4" />

@@ -67,7 +67,7 @@ export interface ArpeggioVerdict {
 }
 
 /** The sung notes over the pattern: `groups[i]` are those of its note `i`, in order. */
-interface Match {
+export interface Match {
   groups: SungNote[][];
   octave: number;
 }
@@ -76,7 +76,7 @@ interface Match {
  * The best match in order: consecutive sung notes share a note of the pattern or take the next one. The cost is the distance
  * in pitch times the length. `whole`: every note of the pattern was sung; otherwise the voice may still be on the way.
  */
-function match(sung: readonly SungNote[], notes: readonly number[], whole: boolean): Match | null {
+export function match(sung: readonly SungNote[], notes: readonly number[], whole: boolean): Match | null {
   if (sung.length === 0) return null;
   let best: { cost: number; places: number[]; octave: number } | null = null;
   for (const octave of OCTAVES) {
@@ -136,15 +136,17 @@ function settling(samples: readonly Sample[], sung: readonly SungNote[]): SungNo
     ? { start: first.time, end: last.time, midi: last.midi! } : null;
 }
 
+/** The voice as `PitchDisplay` draws it: a line for each note, and the note it is on. */
+export interface VoiceOver {
+  lines: Line[];
+  current: number | null;
+}
+
 /**
- * The voice over the notes, one line each in the note's own width: a note that is over fills its place, however long it was,
- * and the one being sung moves with the guide's beat. `current` is that note.
+ * The voice over the notes it was matched to, one line each in the note's own width: a note that is over fills its place,
+ * however long it was, and the one being sung (`live`) moves with the guide's beat. `current` is that note.
  */
-export function arpeggioLines(samples: readonly Sample[], notes: readonly number[], scale: Scale, live: boolean): { lines: Line[]; current: number | null } {
-  const segments = segmentNotes(samples);
-  const now = live ? settling(samples, segments) : null;
-  const sung = now ? [...segments, now] : segments;
-  const found = (!live && match(sung, notes, true)) || match(sung, notes, false);
+export function linesOver(samples: readonly Sample[], found: Match | null, notes: readonly number[], scale: Scale, { live, beatMs }: { live: boolean; beatMs: number }): VoiceOver {
   const current = found ? found.groups.filter((group) => group.length > 0).length - 1 : null;
   const timed = inTime(notes);
   const silent = samples.at(-1)?.midi === null;
@@ -156,9 +158,17 @@ export function arpeggioLines(samples: readonly Sample[], notes: readonly number
     const line = voiceLine(
       samplesOf(samples, group).map(({ time, midi }) => ({ time, midi: midi! - 12 * found.octave })),
       scale,
-      { from, ms: live && i === current ? Math.max(length, timed[i]!.beats * BEAT_MS) : length },
+      { from, ms: live && i === current ? Math.max(length, timed[i]!.beats * beatMs) : length },
     );
     return live && i === current && !silent ? line : { ...line, dot: null };
   });
   return { lines, current };
+}
+
+/** The voice over an arpeggio, sung now (`live`) or over. */
+export function arpeggioLines(samples: readonly Sample[], notes: readonly number[], scale: Scale, live: boolean): VoiceOver {
+  const segments = segmentNotes(samples);
+  const now = live ? settling(samples, segments) : null;
+  const sung = now ? [...segments, now] : segments;
+  return linesOver(samples, (!live && match(sung, notes, true)) || match(sung, notes, false), notes, scale, { live, beatMs: BEAT_MS });
 }

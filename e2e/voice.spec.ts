@@ -5,6 +5,7 @@ import { HOLD_GOALS } from '../src/features/voice/logic/data';
 import { arpeggioNotes, ARPEGGIOS } from '../src/features/voice/logic/arpeggio';
 import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
 import { arpeggioRoot, holdNote } from '../src/features/voice/logic/notes';
+import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../src/features/voice/logic/warmUp';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import type { Locator } from '@playwright/test';
 import { test, expect, type FakeVoice, type Page } from './fixtures';
@@ -215,6 +216,60 @@ test('minor, chosen in the levels sheet, lands through the real pitch detection,
   await expect(holdTile(page, en['voice.arpeggio.title'])).toContainText(t('voice.arpeggio.tile', { mode: en['functional.mode.minor'], n: 2 }));
 });
 
+test('a warm-up runs by itself, hears a real voice and counts for the day, with the steps done so far', async ({ page, seed, voice }) => {
+  // The clock is the app's own: Breathe takes its half minute.
+  test.setTimeout(90_000);
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  const says = (text: string) => page.getByRole('status').getByText(text, { exact: true });
+  const title = (name: string) => page.getByRole('heading', { name, exact: true });
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await home(page).voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
+  await expect(says(en['voice.breathe'])).toBeVisible();
+  const circle = page.getByRole('img', { name: en['voice.warmUp.breathe.task'] });
+  const moving = () => circle.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  expect(await moving()).toBe(1);
+  await expect(says(en['voice.breatheOut'])).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await moving()).toBe(0);
+  await expect(circle).toContainText('2');
+
+  await expect(title(en['voice.warmUp.hum'])).toBeVisible({ timeout: 40_000 });
+  await expect(says(en['voice.takeTime'])).toBeVisible();
+  await voice.sing(midiToFrequency(NOTE));
+  await expect(page.getByRole('img', { name: en['voice.warmUp.hum.task'] }).locator('path').first()).toHaveAttribute('d', /^M0 /);
+  await expect(says(en['voice.turn'])).toBeVisible();
+  await voice.silence();
+  await expect(says(en['voice.listen'])).toBeVisible({ timeout: 15_000 });
+  await button(en['voice.pause']).click();
+  await expect.poll(() => voice.liveTracks()).toBe(0);
+  await button(en['voice.warmUp.end']).click();
+  await expect(title(en['voice.warmUp.part'])).toBeFocused();
+  await expect(page.getByText(t.plural('app.dayStreak', 1))).toBeVisible();
+  await button(en['voice.hold.title']).click();
+  await expect(title(en['voice.hold.title'])).toBeFocused();
+  await expect(button(en['start.begin'])).toBeVisible();
+});
+
+test('leaving the app while the warm-up asks for the microphone drops the question; Start asks again', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  await voice.holdPermission();
+  await home(page).voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
+  await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+  await sendToBackground(page);
+  await bringToForeground(page);
+  const again = page.getByRole('button', { name: en['start.begin'], exact: true });
+  await expect(again).toBeFocused();
+  await expect(page.getByRole('button', { name: en['voice.warmUp.noMic'] })).toBeVisible();
+  await again.click();
+  await voice.grant();
+  await expect(page.getByRole('status').getByText(en['voice.breathe'], { exact: true })).toBeVisible();
+  expect(await voice.liveTracks()).toBe(1);
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [568, 320]] as const) {
   test.describe(`Voice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -356,6 +411,51 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await expect(tile).toContainText(tl('voice.arpeggio.tile', { mode: tl('functional.mode.minor'), n: 2 }));
         await expectNotCovered(tile);
         await expectNoHorizontalOverflow(page);
+      });
+    }
+
+    for (const language of LANGUAGES) {
+      test(`${language}: the warm-up shows whole, from its card to its last step`, async ({ page, seed, voice }) => {
+        const tl = createT(language);
+        await seed({ settings: { ...TENOR.settings, language }, voice: TENOR.voice });
+        await page.goto('/');
+        await waitForAppFont(page);
+        await page.getByRole('tab', { name: tl('pager.voice') }).click();
+        const card = page.getByRole('region', { name: tl('voice.warmUp') });
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        const says = (text: string) => page.getByRole('status').getByText(text, { exact: true });
+        const title = (name: string) => page.getByRole('heading', { name, exact: true });
+        const start = card.getByRole('button', { name: tl('start.begin'), exact: true });
+        for (const part of [start, title(tl('voice.warmUp')), card.getByText(tl('voice.warmUp.minutes', { n: WARM_UP_MINUTES })), card.getByText(tl('voice.rest')), ...(await card.getByRole('listitem').all())]) {
+          await expect(part).toBeInViewport({ ratio: 1 });
+          await expectNotCovered(part);
+        }
+        await expectNoHorizontalOverflow(page);
+        expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+        await voice.deny();
+        await start.click();
+        await expectFits(page, button(tl('sing.retry')), button(tl('voice.warmUp.noMic')), page.getByText(tl('sing.micDenied')));
+        await button(tl('voice.warmUp.noMic')).click();
+        for (const [i, { id }] of WARM_UP_STEPS.entries()) {
+          const marks = page.getByRole('img', { name: tl('voice.warmUp.progress', { n: i + 1, total: WARM_UP_STEPS.length }) });
+          const skip = button(tl('sing.skip'));
+          await expectFits(page, title(tl(`voice.warmUp.${id}`)), page.getByText(tl(`voice.warmUp.${id}.task`)), marks, skip, button(tl('voice.pause')));
+          const [marksBox, skipBox] = [(await marks.boundingBox())!, (await skip.boundingBox())!];
+          expect(marksBox.x + marksBox.width).toBeLessThanOrEqual(skipBox.x);
+          if (i === 0) {
+            await button(tl('voice.pause')).click();
+            await expectFits(page, button(tl('voice.resume')), button(tl('voice.warmUp.end')), says(tl('voice.paused')));
+          }
+          await skip.click();
+        }
+        await expect(start).toBeFocused();
+
+        await start.click();
+        await expectFits(page, says(tl('voice.breathe')), says(tl('voice.warmUp.micReady')));
+        await button(tl('sing.skip')).click();
+        await expect(says(tl('voice.takeTime'))).toBeVisible();
+        await expectFits(page, says(tl('voice.takeTime')), says(tl('voice.closer')));
       });
     }
 

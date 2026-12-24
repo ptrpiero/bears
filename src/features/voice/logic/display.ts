@@ -2,7 +2,8 @@
  * The geometry of the pitch display (`PitchDisplay`), in per cent of its plot: time runs to the right, pitch up. The view
  * of an exercise is fixed, so that the notes keep their place and size from Ready to Result.
  */
-import { lastVoicedTime, type Sample } from '../../../core/singing/logic/attempt';
+import { lastVoicedTime, median, type Sample } from '../../../core/singing/logic/attempt';
+import { PATTERN_SPAN } from './notes';
 
 /** The pitches in view: the one at the top edge (fractional MIDI), and how many semitones there are below it. */
 export interface Scale {
@@ -26,6 +27,9 @@ export interface Line {
 
 /** A shorter hole in the voice is drawn over. */
 const HOLE_MS = 200;
+
+/** The readings that place a voice with no note: enough for one wrong octave not to count. */
+const FIRST_READINGS = 8;
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
@@ -57,4 +61,15 @@ export function voiceLine(samples: readonly Sample[], scale: Scale, { from, ms }
 export function timeInView(samples: readonly Sample[], ms: number, keep = Infinity): Window {
   const first = samples.find((s) => s.midi !== null)?.time ?? 0;
   return { from: Math.min(keep, Math.max(first, (lastVoicedTime(samples) ?? 0) - ms)), ms };
+}
+
+/** The view of a pattern that starts on `root`: its notes stand in the same place wherever it has climbed. */
+export function patternScale(root: number): Scale {
+  return { top: root + PATTERN_SPAN + 1.5, semitones: 10 };
+}
+
+/** A voice with no note to sing stays in the middle, an octave in view, by the pitch it began on. */
+export function freeScale(samples: readonly Sample[]): Scale {
+  const voiced = samples.flatMap(({ midi }) => midi ?? []).slice(0, FIRST_READINGS);
+  return { top: (voiced.length > 0 ? median(voiced) : 60) + 6, semitones: 12 };
 }

@@ -10,14 +10,15 @@
  * - The screen is kept awake while a turn runs.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { stopAll, unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
+import { unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
 import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { frequencyToSample } from '../../../core/singing/logic/attempt';
 import { micMessage, type MicMessageKey } from '../../../core/singing/logic/mic';
 import { initialFlow, isLastTurn, isRunning, step, type Flow, type FlowEvent, type TurnRules } from '../logic/flow';
+import { useGuide } from './useGuide';
 import { useWakeLock } from './useWakeLock';
 
-const TICK_MS = 50;
+export const TICK_MS = 50;
 
 /** The taps that need the microphone. */
 type MicTap = 'start' | 'retry' | 'next' | 'more';
@@ -68,18 +69,12 @@ export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
   const [waiting, setWaiting] = useState<MicTap | null>(null);
   /** The state between renders: the frames of a turn are only here. */
   const live = useRef(flow);
-  /** The sound being played: an answer that comes for an older one is dropped. */
-  const sound = useRef(0);
   const latest = useRef(exercise);
   useLayoutEffect(() => {
     latest.current = exercise;
   });
 
-  const silence = useCallback(() => {
-    sound.current++;
-    stopAll();
-  }, []);
-
+  const { listen, silence } = useGuide();
   const send = useCallback((event: FlowEvent) => {
     /** Applies one event, and tells whether a turn began. */
     const apply = (next: FlowEvent): boolean => {
@@ -98,19 +93,15 @@ export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
       return moved && after.phase === 'listen';
     };
     if (!apply(event)) return;
-    silence();
-    const playing = sound.current;
-    latest.current.play(live.current).then(
-      ({ startsInMs, total }) => {
-        if (playing === sound.current) apply({ type: 'sounding', until: performance.now() + startsInMs + total * 1000 });
-      },
+    listen(
+      () => latest.current.play(live.current),
+      (until) => apply({ type: 'sounding', until }),
       () => {
-        if (playing !== sound.current) return;
         setAudioError(true);
         apply({ type: 'pause' });
       },
     );
-  }, [silence, stopMic]);
+  }, [listen, silence, stopMic]);
 
   const running = isRunning(flow.phase);
   useWakeLock(running);
@@ -128,7 +119,6 @@ export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
   useEffect(() => {
     if (micStatus !== 'listening' && isRunning(live.current.phase)) send({ type: 'pause' });
   }, [micStatus, send]);
-  useEffect(() => silence, [silence]);
 
   /** Runs `event` now, or as soon as the microphone is granted. */
   function withMic(event: MicTap): void {

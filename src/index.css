@@ -327,8 +327,16 @@ html.dark {
   --animate-flame: flame 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   --animate-shake: shake 0.35s ease-in-out both;
   --animate-sheet: sheet 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  --animate-breath: breath ease-in-out both;
   --animate-ghost-trail: ghost-trail 5s ease-in-out infinite;
   --animate-ghost-dot: ghost-dot 5s ease-in-out infinite;
+
+  /* The warm-up's circle: a breath in, and backwards a breath out. Its length is the breath's. */
+  @keyframes breath {
+    from {
+      transform: scale(0.6);
+    }
+  }
 
   /* Tuner at rest: a sample voice slides into tune, then fades and starts again. */
   @keyframes ghost-trail {
