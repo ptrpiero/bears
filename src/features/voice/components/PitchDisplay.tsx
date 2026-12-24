@@ -48,8 +48,9 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
   seconds?: number;
   /** The note the app is playing: it is filled, and so are the ones before it. */
   sounding?: number | null;
-  /** Which way to go from where the voice was (per cent, over the note `on`, which is outlined among several). */
-  arrow?: { on: number; x: number; y: number; up: boolean } | null;
+  /** Which way to go from where the voice was (per cent, over the note `on`, which is outlined among several). `beside`:
+   * next to it, where there is no room beyond the voice. */
+  arrow?: { on: number; x: number; y: number; up: boolean; beside?: 'left' | 'right' | null } | null;
   /** The voice stays in the background: there is no single thing to say about it. */
   faint?: boolean;
   /** Over the lower part, such as the seconds held. Part of the picture: say it elsewhere too. */
@@ -129,8 +130,8 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
               <span ref={(el) => { dots.current[i] = el; }} hidden className={`absolute -translate-1/2 rounded-full border-2 border-surface bg-secondary ${long ? 'size-5.5' : 'size-4.5'}`} />
               {arrow?.on === i && (
                 <span
-                  style={{ left: `${Math.min(97, arrow.x)}%`, top: arrow.up ? `min(${arrow.y}%, 100% - 2.75rem)` : `max(${arrow.y}%, 2.5rem)` }}
-                  className={`absolute -translate-x-1/2 text-[2rem] ${long ? (arrow.up ? 'mt-5' : '-mt-13') : arrow.up ? 'mt-2.5' : '-mt-10.5'}`}
+                  style={{ left: arrow.beside ? undefined : `${Math.min(97, arrow.x)}%`, top: `${arrow.y}%` }}
+                  className={`absolute ${long ? 'text-[2rem]' : 'text-[2.5rem]'} ${arrow.beside ? `-translate-y-1/2 ${arrow.beside === 'left' ? 'right-full mr-1' : 'left-full ml-1'}` : `-translate-x-1/2 ${long ? (arrow.up ? 'mt-5' : '-mt-13') : arrow.up ? 'mt-2' : '-mt-12'}`}`}
                 >
                   {arrow.up ? <ArrowUpIcon /> : <ArrowDownIcon />}
                 </span>
