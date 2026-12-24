@@ -44,6 +44,7 @@ function player() {
     start: () => send({ type: 'start', now }),
     next: () => send({ type: 'next', now }),
     retry: () => send({ type: 'retry', now }),
+    pause: () => send({ type: 'pause' }),
     /** A whole try on `midi`, up to its result. */
     sing: (midi: number | null) => {
       listen();
@@ -195,19 +196,47 @@ describe('the exercise flow', () => {
     expect(p.flow).toMatchObject({ phase: 'ending', heard: true, sung: [false, true, false] });
   });
 
-  it('goes back to Ready with the turn kept when it is broken off, and starts over from the ending', () => {
+  it.each([
+    ['Listen', () => undefined],
+    ['Breathe in', (p: ReturnType<typeof player>) => { p.send({ type: 'sounding', until: p.now }); p.run(null, 2 * FRAME); }],
+    ['Your turn', (p: ReturnType<typeof player>) => { p.listen(); p.run(60, 500); }],
+  ])('pauses in %s and starts the same try again from Listen, at no cost', (_, reach) => {
     const p = player();
     p.start();
     p.sing(60);
     p.next();
-    p.listen();
-    p.run(60, 500);
-    p.send({ type: 'break' });
-    expect(p.flow).toMatchObject({ phase: 'ready', turn: 1, landed: [true, false, false], samples: [] });
+    p.sing(62);
+    p.retry();
+    reach(p);
+    const { heard, landed, sung } = p.flow;
+    p.pause();
+    expect(p.flow).toMatchObject({ phase: 'paused', turn: 1, tries: 1, samples: [], result: null, heard, landed, sung });
+    const paused = p.flow;
+    p.send({ type: 'sounding', until: p.now });
+    p.run(60, 20_000);
+    p.next();
+    p.retry();
+    expect(p.flow, 'nothing but Resume moves it').toBe(paused);
     p.start();
-    expect(p.flow).toMatchObject({ phase: 'listen', turn: 1 });
-    p.next();
-    p.next();
+    expect(p.flow).toMatchObject({ phase: 'listen', turn: 1, tries: 1, soundEnd: Infinity });
+    p.sing(60);
+    expect(p.flow.landed).toEqual([true, true, false]);
+  });
+
+  it('has nothing to pause on Ready, on a result or at the ending, which starts over', () => {
+    const p = player();
+    const unmoved = () => {
+      const before = p.flow;
+      p.pause();
+      expect(p.flow).toBe(before);
+    };
+    unmoved();
+    p.start();
+    p.sing(60);
+    unmoved();
+    for (let i = 0; i < TURNS; i++) p.next();
+    unmoved();
+    expect(p.flow.phase).toBe('ending');
     p.send({ type: 'again' });
     expect(p.flow).toEqual(initialFlow());
   });
