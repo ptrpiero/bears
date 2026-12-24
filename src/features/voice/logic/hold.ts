@@ -10,6 +10,8 @@ import type { TurnRules } from './flow';
 
 /** How far (cents) the voice may be from its own reference, and the reference from the target. */
 export const STEADY_CENTS = 50;
+/** How long the note is heard (s): enough to take it in, whatever the goal. */
+export const GUIDE_S = 2;
 /** The start of a stretch its reference is taken from. */
 const REFERENCE_MS = 500;
 /** A breath, a consonant or a slip shorter than this does not break a stretch. */

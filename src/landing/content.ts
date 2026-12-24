@@ -14,6 +14,7 @@ export interface Landing {
     intervals: Pair;
     functional: Pair;
     singing: Pair;
+    voice: Pair;
     progress: Pair;
     tools: Pair;
     privacy: Pair;

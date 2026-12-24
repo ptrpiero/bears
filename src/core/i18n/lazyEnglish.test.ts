@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dictionary as startup } from './locales/en';
 import { dictionary as settingsViews } from './locales/en.settings';
+import { dictionary as statsViews } from './locales/en.stats';
 import { dictionary as voiceViews } from './locales/en.voice';
 
 const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })
@@ -18,6 +19,10 @@ const voiceEntries = [...readFileSync('src/App.tsx', 'utf8').matchAll(/import\('
 describe.each([
   { part: 'en.voice', strings: voiceViews, home: /^src\/features\/voice\/components\//, entries: voiceEntries },
   { part: 'en.settings', strings: settingsViews, home: /^src\/shell\/components\/(Settings|Look|Privacy)\.tsx$/, entries: ['src/shell/components/Settings.tsx'] },
+  {
+    part: 'en.stats', strings: statsViews, home: /\/(Stats|FunctionalStats|statsParts)\.tsx$/,
+    entries: ['src/features/stats/components/Stats.tsx', 'src/features/functional/components/FunctionalStats.tsx'],
+  },
 ])('$part, out of the startup bundle', ({ part, strings, home, entries }) => {
   it('holds only strings of its own views', () => {
     const elsewhere = Object.keys(strings).flatMap(key => using(key).filter(file => !home.test(file)).map(file => `${key} in ${file}`));

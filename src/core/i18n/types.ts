@@ -6,10 +6,11 @@
 import type { NoteNames } from '../singing/logic/singing';
 import type { dictionary as startup } from './locales/en';
 import type { dictionary as settingsViews } from './locales/en.settings';
+import type { dictionary as statsViews } from './locales/en.stats';
 import type { dictionary as voiceViews } from './locales/en.voice';
 
 type StartupKey = keyof typeof startup;
-export type TranslationKey = StartupKey | keyof typeof settingsViews | keyof typeof voiceViews;
+export type TranslationKey = StartupKey | keyof typeof settingsViews | keyof typeof statsViews | keyof typeof voiceViews;
 
 /** CLDR plural categories, as returned by `Intl.PluralRules.select()`. */
 export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';

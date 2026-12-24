@@ -10,6 +10,11 @@ const START_ABOVE_LOWEST = 4;
 /** Hold's note, in semitones above the lowest. */
 const HOLD_ABOVE_LOWEST = 9;
 
+/** Where a view or a choice starts from while the player's voice is not known. */
+export const MIDDLE_C = 60;
+/** Where setting the range by hand starts when nothing is chosen yet. */
+export const BLANK_RANGE: NoteRange = { low: MIDDLE_C - 6, high: MIDDLE_C + 6 };
+
 export function safeRange({ low, high }: NoteRange): NoteRange {
   const margin = Math.max(0, Math.min(SAFE_MARGIN, Math.floor((high - low - PATTERN_SPAN) / 2)));
   return { low: low + margin, high: high - margin };

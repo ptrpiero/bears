@@ -23,6 +23,10 @@ export default {
       "Intervalle sauber singen",
       "Hör dir den Ausgangston an und singe den gesuchten Ton. Du siehst sofort, um wie viel Cent du zu hoch oder zu tief singst. Wähle eine Stimmlage, stelle deinen Stimmumfang ein oder lass ihn anhand deines tiefsten und höchsten Tons bestimmen.",
     ],
+    voice: [
+      "Stimme aufwärmen und trainieren",
+      "Das angeleitete Aufwärmen dauert vier Minuten und führt vom Atmen bis zu einer Tonleiter aus fünf Tönen. Danach folgen zwei kurze Übungen, „Ton halten“ und „Arpeggien“. Dabei siehst du deine Stimme über den Tönen. Alles bleibt in deinem Stimmumfang.",
+    ],
     progress: [
       "Gezielt weiterüben",
       "Intervalle, die dir schwerfallen, kommen häufiger vor. Sobald du sie beherrschst, schlägt Bears die nächste Stufe vor. Wähle selbst Intervalle oder Tonleiterstufen aus. Die Statistik zeigt deine Fortschritte und wie viele Tage du in Folge geübt hast.",
@@ -72,7 +76,7 @@ export default {
     ],
     microphone: [
       "Brauche ich ein Mikrofon?",
-      "Nur für die Rückmeldung beim Singen, die Messung des Stimmumfangs und das Stimmgerät. Mit Kopfhörern vermeidest du, dass das Mikrofon den Referenzton aufnimmt.",
+      "Nur für die Rückmeldung beim Singen, die Übungen im Bereich „Stimme“, die Messung des Stimmumfangs und das Stimmgerät. Aufwärmen kannst du dich auch ohne. Mit Kopfhörern vermeidest du, dass das Mikrofon den Referenzton aufnimmt.",
     ],
     devices: [
       "Welche Geräte und Browser eignen sich?",

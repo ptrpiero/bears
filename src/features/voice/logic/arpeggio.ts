@@ -11,15 +11,25 @@ import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degre
 import type { ArpeggioLevel } from './data';
 import { voiceLine, type Line, type Scale } from './display';
 import { TURNS, type Flow, type TurnRules } from './flow';
+import type { TimedNote } from './warmUp';
 
 /** How far (cents) a note may be from its pitch, whatever the tolerance setting. */
 export const TUNE_CENTS = 35;
 /** With more notes off than this, no single one is named. */
 const MOST_OFF = 2;
-/** The guide's beat (ms): ♩ = 60. */
-export const BEAT_MS = 1000;
+/** The guide's beats in a minute. */
+const TEMPO = 60;
+const BEAT_MS = 60_000 / TEMPO;
+/** Compare is heard at twice the pace, with a rest of one of its beats between the two. */
+const COMPARE_BEAT_MS = BEAT_MS / 2;
+/** Silence between two notes heard (s). */
+const GAP_S = 0.08;
 /** A new pitch counts as the next note, while it is sung, after this long (ms): less may be a slip. */
 const SETTLE_MS = 100;
+/** Further than this (semitones) from its note, a voice that begins or ends it is on its way from one note to another: that is not drawn. */
+export const GLIDE = 0.25;
+/** A slide takes no more than this of a note (ms): a voice still off after it is a note that drifts, and is drawn. */
+const SLIDE_MS = 200;
 /** Octaves tried in each direction. */
 const OCTAVES = [0, -1, 1, -2, 2, -3, 3];
 
@@ -39,6 +49,19 @@ export const ARPEGGIOS: Readonly<Record<ArpeggioLevel, Arpeggio>> = {
 /** The notes in time, in beats: one each, and two for the last. */
 export function inTime(notes: readonly number[]): { midi: number; at: number; beats: number }[] {
   return notes.map((midi, at) => ({ midi, at, beats: at === notes.length - 1 ? 2 : 1 }));
+}
+
+/** The notes to hear, one after the other, from `from` (in beats). */
+const heard = (notes: readonly number[], beatMs: number, from = 0): TimedNote[] =>
+  inTime(notes).map(({ midi, at, beats }) => ({ midi, at: ((from + at) * beatMs) / 1000, duration: (beats * beatMs) / 1000 - GAP_S }));
+
+/** What Listen plays. */
+export const guide = (notes: readonly number[]): TimedNote[] => heard(notes, BEAT_MS);
+
+/** What Compare plays: the pitches sung, then the right notes. */
+export function comparison(sung: readonly number[], notes: readonly number[]): TimedNote[] {
+  const { at, beats } = inTime(sung).at(-1)!;
+  return [...heard(sung, COMPARE_BEAT_MS), ...heard(notes, COMPARE_BEAT_MS, at + beats + 1)];
 }
 
 export function arpeggioNotes(root: number, degrees: readonly DegreeId[]): number[] {
@@ -127,6 +150,16 @@ function samplesOf(samples: readonly Sample[], notes: readonly SungNote[]): Samp
   return samples.filter(({ time, midi }) => midi !== null && notes.some(({ start, end }) => time >= start && time <= end));
 }
 
+/**
+ * A sung note without the ways in and out of it, for the picture only: the verdict hears it all. The end of the note being
+ * sung `now` stays: the dot is where the voice is.
+ */
+function withoutSlides(samples: readonly Sample[], note: SungNote, now: boolean): SungNote {
+  const drawn = samplesOf(samples, [note]).filter(({ time, midi }) =>
+    Math.abs(midi! - note.midi) <= GLIDE || (time - note.start >= SLIDE_MS && note.end - time >= SLIDE_MS));
+  return drawn.length > 0 ? { ...note, start: drawn[0]!.time, end: now ? note.end : drawn.at(-1)!.time } : note;
+}
+
 /** What is being sung now, when it is not a note yet. */
 function settling(samples: readonly Sample[], sung: readonly SungNote[]): SungNote | null {
   const now = samples.at(-1);
@@ -170,5 +203,7 @@ export function arpeggioLines(samples: readonly Sample[], notes: readonly number
   const segments = segmentNotes(samples);
   const now = live ? settling(samples, segments) : null;
   const sung = now ? [...segments, now] : segments;
-  return linesOver(samples, (!live && match(sung, notes, true)) || match(sung, notes, false), notes, scale, { live, beatMs: BEAT_MS });
+  const found = (!live && match(sung, notes, true)) || match(sung, notes, false);
+  const drawn = found && { ...found, groups: found.groups.map((group) => group.map((note) => withoutSlides(samples, note, live && note === sung.at(-1)))) };
+  return linesOver(samples, drawn, notes, scale, { live, beatMs: BEAT_MS });
 }

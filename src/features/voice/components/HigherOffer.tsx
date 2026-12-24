@@ -22,7 +22,7 @@ export default function HigherOffer({ onStay, onHigher }: { onStay: () => void; 
       </div>
       <div role="group" aria-labelledby={id} aria-describedby={`${id}-easy`} className="flex w-full gap-3 short-landscape:max-[48rem]:flex-col-reverse short-landscape:max-[48rem]:gap-2">
         <button type="button" onClick={firstClick(onStay)} className={choice}>{t('exercise.suggestionDismiss')}</button>
-        <button type="button" onClick={firstClick(onHigher)} className={choice}><ArrowUpIcon className="shrink-0 text-[1.375rem] short-portrait:hidden" /> {t('voice.arpeggio.higher')}</button>
+        <button type="button" onClick={firstClick(onHigher)} className={choice}><ArrowUpIcon className="shrink-0 text-[1.375rem] short-portrait:hidden short-landscape:hidden" /> {t('voice.arpeggio.higher')}</button>
       </div>
     </>
   );

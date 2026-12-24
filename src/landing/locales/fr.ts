@@ -23,6 +23,10 @@ export default {
       "Chante les intervalles juste",
       "Écoute la note de départ et chante la note demandée. Le guide indique en direct si tu chantes trop haut ou trop bas et de combien de cents. Choisis un type de voix, règle ton étendue vocale ou mesure-la en chantant tes notes extrêmes.",
     ],
+    voice: [
+      "Échauffe et travaille ta voix",
+      "Suis un échauffement guidé de quatre minutes, de la respiration à une gamme de cinq notes. Essaie ensuite deux exercices courts, Note tenue et Arpèges, et vois ta voix se dessiner sur les notes. Tout reste dans ton étendue vocale.",
+    ],
     progress: [
       "Reviens sur tes difficultés",
       "Les intervalles qui te posent problème reviennent plus souvent. Quand tu les maîtrises, Bears te propose de passer au niveau suivant. Choisis tes intervalles ou tes degrés et consulte tes statistiques pour suivre tes progrès et tes jours de pratique consécutifs.",
@@ -72,7 +76,7 @@ export default {
     ],
     microphone: [
       "Faut-il un micro ?",
-      "Seulement pour évaluer le chant, mesurer ton étendue vocale et utiliser l’accordeur. Un casque évite que le micro capte la note de référence.",
+      "Seulement pour évaluer le chant, faire les exercices de la section Voix, mesurer ton étendue vocale et utiliser l’accordeur. L’échauffement peut se faire sans micro. Un casque évite que le micro capte la note de référence.",
     ],
     devices: [
       "Quels appareils et navigateurs puis-je utiliser ?",

@@ -12,10 +12,8 @@ import { MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import OnboardingPanel from '../../../core/ui/components/OnboardingPanel';
 import { chipClass, mainButtonClass, voiceCardClass } from '../../../core/ui/components/styles';
 import { CheckIcon } from '../../../core/ui/components/viewIcons';
+import { BLANK_RANGE } from '../logic/notes';
 import { firstChoice, type RangeAnswer, type RangeChoice } from '../logic/range';
-
-/** Where setting the range by hand starts when nothing is chosen yet: around middle C. */
-const BLANK_RANGE: NoteRange = { low: 54, high: 66 };
 
 /** "Which range feels comfortable?": one voice type, or the player's own measured range. Asked once, changed from the range chip. */
 export default function RangeQuestion({ settings, onAnswer, onClose }: {

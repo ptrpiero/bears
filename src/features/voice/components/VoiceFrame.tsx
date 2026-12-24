@@ -93,7 +93,7 @@ export default function VoiceFrame({ palette, onHome, title, titleRef, task, hel
   );
 }
 
-/** The way on from a stop. `icon` leaves the room to the words on small phones. */
+/** The way on from a stop. `icon` leaves the room to the words on small phones and on phones turned sideways, which keep them on one line. */
 export function MainAction({ ref, icon: Icon, label, onClick, explained }: {
   ref: RefObject<HTMLButtonElement | null>;
   icon?: (props: IconProps) => ReactNode;
@@ -103,8 +103,8 @@ export function MainAction({ ref, icon: Icon, label, onClick, explained }: {
   explained: boolean;
 }) {
   return (
-    <button ref={ref} type="button" onClick={firstClick(onClick)} aria-describedby={explained ? 'voice-problem' : undefined} className={`${mainButtonClass} w-full px-3 short-portrait:flex-[1.3]`}>
-      {Icon && <Icon className="shrink-0 text-[1.375rem] short-portrait:hidden short-landscape:max-[40rem]:hidden" />} {label}
+    <button ref={ref} type="button" onClick={firstClick(onClick)} aria-describedby={explained ? 'voice-problem' : undefined} className={`${mainButtonClass} w-full px-3 short-portrait:flex-[1.3] short-landscape:max-[48rem]:px-2 short-landscape:max-[48rem]:text-base`}>
+      {Icon && <Icon className="shrink-0 text-[1.375rem] short-portrait:hidden short-landscape:hidden" />} {label}
     </button>
   );
 }
