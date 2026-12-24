@@ -413,7 +413,7 @@ const dictionary: Dictionary = {
   'voice.warmUp.lips.help': 'Le brrr détend les lèvres et la voix. S’il est doux, il peut ne pas s’afficher, et ce n’est pas grave\u202f: suis le point.',
   'voice.warmUp.lips.soft': 'Tout doux suffit, sans forcer.',
   'voice.warmUp.siren': 'Sirène',
-  'voice.warmUp.siren.task': 'Glisse vers le haut et le bas sur «\u202fou\u202f».',
+  'voice.warmUp.siren.task': 'Sur «\u202fou\u202f», glisse et redescends.',
   'voice.warmUp.siren.help': 'Glisser d’une note à l’autre échauffe la voix en douceur. Si une note serre, reste plus bas.',
   'voice.warmUp.glide': 'Une glissade de {low} à {high}, aller-retour.',
   'voice.warmUp.smooth': 'Bien fluide\u202f!',

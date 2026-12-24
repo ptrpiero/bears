@@ -407,7 +407,7 @@ const dictionary: Dictionary = {
   'voice.warmUp.hum.picture': 'Ein Ton, {note}.',
   'voice.warmUp.hum.help': 'Summen weckt die Stimme sanft. Bleib leise, in jeder Oktave.',
   'voice.warmUp.lips': 'Brrr',
-  'voice.warmUp.lips.task': 'Lockere Lippen: brrr. Oder nur summen.',
+  'voice.warmUp.lips.task': 'Lippen locker: brrr. Oder summen.',
   'voice.warmUp.lips.help': 'Das Brrr lockert Lippen und Stimme. Ein leises ist vielleicht nicht zu sehen, das macht nichts: Folge dem Punkt.',
   'voice.warmUp.lips.soft': 'Leise reicht, ohne Druck.',
   'voice.warmUp.siren': 'Sirene',

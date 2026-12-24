@@ -47,13 +47,13 @@ export default function VoiceHome({ range, arpeggio, onRange, chipRef, onOpen, o
           <h2 id="warm-up" className="text-[1.625rem] leading-[1.1] font-extrabold short-portrait:text-[1.375rem] short-landscape:text-[1.375rem]">{t('voice.warmUp')}</h2>
           <span className="shrink-0 text-[0.9375rem] font-extrabold text-muted">{t('voice.warmUp.minutes', { n: WARM_UP_MINUTES })}</span>
         </div>
-        <ol className="isolate flex">
+        <ol className="isolate flex short-landscape:max-[40rem]:-mx-1.5">
           {WARM_UP_STEPS.map(({ id }, i) => {
             const Icon = STEP_ICONS[id];
             return (
-              <li key={id} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.25">
-                {/* The way from the step before. */}
-                {i > 0 && <span className="absolute top-6 right-1/2 -z-10 h-0.75 w-full bg-line short-portrait:top-5 short-landscape:top-5 short-landscape:max-[40rem]:top-4" />}
+              <li key={id} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.25 short-landscape:max-[40rem]:flex-auto">
+                {/* The way from the step before, and on to the next: in the narrowest card a step is as wide as its name. */}
+                <span className={`absolute top-6 -z-10 h-0.75 bg-line short-portrait:top-5 short-landscape:top-5 short-landscape:max-[40rem]:top-4 ${i > 0 ? 'left-0' : 'left-1/2'} ${i < WARM_UP_STEPS.length - 1 ? 'right-0' : 'right-1/2'}`} />
                 <span className="relative grid size-13 place-items-center rounded-full bg-surface-2 text-2xl short-portrait:size-10.5 short-portrait:text-xl short-landscape:size-10.5 short-landscape:text-xl short-landscape:max-[40rem]:size-9"><Icon /></span>
                 <span className="text-xs whitespace-nowrap text-muted">{t(`voice.warmUp.${id}`)}</span>
               </li>

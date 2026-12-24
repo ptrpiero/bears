@@ -45,7 +45,7 @@ export default function GlideDisplay({ ref, label, scale, glide, names, small, s
   const line = { d: curve, vectorEffect: 'non-scaling-stroke' } as const;
 
   return (
-    <div role="img" aria-label={label} className="absolute inset-x-0 top-10 bottom-12.5 short-portrait:top-7.5 short-portrait:bottom-10 short-landscape:top-7.5 short-landscape:bottom-10">
+    <div role="img" aria-label={label} className="absolute inset-x-0 top-10 bottom-12.5 short-portrait:top-7.5 short-landscape:top-7.5">
       <PitchNames names={names} scale={scale} />
       <div className="absolute inset-y-0 right-8.5 left-17.5">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" strokeLinecap="round" strokeLinejoin="round" className="absolute inset-0 size-full overflow-visible">

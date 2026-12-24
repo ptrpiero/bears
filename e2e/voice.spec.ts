@@ -4,7 +4,8 @@ import { VOICE_RANGES } from '../src/core/music/logic/voices';
 import { HOLD_GOALS } from '../src/features/voice/logic/data';
 import { arpeggioNotes, ARPEGGIOS } from '../src/features/voice/logic/arpeggio';
 import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
-import { arpeggioRoot, holdNote } from '../src/features/voice/logic/notes';
+import { glideAt } from '../src/features/voice/logic/glide';
+import { arpeggioRoot, holdNote, PATTERN_SPAN } from '../src/features/voice/logic/notes';
 import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../src/features/voice/logic/warmUp';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import type { Locator } from '@playwright/test';
@@ -252,6 +253,37 @@ test('a warm-up runs by itself, hears a real voice and counts for the day, with 
   await expect(button(en['start.begin'])).toBeVisible();
 });
 
+test('the lip trill keeps its pace by itself, and a siren sung with a real voice is a smooth glide', async ({ page, seed, voice }) => {
+  test.setTimeout(90_000);
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  const says = (text: string) => page.getByRole('status').getByText(text, { exact: true });
+  const skip = page.getByRole('button', { name: en['sing.skip'], exact: true });
+  await home(page).voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
+  await skip.click();
+  await skip.click();
+  await expect(says(en['voice.warmUp.lips.soft'])).toBeVisible({ timeout: 10_000 });
+  const picture = page.getByRole('img', { name: templatePattern('voice.warmUp.glide', false) });
+  const moving = () => picture.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  expect(await moving()).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await moving()).toBe(0);
+
+  await skip.click();
+  await expect(says(en['voice.listen'])).toBeVisible();
+  await expect(says(en['voice.turn'])).toBeVisible({ timeout: 15_000 });
+  const glide = { low: ROOT, high: ROOT + PATTERN_SPAN, ms: 8000 };
+  const from = Date.now();
+  for (let gone = 0; gone < glide.ms; gone = Date.now() - from) {
+    await voice.sing(midiToFrequency(glideAt(glide, gone)));
+    await page.waitForTimeout(100);
+  }
+  await expect(says(en['voice.warmUp.smooth'])).toBeVisible();
+  await voice.silence();
+  await expect(says(en['voice.listen'])).toBeVisible();
+});
+
 test('leaving the app while the warm-up asks for the microphone drops the question; Start asks again', async ({ page, seed, voice }) => {
   await seed(TENOR);
   await page.goto('/');
@@ -430,6 +462,9 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
           await expect(part).toBeInViewport({ ratio: 1 });
           await expectNotCovered(part);
         }
+        // The names of the steps stay apart.
+        const names = await Promise.all(WARM_UP_STEPS.map(({ id }) => card.getByText(tl(`voice.warmUp.${id}`), { exact: true }).boundingBox()));
+        for (let i = 1; i < names.length; i++) expect(names[i]!.x - (names[i - 1]!.x + names[i - 1]!.width)).toBeGreaterThanOrEqual(4);
         await expectNoHorizontalOverflow(page);
         expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
@@ -443,6 +478,16 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
           await expectFits(page, title(tl(`voice.warmUp.${id}`)), page.getByText(tl(`voice.warmUp.${id}.task`)), marks, skip, button(tl('voice.pause')));
           const [marksBox, skipBox] = [(await marks.boundingBox())!, (await skip.boundingBox())!];
           expect(marksBox.x + marksBox.width).toBeLessThanOrEqual(skipBox.x);
+          if (height > width && (id === 'lips' || id === 'siren')) {
+            // One line, so that the card under it stays where it was.
+            const lines = await page.getByText(tl(`voice.warmUp.${id}.task`)).evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
+            expect(Math.round(lines), `${id}: ${tl(`voice.warmUp.${id}.task`)}`).toBe(1);
+          }
+          if (id === 'lips') {
+            const soft = says(tl('voice.warmUp.lips.soft'));
+            await expect(soft).toBeVisible({ timeout: 10_000 });
+            await expectFits(page, soft, says(tl('voice.turn')));
+          }
           if (i === 0) {
             await button(tl('voice.pause')).click();
             await expectFits(page, button(tl('voice.resume')), button(tl('voice.warmUp.end')), says(tl('voice.paused')));

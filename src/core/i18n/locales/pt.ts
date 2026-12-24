@@ -412,7 +412,7 @@ const dictionary: Dictionary = {
   'voice.warmUp.lips.help': 'O brrr solta os lábios e a voz. Se for suave, pode não aparecer, e tudo bem: siga o ponto.',
   'voice.warmUp.lips.soft': 'Pode ser baixinho, sem forçar.',
   'voice.warmUp.siren': 'Sirene',
-  'voice.warmUp.siren.task': 'Deslize para cima e para baixo em “u”.',
+  'voice.warmUp.siren.task': 'Com “u”, deslize e volte.',
   'voice.warmUp.siren.help': 'Deslizar de uma nota a outra aquece a voz com suavidade. Se uma nota apertar, fique mais embaixo.',
   'voice.warmUp.glide': 'Um deslize de {low} a {high} e de volta.',
   'voice.warmUp.smooth': 'Bem fluido!',
