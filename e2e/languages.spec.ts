@@ -1,56 +1,87 @@
-import { createT, LANGUAGES } from '../src/core/i18n/translations';
+import type { Locator } from '@playwright/test';
+import { createT, LANGUAGES, type Language } from '../src/core/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
 import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/core/intervals/logic/levels';
 import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX } from '../src/core/singing/logic/singing';
 import { test, expect } from './fixtures';
 import { escapeRegExp, waitForAppFont } from './helpers';
+import { expectShapeAt } from './pages/home';
+
+/** The Voice label as drawn (V4HomeTabs): the fourth tab does not exist yet, so the check for its room adds it to the page. */
+const VOICE_LABEL: Record<Language, string> = { en: 'Voice', de: 'Stimme', es: 'Voz', fr: 'Voix', it: 'Voce', pt: 'Voz' };
+
+/** Tab labels cut short (they are `truncate`d: wider text ends in an ellipsis), and how far the tabs overflow the bar. */
+const tabRoom = (list: Locator) =>
+  list.evaluate((el) => ({
+    cut: [...el.querySelectorAll('[role="tab"] span')]
+      .filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth)
+      .map((span) => span.textContent),
+    overflow: el.scrollWidth - el.clientWidth,
+  }));
 
 test.describe('home tabs in every language on a narrow phone (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   for (const language of LANGUAGES) {
-    test(`${language}: every tab label fits without being truncated`, async ({ page, seed }) => {
-      await seed({ settings: { language } });
-      await page.goto('/');
-      await waitForAppFont(page);
-      const tabs = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] }).getByRole('tab');
-      await expect(tabs).toHaveCount(3);
-      // The label is `truncate`d: wider text would end in an ellipsis.
-      await expect
-        .poll(() =>
-          tabs.evaluateAll((els) =>
-            els.flatMap((el) =>
-              [...el.querySelectorAll('span')]
-                .filter((span) => span.getClientRects().length > 0 && span.scrollWidth > span.clientWidth)
-                .map((span) => span.textContent),
-            ),
-          ),
-        )
-        .toEqual([]);
-      // Content-sized columns never shrink below their label: if they did not fit, the list itself would overflow.
-      const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
-      await expect.poll(() => list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-    });
-
-    test(`${language}: three equal tab columns, the bar floats above the bottom of the screen and below the page`, async ({
-      page,
-      seed,
-    }) => {
+    test(`${language}: every tab is as wide as its label needs, also with a fourth one`, async ({ page, seed }) => {
       await seed({ settings: { language } });
       await page.goto('/');
       await waitForAppFont(page);
       const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
       const tabs = list.getByRole('tab');
       await expect(tabs).toHaveCount(3);
-      await expect
-        .poll(() => tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width)).then((w) => Math.max(...w) - Math.min(...w)))
-        .toBeLessThanOrEqual(1);
+      await expect.poll(() => tabRoom(list)).toEqual({ cut: [], overflow: 0 });
+      // The room around the label is the same in every tab: what is left in the bar is shared out. A tab at the least
+      // width of a control (44 px) has more.
+      const spare = await tabs.evaluateAll((els) =>
+        els
+          .filter((el) => el.getBoundingClientRect().width > 44.5)
+          .map((el) => {
+            const text = document.createRange();
+            text.selectNodeContents(el.lastElementChild!);
+            return el.getBoundingClientRect().width - text.getBoundingClientRect().width;
+          }),
+      );
+      expect(Math.max(...spare) - Math.min(...spare)).toBeLessThanOrEqual(1);
+
+      await tabs.first().evaluate((training, label) => {
+        const voice = training.cloneNode(true) as HTMLElement;
+        voice.lastElementChild!.textContent = label;
+        training.after(voice);
+      }, VOICE_LABEL[language]);
+      await expect(tabs).toHaveCount(4);
+      expect(await tabRoom(list)).toEqual({ cut: [], overflow: 0 });
+      for (const box of await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test(`${language}: the shape of the current tab has its place and width, at rest and during a swipe`, async ({ page, seed }) => {
+      await seed({ settings: { language } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
+      const scroller = page.getByRole('tabpanel').first().locator('..');
+      await expectShapeAt(list, 0);
+      // Without snapping the pages stay where a finger would hold them.
+      await scroller.evaluate((el) => el.style.setProperty('scroll-snap-type', 'none'));
+      for (const position of [0.25, 0.5, 1, 1.5, 2]) {
+        await scroller.evaluate((el, position) => el.scrollTo({ left: position * el.clientWidth, behavior: 'instant' }), position);
+        await expectShapeAt(list, position);
+      }
+    });
+
+    test(`${language}: the bar floats above the bottom of the screen and below the page`, async ({ page, seed }) => {
+      await seed({ settings: { language } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
       // No safe area in the test browser: the floating bar sits 0.75 rem (12 px) above the bottom of the viewport
-      // and 8 px in from each side below 360 px (the wrapper's padding).
+      // and 12 px in from each side below 375 px (the wrapper's padding).
       await expect.poll(() => list.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(11);
       await expect.poll(() => list.evaluate((el) => window.innerHeight - el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(13);
-      await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(7);
-      await expect.poll(() => list.evaluate((el) => window.innerWidth - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(7);
+      await expect.poll(() => list.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(11);
+      await expect.poll(() => list.evaluate((el) => window.innerWidth - el.getBoundingClientRect().right)).toBeGreaterThanOrEqual(11);
       // Scrolled to the end of the page, the pages end where the bar's wrapper starts (the wrapper is sticky
       // and in flow: at the top the page content scrolls under it).
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
