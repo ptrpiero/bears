@@ -66,6 +66,13 @@ export const SpeakerIcon = (p: IconProps) => (
   </Base>
 );
 
+/** A person and the sound of their voice: the Voice section and the player's range. */
+export const VoiceIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M9 11.2a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6zM3 20.5a6 6 0 0 1 12 0M17.6 7a4.6 4.6 0 0 1 0 5M20.4 4.2a8.5 8.5 0 0 1 0 10.6" />
+  </Base>
+);
+
 export const PianoIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM8.5 5v7M15.5 5v7M12 12v7" />

@@ -37,7 +37,7 @@ export const dictionary = {
   'level.gap.accuracy': 'a few more right answers',
   'start.practice': 'Mode',
   'start.level': 'Level',
-  'start.voice': 'Voice',
+  'start.voice': 'Voice type',
   'start.direction': 'Direction',
   'start.direction.ascending': 'Up',
   'start.direction.descending': 'Down',
@@ -65,6 +65,7 @@ export const dictionary = {
   'functional.kind.chord': 'Chords',
   'pager.piano': 'Piano',
   'pager.train': 'Training',
+  'pager.voice': 'Voice',
   'pager.intervals': 'Intervals',
   'pager.tuner': 'Tuner',
 
@@ -389,6 +390,9 @@ export const dictionary = {
   'voice.T.name': 'Tenor',
   'voice.B.name': 'Bass',
   'voice.mine': 'My range',
+  'voice.range': 'My range: {range}. Change',
+  'voice.set': 'Set your voice',
+  'voice.rest': 'Hoarse or sore? Rest today.',
 
   'sing.up': 'Up',
   'sing.down': 'Down',

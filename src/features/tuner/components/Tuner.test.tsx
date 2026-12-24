@@ -36,7 +36,7 @@ async function openTuner(user: ReturnType<typeof renderApp>['user']) {
   // happy-dom has no layout and scrollTo does not emit a scroll event.
   Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
   await user.click(tab);
-  await waitFor(() => expect(scroller.scrollLeft).toBe(100));
+  await waitFor(() => expect(scroller.scrollLeft).toBe(200));
   fireEvent.scroll(scroller);
   expect(tab).toHaveAttribute('aria-selected', 'true');
 }

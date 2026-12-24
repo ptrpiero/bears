@@ -18,7 +18,7 @@ import { HeadphonesIcon, MicIcon, PlayIcon, SpeakerIcon } from '../../../core/ui
 import { CheckIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import { buttonClass, cardClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
-import OnboardingPanel from './OnboardingPanel';
+import OnboardingPanel from '../../../core/ui/components/OnboardingPanel';
 import { RecordButton } from '../../../core/singing/components/RecordBar';
 
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };

@@ -4,6 +4,8 @@ import { emptyHistory, recordAttempt } from '../src/core/intervals/logic/stats';
 import { sanitizeSettings, type Settings } from '../src/core/settings/logic/settings';
 import { saveSettings, saveStats } from '../src/core/storage/storage';
 import { saveFunctional } from '../src/features/functional/storage';
+import { emptyVoiceData, type VoiceData } from '../src/features/voice/logic/data';
+import { saveVoice } from '../src/features/voice/storage';
 import { functionalData, type FunctionalSeed } from '../src/test/functional';
 
 /** Defaults of every seeded test: past the onboarding, in English, one fixed voice, on Intervals (a new player starts on In key). */
@@ -18,6 +20,8 @@ export interface SeedOptions {
    * An answer without a `date` counts as the day the seed is built: pass an explicit date when a test depends on "today".
    */
   functional?: FunctionalSeed;
+  /** Voice's own key: whether its range question was answered. */
+  voice?: Partial<VoiceData>;
 }
 
 /** Test-side handle of the fake microphone installed by the `voice` fixture. */
@@ -51,12 +55,13 @@ interface Fixtures {
 }
 
 /** Builds the localStorage entries with the app's own storage functions (no hand-written JSON). */
-function storageEntries({ settings = {}, stats, functional }: SeedOptions): Record<string, string> {
+function storageEntries({ settings = {}, stats, functional, voice }: SeedOptions): Record<string, string> {
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value) };
   if (settings !== null) saveSettings(sanitizeSettings({ ...SEED_SETTINGS, ...settings }), storage);
   if (stats) saveStats(stats.reduce(recordAttempt, emptyHistory()), storage);
   if (functional) saveFunctional(functionalData(functional), storage);
+  if (voice) saveVoice({ ...emptyVoiceData(), ...voice }, storage);
   return Object.fromEntries(map);
 }
 

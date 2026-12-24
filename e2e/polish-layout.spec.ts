@@ -34,7 +34,7 @@ for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 664], [
     await seed();
     await page.goto('/');
     const h = home(page);
-    for (const name of [en['pager.train'], en['pager.degrees'], en['pager.piano'], en['pager.tuner']]) {
+    for (const name of [en['pager.train'], en['pager.degrees'], en['pager.voice'], en['pager.piano'], en['pager.tuner']]) {
       const degrees = name === en['pager.degrees'];
       const label = degrees ? en['pager.train'] : name;
       const tab = h.tab(label);

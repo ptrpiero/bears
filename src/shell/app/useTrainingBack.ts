@@ -1,20 +1,35 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 
+/** How many of the app's own entries are open at the current one: `bearsAway` was `true` before there could be two. */
+function entriesOpen(): number {
+  return Number(history.state?.bearsAway ?? 0);
+}
+
 /**
- * Tools and exercises are one step away from Training. Keep a single same-URL
- * entry, even when switching tools. Native modal dialogs handle Android Back
- * before history traversal. Never recreate the entry in response to Back.
+ * Back goes one step nearer to Training: `depth` is how many steps away the app is (a tool or an exercise: 1; a screen
+ * over another section, such as Voice's range question: 2), with one same-URL entry for each. Switching tools adds
+ * none. Native modal dialogs handle Android Back before history traversal. Never recreate an entry in response to Back.
+ *
+ * `returnTo` receives the depth Back has reached.
  */
-export function useTrainingBack(away: boolean, returnHome: () => void) {
+export function useTrainingBack(depth: number, returnTo: (depth: number) => void) {
   const pending = useRef(false);
+  const align = useEffectEvent(() => {
+    const open = entriesOpen();
+    for (let next = open + 1; next <= depth; next++) history.pushState({ bearsAway: next }, '');
+    if (open > depth) {
+      pending.current = true;
+      history.go(depth - open);
+    }
+  });
   const onPop = useEffectEvent(() => {
     if (pending.current) {
       // An in-app return initiated this traversal. A new exercise may already
       // have started before the browser delivered the event.
       pending.current = false;
-      if (away) history.pushState({ bearsAway: true }, '');
-    } else if (away && !history.state?.bearsAway) {
-      returnHome();
+      align();
+    } else if (entriesOpen() < depth) {
+      returnTo(entriesOpen());
     }
   });
 
@@ -25,12 +40,6 @@ export function useTrainingBack(away: boolean, returnHome: () => void) {
   }, []);
 
   useEffect(() => {
-    if (pending.current) return;
-    if (away && !history.state?.bearsAway) {
-      history.pushState({ bearsAway: true }, '');
-    } else if (!away && history.state?.bearsAway) {
-      pending.current = true;
-      history.back();
-    }
-  }, [away]);
+    if (!pending.current) align();
+  }, [depth]);
 }

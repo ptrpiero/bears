@@ -4,7 +4,7 @@ import { test, expect } from './fixtures';
 import { en, expectNotCovered } from './helpers';
 import { expectShapeAt, home } from './pages/home';
 
-const PAGES = [en['pager.train'], en['pager.tuner'], en['pager.piano']];
+const PAGES = [en['pager.train'], en['pager.voice'], en['pager.tuner'], en['pager.piano']];
 
 test.describe('home pager @layout', () => {
   test('coming back from an exercise opens the Training page', async ({ page, seed }) => {
@@ -35,6 +35,8 @@ test.describe('home pager @layout', () => {
       await expect(h.tab(label)).toBeFocused();
       await expect(h.panel(label)).toBeInViewport({ ratio: 0.9 });
     };
+    await page.keyboard.press('ArrowRight');
+    await expectOn(en['pager.voice']);
     await page.keyboard.press('ArrowRight');
     await expectOn(en['pager.tuner']);
     await page.keyboard.press('End');
@@ -102,19 +104,19 @@ test.describe('home pager @layout', () => {
     const tablist = page.getByRole('tablist');
     await h.tab(en['pager.tuner']).click();
     await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await expectShapeAt(tablist, 1);
+    await expectShapeAt(tablist, PAGES.indexOf(en['pager.tuner']));
     for (const viewport of [{ width: 320, height: 640 }, { width: 640, height: 360 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
-      await expectShapeAt(tablist, 1);
+      await expectShapeAt(tablist, PAGES.indexOf(en['pager.tuner']));
       await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
     }
     await page.evaluate(() => document.documentElement.style.setProperty('font-size', '125%'));
-    await expectShapeAt(tablist, 1);
+    await expectShapeAt(tablist, PAGES.indexOf(en['pager.tuner']));
     await h.headerButton(en['app.settings']).click();
     await page.getByRole('dialog', { name: en['settings.title'] }).getByRole('combobox', { name: en['settings.language'] }).selectOption(LANGUAGE_NAMES.es);
     await page.keyboard.press('Escape');
     await expect(h.tab(DICTIONARIES.es['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await expectShapeAt(tablist, 1);
+    await expectShapeAt(tablist, PAGES.indexOf(en['pager.tuner']));
   });
 
   // Regression: turning the screen during the scroll to a page could open the next one.
@@ -133,8 +135,8 @@ test.describe('home pager @layout', () => {
       el.dispatchEvent(new Event('scroll'));
     });
     await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
-    await expectShapeAt(page.getByRole('tablist'), 1);
-    await expect.poll(() => h.tuner.locator('..').evaluate((el) => el.scrollLeft / el.clientWidth)).toBeCloseTo(1, 1);
+    await expectShapeAt(page.getByRole('tablist'), PAGES.indexOf(en['pager.tuner']));
+    await expect.poll(() => h.tuner.locator('..').evaluate((el) => el.scrollLeft / el.clientWidth)).toBeCloseTo(PAGES.indexOf(en['pager.tuner']), 1);
   });
 
   test.describe('with reduced motion', () => {
@@ -145,7 +147,7 @@ test.describe('home pager @layout', () => {
       await page.goto('/');
       const h = home(page);
       const tablist = page.getByRole('tablist');
-      for (const label of [en['pager.tuner'], en['pager.piano'], en['pager.train']]) {
+      for (const label of [en['pager.tuner'], en['pager.piano'], en['pager.voice'], en['pager.train']]) {
         await h.tab(label).click();
         await expect(h.tab(label)).toHaveAttribute('aria-selected', 'true');
         await expectShapeAt(tablist, PAGES.indexOf(label));
@@ -153,7 +155,7 @@ test.describe('home pager @layout', () => {
     });
   });
 
-  test('a leftover feature-flag value and a ?degrees=off address are ignored: three tabs, nothing rewritten', async ({
+  test('a leftover feature-flag value and a ?degrees=off address are ignored: four tabs, nothing rewritten', async ({
     page,
     seed,
   }) => {
@@ -164,7 +166,7 @@ test.describe('home pager @layout', () => {
     await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, stored] as const);
     await page.goto('/?degrees=off');
     const h = home(page);
-    await expect(page.getByRole('tab')).toHaveCount(3);
+    await expect(page.getByRole('tab')).toHaveCount(4);
     await expect(h.degreesChoice).toBeVisible();
     expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(stored);
     expect(new URL(page.url()).search).toBe('?degrees=off');
