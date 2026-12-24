@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StorageLike } from '../../core/storage/storage';
-import { answerRange, emptyVoiceData } from './logic/data';
+import { answerRange, emptyVoiceData, practisedOn } from './logic/data';
 import { loadVoice, saveVoice, VOICE_KEY, VOICE_VERSION } from './storage';
 
 function memory(text?: string): StorageLike & { map: Map<string, string> } {
@@ -12,13 +12,27 @@ const stored = (data: unknown, version: unknown = VOICE_VERSION) => JSON.stringi
 describe('the Voice key', () => {
   it('is named like the other keys and starts unanswered', () => {
     expect(VOICE_KEY).toBe('ear-training-intervalli:voice');
-    expect(loadVoice(memory())).toEqual({ rangeAnswered: false });
+    expect(loadVoice(memory())).toEqual({ rangeAnswered: false, practiceDays: [] });
+  });
+
+  it('keeps the days practised, each once', () => {
+    const storage = memory();
+    const once = practisedOn(emptyVoiceData(), '2026-06-15');
+    expect(practisedOn(once, '2026-06-15')).toBe(once);
+    saveVoice(practisedOn(once, '2026-06-16'), storage);
+    expect(loadVoice(storage).practiceDays).toEqual(['2026-06-15', '2026-06-16']);
+  });
+
+  it('reads data saved before there were practice days, and drops days that do not exist', () => {
+    expect(loadVoice(memory(stored({ rangeAnswered: true })))).toEqual({ rangeAnswered: true, practiceDays: [] });
+    expect(loadVoice(memory(stored({ practiceDays: ['2026-06-15', '2026-02-30', 7, '2026-06-15'] }))).practiceDays).toEqual(['2026-06-15']);
+    expect(loadVoice(memory(stored({ practiceDays: '2026-06-15' }))).practiceDays).toEqual([]);
   });
 
   it('keeps the answer to the range question', () => {
     const storage = memory();
     expect(saveVoice(answerRange(emptyVoiceData()), storage)).toBe(true);
-    expect(loadVoice(storage)).toEqual({ rangeAnswered: true });
+    expect(loadVoice(storage)).toEqual({ ...emptyVoiceData(), rangeAnswered: true });
   });
 
   it.each([
@@ -29,7 +43,7 @@ describe('the Voice key', () => {
     ['a newer version', stored({ rangeAnswered: true }, VOICE_VERSION + 1)],
     ['an unknown version', stored({ rangeAnswered: true }, 'x')],
   ])('reads %s as empty data', (_, text) => {
-    expect(loadVoice(memory(text))).toEqual({ rangeAnswered: false });
+    expect(loadVoice(memory(text))).toEqual(emptyVoiceData());
   });
 
   it('never overwrites a newer version, and reports the save as failed', () => {

@@ -23,10 +23,12 @@ interface ExerciseTopRowProps {
   onSkip?: () => void;
   /** In place of Skip, on a screen that is only left (Voice's range question). */
   onClose?: () => void;
+  /** In place of Skip, a quiet action with its own word (Voice: Skip, or Next after a miss). */
+  action?: { label: string; onClick: () => void } | null;
   /** The exercise answers the `N` key: said on Skip. */
   shortcut?: boolean;
   /** In a set: the question on screen and how many there are, drawn as marks in place of the score. */
-  set?: { question: number; total: number } | null;
+  set?: { question: number; total: number; /** What the marks count, when not questions. */ label?: string } | null;
   /** An open session: the score so far. */
   score?: SessionScore;
   /** Singing: the stars collected (`points` of `maxPoints`) are shown instead of the right answers. */
@@ -36,10 +38,10 @@ interface ExerciseTopRowProps {
 }
 
 /** The marks of a set: one per question, filled up to the one on screen. Named "Question n of 5". */
-function SetMarks({ question, total }: { question: number; total: number }) {
+function SetMarks({ question, total, label }: { question: number; total: number; label?: string }) {
   const { t } = useI18n();
   return (
-    <span role="img" aria-label={t('placement.ear.progress', { n: question, total })} className="flex gap-1.5">
+    <span role="img" aria-label={label ?? t('placement.ear.progress', { n: question, total })} className="flex max-w-full gap-1.5">
       {Array.from({ length: total }, (_, i) => (
         <span key={i} className={`h-3 w-7 rounded-full border max-[359px]:w-5 ${i < question ? 'border-accent-strong bg-accent-strong' : 'border-line bg-surface'}`} />
       ))}
@@ -51,7 +53,7 @@ function SetMarks({ question, total }: { question: number; total: number }) {
  * The one top row of every exercise, in place of the app's header: the way home (the logo), where the player is, and Skip.
  * Statistics and Settings stay out of an exercise. The hidden `<h1>` keeps the app's name on the page.
  */
-export default function ExerciseTopRow({ palette, onHome, onSkip, onClose, shortcut = false, set, score, stars = false, unscored = false }: ExerciseTopRowProps) {
+export default function ExerciseTopRow({ palette, onHome, onSkip, onClose, action, shortcut = false, set, score, stars = false, unscored = false }: ExerciseTopRowProps) {
   const { t, language } = useI18n();
   const pill = (content: ReactNode) => (
     <span className="relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm text-ink tabular-nums">{content}</span>
@@ -63,7 +65,7 @@ export default function ExerciseTopRow({ palette, onHome, onSkip, onClose, short
         <img src={logoSrc(palette)} alt="" className="size-10 rounded-xl" />
       </button>
       <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-        {set && <SetMarks question={set.question} total={set.total} />}
+        {set && <SetMarks {...set} />}
         {unscored ? (
           set ? <span className="text-xs leading-tight text-muted">{t('exercise.unscored')}</span> : pill(<span className="text-muted">{t('exercise.unscored')}</span>)
         ) : !set && score && pill(
@@ -84,15 +86,15 @@ export default function ExerciseTopRow({ palette, onHome, onSkip, onClose, short
           </>,
         )}
       </div>
-      {onSkip || onClose ? (
+      {onSkip || onClose || action ? (
         <button
           type="button"
-          onClick={onSkip ?? onClose}
+          onClick={action?.onClick ?? onSkip ?? onClose}
           aria-label={onSkip && t('exercise.skip')}
           aria-keyshortcuts={shortcut ? 'N' : undefined}
           className="min-h-11 min-w-11 shrink-0 rounded-chip px-2 text-[0.9375rem] text-muted transition-colors hover:bg-surface-2 hover:text-ink"
         >
-          {t(onSkip ? 'sing.skip' : 'common.close')}
+          {action?.label ?? t(onSkip ? 'sing.skip' : 'common.close')}
         </button>
       ) : (
         <span className="size-11 shrink-0" />

@@ -1,8 +1,23 @@
 import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
+import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
+import { HOLD_GOALS } from '../src/features/voice/logic/hold';
+import { holdNote } from '../src/features/voice/logic/notes';
+import { midiToFrequency } from '../src/shared/audio/midi';
+import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
-import { en, expectNoHorizontalOverflow, expectNotCovered, waitForAppFont } from './helpers';
+import { en, escapeRegExp, expectNoHorizontalOverflow, expectNotCovered, t, templatePattern, waitForAppFont } from './helpers';
 import { home } from './pages/home';
+
+/** A tenor who answered the range question. */
+const TENOR = { settings: { voices: ['T' as const], voiceSet: true }, voice: { rangeAnswered: true } };
+const NOTE = holdNote(VOICE_RANGES.T);
+const GOAL = HOLD_GOALS[0];
+/** The app moves on by itself: the note heard, the breath, and a turn as long as the goal. */
+const PHASE_TIMEOUT = { timeout: BREATHE_MS + GOAL * 1000 + 5000 };
+/** What the card of an exercise announces; the first status region is the "?" bubble's. */
+const announced = (page: Page) => page.getByRole('status').last();
+const holdTile = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(title)}`) });
 
 const historyLength = (page: Page) => page.evaluate(() => history.length);
 
@@ -47,6 +62,44 @@ test('Back goes from the range question to Voice, then to Training, and adds not
   expect(await historyLength(page)).toBeLessThanOrEqual(start + 2);
 });
 
+test('Hold a note lands on a real voice, an octave below too, and the day counts at the end', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  await holdTile(page, en['voice.hold.title']).click();
+  expect(await voice.liveTracks()).toBe(0);
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  for (const midi of [NOTE + 0.2, NOTE - 12]) {
+    await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
+    await voice.sing(midiToFrequency(midi));
+    await expect(announced(page)).toContainText(en['voice.hold.steady'], PHASE_TIMEOUT);
+    await voice.silence();
+    await page.getByRole('button', { name: en['exercise.next'] }).click();
+  }
+  await page.getByRole('button', { name: en['sing.skip'] }).click();
+  await expect(page.getByRole('heading', { name: en['voice.finished'] })).toBeFocused();
+  await expect(page.getByText(t.plural('voice.hold.done', 2))).toBeVisible();
+  await expect(page.getByText(t.plural('app.dayStreak', 1))).toBeVisible();
+  expect(await voice.liveTracks()).toBe(0);
+  await page.getByRole('button', { name: en['common.done'] }).click();
+  await expect(holdTile(page, en['voice.hold.title'])).toBeFocused();
+  await expect(home(page).header.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toBeVisible();
+});
+
+test('Back leaves Hold a note for the Voice home, with the microphone off', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  const h = home(page);
+  await h.tab(en['pager.voice']).click();
+  await holdTile(page, en['voice.hold.title']).click();
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  await expect(announced(page)).toHaveText(en['voice.listen']);
+  await page.goBack();
+  await expect(h.tab(en['pager.voice'])).toHaveAttribute('aria-selected', 'true');
+  await expect(holdTile(page, en['voice.hold.title'])).toBeFocused();
+  expect(await voice.liveTracks()).toBe(0);
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [568, 320]] as const) {
   test.describe(`Voice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -60,12 +113,22 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await waitForAppFont(page);
         await page.getByRole('tab', { name: tl('pager.voice') }).click();
         const panel = page.getByRole('tabpanel', { name: tl('pager.voice') });
-        const chip = panel.getByRole('button');
-        for (const part of [panel.getByText(tl('voice.rest')), chip]) {
+        const chip = panel.getByRole('button', { name: templatePattern('voice.range', false, language) });
+        const tile = holdTile(page, tl('voice.hold.title'));
+        for (const part of [panel.getByText(tl('voice.rest')), chip, tile]) {
           await expect(part).toBeInViewport({ ratio: 1 });
           await expectNotCovered(part);
         }
         await expectNoHorizontalOverflow(page);
+
+        await tile.click();
+        const start = page.getByRole('button', { name: tl('start.begin'), exact: true });
+        for (const part of [start, page.getByRole('heading', { name: tl('voice.hold.title') }), page.getByText(tl('voice.hold.task')), page.getByRole('button', { name: tl('help.open') })]) {
+          await expect(part).toBeInViewport({ ratio: 1 });
+          await expectNotCovered(part);
+        }
+        await expectNoHorizontalOverflow(page);
+        await page.getByRole('button', { name: tl('app.homeLabel') }).click();
         await chip.click();
 
         const next = page.getByRole('button', { name: tl('onboarding.next'), exact: true });
@@ -85,5 +148,59 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await expectNoHorizontalOverflow(page);
       });
     }
+
+    // German has the longest words.
+    test('Hold a note keeps its picture in place and its actions in view, from Ready to the ending', async ({ page, seed, voice }) => {
+      const tl = createT('de');
+      await seed({ ...TENOR, settings: { ...TENOR.settings, language: 'de' } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      await page.getByRole('tab', { name: tl('pager.voice') }).click();
+      await holdTile(page, tl('voice.hold.title')).click();
+      const button = (name: string) => page.getByRole('button', { name, exact: true });
+      const picture = page.getByRole('img', { name: templatePattern('voice.hold.notes', false, 'de') });
+      const place = await picture.boundingBox();
+      const turnMarks = (n: number) => page.getByRole('img', { name: tl('placement.voice.progress', { n, total: TURNS }) });
+      const fits = async (...parts: Locator[]) => {
+        for (const part of parts) {
+          await expect(part).toBeInViewport({ ratio: 1 });
+          await expectNotCovered(part);
+          // A tight line of text is a little taller than its box, a button never.
+          expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth && (el.tagName !== 'BUTTON' || el.scrollHeight <= el.clientHeight))).toBe(true);
+        }
+        for (const control of await page.getByRole('button').all()) {
+          const box = (await control.boundingBox())!;
+          expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        }
+        await expectNoHorizontalOverflow(page);
+      };
+      const inPlace = async () => expect(await picture.boundingBox()).toEqual(place);
+
+      await button(tl('start.begin')).click();
+      await expect(announced(page)).toHaveText(tl('voice.listen'));
+      await fits(turnMarks(1), button(tl('sing.skip')));
+      const [marks, skip] = [(await turnMarks(1).boundingBox())!, (await button(tl('sing.skip')).boundingBox())!];
+      expect(marks.x + marks.width).toBeLessThanOrEqual(skip.x);
+      await inPlace();
+      await expect(announced(page)).toHaveText(tl('voice.turn'), PHASE_TIMEOUT);
+      await inPlace();
+      // A semitone low, up to the goal.
+      await voice.sing(midiToFrequency(NOTE - 1));
+      await expect(announced(page)).toContainText(tl('voice.hold.low'), PHASE_TIMEOUT);
+      await voice.silence();
+      await fits(button(tl('sing.retry')), button(tl('sing.compareLabel')), button(tl('exercise.next')), announced(page));
+      const inBand = await announced(page).evaluate((el) => el.getBoundingClientRect().height <= el.parentElement!.clientHeight);
+      expect(inBand).toBe(true);
+      await inPlace();
+
+      await button(tl('exercise.next')).click();
+      await expect(announced(page)).toHaveText(tl('sing.noVoice'), PHASE_TIMEOUT);
+      await fits(button(tl('sing.retry')), page.getByText(tl('voice.closer')), button(tl('exercise.next')));
+      await inPlace();
+
+      await button(tl('exercise.next')).click();
+      await button(tl('sing.skip')).click();
+      await fits(button(tl('common.done')), button(tl('voice.again')), page.getByText(tl.plural('app.dayStreak', 1)), page.getByRole('heading', { name: tl('voice.finished') }));
+    });
   });
 }

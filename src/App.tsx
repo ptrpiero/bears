@@ -15,7 +15,7 @@ import { intervalName } from './core/i18n/labels';
 import { useDayStreak } from './shell/app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './shell/app/useSaveNotice';
 import { useFunctionalSing, useFunctionalStore, useFunctionalTraining, type FunctionalStore } from './features/functional';
-import { useRangeQuestion, useVoiceStore, voiceRange, type VoiceStore } from './features/voice';
+import { answerRange, useRangeQuestion, useVoiceScreen, useVoiceStore, voiceRange, type VoiceStore } from './features/voice';
 import { singingRange } from './core/music/logic/voices';
 import { practiceDays } from './core/intervals/logic/stats';
 import { usePersistentState, type PersistentState } from './core/storage/app/usePersistentState';
@@ -30,6 +30,7 @@ const FunctionalExercise = deferredView(() => import('./features/functional/comp
 const FunctionalSingExercise = deferredView(() => import('./features/functional/components/FunctionalSingExercise'));
 const VoiceHome = deferredView(() => import('./features/voice/components/VoiceHome'));
 const RangeQuestion = deferredView(() => import('./features/voice/components/RangeQuestion'));
+const VoiceScreen = deferredView(() => import('./features/voice/components/VoiceScreen'));
 
 /** App owns persistence, the home layout and the bridge between Intervals, Degrees (D18) and Voice. */
 export default function App({ entryLanguage }: { entryLanguage?: Language }) {
@@ -61,8 +62,9 @@ function AppContent({
   voice: VoiceStore;
 }) {
   const { settings, history } = store;
-  // One streak over the practised days of both domains: the header only ever sees day keys.
-  const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays]), [history, functional.practiceDays]);
+  // One streak over the practised days of every section: the header only ever sees day keys.
+  const voiceDays = voice.data.practiceDays;
+  const practicedDays = useMemo(() => new Set([...practiceDays(history), ...functional.practiceDays, ...voiceDays]), [history, functional.practiceDays, voiceDays]);
   const { t } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
   /** A visit to one setup step: the range from Settings, the voice at the first Start in Sing. */
@@ -98,8 +100,9 @@ function AppContent({
   const rangeQuestion = useRangeQuestion(range, (answer) => {
     // One range for the whole app: Training sings in it too.
     updateSettings({ ...answer, voiceSet: true });
-    voice.answerRange();
+    voice.update(answerRange);
   });
+  const voiceScreen = useVoiceScreen();
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
   const pianoReplay: PianoReplay | null =
@@ -114,11 +117,13 @@ function AppContent({
   const exerciseActive = round !== null || degreesRunning;
   const exitExercise = round ? goHome : degrees.round ? degrees.home : degreesSing.round ? degreesSing.home : null;
   /** A screen over the home. Over another section than Training it is one more step away: Back returns to the section first. */
-  const screenOpen = exerciseActive || visit !== null || rangeQuestion.open;
+  const voiceOpen = rangeQuestion.open || voiceScreen.screen !== null;
+  const screenOpen = exerciseActive || visit !== null || voiceOpen;
   useTrainingBack((activePage === TRAINING_PAGE ? 0 : 1) + (screenOpen ? 1 : 0), (depth) => {
     if (exitExercise) exitExercise();
     else if (visit) setVisit(null);
     else if (rangeQuestion.open) rangeQuestion.close();
+    else if (voiceScreen.screen) voiceScreen.close();
     if (depth === 0) setActivePage(TRAINING_PAGE);
   });
 
@@ -168,7 +173,7 @@ function AppContent({
       }`}
     >
       {/* An exercise has its own top row (`ExerciseTopRow`): the way home, the progress and Skip. */}
-      {!exerciseActive && !rangeQuestion.open && (
+      {!exerciseActive && !voiceOpen && (
         <Header
           palette={settings.palette}
           dayStreak={dayStreak}
@@ -265,6 +270,8 @@ function AppContent({
           />
         ) : rangeQuestion.open ? (
           <RangeQuestion settings={settings} onAnswer={rangeQuestion.answer} onClose={rangeQuestion.close} />
+        ) : voiceScreen.screen && range ? (
+          <VoiceScreen screen={voiceScreen.screen} settings={settings} range={range} store={voice} dayStreak={dayStreak} onPractised={markDay} onHome={voiceScreen.close} />
         ) : (
           <HomeScreen
             page={activePage}
@@ -280,7 +287,8 @@ function AppContent({
             )}
             viewsReady={viewsReady}
             training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
-            voice={<VoiceHome range={range} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} />}
+            voice={<VoiceHome range={range} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} tiles={voiceScreen.tiles}
+              onOpen={(screen) => rangeQuestion.withRange(() => voiceScreen.open(screen))} />}
             degrees={(
               <DegreesPage
                 data={functional.data}
@@ -304,7 +312,7 @@ function AppContent({
         )}
       </main>
 
-      <UpdateNotice hidden={exerciseActive || rangeQuestion.open} aboveBar={!onboarding && !exerciseActive} />
+      <UpdateNotice hidden={exerciseActive || voiceOpen} aboveBar={!onboarding && !exerciseActive} />
 
       {settingsOpen !== null && <Settings
         open={settingsOpen}

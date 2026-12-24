@@ -1,9 +1,10 @@
 import { LOCALE_METADATA } from '../localeMetadata';
-import type { Locale } from '../types';
+import type { StartupLocale } from '../types';
 
 /**
  * English: the default language (and the fallback for every unsupported browser language). Its
- * dictionary is the reference: its keys define `TranslationKey` for every other language.
+ * dictionary is the reference: its keys define `TranslationKey` for every other language. It is in the
+ * startup bundle, so the strings of some lazy views are apart, in `en.<views>.ts` (see `../CLAUDE.md`).
  */
 export const dictionary = {
   'app.title': 'Bears – Ear training for intervals, scale degrees and singing',
@@ -194,9 +195,6 @@ export const dictionary = {
   'level.n': 'Level {n}',
   'level.custom': 'Custom',
 
-  'settings.title': 'Settings',
-  'settings.look': 'Look',
-  'settings.close': 'Close settings',
   'app.dayStreak.one': '{n}-day streak',
   'app.dayStreak.other': '{n}-day streak',
 
@@ -312,43 +310,12 @@ export const dictionary = {
   'stats.resetAccept': 'Reset',
   'intervals.min': 'At least {n} intervals.',
   'intervals.title': 'Included intervals ({n})',
-  'settings.practice': 'Practice',
-  'settings.sound': 'Sound',
-  'settings.volume': 'Volume',
-  'settings.duration': 'Note length',
-  'settings.durationValue': '{value} s',
-  'settings.durationText': '{value} seconds',
-  'settings.timbre': 'Timbre',
-  'settings.testSound': 'Test sound',
   'themes.mode': 'Theme',
   'themes.colours': 'Colour',
   'palette.sky': 'Sky',
   'palette.lime': 'Kiwi',
   'palette.lemon': 'Lemonade',
   'palette.pink': 'Bubblegum',
-  'settings.install': 'Install app',
-  'settings.noteNames': 'Sharps and flats',
-  'settings.noteNamesHelp': 'C♯ and D♭ name the same pitch. Standard uses the usual spelling for each note.',
-  'settings.accidentalsAuto': 'Standard',
-  'settings.sharps': '♯ Sharps',
-  'settings.flats': '♭ Flats',
-  'settings.language': 'Language',
-  'settings.setup': 'Run setup again',
-  'privacy.open': 'Privacy',
-  'privacy.title': 'Privacy',
-  'privacy.close': 'Close privacy',
-  'privacy.none':
-    'No account, no cookies, no cross-site tracking.',
-  'privacy.storage':
-    'Settings, statistics and progress are saved only in this browser. “{reset}” clears statistics and progress; clearing the site’s data in the browser clears everything.',
-  'privacy.mic':
-    'Microphone audio is analysed on this device and is never saved or sent.',
-  'privacy.hosting':
-    'The hosting (Vercel) sees IP addresses and access logs, like any web server.',
-  'privacy.analytics':
-    'Vercel Web Analytics and Speed Insights count visits and measure loading speed. The data is anonymous (page, referring site, country, browser, system, device type, loading times), with no cookies and nothing that identifies you.',
-  'privacy.source':
-    'The source code is public:',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',
@@ -361,25 +328,7 @@ export const dictionary = {
   'practice.choose': 'Listen',
   'practice.sing': 'Sing',
   'settings.voiceRange': '{low}–{high}',
-  'settings.measure': 'Measure again',
-  'settings.singing': 'Singing',
-  'settings.tolerance': 'Singing tolerance',
-  'settings.toleranceAuto': 'By level',
-  'settings.toleranceManual': 'Manual',
-  'settings.toleranceHelp': 'Allowed pitch difference in cents. Automatic mode follows the singing level in Intervals and uses {n} cents in Custom and In key.',
   'settings.toleranceValue': '±{n} cents',
-  'settings.autoPlay': 'Play the question',
-  'settings.autoPlayOn': 'Right away',
-  'settings.autoPlayOff': 'On tap',
-  'settings.names': 'Interval names',
-  'settings.namesShort': 'Short',
-  'settings.namesFull': 'Full',
-  'settings.melodyCheck': 'Melody answer',
-  'settings.melodyCheckOff': 'Last note submits',
-  'settings.melodyCheckOn': 'Check button',
-  'settings.guide': 'Feedback',
-  'settings.guideOn': 'Guided',
-  'settings.guideOff': 'Unguided',
 
   'voice.S': 'S',
   'voice.A': 'A',
@@ -390,9 +339,6 @@ export const dictionary = {
   'voice.T.name': 'Tenor',
   'voice.B.name': 'Bass',
   'voice.mine': 'My range',
-  'voice.range': 'My range: {range}. Change',
-  'voice.set': 'Set your voice',
-  'voice.rest': 'Hoarse or sore? Rest today.',
 
   'sing.up': 'Up',
   'sing.down': 'Down',
@@ -486,6 +432,6 @@ export const dictionary = {
   'interval.P12.short': 'P12',
 };
 
-const en: Locale<'en'> = { ...LOCALE_METADATA.en, dictionary };
+const en: StartupLocale = { ...LOCALE_METADATA.en, dictionary };
 
 export default en;
