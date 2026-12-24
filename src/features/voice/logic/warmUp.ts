@@ -3,8 +3,9 @@
  * state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing here is graded.
  *
  * A step is a list of rounds and a round a list of cues, each with its length: one breath in and out, or a Listen and the
- * player's turn on the same notes or the same glide, with a rest where one is needed. The cues follow one another by themselves, on time whether or not a voice is heard. A pause stops the clock,
- * and Resume starts the round again: nobody can go on from the middle of a sound or of a breath.
+ * player's turn on the same notes or the same glide, with a rest where one is needed. The cues follow one another by
+ * themselves, on time whether or not a voice is heard. A pause stops the clock, and Resume starts the round again: nobody can
+ * go on from the middle of a sound or of a breath.
  */
 import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
 import type { NoteRange } from '../../../core/music/logic/voices';

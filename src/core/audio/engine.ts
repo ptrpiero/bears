@@ -4,7 +4,8 @@
  * all. `unlockAudio` must run inside a user gesture (mobile autoplay policy). Timbres are `sine`,
  * `triangle` and `piano` (the model in `piano.ts`, with fewer partials per note as polyphony grows,
  * to stay light on mobile). A note with a `slide` ignores them: it is one soft tone, a triangle (a sine is
- * nearly inaudible low on a phone), whose pitch moves. Engine unit tests use a fake context; end-to-end tests run Web Audio.
+ * nearly inaudible low on a phone), whose pitch moves. Engine unit tests use a fake context; end-to-end
+ * tests run Web Audio.
  *
  * `playSchedule` plays any set of overlapping notes (a cadence's chords, then the question note) with
  * one call; the caller builds the notes, the engine knows nothing about cadences. Its notes are voices
