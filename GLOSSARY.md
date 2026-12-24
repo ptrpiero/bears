@@ -18,7 +18,7 @@ _Avoid_: mode
 A note's place in a key, counted from the tonic, which is 1.
 
 **Mode**:
-Major or minor. Degrees only.
+Major or minor. Degrees, and the levels of Arpeggios in Voice.
 
 **Direction**:
 How the two notes of an interval are heard: ascending, descending or harmonic (together), or mixed as a setting. Intervals only, where code also calls the setting `mode`.
@@ -101,5 +101,5 @@ _Avoid_: level (that is for Arpeggios), target (that is the note)
 The note Hold a note asks for: near the middle of the range, or the one the player chose inside the safe range.
 
 **Successful day**:
-A day with a run of an exercise in which at least two of the three turns landed. After two, the next goal or level is offered.
+A day with a run of an exercise in which at least two of the three turns landed; three turns more after Higher are a run of their own. After two, the next goal or level is offered.
 _Avoid_: practice day (that one only needs the voice to be heard)

@@ -43,9 +43,9 @@ const ARPEGGIO_TIMEOUT = { timeout: 7000 + BREATHE_MS + 5000 };
 const SUNG_MS = 500;
 
 /** At Your turn, sings the arpeggio on `root` with each note `cents` away, and waits for its result. */
-async function singArpeggio(page: Page, voice: FakeVoice, root: number, turn: string, cents: readonly number[] = []): Promise<void> {
+async function singArpeggio(page: Page, voice: FakeVoice, root: number, turn: string, cents: readonly number[] = [], { degrees } = MAJOR): Promise<void> {
   await expect(announced(page)).toHaveText(turn, ARPEGGIO_TIMEOUT);
-  for (const [i, midi] of arpeggioNotes(root, MAJOR.degrees).entries()) {
+  for (const [i, midi] of arpeggioNotes(root, degrees).entries()) {
     await voice.sing(midiToFrequency(midi + (cents[i] ?? 0) / 100));
     await page.waitForTimeout(SUNG_MS);
   }
@@ -196,6 +196,25 @@ test('an arpeggio sung in tune lands through the real pitch detection, and the n
   await expect(announced(page)).toContainText(t('voice.arpeggio.lowAt', { n: 3, total: MAJOR.degrees.length }));
 });
 
+test('minor, chosen in the levels sheet, lands through the real pitch detection, and is still there after a reload', async ({ page, seed, voice }) => {
+  test.slow();
+  const level = (n: number, mode: 'major' | 'minor') => t('voice.arpeggio.level', { n, mode: en[`functional.mode.${mode}`] });
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  await holdTile(page, en['voice.arpeggio.title']).click();
+  await page.getByRole('button', { name: level(1, 'major') }).click();
+  await page.getByRole('dialog').getByRole('button', { name: level(2, 'minor') }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: level(2, 'minor') })).toBeFocused();
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  await singArpeggio(page, voice, ROOT, en['voice.turn'], [], ARPEGGIOS.minor);
+  await expect(announced(page)).toHaveText(en['voice.arpeggio.landed']);
+  await page.reload();
+  await home(page).tab(en['pager.voice']).click();
+  await expect(holdTile(page, en['voice.arpeggio.title'])).toContainText(t('voice.arpeggio.tile', { mode: en['functional.mode.minor'], n: 2 }));
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [568, 320]] as const) {
   test.describe(`Voice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
@@ -296,6 +315,47 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await showWhole(...(['voice.easyNote.lower', 'voice.easyNote.higher', 'voice.easyNote.listen', 'common.close'] as const).map((key) => inSheet(tl(key))));
         await inSheet(tl('common.close')).click();
         await expect(chip).toBeFocused();
+      });
+    }
+
+    for (const language of LANGUAGES) {
+      test(`${language}: the offer of minor and the levels sheet show whole, and the choice moves nothing`, async ({ page, seed }) => {
+        const tl = createT(language);
+        await seed({
+          settings: { ...TENOR.settings, language },
+          voice: { ...TENOR.voice, arpeggio: { level: 'major', successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
+        });
+        await page.goto('/');
+        await waitForAppFont(page);
+        await page.getByRole('tab', { name: tl('pager.voice') }).click();
+        const tile = holdTile(page, tl('voice.arpeggio.title'));
+        await tile.click();
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        const level = ({ level: n, mode }: (typeof ARPEGGIOS)['major']) => tl('voice.arpeggio.level', { n, mode: tl(`functional.mode.${mode}`) });
+        const picture = page.getByRole('img', { name: templatePattern('voice.arpeggio.notes', false, language) });
+
+        await expectFits(page, button(level(ARPEGGIOS.major)), page.getByText(tl('voice.arpeggio.offerMinor')), button(tl('voice.arpeggio.tryMinor')), button(tl('exercise.suggestionDismiss')));
+        await expect(button(tl('start.begin'))).toHaveCount(0);
+        const place = await picture.boundingBox();
+        await button(level(ARPEGGIOS.major)).click();
+        const sheet = page.getByRole('dialog', { name: tl('voice.arpeggio.title') });
+        const [major, minor] = [ARPEGGIOS.major, ARPEGGIOS.minor].map((arpeggio) => sheet.getByRole('button', { name: level(arpeggio) }));
+        // The dialog slides in.
+        await expect(minor!).toBeInViewport({ ratio: 1 });
+        await expectFits(page, major!, minor!, sheet.getByRole('button', { name: tl('common.close') }));
+        await minor!.click();
+
+        await expectFits(page, button(level(ARPEGGIOS.minor)), button(tl('start.begin')));
+        expect(await picture.boundingBox()).toEqual(place);
+        // The degree of the middle line stays clear of the notes and of the name under the lowest.
+        const degree = (await picture.getByText(language === 'it' ? '♭III' : '♭3', { exact: true }).boundingBox())!;
+        expect(degree.x).toBeGreaterThanOrEqual(place!.x);
+        const root = (await picture.getByText(noteName(ROOT, language), { exact: true }).boundingBox())!;
+        expect(degree.y + degree.height).toBeLessThanOrEqual(root.y);
+        await page.getByRole('button', { name: tl('app.homeLabel') }).click();
+        await expect(tile).toContainText(tl('voice.arpeggio.tile', { mode: tl('functional.mode.minor'), n: 2 }));
+        await expectNotCovered(tile);
+        await expectNoHorizontalOverflow(page);
       });
     }
 
