@@ -110,3 +110,17 @@ Each folder below has a `CLAUDE.md`, loaded when Claude Code works in it. A task
 - `src/landing/`: presentation pages, SEO
 - `src/test/`: component-test helpers
 - `e2e/`: end-to-end tests
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues (`ptrpiero/bears`), through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root, ADRs in `docs/decisions/` (not `docs/adr/`). See `docs/agents/domain.md`.
