@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { CheckIcon, CompareIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { PlayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, CompareIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import ActionButton from '../../../core/ui/components/ActionButton';
 import ExerciseColumns, { actionBarClass } from '../../../core/ui/components/ExerciseColumns';
 import ExerciseTopRow from '../../../core/ui/components/ExerciseTopRow';

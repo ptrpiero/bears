@@ -24,7 +24,8 @@ import {
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
 import { PRACTICES, type Practice } from '../../../core/settings/logic/settings';
 import ConfirmDialog from './ConfirmDialog';
-import { HeadphonesIcon, MicIcon, PlayIcon, StarIcon } from '../../../core/ui/components/icons';
+import { HeadphonesIcon, MicIcon, PlayIcon } from '../../../core/ui/components/icons';
+import { StarIcon } from '../../../core/ui/components/viewIcons';
 import Modal from '../../../core/ui/components/Modal';
 import { DIRECTIONS, type Direction } from '../../../core/intervals/logic/modes';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CheckIcon, ReplayIcon } from './icons';
+import { CheckIcon, ReplayIcon } from './viewIcons';
 
 /** What an answer turned out to be. `null` before it. */
 export interface Outcome {

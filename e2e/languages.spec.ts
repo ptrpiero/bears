@@ -1,14 +1,11 @@
 import type { Locator } from '@playwright/test';
-import { createT, LANGUAGES, type Language } from '../src/core/i18n/translations';
+import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
 import { intervalsForLevel, LEVEL_NUMBERS, MAX_LEVEL } from '../src/core/intervals/logic/levels';
 import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX } from '../src/core/singing/logic/singing';
 import { test, expect } from './fixtures';
 import { escapeRegExp, waitForAppFont } from './helpers';
 import { expectShapeAt } from './pages/home';
-
-/** The Voice label as drawn (V4HomeTabs): the fourth tab does not exist yet, so the check for its room adds it to the page. */
-const VOICE_LABEL: Record<Language, string> = { en: 'Voice', de: 'Stimme', es: 'Voz', fr: 'Voix', it: 'Voce', pt: 'Voz' };
 
 /** Tab labels cut short (they are `truncate`d: wider text ends in an ellipsis), and how far the tabs overflow the bar. */
 const tabRoom = (list: Locator) =>
@@ -23,34 +20,28 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   for (const language of LANGUAGES) {
-    test(`${language}: every tab is as wide as its label needs, also with a fourth one`, async ({ page, seed }) => {
+    test(`${language}: every tab is as wide as its label needs`, async ({ page, seed }) => {
       await seed({ settings: { language } });
       await page.goto('/');
       await waitForAppFont(page);
       const list = page.getByRole('tablist', { name: DICTIONARIES[language]['pager.label'] });
       const tabs = list.getByRole('tab');
-      await expect(tabs).toHaveCount(3);
+      await expect(tabs).toHaveCount(4);
       await expect.poll(() => tabRoom(list)).toEqual({ cut: [], overflow: 0 });
-      // The room around the label is the same in every tab: what is left in the bar is shared out. A tab at the least
-      // width of a control (44 px) has more.
+      // The room around the label (or the icon, wider than "Voz") is the same in every tab: what is left in the bar is
+      // shared out. A tab at the least width of a control (44 px) has more.
       const spare = await tabs.evaluateAll((els) =>
         els
           .filter((el) => el.getBoundingClientRect().width > 44.5)
           .map((el) => {
             const text = document.createRange();
             text.selectNodeContents(el.lastElementChild!);
-            return el.getBoundingClientRect().width - text.getBoundingClientRect().width;
+            const icon = (el.firstElementChild as HTMLElement).offsetWidth;
+            return el.getBoundingClientRect().width - Math.max(icon, text.getBoundingClientRect().width);
           }),
       );
       expect(Math.max(...spare) - Math.min(...spare)).toBeLessThanOrEqual(1);
 
-      await tabs.first().evaluate((training, label) => {
-        const voice = training.cloneNode(true) as HTMLElement;
-        voice.lastElementChild!.textContent = label;
-        training.after(voice);
-      }, VOICE_LABEL[language]);
-      await expect(tabs).toHaveCount(4);
-      expect(await tabRoom(list)).toEqual({ cut: [], overflow: 0 });
       for (const box of await tabs.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
         expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
       }
@@ -65,7 +56,7 @@ test.describe('home tabs in every language on a narrow phone (320 px)', () => {
       await expectShapeAt(list, 0);
       // Without snapping the pages stay where a finger would hold them.
       await scroller.evaluate((el) => el.style.setProperty('scroll-snap-type', 'none'));
-      for (const position of [0.25, 0.5, 1, 1.5, 2]) {
+      for (const position of [0.25, 0.5, 1, 1.5, 2, 3]) {
         await scroller.evaluate((el, position) => el.scrollTo({ left: position * el.clientWidth, behavior: 'instant' }), position);
         await expectShapeAt(list, position);
       }

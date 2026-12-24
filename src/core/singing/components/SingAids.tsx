@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { hintCostsStars, type RoundProgress } from '../logic/points';
-import { GuideIcon, MelodyIcon, StairsIcon } from '../../ui/components/icons';
+import { GuideIcon, MelodyIcon, StairsIcon } from '../../ui/components/viewIcons';
 import { choiceClass } from '../../ui/components/styles';
 
 /**

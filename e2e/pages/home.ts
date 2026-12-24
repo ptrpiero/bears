@@ -9,6 +9,7 @@ export function home(page: Page) {
     tab,
     panel,
     training: panel(en['pager.train']),
+    voice: panel(en['pager.voice']),
     tuner: panel(en['pager.tuner']),
     piano: panel(en['pager.piano']),
     degrees: panel(en['pager.train']),

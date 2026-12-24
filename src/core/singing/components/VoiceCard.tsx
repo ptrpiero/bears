@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { useI18n } from '../../i18n';
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, MicIcon } from '../../ui/components/icons';
+import { MicIcon } from '../../ui/components/icons';
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon } from '../../ui/components/viewIcons';
 import { cardClass } from '../../ui/components/styles';
 import { GuideLane, VoiceRing } from './SingFeedback';
 

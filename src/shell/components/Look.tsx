@@ -3,7 +3,7 @@ import { useI18n } from '../../core/i18n';
 import { PALETTES, type Palette } from '../../core/theme/logic/palettes';
 import type { Settings as SettingsT, ThemePreference } from '../../core/settings/logic/settings';
 import { THEME_CHOICES } from '../theme';
-import { AutoThemeIcon, CheckIcon, MoonIcon, SunIcon } from '../../core/ui/components/icons';
+import { AutoThemeIcon, CheckIcon, MoonIcon, SunIcon } from '../../core/ui/components/viewIcons';
 import Segmented from '../../core/ui/components/Segmented';
 import { SettingGroup, SettingRow } from './SettingRow';
 

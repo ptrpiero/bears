@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrameHandler, type RegisterFrameHandler } from '../../../core/singing/app/useMicFrames';
 import { useSingAttempt } from '../../../core/singing/app/useSingAttempt';
-import { DroneIcon } from '../../../core/ui/components/icons';
+import { DroneIcon } from '../../../core/ui/components/viewIcons';
 import ExerciseColumns from '../../../core/ui/components/ExerciseColumns';
 import ExerciseTopRow from '../../../core/ui/components/ExerciseTopRow';
 import { cardClass } from '../../../core/ui/components/styles';

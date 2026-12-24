@@ -3,7 +3,7 @@ import { useI18n } from '../../i18n';
 import RangeLabel from '../../music/components/RangeLabel';
 import { toggleVoice, VOICE_RANGES, VOICES } from '../../music/logic/voices';
 import type { Settings } from '../../settings/logic/settings';
-import { CheckIcon } from './icons';
+import { CheckIcon } from './viewIcons';
 import Modal from './Modal';
 import { choiceClass } from './styles';
 

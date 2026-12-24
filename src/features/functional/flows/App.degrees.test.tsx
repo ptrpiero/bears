@@ -18,6 +18,7 @@ describe('Degrees page of the home pager', () => {
     renderApp();
     expect(pagerTabs().map((tab) => tab.textContent)).toEqual([
       en['pager.train'],
+      en['pager.voice'],
       en['pager.tuner'],
       en['pager.piano'],
     ]);
@@ -53,7 +54,7 @@ describe('Degrees page of the home pager', () => {
     window.history.replaceState(null, '', '/?degrees=off&x=1');
     try {
       renderApp();
-      expect(pagerTabs()).toHaveLength(3);
+      expect(pagerTabs()).toHaveLength(4);
       expect(localStorage.getItem(key)).toBe(stored);
       expect(window.location.search).toBe('?degrees=off&x=1');
     } finally {
@@ -87,7 +88,7 @@ describe('Degrees page of the home pager', () => {
 
     it('Training, after browsing Piano and coming back', async () => {
       const { user } = renderApp();
-      swipeTo(2);
+      swipeTo(3);
       selected(en['pager.piano']);
       swipeTo(0);
       selected(en['pager.train']);
@@ -98,7 +99,7 @@ describe('Degrees page of the home pager', () => {
 
     it('Training, after browsing Piano and running the first setup again', async () => {
       const { user } = renderApp();
-      swipeTo(2);
+      swipeTo(3);
       selected(en['pager.piano']);
       await user.click(headerButton(en['app.settings']));
       await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.setup'] }));

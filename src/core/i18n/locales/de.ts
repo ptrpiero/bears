@@ -37,7 +37,7 @@ const dictionary: Dictionary = {
   'level.gap.accuracy': 'noch ein paar Treffer',
   'start.practice': 'Modus',
   'start.level': 'Stufe',
-  'start.voice': 'Stimme',
+  'start.voice': 'Stimmlage',
   'start.direction': 'Richtung',
   'start.direction.ascending': 'Auf',
   'start.direction.descending': 'Ab',
@@ -65,6 +65,7 @@ const dictionary: Dictionary = {
   'functional.kind.chord': 'Akkorde',
   'pager.piano': 'Klavier',
   'pager.train': 'Training',
+  'pager.voice': 'Stimme',
   'pager.intervals': 'Intervalle',
   'pager.tuner': 'Stimmgerät',
 
@@ -388,6 +389,9 @@ const dictionary: Dictionary = {
   'voice.T.name': 'Tenor',
   'voice.B.name': 'Bass',
   'voice.mine': 'Mein Umfang',
+  'voice.range': 'Mein Umfang: {range}. Ändern',
+  'voice.set': 'Stimme wählen',
+  'voice.rest': 'Heiser oder Halsschmerzen? Heute Pause.',
 
   'sing.up': 'Aufwärts',
   'sing.down': 'Abwärts',

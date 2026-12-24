@@ -4,6 +4,8 @@ import { sanitizeSettings, type Practice, type Settings } from '../core/settings
 import { saveAdaptive, saveSettings, saveStats } from '../core/storage/storage';
 import type { FunctionalData } from '../features/functional/logic/data';
 import { saveFunctional } from '../features/functional/storage';
+import { emptyVoiceData, type VoiceData } from '../features/voice/logic/data';
+import { saveVoice } from '../features/voice/storage';
 import { functionalData, type FunctionalSeed } from './functional';
 
 /** A fixed local noon (the fake `Date` of every test): statistics are grouped by local day. */
@@ -37,5 +39,12 @@ export function seedAdaptive(practice: Practice, items: readonly Item[]): Adapti
 export function seedFunctional(seed: FunctionalSeed = {}): FunctionalData {
   const data = functionalData(seed);
   saveFunctional(data);
+  return data;
+}
+
+/** Writes Voice's own data (whether its range question was answered) into its key. */
+export function seedVoice(patch: Partial<VoiceData>): VoiceData {
+  const data = { ...emptyVoiceData(), ...patch };
+  saveVoice(data);
   return data;
 }

@@ -97,7 +97,7 @@ they are in `core/audio/`; `context.ts`, `midi.ts`, `pitch.ts` and `piano.ts` ar
 | `tuner.ts` | `features/tuner/` | `core/singing/logic/` | `useVoiceMeters` and the range check also read it |
 | `usePersistentState` | `shell/` | `core/storage/app/` | `features/intervals/app/useIntervalTraining.ts` imports it |
 | `theme.ts` | `core/theme/` | `shell/` | Only `App.tsx` and `Look` import it; `palettes.ts` stays in `core/theme/logic/` (settings use it) |
-| `NoteText` | `core/ui/` | `features/onboarding/` | Only the range check and its sheet use it |
+| `NoteText` | `core/ui/` | `features/onboarding/` | Only the range check and its sheet use it (all three moved to `core/` when Voice needed the range check) |
 | `storage.ts` | split into `shared/storage/` and `core/storage/` | whole in `core/storage/` | The generic part uses two private helpers (`isRecord`, `defaultStorage`) that the app part also uses: splitting needs new exports, more than moving declarations |
 | `days`, `hold`, `announce` | `shared/logic/` | `shared/logic/` | As sketched: no imports, no app types |
 

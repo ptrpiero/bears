@@ -1,7 +1,8 @@
 import { useI18n } from '../../../core/i18n';
 import { micMessage } from '../../../core/singing/logic/mic';
 import { TUNER_IN_TUNE_CENTS, TUNER_RANGE_CENTS } from '../../../core/singing/logic/tuner';
-import { DroneIcon, FlagIcon, MicIcon, StopIcon } from '../../../core/ui/components/icons';
+import { MicIcon } from '../../../core/ui/components/icons';
+import { DroneIcon, FlagIcon, StopIcon } from '../../../core/ui/components/viewIcons';
 import { buttonClass, cardClass } from '../../../core/ui/components/styles';
 import Waveform from '../../../core/ui/components/Waveform';
 import { midiToFrequency } from '../../../shared/audio/midi';

@@ -38,7 +38,7 @@ const dictionary: Dictionary = {
   'level.gap.accuracy': 'encore quelques bonnes réponses',
   'start.practice': 'Mode',
   'start.level': 'Niveau',
-  'start.voice': 'Voix',
+  'start.voice': 'Type de voix',
   'start.direction': 'Sens',
   'start.direction.ascending': 'Monte',
   'start.direction.descending': 'Descend',
@@ -66,6 +66,7 @@ const dictionary: Dictionary = {
   'functional.kind.chord': 'Accords',
   'pager.piano': 'Piano',
   'pager.train': 'Entraînement',
+  'pager.voice': 'Voix',
   'pager.intervals': 'Intervalles',
   'pager.tuner': 'Accordeur',
 
@@ -390,6 +391,9 @@ const dictionary: Dictionary = {
   'voice.T.name': 'Ténor',
   'voice.B.name': 'Basse',
   'voice.mine': 'Mon étendue',
+  'voice.range': 'Mon étendue\u202f: {range}. Modifier',
+  'voice.set': 'Choisis ta voix',
+  'voice.rest': 'Voix enrouée ou mal de gorge\u202f? Repose-toi aujourd’hui.',
 
   'sing.up': 'En montant',
   'sing.down': 'En descendant',

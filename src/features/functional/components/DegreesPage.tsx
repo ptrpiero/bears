@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../../core/i18n';
 import type { Practice, Settings } from '../../../core/settings/logic/settings';
-import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/icons';
+import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/viewIcons';
 import OptionList from '../../../core/ui/components/OptionList';
 import { MicSupport, PracticeToggle, VoiceChip } from '../../../core/ui/components/PracticeChoice';
 import { SetupChip, SetupDetails } from '../../../core/ui/components/SetupDetails';
