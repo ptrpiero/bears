@@ -4,7 +4,8 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { dayKey } from '../../../shared/logic/days';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
-import { practisedOn } from '../logic/data';
+import { HOLD_GOALS, practisedOn, type VoiceData } from '../logic/data';
+import { afterRun, changeHold } from '../logic/growth';
 import HoldExercise from './HoldExercise';
 
 /** The screens that take the place of the Voice home, one per tile: App knows only this one. */
@@ -18,13 +19,18 @@ export default function VoiceScreen({ screen, settings, range, store, dayStreak,
   onPractised: (date: Date) => void;
   onHome: () => void;
 }) {
-  function practised(): void {
+  /** `also`: what else the exercise remembers of the day. */
+  function practised(also: (data: VoiceData, day: string) => VoiceData = (data) => data): void {
     const now = new Date();
-    store.update((data) => practisedOn(data, dayKey(now)));
+    const day = dayKey(now);
+    store.update((data) => also(practisedOn(data, day), day));
     onPractised(now);
   }
   const screens: Record<VoiceScreenId, () => React.ReactNode> = {
-    hold: () => <HoldExercise settings={settings} range={range} dayStreak={dayStreak} onPractised={practised} onHome={onHome} />,
+    hold: () => (
+      <HoldExercise settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
+        onPractised={(landed) => practised((data, day) => changeHold((hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
+    ),
   };
   return screens[screen]();
 }

@@ -4,25 +4,62 @@
  *
  * - `rangeAnswered`: the range question was answered in Voice.
  * - `practiceDays`: the local days (`YYYY-MM-DD`) an ending was reached with the voice heard, for the shared streak.
+ * - `easyNote`: the note chosen for Hold a note (MIDI), or null for the usual one. `easyNote` in `notes.ts` keeps it in the range.
+ * - `hold`: the goal of Hold a note (seconds) and the successful days towards the next (`growth.ts`).
  *
  * Validated field by field. A later field is added without a version bump: `sanitizeVoiceData` gives it its default.
  * A change is a function from data to data that returns the same object when there is nothing to save.
  */
 import { isValidDayKey } from '../../../shared/logic/days';
 
+/** The seconds to hold in Hold a note, in order. */
+export const HOLD_GOALS = [4, 7, 10] as const;
+export type HoldGoal = (typeof HOLD_GOALS)[number];
+
+/** Where the player is in an exercise that grows, and what counts towards the next offer. The rule is in `growth.ts`. */
+export interface Growth<L> {
+  /** The level or goal in use. */
+  level: L;
+  /** The successful days (`YYYY-MM-DD`) at this level since the last offer. */
+  successDays: readonly string[];
+  /** The last day counted by an offer that was answered with "Stay here": it does not count again. */
+  stayedOn: string | null;
+}
+
 export interface VoiceData {
   rangeAnswered: boolean;
   practiceDays: readonly string[];
+  easyNote: number | null;
+  hold: Growth<HoldGoal>;
+}
+
+export function firstGrowth<L>(levels: readonly L[]): Growth<L> {
+  return { level: levels[0]!, successDays: [], stayedOn: null };
 }
 
 export function emptyVoiceData(): VoiceData {
-  return { rangeAnswered: false, practiceDays: [] };
+  return { rangeAnswered: false, practiceDays: [], easyNote: null, hold: firstGrowth(HOLD_GOALS) };
+}
+
+const isDay = (raw: unknown): raw is string => typeof raw === 'string' && isValidDayKey(raw);
+const readDays = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter(isDay))] : []);
+
+/** Days at a level that is not known say nothing about the first one: all starts over. */
+export function sanitizeGrowth<L>(raw: unknown, levels: readonly L[]): Growth<L> {
+  const { level, successDays, stayedOn } = (raw ?? {}) as Partial<Record<keyof Growth<L>, unknown>>;
+  const known = levels.find((l) => l === level);
+  if (known === undefined) return firstGrowth(levels);
+  return { level: known, successDays: readDays(successDays), stayedOn: isDay(stayedOn) ? stayedOn : null };
 }
 
 export function sanitizeVoiceData(raw: unknown): VoiceData {
-  const { rangeAnswered, practiceDays } = (raw ?? {}) as Partial<Record<keyof VoiceData, unknown>>;
-  const days = Array.isArray(practiceDays) ? practiceDays.filter((day) => typeof day === 'string' && isValidDayKey(day)) : [];
-  return { rangeAnswered: rangeAnswered === true, practiceDays: [...new Set(days as string[])] };
+  const { rangeAnswered, practiceDays, easyNote, hold } = (raw ?? {}) as Partial<Record<keyof VoiceData, unknown>>;
+  return {
+    rangeAnswered: rangeAnswered === true,
+    practiceDays: readDays(practiceDays),
+    easyNote: Number.isInteger(easyNote) && (easyNote as number) >= 0 && (easyNote as number) <= 127 ? (easyNote as number) : null,
+    hold: sanitizeGrowth(hold, HOLD_GOALS),
+  };
 }
 
 export function answerRange(data: VoiceData): VoiceData {

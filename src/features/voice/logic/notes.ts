@@ -17,3 +17,10 @@ export function safeRange({ low, high }: NoteRange): NoteRange {
 export function holdNote({ low, high }: NoteRange): number {
   return low + Math.min(HOLD_ABOVE_LOWEST, Math.floor((high - low) / 2));
 }
+
+/** Hold's note: the one the player chose, brought back inside when the range has changed since, or the usual one. */
+export function easyNote(range: NoteRange, chosen: number | null): number {
+  if (chosen === null) return holdNote(range);
+  const { low, high } = safeRange(range);
+  return Math.min(high, Math.max(low, chosen));
+}

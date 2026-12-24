@@ -5,11 +5,11 @@ import { micMessage } from '../../../core/singing/logic/mic';
 import { midiToFrequency } from '../../../shared/audio/midi';
 import { homePage, renderApp, swipeTo } from '../../../test/app';
 import { engine } from '../../../test/audio';
-import { en, t } from '../../../test/i18n';
+import { en, spokenNoteName, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
 import { seedSettings, seedVoice } from '../../../test/seed';
+import { HOLD_GOALS } from '../logic/data';
 import { BREATHE_MS, TURNS } from '../logic/flow';
-import { HOLD_GOALS } from '../logic/hold';
 import { holdNote } from '../logic/notes';
 import { loadVoice } from '../storage';
 
@@ -223,6 +223,7 @@ describe('the microphone of a Voice exercise', () => {
     expect(screen.getByText(en['sing.micRequesting'])).toBeInTheDocument();
     expect(title()).toHaveFocus();
     noButton(en['start.begin']);
+    expect(button(t('voice.note', { note: spokenNoteName(NOTE) })).closest('[inert]'), 'no sheet can open over a turn').not.toBeNull();
     await user.click(button(en['voice.back']));
     expect(tile()).toHaveFocus();
     await mic.grant();

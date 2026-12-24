@@ -29,7 +29,7 @@ const BANDS = {
  * What does not depend on the exercise is all here: Pause while a turn runs, the Paused screen, the microphone's messages
  * with their ways on, and where the focus goes. The exercise gives the actions of Ready and of a result.
  */
-export default function ExerciseFrame({ palette, title, task, help, run, action, onHome, chip, result, mainRef, children, actions }: {
+export default function ExerciseFrame({ palette, title, task, help, run, action, onHome, chip, result, mainRef, offer = null, children, actions }: {
   palette: Palette;
   title: string;
   /** What to sing, in one line under the title. */
@@ -47,6 +47,8 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
   result?: ReactNode;
   /** The main button of a result, for the focus. */
   mainRef: RefObject<HTMLButtonElement | null>;
+  /** The level offered among the actions of Ready. Once it is answered its buttons are gone, and the title takes the focus. */
+  offer?: number | string | null;
   /** The card under the band. */
   children: ReactNode;
   /** The buttons of Ready and of a result. */
@@ -64,7 +66,7 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
   useEffect(() => {
     const wayOn = problemKind !== 'requesting' && (phase === 'result' || phase === 'paused' || problemKind !== undefined);
     (wayOn ? mainRef : titleRef).current?.focus();
-  }, [phase, turn, tries, problemKind, mainRef]);
+  }, [phase, turn, tries, problemKind, mainRef, offer]);
 
   const main = (label: string, icon: ReactNode, onClick: () => void) => (
     <button ref={mainRef} type="button" onClick={firstClick(onClick)} aria-describedby={message ? 'voice-problem' : undefined} className={`${mainButtonClass} w-full px-3 short-portrait:flex-[1.3]`}>
@@ -112,7 +114,8 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
           )}
         </div>
         <div className={`flex h-16 shrink-0 items-center justify-center px-3.5 text-center text-[1.3125rem] leading-[1.15] font-extrabold short-portrait:h-13 short-portrait:text-lg short-landscape:h-13 short-landscape:text-lg ${band?.className ?? ''}`}>
-          {chip}
+          {/* Nothing may open over an exercise that is about to start. */}
+          <div inert={problem?.kind === 'requesting'} className="contents">{chip}</div>
           <p role="status" className="flex items-center gap-2.5">
             {band && <><band.icon className="text-2xl" />{t(band.word)}</>}
             {result}

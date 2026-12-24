@@ -17,6 +17,9 @@ export interface DisplayNote {
   to: number;
 }
 
+/** More seconds than this do not fit under a note on the narrowest phone. */
+const MOST_NUMBERS = 7;
+
 /**
  * The one picture of every singing exercise: the notes to sing in blue, their names at the left edge, and the voice in
  * amber over them. `scale` stays the same for a whole exercise, so nothing moves from Ready to Result.
@@ -31,7 +34,7 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
   notes: readonly DisplayNote[];
   /** What the left edge says, once per pitch. */
   names: readonly { midi: number; name: string }[];
-  /** A long note: its centre line, and a number under each second. */
+  /** A long note: its centre line, and a number under each second (every other one when they are too many for a phone). */
   seconds?: number;
   /** The app is playing the notes: they are filled. */
   sounding?: boolean;
@@ -77,13 +80,13 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
                   </svg>
                 )}
                 <span className="absolute inset-x-0 top-full mt-2 text-[0.9375rem] leading-none text-muted tabular-nums">
-                  {Array.from({ length: seconds }, (_, n) => (
+                  {Array.from({ length: seconds }, (_, i) => i + 1).filter((n) => seconds <= MOST_NUMBERS || (seconds - n) % 2 === 0).map((n) => (
                     <span
                       key={n}
-                      style={n + 1 < seconds ? { left: `${((n + 1) / seconds) * 100}%` } : undefined}
-                      className={`absolute ${n + 1 < seconds ? '-translate-x-1/2' : 'right-1'}`}
+                      style={n < seconds ? { left: `${(n / seconds) * 100}%` } : undefined}
+                      className={`absolute ${n < seconds ? '-translate-x-1/2' : 'right-1'}`}
                     >
-                      {n + 1}
+                      {n}
                     </span>
                   ))}
                 </span>

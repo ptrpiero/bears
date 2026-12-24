@@ -1,7 +1,7 @@
 import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
+import { HOLD_GOALS } from '../src/features/voice/logic/data';
 import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
-import { HOLD_GOALS } from '../src/features/voice/logic/hold';
 import { holdNote } from '../src/features/voice/logic/notes';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import type { Locator } from '@playwright/test';
@@ -211,6 +211,52 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
           expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         }
         await expectNoHorizontalOverflow(page);
+      });
+    }
+
+    for (const language of LANGUAGES) {
+      test(`${language}: the next goal and the easy note show whole, and taking the goal moves nothing`, async ({ page, seed }) => {
+        const tl = createT(language);
+        const goal = HOLD_GOALS[2];
+        await seed({
+          settings: { ...TENOR.settings, language },
+          voice: { ...TENOR.voice, hold: { level: HOLD_GOALS[1], successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
+        });
+        await page.goto('/');
+        await waitForAppFont(page);
+        await page.getByRole('tab', { name: tl('pager.voice') }).click();
+        await holdTile(page, tl('voice.hold.title')).click();
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        const picture = page.getByRole('img', { name: templatePattern('voice.hold.notes', false, language) });
+        const showWhole = async (...controls: Locator[]) => {
+          for (const control of controls) {
+            await expect(control).toBeInViewport({ ratio: 1 });
+            await expectNotCovered(control);
+            expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+            expect(await control.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+          }
+          await expectNoHorizontalOverflow(page);
+        };
+
+        const chip = page.getByRole('button', { name: templatePattern('voice.note', false, language) });
+        const accept = button(tl('voice.hold.tryGoal', { n: goal }));
+        await showWhole(chip, accept, button(tl('exercise.suggestionDismiss')));
+        await expect(page.getByText(tl('voice.hold.offer', { n: goal }))).toBeInViewport({ ratio: 1 });
+        await expect(button(tl('start.begin'))).toHaveCount(0);
+        const place = await picture.boundingBox();
+        await accept.click();
+        await showWhole(button(tl('start.begin')));
+        expect(await picture.boundingBox()).toEqual(place);
+        const numbers = await Promise.all((await picture.getByText(/^\d+$/).all()).map(async (number) => (await number.boundingBox())!));
+        expect(numbers.length).toBeGreaterThan(1);
+        numbers.slice(1).forEach((number, i) => expect(number.x).toBeGreaterThan(numbers[i]!.x + numbers[i]!.width));
+
+        await chip.click();
+        const sheet = page.getByRole('dialog', { name: tl('voice.easyNote') });
+        const inSheet = (name: string) => sheet.getByRole('button', { name, exact: true });
+        await showWhole(...(['voice.easyNote.lower', 'voice.easyNote.higher', 'voice.easyNote.listen', 'common.close'] as const).map((key) => inSheet(tl(key))));
+        await inSheet(tl('common.close')).click();
+        await expect(chip).toBeFocused();
       });
     }
 
