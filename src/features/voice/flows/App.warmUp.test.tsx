@@ -25,6 +25,8 @@ const button = (name: string) => screen.getByRole('button', { name });
 const noButton = (name: string) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
 const card = () => within(homePage(en['pager.voice'])).getByRole('region', { name: en['voice.warmUp'] });
 const start = () => within(card()).getByRole('button', { name: en['start.begin'] });
+/** What Start becomes once the warm-up is done. */
+const again = () => within(card()).getByRole('button', { name: en['voice.again'] });
 const heading = (name: string) => screen.getByRole('heading', { name });
 const said = (text: string) => expect(screen.getAllByRole('status').some((region) => region.textContent === text), text).toBe(true);
 const notSaid = (text: string) => expect(screen.queryAllByRole('status').some((region) => region.textContent === text), text).toBe(false);
@@ -145,7 +147,7 @@ describe('a warm-up', () => {
     // More than two minutes of frames.
   }, 20_000);
 
-  it('with steps skipped, says how many were done; Done goes back to its Start', async () => {
+  it('with steps skipped, says how many were done; Done goes back to its card', async () => {
     const user = await startWarmUp();
     await tap(user, button(en['sing.skip']));
     onStep('hum');
@@ -157,7 +159,7 @@ describe('a warm-up', () => {
     expect(screen.getByText(t.plural('app.dayStreak', 1))).toBeInTheDocument();
     expect(button(en['voice.hold.title'])).toBeInTheDocument();
     await user.click(button(en['common.done']));
-    expect(start()).toHaveFocus();
+    expect(again()).toHaveFocus();
   });
 
   it('goes home without an ending when every step is skipped', async () => {
@@ -184,7 +186,7 @@ describe('a warm-up', () => {
     noButton(en['voice.hold.title']);
     expect(loadVoice().practiceDays).toEqual([]);
     await user.click(button(en['common.done']));
-    expect(start()).toHaveFocus();
+    expect(again()).toHaveFocus();
   });
 
   it('sings the scale at one height in a narrow range', async () => {

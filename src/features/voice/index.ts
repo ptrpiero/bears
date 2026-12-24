@@ -5,5 +5,5 @@
 export { useRangeQuestion } from './app/useRangeQuestion';
 export { useVoiceScreen } from './app/useVoiceScreen';
 export { useVoiceStore, type VoiceStore } from './app/useVoiceStore';
-export { answerRange } from './logic/data';
+export { answerRange, hasProgress, resetProgress } from './logic/data';
 export { voiceRange } from './logic/range';

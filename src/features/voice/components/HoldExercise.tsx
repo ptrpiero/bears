@@ -35,13 +35,13 @@ const LINE_REACH = 2.1;
 const view = ({ samples, result }: Flow<HoldVerdict>, goalMs: number): Window => timeInView(samples, goalMs, result?.heard ? result.verdict.start : undefined);
 
 /** Hold a note: one easy note, as steady as possible, for the goal's seconds; three turns. The next goal is offered on Ready. */
-export default function HoldExercise({ settings, range, store: { data, update }, dayStreak, onPractised, onHome }: {
+export default function HoldExercise({ settings, range, store: { data, update }, dayStreak, onEnding, onHome }: {
   settings: Settings;
   range: NoteRange;
   store: VoiceStore;
   dayStreak: number;
-  /** The ending was reached with the voice heard: the day counts. `landed`: per turn. */
-  onPractised: (landed: readonly boolean[]) => void;
+  /** The ending was reached: whether the voice was heard, and the turns landed. */
+  onEnding: (heard: boolean, landed: readonly boolean[]) => void;
   onHome: () => void;
 }) {
   const { t, noteName, spokenNoteName } = useI18n();
@@ -67,9 +67,7 @@ export default function HoldExercise({ settings, range, store: { data, update },
       drawing.current?.draw([voiceLine(drawn(now.samples), scale, view(now, goalMs))], now.phase === 'sing');
       if (live.current) live.current.textContent = t('voice.seconds', { n: Math.min(goal, Math.floor(heldMs(now.samples) / 1000)) });
     },
-    onEnding(ended) {
-      if (ended.heard) onPractised(ended.landed);
-    },
+    onEnding: ({ heard, landed }) => onEnding(heard, landed),
   });
   const { flow, start, retry, next, again } = run;
   const { phase, result } = flow;

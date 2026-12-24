@@ -47,6 +47,8 @@ interface StatsProps {
    * visible when only functional data exist.
    */
   functional: { hasData: boolean; practice: Practice; content: (practice: Practice) => ReactNode };
+  /** Voice has days to clear: nothing here shows them, but the reset clears them too. */
+  hasVoiceData?: boolean;
   /** Starts a set on the pair mixed up most. */
   onPractisePair: (pair: readonly [IntervalId, IntervalId]) => void;
   onReset: () => void;
@@ -61,8 +63,8 @@ interface StatsProps {
  * The intervals section is, per practice: totals and the most in a day; in Listen, what to do next (the pair mixed up
  * most, to practise) and the latest answers against the ones before them at the same level (`levelTrend`); then the
  * 30-day chart of points (`GrowthChart` of `statsParts.tsx`) and the score per interval with its sample and an optional
- * direction filter. The reset button shows when either domain has data and sits behind `ConfirmDialog`; it clears
- * statistics and adaptive scores, never the settings.
+ * direction filter. The reset button shows when either domain or Voice has data and sits behind `ConfirmDialog`; it
+ * clears statistics, adaptive scores and Voice's days, never the settings.
  */
 export default function Stats({
   openedAt,
@@ -70,6 +72,7 @@ export default function Stats({
   practice: initialPractice,
   initialDomain = 'degrees',
   functional,
+  hasVoiceData = false,
   onPractisePair,
   onReset,
   onClose,
@@ -274,7 +277,7 @@ export default function Stats({
 
             <div className="flex flex-col items-center text-center">
               <p className="text-xs text-muted">{t('stats.local')}</p>
-              {(!empty || functional.hasData) && (
+              {(!empty || functional.hasData || hasVoiceData) && (
                 <button
                   type="button"
                   onClick={() => setConfirming(true)}

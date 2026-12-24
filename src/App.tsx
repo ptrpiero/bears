@@ -15,7 +15,7 @@ import { intervalName } from './core/i18n/labels';
 import { useDayStreak } from './shell/app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './shell/app/useSaveNotice';
 import { useFunctionalSing, useFunctionalStore, useFunctionalTraining, type FunctionalStore } from './features/functional';
-import { answerRange, useRangeQuestion, useVoiceScreen, useVoiceStore, voiceRange, type VoiceStore } from './features/voice';
+import { answerRange, hasProgress, resetProgress, useRangeQuestion, useVoiceScreen, useVoiceStore, voiceRange, type VoiceStore } from './features/voice';
 import { singingRange } from './core/music/logic/voices';
 import { practiceDays } from './core/intervals/logic/stats';
 import { usePersistentState, type PersistentState } from './core/storage/app/usePersistentState';
@@ -76,7 +76,7 @@ function AppContent({
   const installation = useInstallPrompt();
   const [activePage, setActivePage] = useState(TRAINING_PAGE);
   const domain = settings.trainingDomain;
-  const { dayStreak, streakGrew, flamePopped, markDay } = useDayStreak(practicedDays);
+  const { today, dayStreak, streakGrew, flamePopped, markDay } = useDayStreak(practicedDays);
   // A functional round or sung round counts for the streak the moment it is recorded, like an interval result.
   const degreesStore: FunctionalStore = {
     ...functional,
@@ -287,7 +287,7 @@ function AppContent({
             )}
             viewsReady={viewsReady}
             training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
-            voice={<VoiceHome range={range} arpeggio={voice.data.arpeggio.level} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} openers={voiceScreen.openers}
+            voice={<VoiceHome range={range} arpeggio={voice.data.arpeggio.level} done={voice.data.done} today={today} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} openers={voiceScreen.openers}
               onOpen={(screen) => rangeQuestion.withRange(() => voiceScreen.open(screen))} />}
             degrees={(
               <DegreesPage
@@ -338,6 +338,7 @@ function AppContent({
           practice: functional.practice,
           content: (practice) => <FunctionalStats data={functional.data} practice={practice} today={statsOpenedAt ?? new Date(0)} />,
         }}
+        hasVoiceData={hasProgress(voice.data)}
         onPractisePair={(pair) => {
           setStatsOpenedAt(null);
           setActivePage(TRAINING_PAGE);
@@ -345,10 +346,11 @@ function AppContent({
           training.startSet(pair);
         }}
         onReset={() => {
-          // Both domains' data; the functional level is kept.
+          // The data of every section; the levels and what else was chosen are kept.
           training.clearReviewQueue();
           store.resetStats();
           functional.resetProgress();
+          voice.update(resetProgress);
         }}
         onClose={() => setStatsOpenedAt(null)}
       />}
