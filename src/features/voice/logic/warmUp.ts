@@ -41,8 +41,10 @@ const SIREN_REST_MS = 3000;
 export const SCALE: readonly DegreeId[] = ['1', '2', '3', '4', '5', '4', '3', '2', '1'];
 /** Semitones above the start note, one per scale. */
 const SCALE_CLIMB = [0, 1, 2, 1, 0];
-/** One note of the scale: two for each beat at ♩ = 88, so that five of them, heard and sung, leave time to breathe. */
-export const SCALE_NOTE_MS = 60_000 / 88 / 2;
+/** The scale's beats in a minute, so that five scales, heard and sung, leave time to breathe. */
+const SCALE_TEMPO = 88;
+/** One note of the scale: two for each beat. */
+export const SCALE_NOTE_MS = 60_000 / SCALE_TEMPO / 2;
 const SCALE_LISTEN_MS = 4500;
 const SCALE_SING_MS = 7500;
 /** Silence between two notes of the scale (s). */

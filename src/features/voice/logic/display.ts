@@ -3,7 +3,7 @@
  * of an exercise is fixed, so that the notes keep their place and size from Ready to Result.
  */
 import { lastVoicedTime, median, type Sample } from '../../../core/singing/logic/attempt';
-import { PATTERN_SPAN } from './notes';
+import { MIDDLE_C, PATTERN_SPAN } from './notes';
 
 /** The pitches in view: the one at the top edge (fractional MIDI), and how many semitones there are below it. */
 export interface Scale {
@@ -71,5 +71,5 @@ export function patternScale(root: number): Scale {
 /** A voice with no note to sing stays in the middle, an octave in view, by the pitch it began on. */
 export function freeScale(samples: readonly Sample[]): Scale {
   const voiced = samples.flatMap(({ midi }) => midi ?? []).slice(0, FIRST_READINGS);
-  return { top: (voiced.length > 0 ? median(voiced) : 60) + 6, semitones: 12 };
+  return { top: (voiced.length > 0 ? median(voiced) : MIDDLE_C) + 6, semitones: 12 };
 }

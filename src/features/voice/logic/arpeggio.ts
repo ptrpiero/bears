@@ -11,13 +11,19 @@ import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degre
 import type { ArpeggioLevel } from './data';
 import { voiceLine, type Line, type Scale } from './display';
 import { TURNS, type Flow, type TurnRules } from './flow';
+import type { TimedNote } from './warmUp';
 
 /** How far (cents) a note may be from its pitch, whatever the tolerance setting. */
 export const TUNE_CENTS = 35;
 /** With more notes off than this, no single one is named. */
 const MOST_OFF = 2;
-/** The guide's beat (ms): ♩ = 60. */
-export const BEAT_MS = 1000;
+/** The guide's beats in a minute. */
+const TEMPO = 60;
+const BEAT_MS = 60_000 / TEMPO;
+/** Compare is heard at twice the pace, with a rest of one of its beats between the two. */
+const COMPARE_BEAT_MS = BEAT_MS / 2;
+/** Silence between two notes heard (s). */
+const GAP_S = 0.08;
 /** A new pitch counts as the next note, while it is sung, after this long (ms): less may be a slip. */
 const SETTLE_MS = 100;
 /** Octaves tried in each direction. */
@@ -39,6 +45,19 @@ export const ARPEGGIOS: Readonly<Record<ArpeggioLevel, Arpeggio>> = {
 /** The notes in time, in beats: one each, and two for the last. */
 export function inTime(notes: readonly number[]): { midi: number; at: number; beats: number }[] {
   return notes.map((midi, at) => ({ midi, at, beats: at === notes.length - 1 ? 2 : 1 }));
+}
+
+/** The notes to hear, one after the other, from `from` (in beats). */
+const heard = (notes: readonly number[], beatMs: number, from = 0): TimedNote[] =>
+  inTime(notes).map(({ midi, at, beats }) => ({ midi, at: ((from + at) * beatMs) / 1000, duration: (beats * beatMs) / 1000 - GAP_S }));
+
+/** What Listen plays. */
+export const guide = (notes: readonly number[]): TimedNote[] => heard(notes, BEAT_MS);
+
+/** What Compare plays: the pitches sung, then the right notes. */
+export function comparison(sung: readonly number[], notes: readonly number[]): TimedNote[] {
+  const { at, beats } = inTime(sung).at(-1)!;
+  return [...heard(sung, COMPARE_BEAT_MS), ...heard(notes, COMPARE_BEAT_MS, at + beats + 1)];
 }
 
 export function arpeggioNotes(root: number, degrees: readonly DegreeId[]): number[] {

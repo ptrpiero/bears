@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Sample } from '../../../core/singing/logic/attempt';
-import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, ARPEGGIOS, climbed, inTime, type ArpeggioVerdict } from './arpeggio';
+import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, ARPEGGIOS, climbed, comparison, guide, inTime, type ArpeggioVerdict } from './arpeggio';
 import { initialFlow, type Flow } from './flow';
+import type { TimedNote } from './warmUp';
 
 const ROOT = 52;
 const MAJOR = ARPEGGIOS.major;
@@ -166,5 +167,15 @@ describe('the turns of an arpeggio', () => {
     expect(inTime(NOTES)).toEqual([
       { midi: 52, at: 0, beats: 1 }, { midi: 56, at: 1, beats: 1 }, { midi: 59, at: 2, beats: 1 }, { midi: 56, at: 3, beats: 1 }, { midi: 52, at: 4, beats: 2 },
     ]);
+  });
+
+  it('is heard at ♩ = 60 with a little silence between two notes, and compared twice as fast after a rest of one beat', () => {
+    const pace = (notes: readonly TimedNote[]) => notes.map(({ at }) => at);
+    expect(guide(NOTES).map(({ midi }) => midi)).toEqual(NOTES);
+    expect(pace(guide(NOTES))).toEqual([0, 1, 2, 3, 4]);
+    expect(guide(NOTES).map(({ duration }) => duration.toFixed(2))).toEqual(['0.92', '0.92', '0.92', '0.92', '1.92']);
+    const sung = NOTES.map((midi) => midi + 0.4);
+    expect(comparison(sung, NOTES).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
+    expect(pace(comparison(sung, NOTES))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
   });
 });
