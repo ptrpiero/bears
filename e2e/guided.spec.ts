@@ -4,7 +4,13 @@ import { test, expect, type Page } from './fixtures';
 import { en, expectNoHorizontalOverflow, expectNotCovered, t, templatePattern, waitForAppFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
+import { VOICE_RANGES } from '../src/core/music/logic/voices';
 import { SET_SIZE } from '../src/features/intervals/logic/set';
+import { HOLD_GOALS } from '../src/features/voice/logic/data';
+import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
+import { holdNote } from '../src/features/voice/logic/notes';
+import { WARM_UP_STEPS } from '../src/features/voice/logic/warmUp';
+import { midiToFrequency } from '../src/shared/audio/midi';
 
 /**
  * The guided parts at the three sizes of the UX review (#24): the smallest phone, a common one and a phone turned sideways.
@@ -40,11 +46,90 @@ function startShows(): void {
   }
 }
 
+/** Voice as a new player finds it, from its tab to the ending of an exercise and of the warm-up. */
+function voiceGuides(language: Language): void {
+  const tl = createT(language);
+  const note = holdNote(VOICE_RANGES.T);
+  const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+  /** The page is as wide as the screen, and these can be tapped now. */
+  async function next(page: Page, ...names: string[]): Promise<void> {
+    await expect(button(page, names[0]!)).toBeVisible({ timeout: BREATHE_MS + HOLD_GOALS[0] * 1000 + 5000 });
+    await expectReachable(...names.map((name) => button(page, name)));
+    await expectNoHorizontalOverflow(page);
+  }
+  async function openVoice(page: Page): Promise<Locator> {
+    await page.goto('/');
+    await waitForAppFont(page);
+    await page.getByRole('tab', { name: tl('pager.voice') }).click();
+    return page.getByRole('tabpanel', { name: tl('pager.voice') });
+  }
+
+  test(`${language}, Voice: from the first tap to the end of Hold a note`, async ({ page, seed, voice }) => {
+    test.slow();
+    await seed({ settings: { language } });
+    const panel = await openVoice(page);
+    await expectReachable(panel.getByRole('button', { name: tl('start.begin'), exact: true }));
+    await panel.getByRole('button', { name: new RegExp(`^${tl('voice.hold.title')}`) }).click();
+
+    await page.getByRole('radio', { name: new RegExp(tl('voice.T.name')) }).locator('..').click();
+    await next(page, tl('onboarding.next'));
+    await button(page, tl('onboarding.next')).click();
+    await next(page, tl('start.begin'));
+    await button(page, tl('start.begin')).click();
+    await next(page, tl('voice.pause'), tl('sing.skip'));
+
+    // A semitone low: what to do about it.
+    await expect(page.getByRole('status').last()).toHaveText(tl('voice.turn'), { timeout: BREATHE_MS + 5000 });
+    await voice.sing(midiToFrequency(note - 1));
+    await next(page, tl('sing.retry'), tl('sing.compareLabel'), tl('exercise.next'));
+    await voice.silence();
+    await button(page, tl('exercise.next')).click();
+    // In tune: on to the next.
+    await expect(page.getByRole('status').last()).toHaveText(tl('voice.turn'), { timeout: BREATHE_MS + 5000 });
+    await voice.sing(midiToFrequency(note));
+    await next(page, tl('exercise.next'), tl('voice.again'));
+    await voice.silence();
+    await button(page, tl('exercise.next')).click();
+    for (let turn = 3; turn <= TURNS; turn++) await button(page, tl('sing.skip')).click();
+    await expect(page.getByRole('heading', { name: tl('voice.finished') })).toBeFocused();
+    await next(page, tl('common.done'), tl('voice.again'));
+  });
+
+  test(`${language}, Voice: the warm-up, from Start to what comes after it`, async ({ page, seed, voice }) => {
+    // Its clock is real: an ending needs a finished step, and the first one takes half a minute.
+    test.setTimeout(WARM_UP_STEPS[0]!.ms + 60_000);
+    await seed({ settings: { language, voices: ['T'], voiceSet: true }, voice: { rangeAnswered: true } });
+    await (await openVoice(page)).getByRole('button', { name: tl('start.begin'), exact: true }).click();
+    await next(page, tl('voice.pause'), tl('sing.skip'));
+    await expect(page.getByRole('heading', { name: tl('voice.warmUp.hum'), exact: true })).toBeVisible({ timeout: WARM_UP_STEPS[0]!.ms + 5000 });
+    // The hint goes once the voice was heard for long enough to count.
+    const says = (text: string) => page.getByRole('status').getByText(text, { exact: true });
+    await expect(says(tl('voice.takeTime'))).toBeVisible();
+    await voice.sing(midiToFrequency(note));
+    await expect(says(tl('voice.turn'))).toBeVisible();
+    await next(page, tl('voice.pause'), tl('sing.skip'));
+    await button(page, tl('voice.pause')).click();
+    await next(page, tl('voice.resume'), tl('voice.warmUp.end'));
+    await button(page, tl('voice.warmUp.end')).click();
+    await expect(page.getByRole('heading', { name: tl('voice.warmUp.part') })).toBeFocused();
+    await expect(page.getByText(tl.plural('app.dayStreak', 1))).toBeInViewport({ ratio: 1 });
+    await next(page, tl('voice.hold.title'), tl('common.done'));
+
+    // Back on the home, the exercise that comes next is the one to start.
+    await button(page, tl('common.done')).click();
+    await expectReachable(page.getByRole('region', { name: tl('voice.hold.title') }).getByRole('button', { name: tl('start.begin'), exact: true }));
+    await expectNoHorizontalOverflow(page);
+  });
+}
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
   test.describe(`guided practice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
 
     startShows();
+    voiceGuides('en');
+    // The longest words.
+    voiceGuides('de');
 
     test('a miss shows what to do next; a full set ends in its recap', async ({ page, seed }) => {
       await seed({ settings: { level: 1, autoPlay: false } });
