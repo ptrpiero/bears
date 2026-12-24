@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VOICE_RANGES } from '../../../core/music/logic/voices';
-import { holdNote, safeRange } from './notes';
+import { easyNote, holdNote, safeRange } from './notes';
 
 describe('the notes of a range', () => {
   // The spec's table (#296): safe range and Hold's note of each voice type.
@@ -24,5 +24,12 @@ describe('the notes of a range', () => {
       expect(note, `span ${span}`).toBeLessThanOrEqual(safe.high);
       expect(note, `span ${span}`).toBeLessThanOrEqual(range.low + span / 2);
     }
+  });
+
+  it('keeps the chosen easy note, brought back inside when the range changes', () => {
+    expect(easyNote(VOICE_RANGES.T, null)).toBe(57);
+    expect(easyNote(VOICE_RANGES.T, 60)).toBe(60);
+    expect(easyNote(VOICE_RANGES.S, 60)).toBe(62);
+    expect(easyNote(VOICE_RANGES.B, 65)).toBe(60);
   });
 });

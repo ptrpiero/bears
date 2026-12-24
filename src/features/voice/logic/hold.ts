@@ -5,6 +5,7 @@
  */
 import { median, type Sample } from '../../../core/singing/logic/attempt';
 import { foldCents } from '../../../core/singing/logic/singing';
+import type { HoldGoal } from './data';
 import type { TurnRules } from './flow';
 
 /** How far (cents) the voice may be from its own reference, and the reference from the target. */
@@ -15,10 +16,6 @@ const REFERENCE_MS = 500;
 const GAP_MS = 200;
 /** How much of its end a slide is compared by. */
 const SLIDE_END_MS = 500;
-
-/** The seconds to hold, in order. */
-export const HOLD_GOALS = [4, 7, 10] as const;
-export type HoldGoal = (typeof HOLD_GOALS)[number];
 
 export interface HoldVerdict {
   /** `steady`: landed. `low`/`high`: steady, off the target. `down`/`up`: the voice slid away. `short`: it stopped. */

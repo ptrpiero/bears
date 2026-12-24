@@ -12,7 +12,9 @@ const stored = (data: unknown, version: unknown = VOICE_VERSION) => JSON.stringi
 describe('the Voice key', () => {
   it('is named like the other keys and starts unanswered', () => {
     expect(VOICE_KEY).toBe('ear-training-intervalli:voice');
-    expect(loadVoice(memory())).toEqual({ rangeAnswered: false, practiceDays: [] });
+    expect(loadVoice(memory())).toEqual({
+      rangeAnswered: false, practiceDays: [], easyNote: null, hold: { level: 4, successDays: [], stayedOn: null },
+    });
   });
 
   it('keeps the days practised, each once', () => {
@@ -24,9 +26,20 @@ describe('the Voice key', () => {
   });
 
   it('reads data saved before there were practice days, and drops days that do not exist', () => {
-    expect(loadVoice(memory(stored({ rangeAnswered: true })))).toEqual({ rangeAnswered: true, practiceDays: [] });
+    expect(loadVoice(memory(stored({ rangeAnswered: true })))).toEqual({ ...emptyVoiceData(), rangeAnswered: true });
     expect(loadVoice(memory(stored({ practiceDays: ['2026-06-15', '2026-02-30', 7, '2026-06-15'] }))).practiceDays).toEqual(['2026-06-15']);
     expect(loadVoice(memory(stored({ practiceDays: '2026-06-15' }))).practiceDays).toEqual([]);
+  });
+
+  it('keeps the easy note and the goal of Hold a note', () => {
+    const storage = memory();
+    const data = { ...emptyVoiceData(), easyNote: 57, hold: { level: 7 as const, successDays: ['2026-06-15'], stayedOn: '2026-06-14' } };
+    saveVoice(data, storage);
+    expect(loadVoice(storage)).toEqual(data);
+  });
+
+  it.each([57.5, '57', null, -1, 128])('reads the easy note %j as none chosen', (easyNote) => {
+    expect(loadVoice(memory(stored({ easyNote }))).easyNote).toBeNull();
   });
 
   it('keeps the answer to the range question', () => {

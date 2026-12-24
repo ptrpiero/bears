@@ -11,8 +11,8 @@ import { rightAnswer } from '../../../test/functional';
 import { en, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
 import { seedFunctional, seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
+import { HOLD_GOALS } from '../logic/data';
 import { BREATHE_MS, TURNS } from '../logic/flow';
-import { HOLD_GOALS } from '../logic/hold';
 import { holdNote } from '../logic/notes';
 import { loadVoice } from '../storage';
 
