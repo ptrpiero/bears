@@ -115,6 +115,38 @@ describe('the voice over the notes', () => {
     expect(result.lines[2]!.path).toMatch(/^M0 10L/);
   });
 
+  /** A voice slides from note to note: the slide is not in the picture of either. */
+  it.each([['quick', [0.15, 0.85]], ['slow', [0.02, 0.08, 0.3, 0.7, 0.92, 0.98]]])('leaves out a %s slide to the next note', (_, slide) => {
+    // It leaves a note gently and reaches the next one gently.
+    const slides = NOTES.flatMap((midi, i): Part[] => [
+      ...(i === 0 ? [] : slide.map((way): Part => [NOTES[i - 1]! + way * (midi - NOTES[i - 1]!), FRAME])),
+      [midi, 800],
+    ]);
+    const heights = (path: string) => [...path.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map(([, y]) => Number(y));
+    for (const live of [false, true]) {
+      for (const [i, { path }] of lines(voice(...slides), live).lines.entries()) {
+        const middle = ((scale.top - NOTES[i]!) / scale.semitones) * 100;
+        const furthest = Math.max(...heights(path).map((y) => Math.abs(y - middle)));
+        // One is a tenth of a semitone.
+        expect(furthest, `note ${i}`).toBeLessThanOrEqual(2.5);
+        expect(path, `note ${i}`).toMatch(/^M0 /);
+      }
+    }
+  });
+
+  it('still shows a note that starts low and is then put right', () => {
+    const [first] = lines(voice([51, 400], [52, 1000], [56, 1000], [59, 1000], [56, 1000], [52, 1000]), false).lines;
+    expect(first!.path).toMatch(/^M0 90L/);
+    expect(first!.path).toMatch(/L100 80$/);
+  });
+
+  it('still shows a note that drifts, and the dot where the voice is now', () => {
+    const drift = Array.from({ length: 20 }, (_, i): Part => [51.5 + i / 20, FRAME]);
+    const heights = [...lines(voice(...drift), true).lines[0]!.path.matchAll(/ ([\d.]+)/g)].map(([, y]) => Number(y));
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(6);
+    expect(lines(voice([52, 1000], [52.5, 200]), true).lines[0]!.dot!.y).toBe(75);
+  });
+
   it('moves the whole voice by one octave', () => {
     const low = lines(voice(...sung([0, 0, 0, 0, 0]).map(([midi, ms]): Part => [(midi as number) - 12, ms])), false);
     expect(low.lines[0]!.path).toMatch(/^M0 80L/);

@@ -48,6 +48,17 @@ describe('the voice over the scale', () => {
     }
   });
 
+  it('leaves out a slow way too, and keeps the dot with the voice', () => {
+    const slow = [0.05, 0.15, 0.5, 0.85, 0.95].map((way) => 52 + 2 * way);
+    const up = [...Array(8).fill(52), ...slow, ...Array(8).fill(54)].map((midi: number, i): Sample => ({ time: i * FRAME, midi }));
+    const [first, second] = scaleLines(up, NOTES, VIEW).lines.map(({ path }) => [...path.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map(([, y]) => Number(y)));
+    // One is a tenth of a semitone.
+    expect(Math.min(...first!)).toBeGreaterThanOrEqual(97.5);
+    expect(Math.max(...second!)).toBeLessThanOrEqual(82.5);
+    const sharp = [...Array(8).fill(52), 52.5].map((midi: number, i): Sample => ({ time: i * FRAME, midi }));
+    expect(scaleLines(sharp, NOTES, VIEW).lines[0]!.dot!.y).toBe(95);
+  });
+
   it('stays on a note through a slip, and draws nothing in silence', () => {
     const held = singing([52, 52, 52], SCALE_NOTE_MS).map((s, i) => (i === 5 ? { ...s, midi: 53.4 } : s));
     expect(scaleLines(held, NOTES, VIEW).current).toBe(0);
