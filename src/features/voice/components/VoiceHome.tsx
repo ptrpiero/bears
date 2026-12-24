@@ -4,8 +4,9 @@ import '../../../core/i18n/locales/en.voice';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import { ChevronDownIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
-import { HoldIcon } from '../../../core/ui/components/viewIcons';
+import { HoldIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
+import { MAJOR } from '../logic/arpeggio';
 
 /** The Voice page of the home. */
 export default function VoiceHome({ range, onRange, chipRef, onOpen, tiles }: {
@@ -44,6 +45,7 @@ export default function VoiceHome({ range, onRange, chipRef, onOpen, tiles }: {
       </div>
       <div className="grid grid-cols-2 gap-3">
         {tile('hold', <HoldIcon />, t('voice.hold.title'), t('voice.hold.tile'))}
+        {tile('arpeggio', <StepsIcon />, t('voice.arpeggio.title'), t('voice.arpeggio.tile', { mode: t(`functional.mode.${MAJOR.mode}`), n: MAJOR.level }))}
       </div>
     </section>
   );

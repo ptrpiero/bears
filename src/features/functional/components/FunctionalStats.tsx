@@ -6,9 +6,11 @@ import type { Practice } from '../../../core/settings/logic/settings';
 import { Card, Empty, GrowthChart, ScoreRow, Tile } from '../../../core/ui/components/statsParts';
 import { StarIcon } from '../../../core/ui/components/viewIcons';
 import type { FunctionalData } from '../logic/data';
-import { CHROMATIC_DEGREES, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
+import { CHROMATIC_DEGREES, MODES, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
+import { MODE_DEGREES } from '../logic/degrees';
 import { chordRoots, romanNumeral } from '../logic/chords';
-import { useChordName, useDegreeName, useDegreeSymbol } from './useDegreeName';
+import { useDegreeName, useDegreeSymbol } from '../../../core/music/components/useDegreeName';
+import { useChordName } from './useChordName';
 import { bestDayOf, dailySeriesOf, dayResults, melodyNoteTotals, perChord, perDegree, type BestDay, type DayPoint, type DegreeTallies, type Tally } from '../logic/stats';
 import { emptySung, sungBestDay, sungDailySeries, sungPerDegree, sungTotals } from '../logic/sung';
 

@@ -4,8 +4,10 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { dayKey } from '../../../shared/logic/days';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
+import { MAJOR } from '../logic/arpeggio';
 import { HOLD_GOALS, practisedOn, type VoiceData } from '../logic/data';
 import { afterRun, changeHold } from '../logic/growth';
+import ArpeggioExercise from './ArpeggioExercise';
 import HoldExercise from './HoldExercise';
 
 /** The screens that take the place of the Voice home, one per tile: App knows only this one. */
@@ -31,6 +33,7 @@ export default function VoiceScreen({ screen, settings, range, store, dayStreak,
       <HoldExercise settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
         onPractised={(landed) => practised((data, day) => changeHold((hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
     ),
+    arpeggio: () => <ArpeggioExercise arpeggio={MAJOR} settings={settings} range={range} dayStreak={dayStreak} onPractised={() => practised()} onHome={onHome} />,
   };
   return screens[screen]();
 }

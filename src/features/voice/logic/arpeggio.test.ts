@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest';
+import type { Sample } from '../../../core/singing/logic/attempt';
+import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, climbed, inTime, MAJOR, type ArpeggioVerdict } from './arpeggio';
+import { initialFlow, type Flow } from './flow';
+
+const ROOT = 52;
+const NOTES = arpeggioNotes(ROOT, MAJOR.degrees);
+const FRAME = 50;
+
+/** A voice, one frame every 50 ms: each part lasts `ms` on a pitch (a pair glides, null is silence). */
+type Part = [midi: number | null | [number, number], ms: number];
+function voice(...parts: Part[]): Sample[] {
+  const samples: Sample[] = [];
+  let time = 10_000;
+  for (const [midi, ms] of parts) {
+    for (let at = 0; at < ms; at += FRAME, time += FRAME) {
+      samples.push({ time, midi: Array.isArray(midi) ? midi[0] + ((midi[1] - midi[0]) * at) / ms : midi });
+    }
+  }
+  return samples;
+}
+/** The five notes, each `cents` away from where it should be and `ms` long, legato. */
+const sung = (cents: readonly number[], ms: readonly number[] = [1000, 1000, 1000, 1000, 2000]): Part[] =>
+  NOTES.map((midi, i): Part => [midi + (cents[i] ?? 0) / 100, ms[i]!]);
+const judgeOn = (notes: readonly number[], parts: Part[]): { landed: boolean; verdict: ArpeggioVerdict } =>
+  arpeggioRules(() => notes).judge(voice(...parts), initialFlow());
+const judge = (parts: Part[]) => judgeOn(NOTES, parts);
+
+describe('judging an arpeggio', () => {
+  it('is 1-3-5-3-1 in major', () => {
+    expect(NOTES).toEqual([52, 56, 59, 56, 52]);
+  });
+
+  it('lands with all five in tune, up to exactly 35 cents either way', () => {
+    expect(judge(sung([0, 0, 0, 0, 0]))).toMatchObject({ landed: true, verdict: { kind: 'landed', octave: 0 } });
+    expect(judge(sung([35, -35, 35, -35, 35])).landed).toBe(true);
+  });
+
+  it.each([
+    [[0, -36, 0, 0, 0], 'low', 1],
+    [[36, 0, 0, 0, 0], 'high', 0],
+    [[0, 0, 0, 0, -36], 'low', 4],
+    [[0, 0, 60, -80, 0], 'low', 3],
+    [[0, 0, 90, -80, 0], 'high', 2],
+    // As low as the 1: still the first 3.
+    [[0, -250, 0, 0, 0], 'low', 1],
+  ] as const)('names the note furthest off with one or two off: %j', (cents, kind, worst) => {
+    expect(judge(sung(cents))).toMatchObject({ landed: false, verdict: { kind, worst } });
+  });
+
+  it('asks to hear it again with three off, or with fewer than five notes', () => {
+    expect(judge(sung([40, 0, -40, 0, 40])).verdict.kind).toBe('most');
+    expect(judge(sung([0, 0, 0, 0, 0]).slice(0, 4)).verdict.kind).toBe('most');
+    // A voice too broken for a single note.
+    expect(judge([[52, 200], [56, 200], [59, 200]]).verdict).toMatchObject({ kind: 'most', sung: [] });
+  });
+
+  it.each([-24, -12, 12, 24])('counts in another octave, the same for all five (%i semitones)', (shift) => {
+    const moved = sung([0, 20, 0, -20, 0]).map(([midi, ms]): Part => [(midi as number) + shift, ms]);
+    expect(judge(moved)).toMatchObject({ landed: true, verdict: { octave: shift / 12 } });
+  });
+
+  it('does not forgive an octave to one note alone', () => {
+    expect(judge(sung([0, 0, -1200, 0, 0]))).toMatchObject({ landed: false, verdict: { kind: 'low', worst: 2, octave: 0 } });
+  });
+
+  it.each([
+    ['slow', [1900, 1900, 1900, 1900, 3000]],
+    ['rushed', [300, 300, 300, 300, 300]],
+    ['uneven', [300, 2500, 350, 1400, 300]],
+  ])('does not judge the time: %s', (_, ms) => {
+    expect(judge(sung([0, 0, 0, 0, 0], ms)).landed).toBe(true);
+    expect(judge(sung([0, 0, -50, 0, 0], ms)).verdict).toMatchObject({ kind: 'low', worst: 2 });
+  });
+
+  it('takes the middle pitch of each note: consonants, glides, scoops and a vibrato do not move it', () => {
+    const gaps = sung([0, 0, 0, 0, 0]).flatMap((part): Part[] => [part, [null, 300]]);
+    expect(judge(gaps).landed).toBe(true);
+    expect(judge([[52, 900], [[52, 56], 200], [56, 900], [[56, 59], 200], [59, 900], [56, 900], [52, 900]]).landed).toBe(true);
+    expect(judge([[52, 900], [54, 300], [56, 900], [59, 900], [57.5, 300], [56, 900], [52, 900]]).landed).toBe(true);
+    // Broken in two halfway: still one note.
+    expect(judge([[52, 900], [56, 500], [null, 300], [56, 500], [59, 900], [56, 900], [52, 900]]).landed).toBe(true);
+    const wave = NOTES.flatMap((midi) => Array.from({ length: 20 }, (_, i): Part => [midi + 0.6 * Math.sin((2 * Math.PI * 5.5 * i * FRAME) / 1000), FRAME]));
+    expect(judge(wave).landed).toBe(true);
+  });
+
+  it('gives Compare the five pitches, in the octave of the notes', () => {
+    const low = sung([0, -50, 0, 0, 0]).map(([midi, ms]): Part => [(midi as number) - 12, ms]);
+    const { verdict } = judge(low);
+    expect(verdict.sung.map((midi) => Math.round(midi * 100) / 100)).toEqual([52, 55.5, 59, 56, 52]);
+  });
+
+  it('judges any pattern of degrees', () => {
+    const minor = arpeggioNotes(ROOT, ['1', 'b3', '5', 'b3', '1']);
+    expect(minor).toEqual([52, 55, 59, 55, 52]);
+    expect(judgeOn(minor, minor.map((midi): Part => [midi, 600])).landed).toBe(true);
+    expect(judgeOn(minor, sung([0, 0, 0, 0, 0])).verdict).toMatchObject({ kind: 'high' });
+  });
+});
+
+describe('the voice over the notes', () => {
+  const scale = { top: 60, semitones: 10 };
+  const lines = (samples: Sample[], live: boolean) => arpeggioLines(samples, NOTES, scale, live);
+  const drawn = (samples: Sample[], live: boolean) => lines(samples, live).lines.map(({ path }) => path !== '');
+
+  it('draws each note over its own, whatever its length', () => {
+    const result = lines(voice(...sung([0, 0, 0, 0, 0], [300, 2000, 400, 900, 500])), false);
+    for (const [i, { path }] of result.lines.entries()) {
+      expect(path, `note ${i}`).toMatch(/^M0 /);
+      expect(path, `note ${i}`).toMatch(/L100 [\d.]+$/);
+    }
+    expect(result.lines[0]!.path).toMatch(/^M0 80L/);
+    expect(result.lines[2]!.path).toMatch(/^M0 10L/);
+  });
+
+  it('moves the whole voice by one octave', () => {
+    const low = lines(voice(...sung([0, 0, 0, 0, 0]).map(([midi, ms]): Part => [(midi as number) - 12, ms])), false);
+    expect(low.lines[0]!.path).toMatch(/^M0 80L/);
+  });
+
+  it('follows the voice note by note, with one dot where it is now', () => {
+    const now = lines(voice([52, 1000], [56, 500]), true);
+    expect(drawn(voice([52, 1000], [56, 500]), true)).toEqual([true, true, false, false, false]);
+    expect(now.current).toBe(1);
+    // Half of the beat has gone by; the note before fills its place.
+    expect(now.lines[1]!.dot!.x).toBeCloseTo(45, 0);
+    expect(now.lines[0]!.dot).toBeNull();
+    expect(now.lines[0]!.path).toMatch(/L100 80$/);
+  });
+
+  it('knows the next note soon, even far too low, and stays on the same one through a slip', () => {
+    expect(lines(voice([52, 1000], [55, 150]), true).current).toBe(1);
+    expect(lines(voice([52, 1000], [54, 400]), true).current).toBe(1);
+    expect(lines(voice([52, 1000], [56, 1000], [59, 1000], [56, 150]), true).current).toBe(3);
+    expect(lines(voice([52, 1000], [56, 50]), true).current).toBe(0);
+    expect(lines(voice([52, 600], [52.8, 400]), true).current).toBe(0);
+  });
+
+  it('keeps a slow note inside its place, and has no dot once the voice stops', () => {
+    expect(lines(voice([52, 3000]), true).lines[0]!.dot!.x).toBe(100);
+    expect(lines(voice([52, 1000], [null, 300]), true).lines.every(({ dot }) => dot === null)).toBe(true);
+    expect(lines([], true)).toMatchObject({ current: null });
+    expect(drawn([], true)).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe('the turns of an arpeggio', () => {
+  const at = (turn: number, landed: boolean[], tries = 0): Flow<ArpeggioVerdict> => ({ ...initialFlow(), phase: 'sing', turn, landed, tries });
+
+  it('climbs a semitone after each landed turn, and only from the next one', () => {
+    expect(climbed(at(0, [false, false, false]))).toBe(0);
+    expect(climbed(at(0, [true, false, false]))).toBe(0);
+    expect(climbed(at(1, [true, false, false]))).toBe(1);
+    expect(climbed(at(2, [true, false, false]))).toBe(1);
+    expect(climbed(at(3, [true, false, true, false, false, false]))).toBe(2);
+  });
+
+  it('leaves the third one to the ear, on its first try only', () => {
+    expect([0, 1, 2, 3, 4, 5].map((turn) => byEar(at(turn, [])))).toEqual([false, false, true, false, false, true]);
+    expect(byEar(at(2, [], 1))).toBe(false);
+    expect(byEar({ ...at(2, []), phase: 'result' })).toBe(false);
+  });
+
+  it('is a beat a note and two for the last', () => {
+    expect(inTime(NOTES)).toEqual([
+      { midi: 52, at: 0, beats: 1 }, { midi: 56, at: 1, beats: 1 }, { midi: 59, at: 2, beats: 1 }, { midi: 56, at: 3, beats: 1 }, { midi: 52, at: 4, beats: 2 },
+    ]);
+  });
+});

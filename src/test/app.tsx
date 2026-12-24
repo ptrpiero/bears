@@ -94,9 +94,9 @@ export function answerButton(id: IntervalId): HTMLElement {
   });
 }
 
-/** Scrolls the home pager to page `index`, as a swipe does (happy-dom has no layout: the scroller gets a width). */
-export function swipeTo(index: number): void {
-  const scroller = screen.getByRole('tabpanel', { name: en['pager.train'], hidden: true }).parentElement as HTMLElement;
+/** Scrolls the home pager to page `index`, as a swipe does (happy-dom has no layout: the scroller gets a width). `train`: the first tab, in another language. */
+export function swipeTo(index: number, train: string = en['pager.train']): void {
+  const scroller = screen.getByRole('tabpanel', { name: train, hidden: true }).parentElement as HTMLElement;
   Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
   act(() => {
     scroller.scrollLeft = index * 100;

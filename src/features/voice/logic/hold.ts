@@ -114,7 +114,7 @@ function slideEnd(samples: readonly Sample[], reference: number): number {
 }
 
 /** The rules of one turn, for the shared flow. */
-export function holdRules(target: number, goal: HoldGoal): TurnRules<HoldVerdict> {
+export function holdRules(target: number, goal: HoldGoal) {
   const goalMs = goal * 1000;
   return {
     reached: (samples) => stretches(samples).some((stretch) => length(stretch) >= goalMs),
@@ -134,5 +134,5 @@ export function holdRules(target: number, goal: HoldGoal): TurnRules<HoldVerdict
         },
       };
     },
-  };
+  } satisfies TurnRules<HoldVerdict>;
 }

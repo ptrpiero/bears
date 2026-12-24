@@ -213,3 +213,10 @@ export const HoldIcon = (p: IconProps) => (
     <path d="M4 12h16M4 8v8M20 8v8" />
   </Base>
 );
+
+/** Steps going up: the arpeggios. */
+export const StepsIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 19h4v-4h4v-4h4V7h4" />
+  </Base>
+);

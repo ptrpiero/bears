@@ -1,5 +1,5 @@
 import { chordQuality } from '../features/functional/logic/chords';
-import { degreeAccidental, type DegreeId, type Mode } from '../features/functional/logic/degrees';
+import { degreeAccidental, type DegreeId, type Mode } from '../core/music/logic/degrees';
 import { spokenNoteName as formatSpokenNoteName, type AccidentalPreference } from '../core/i18n/format';
 import { createT } from '../core/i18n/translations';
 import { DICTIONARIES } from './dictionaries';

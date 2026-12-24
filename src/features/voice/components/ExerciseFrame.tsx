@@ -29,7 +29,7 @@ const BANDS = {
  * What does not depend on the exercise is all here: Pause while a turn runs, the Paused screen, the microphone's messages
  * with their ways on, and where the focus goes. The exercise gives the actions of Ready and of a result.
  */
-export default function ExerciseFrame({ palette, title, task, help, run, action, onHome, chip, result, mainRef, offer = null, children, actions }: {
+export default function ExerciseFrame({ palette, title, task, help, run, marks = 'placement.voice.progress', action, onHome, chip, result, mainRef, offer = null, children, actions }: {
   palette: Palette;
   title: string;
   /** What to sing, in one line under the title. */
@@ -38,6 +38,8 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
   help: string;
   /** From `useExerciseFlow`. */
   run: ExerciseFlow<unknown>;
+  /** What the marks of the turns are called: "Note 1 of 3". */
+  marks?: 'placement.voice.progress' | 'voice.arpeggio.progress';
   /** The quiet way on in the top row during a turn and on its result (Skip, Next). */
   action: { label: string; onClick: () => void } | null;
   onHome: () => void;
@@ -56,6 +58,8 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
 }) {
   const { t } = useI18n();
   const { flow: { phase, turn, tries }, problem } = run;
+  /** After Higher the marks start again. */
+  const n = (turn % TURNS) + 1;
   const titleRef = useRef<HTMLHeadingElement>(null);
   const band = phase === 'ready' || phase === 'result' || phase === 'ending' ? null : BANDS[phase];
   const stopped = phase === 'paused' || problem !== null;
@@ -92,7 +96,7 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
         <ExerciseTopRow
           palette={palette}
           onHome={onHome}
-          set={phase === 'ready' ? null : { question: turn + 1, total: TURNS, label: t('placement.voice.progress', { n: turn + 1, total: TURNS }) }}
+          set={phase === 'ready' ? null : { question: n, total: TURNS, label: t(marks, { n, total: TURNS }) }}
           action={stopped ? null : action}
         />
         <div className="flex items-center gap-2">

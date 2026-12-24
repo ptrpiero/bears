@@ -1,4 +1,4 @@
-import { DEGREE_SEMITONES, type DegreeId } from '../features/functional/logic/degrees';
+import { DEGREE_SEMITONES, type DegreeId } from '../core/music/logic/degrees';
 import { NARROW_POSITIONS } from '../features/functional/logic/levels';
 import { chordBass, closeVoicings } from '../features/functional/logic/chords';
 import type { ChordQuestion, ChordQuestionOptions, FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../features/functional/logic/question';

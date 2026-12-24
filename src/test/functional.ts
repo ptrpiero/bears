@@ -1,6 +1,7 @@
 import { emptyFunctionalData, recordSung, setChord, setCustom, setLevel, setMelody, setPractice, type FunctionalData } from '../features/functional/logic/data';
 import type { SungResult } from '../features/functional/logic/sung';
-import { degreeSymbol as symbolOf, type DegreeId, type Position } from '../features/functional/logic/degrees';
+import { degreeSymbol as symbolOf, type DegreeId } from '../core/music/logic/degrees';
+import type { Position } from '../features/functional/logic/degrees';
 import { recordRound } from '../features/functional/logic/record';
 import type { Answer } from '../features/functional/logic/stats';
 import { fc, fm, fq } from './functionalQuestions';
@@ -110,7 +111,8 @@ export { listeningRange, NARROW_RANGE, WIDE_RANGE } from '../features/functional
 export { CHORD_LEVELS, chordLevelHint, customSpec, FUNCTIONAL_LEVELS, MELODY_LEVELS } from '../features/functional/logic/levels';
 export { CHORD_PATHS, chordQuality, chordSymbol, romanNumeral } from '../features/functional/logic/chords';
 export { SING_MASTERY_ROUNDS, SING_MASTERY_SHARE } from '../features/functional/logic/sing';
-export { isDiatonic, MIN_CUSTOM_DEGREES, type DegreeId, type Mode } from '../features/functional/logic/degrees';
+export { isDiatonic, type DegreeId, type Mode } from '../core/music/logic/degrees';
+export { MIN_CUSTOM_DEGREES } from '../features/functional/logic/degrees';
 export { voiceCadence } from '../features/functional/logic/cadences';
 export { RESOLUTION_TRIAD_OFFSETS } from '../features/functional/logic/timeline';
 export { resolutionDegrees } from '../features/functional/logic/resolution';
@@ -122,4 +124,4 @@ export { MAX_DEGREE_REPEATS } from '../features/functional/logic/question';
 export function degreeSymbol(degree: string): string {
   return symbolOf(degree as DegreeId);
 }
-export { degreeFunction } from '../features/functional/logic/notation';
+export { degreeFunction } from '../core/music/logic/notation';

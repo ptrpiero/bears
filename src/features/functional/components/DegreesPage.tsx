@@ -8,9 +8,10 @@ import { SetupChip, SetupDetails } from '../../../core/ui/components/SetupDetail
 import SetupSheet from '../../../core/ui/components/SetupSheet';
 import StartButton from '../../../core/ui/components/StartButton';
 import CustomDegrees from './CustomDegrees';
-import { useDegreeSymbol, useSpokenDegree } from './useDegreeName';
+import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components/useDegreeName';
 import type { CustomSet, FunctionalData } from '../logic/data';
-import { hasAltered, type DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
+import { hasAltered } from '../logic/degrees';
 import { nextLevelProgress } from '../logic/mastery';
 import { singNextLevelProgress } from '../logic/sing';
 import {

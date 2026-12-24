@@ -78,7 +78,7 @@ _Avoid_: exercise, lesson
 One part of the warm-up: Breathe, Hum, Lip trill, Siren or Scale.
 
 **Exercise**:
-In Voice, Hold a note or Arpeggios: three turns and an ending.
+In Voice, Hold a note or Arpeggios: three turns and an ending. Arpeggios can go on for three more, a little higher.
 _Avoid_: technique, round (Voice has none)
 
 **Turn**:

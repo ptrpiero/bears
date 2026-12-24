@@ -14,13 +14,13 @@ import { stopAll, unlockAudio, type ScheduleResult } from '../../../core/audio/e
 import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { frequencyToSample } from '../../../core/singing/logic/attempt';
 import { micMessage, type MicMessageKey } from '../../../core/singing/logic/mic';
-import { initialFlow, isRunning, step, TURNS, type Flow, type FlowEvent, type TurnRules } from '../logic/flow';
+import { initialFlow, isLastTurn, isRunning, step, type Flow, type FlowEvent, type TurnRules } from '../logic/flow';
 import { useWakeLock } from './useWakeLock';
 
 const TICK_MS = 50;
 
 /** The taps that need the microphone. */
-type MicTap = 'start' | 'retry' | 'next';
+type MicTap = 'start' | 'retry' | 'next' | 'more';
 
 /** Why the flow cannot go on now. */
 export type Problem =
@@ -53,6 +53,8 @@ export interface ExerciseFlow<V> {
   retry: () => void;
   /** Next, or Skip. */
   next: () => void;
+  /** From the last result, as many turns again. */
+  more: () => void;
   /** From the ending back to Ready. */
   again: () => void;
 }
@@ -158,7 +160,8 @@ export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
     tryAgain: () => withMic(waiting ?? 'start'),
     retry: () => withMic('retry'),
     // The ending needs no microphone.
-    next: () => (flow.turn + 1 < TURNS ? withMic('next') : send({ type: 'next', now: performance.now() })),
+    next: () => (isLastTurn(flow) ? send({ type: 'next', now: performance.now() }) : withMic('next')),
+    more: () => withMic('more'),
     again: () => send({ type: 'again' }),
   };
 }

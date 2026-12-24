@@ -6,7 +6,7 @@
  */
 import { END_SILENCE_MS, lastVoicedTime, MAX_ATTEMPT_MS, MAX_GAP_MS, MIN_NOTE_MS, NO_VOICE_HINT_MS, type Sample } from '../../../core/singing/logic/attempt';
 
-/** Turns of an exercise. */
+/** Turns of an exercise, and of each go on from its last result (`more`). */
 export const TURNS = 3;
 /** The time to breathe in, from the end of the sound to the player's turn. */
 export const BREATHE_MS = 2000;
@@ -54,6 +54,8 @@ export type FlowEvent =
   | { type: 'retry'; now: number }
   /** Next, or Skip: the following turn, or the ending after the last. */
   | { type: 'next'; now: number }
+  /** From the last result: as many turns again, after the ones done. */
+  | { type: 'more'; now: number }
   /** By the player, or because the sound or the microphone stopped: the try is dropped and costs nothing. */
   | { type: 'pause' }
   /** From the ending, a new exercise. */
@@ -62,13 +64,19 @@ export type FlowEvent =
 export interface TurnRules<V> {
   /** The goal is reached: the turn ends at once. */
   reached: (samples: readonly Sample[]) => boolean;
-  /** Called only when a voice was heard. */
-  judge: (samples: readonly Sample[]) => { landed: boolean; verdict: V };
+  /** Called only when a voice was heard. `flow` tells which turn it was. */
+  judge: (samples: readonly Sample[], flow: Flow<V>) => { landed: boolean; verdict: V };
 }
 
+const NONE: readonly boolean[] = Array.from({ length: TURNS }, () => false);
+
 export function initialFlow<V>(): Flow<V> {
-  const none = Array.from({ length: TURNS }, () => false);
-  return { phase: 'ready', turn: 0, tries: 0, since: 0, soundEnd: 0, samples: [], result: null, landed: none, sung: none, heard: false };
+  return { phase: 'ready', turn: 0, tries: 0, since: 0, soundEnd: 0, samples: [], result: null, landed: NONE, sung: NONE, heard: false };
+}
+
+/** Whether the turn on screen is the last: Next goes to the ending. */
+export function isLastTurn<V>({ turn, landed }: Flow<V>): boolean {
+  return turn + 1 >= landed.length;
 }
 
 /** Enough voice to be one: a click or a creak of the room is not. */
@@ -99,7 +107,7 @@ function withTurn(flags: readonly boolean[], turn: number, value: boolean): read
 
 function finishTry<V>(flow: Flow<V>, now: number, rules: TurnRules<V>): Flow<V> {
   const heard = voiceHeard(flow.samples);
-  const result: TurnResult<V> = heard ? { heard, ...rules.judge(flow.samples) } : { heard, landed: false };
+  const result: TurnResult<V> = heard ? { heard, ...rules.judge(flow.samples, flow) } : { heard, landed: false };
   return {
     ...flow,
     phase: 'result',
@@ -136,9 +144,13 @@ export function step<V>(flow: Flow<V>, event: FlowEvent, rules: TurnRules<V>): F
     case 'retry':
       return phase === 'result' ? listen(flow, event.now, { turn, tries: tries + 1 }) : flow;
     case 'next':
-      return turn + 1 < TURNS
-        ? listen(flow, event.now, { turn: turn + 1, tries: 0 })
-        : { ...flow, phase: 'ending', since: event.now, samples: [], result: null };
+      return isLastTurn(flow)
+        ? { ...flow, phase: 'ending', since: event.now, samples: [], result: null }
+        : listen(flow, event.now, { turn: turn + 1, tries: 0 });
+    case 'more':
+      return phase === 'result' && isLastTurn(flow)
+        ? listen({ ...flow, landed: [...flow.landed, ...NONE], sung: [...flow.sung, ...NONE] }, event.now, { turn: turn + 1, tries: 0 })
+        : flow;
     case 'pause':
       return isRunning(phase) ? { ...flow, phase: 'paused', samples: [] } : flow;
   }

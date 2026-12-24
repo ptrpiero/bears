@@ -4,7 +4,9 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 /** Semitones kept free at each end of the range. */
 const SAFE_MARGIN = 2;
 /** The widest pattern, an arpeggio or a scale (semitones): a narrow range gives up its margin before this. */
-const PATTERN_SPAN = 7;
+export const PATTERN_SPAN = 7;
+/** The start note, in semitones above the lowest: low, and not the lowest. */
+const START_ABOVE_LOWEST = 4;
 /** Hold's note, in semitones above the lowest. */
 const HOLD_ABOVE_LOWEST = 9;
 
@@ -23,4 +25,12 @@ export function easyNote(range: NoteRange, chosen: number | null): number {
   if (chosen === null) return holdNote(range);
   const { low, high } = safeRange(range);
   return Math.min(high, Math.max(low, chosen));
+}
+
+/**
+ * The 1 of an arpeggio that has climbed `climbed` semitones from the start note. It stops where the pattern reaches the top
+ * of the safe range; a narrow range lowers the start note until the pattern fits.
+ */
+export function arpeggioRoot(range: NoteRange, climbed: number): number {
+  return Math.min(range.low + START_ABOVE_LOWEST + climbed, safeRange(range).high - PATTERN_SPAN);
 }

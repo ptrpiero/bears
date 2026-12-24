@@ -31,7 +31,7 @@ import {
 } from './adaptive';
 import { adaptiveOf, emptyFunctionalData, resetProgress, sanitizeFunctionalData } from './data';
 import { recordOneAnswer } from '../../../test/functional';
-import type { DegreeId } from './degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, type FunctionalLevel } from './levels';
 import { generateFunctionalQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from './question';
 
