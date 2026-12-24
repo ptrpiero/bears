@@ -7,7 +7,8 @@
  * on its median by its length. With fewer notes than the pattern nothing can be said about one of them ("most").
  */
 import { MAX_GAP_MS, median, segmentNotes, type Sample, type SungNote } from '../../../core/singing/logic/attempt';
-import { DEGREE_SEMITONES, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
+import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
+import type { ArpeggioLevel } from './data';
 import { voiceLine, type Line, type Scale } from './display';
 import { TURNS, type Flow, type TurnRules } from './flow';
 
@@ -23,12 +24,17 @@ const SETTLE_MS = 100;
 const OCTAVES = [0, -1, 1, -2, 2, -3, 3];
 
 export interface Arpeggio {
+  /** The number of the level, from 1. */
   level: number;
-  mode: Mode;
+  mode: ArpeggioLevel;
   degrees: readonly DegreeId[];
 }
 
-export const MAJOR: Arpeggio = { level: 1, mode: 'major', degrees: ['1', '3', '5', '3', '1'] };
+/** What each level sings. */
+export const ARPEGGIOS: Readonly<Record<ArpeggioLevel, Arpeggio>> = {
+  major: { level: 1, mode: 'major', degrees: ['1', '3', '5', '3', '1'] },
+  minor: { level: 2, mode: 'minor', degrees: ['1', 'b3', '5', 'b3', '1'] },
+};
 
 /** The notes in time, in beats: one each, and two for the last. */
 export function inTime(notes: readonly number[]): { midi: number; at: number; beats: number }[] {

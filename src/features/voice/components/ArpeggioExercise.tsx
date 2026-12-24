@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playSchedule, type ScheduledNote } from '../../../core/audio/engine';
 import { audibleTimbre } from '../../../core/audio/envelope';
 import { useI18n } from '../../../core/i18n';
@@ -6,18 +6,23 @@ import { useDegreeSymbol, useSpokenDegree } from '../../../core/music/components
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { firstClick } from '../../../core/ui/components/firstClick';
-import { PlayIcon } from '../../../core/ui/components/icons';
+import { ChevronDownIcon, PlayIcon } from '../../../core/ui/components/icons';
 import { Spoken } from '../../../core/ui/components/Spoken';
-import { mainButtonClass } from '../../../core/ui/components/styles';
+import { chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { useExerciseFlow } from '../app/useExerciseFlow';
 import { useSoundingNote } from '../app/useSoundingNote';
-import { arpeggioLines, arpeggioNotes, arpeggioRules, BEAT_MS, byEar, climbed, inTime, TUNE_CENTS, type Arpeggio, type ArpeggioVerdict } from '../logic/arpeggio';
+import type { VoiceStore } from '../app/useVoiceStore';
+import { arpeggioLines, arpeggioNotes, arpeggioRules, ARPEGGIOS, BEAT_MS, byEar, climbed, inTime, TUNE_CENTS, type ArpeggioVerdict } from '../logic/arpeggio';
+import { ARPEGGIO_LEVELS } from '../logic/data';
 import { heightOf, patternScale } from '../logic/display';
 import { isLastTurn, type Flow } from '../logic/flow';
+import { changeGrowth, moveTo, offered, stay } from '../logic/growth';
 import { arpeggioRoot } from '../logic/notes';
 import ExerciseEnding from './ExerciseEnding';
 import ExerciseFrame from './ExerciseFrame';
 import HigherOffer from './HigherOffer';
+import LevelOffer from './LevelOffer';
+import LevelsSheet from './LevelsSheet';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import ResultActions from './ResultActions';
 
@@ -34,12 +39,13 @@ const scheduled = (notes: readonly number[], beat: number, at = 0): ScheduledNot
 
 /**
  * Arpeggios: heard, then sung in one breath, three turns. Each landed turn moves the next one up a semitone; the third is
- * sung without the voice line. After it, three more can follow, a little higher.
+ * sung without the voice line. After it, three more can follow, a little higher. The level is the player's: offered on Ready
+ * (`growth.ts`), or chosen in the levels sheet.
  */
-export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak, onPractised, onHome }: {
-  arpeggio: Arpeggio;
+export default function ArpeggioExercise({ settings, range, store: { data, update }, dayStreak, onPractised, onHome }: {
   settings: Settings;
   range: NoteRange;
+  store: VoiceStore;
   dayStreak: number;
   /** The ending was reached with the voice heard: the day counts. `landed`: per turn. */
   onPractised: (landed: readonly boolean[]) => void;
@@ -48,7 +54,11 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
   const { t, noteName, spokenNoteName } = useI18n();
   const symbol = useDegreeSymbol();
   const spokenDegree = useSpokenDegree();
+  const arpeggio = ARPEGGIOS[data.arpeggio.level];
   const { degrees } = arpeggio;
+  /** Only minor can be offered: the rule never offers the first level, and there are two. */
+  const nextLevel = offered(data.arpeggio, ARPEGGIO_LEVELS);
+  const [choosingLevel, setChoosingLevel] = useState(false);
   const rootOf = useCallback((at: Flow<ArpeggioVerdict>) => arpeggioRoot(range, climbed(at)), [range]);
   const notesOf = useCallback((at: Flow<ArpeggioVerdict>) => arpeggioNotes(rootOf(at), degrees), [rootOf, degrees]);
   const rules = useMemo(() => arpeggioRules(notesOf), [notesOf]);
@@ -120,44 +130,68 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
   }
 
   return (
-    <ExerciseFrame
-      palette={settings.palette}
-      title={t('voice.arpeggio.title')}
-      task={t('voice.arpeggio.task')}
-      help={t('voice.arpeggio.help')}
-      run={run}
-      mainRef={mainRef}
-      marks="voice.arpeggio.progress"
-      onHome={onHome}
-      action={phase === 'ready' || (result?.landed && !higher) ? null : { label: t(higher ? 'common.done' : result ? 'exercise.next' : 'sing.skip'), onClick: next }}
-      chip={phase === 'ready' && <span className="text-base font-bold">{t('voice.arpeggio.level', { n: arpeggio.level, mode })}</span>}
-      result={!result ? null : !kind ? t('sing.noVoice')
-        : worst !== null ? <span><Spoken visible={t(`voice.arpeggio.${kind}`)} spoken={said} /></span>
-          : <span>{t(`voice.arpeggio.${kind}`)}{octave && <span className="sr-only"> {octave}</span>}</span>}
-      actions={phase === 'ready' ? (
-        <button type="button" onClick={firstClick(start)} className={`${mainButtonClass} w-full`}>
-          <PlayIcon className="text-xl" /> {t('start.begin')}
-        </button>
-      ) : higher ? (
-        <HigherOffer onStay={next} onHigher={more} />
-      ) : result && (
-        <ResultActions landed={result.landed} heard={result.heard} again={kind === 'most' ? 'voice.arpeggio.listenAgain' : 'sing.retry'} mainRef={mainRef}
-          onRetry={retry} onNext={next} onCompare={worst === null ? null : compare} />
-      )}
-    >
-      <PitchDisplay
-        ref={drawing}
-        label={[picture, verdict && t('voice.hold.drawn'), said].filter(Boolean).join(' ')}
-        scale={scale}
-        noteCents={2 * TUNE_CENTS}
-        notes={timed.map(({ midi, at, beats: length }) => ({ midi, from: at / beats, to: (at + length) / beats }))}
-        names={degrees.flatMap((degree, i) => (degrees.indexOf(degree) === i ? [{ midi: notes[i]!, name: symbol(degree), note: degree === '1' ? noteName(root) : undefined }] : []))}
-        sounding={phase === 'listen' ? sounding : null}
-        arrow={arrow}
-        faint={kind === 'most'}
+    <>
+      <ExerciseFrame
+        palette={settings.palette}
+        title={t('voice.arpeggio.title')}
+        task={t('voice.arpeggio.task')}
+        help={t('voice.arpeggio.help')}
+        run={run}
+        mainRef={mainRef}
+        offer={nextLevel}
+        marks="voice.arpeggio.progress"
+        onHome={onHome}
+        action={phase === 'ready' || (result?.landed && !higher) ? null : { label: t(higher ? 'common.done' : result ? 'exercise.next' : 'sing.skip'), onClick: next }}
+        chip={phase === 'ready' && (
+          <button type="button" onClick={() => setChoosingLevel(true)} aria-haspopup="dialog" className={`${chipClass} text-base`}>
+            {t('voice.arpeggio.level', { n: arpeggio.level, mode })}
+            <ChevronDownIcon className="-mr-1 shrink-0" />
+          </button>
+        )}
+        result={!result ? null : !kind ? t('sing.noVoice')
+          : worst !== null ? <span><Spoken visible={t(`voice.arpeggio.${kind}`)} spoken={said} /></span>
+            : <span>{t(`voice.arpeggio.${kind}`)}{octave && <span className="sr-only"> {octave}</span>}</span>}
+        actions={phase === 'ready' ? nextLevel !== null ? (
+          <LevelOffer
+            question={t('voice.arpeggio.offerMinor')}
+            accept={t('voice.arpeggio.tryMinor')}
+            onAccept={() => update(changeGrowth('arpeggio', (growth) => moveTo(growth, nextLevel)))}
+            onStay={() => update(changeGrowth('arpeggio', stay))}
+          />
+        ) : (
+          <button type="button" onClick={firstClick(start)} className={`${mainButtonClass} w-full`}>
+            <PlayIcon className="text-xl" /> {t('start.begin')}
+          </button>
+        ) : higher ? (
+          <HigherOffer onStay={next} onHigher={more} />
+        ) : result && (
+          <ResultActions landed={result.landed} heard={result.heard} again={kind === 'most' ? 'voice.arpeggio.listenAgain' : 'sing.retry'} mainRef={mainRef}
+            onRetry={retry} onNext={next} onCompare={worst === null ? null : compare} />
+        )}
       >
-        {octave && <span className="absolute right-1 bottom-3.5 left-13 text-center text-[0.9375rem] leading-tight font-bold text-secondary-text short-portrait:bottom-2 short-portrait:text-sm short-landscape:bottom-1 short-landscape:text-sm">{octave}</span>}
-      </PitchDisplay>
-    </ExerciseFrame>
+        <PitchDisplay
+          ref={drawing}
+          label={[picture, verdict && t('voice.hold.drawn'), said].filter(Boolean).join(' ')}
+          scale={scale}
+          noteCents={2 * TUNE_CENTS}
+          notes={timed.map(({ midi, at, beats: length }) => ({ midi, from: at / beats, to: (at + length) / beats }))}
+          names={degrees.flatMap((degree, i) => (degrees.indexOf(degree) === i ? [{ midi: notes[i]!, name: symbol(degree), note: degree === '1' ? noteName(root) : undefined }] : []))}
+          sounding={phase === 'listen' ? sounding : null}
+          arrow={arrow}
+          faint={kind === 'most'}
+        >
+          {octave && <span className="absolute right-1 bottom-3.5 left-13 text-center text-[0.9375rem] leading-tight font-bold text-secondary-text short-portrait:bottom-2 short-portrait:text-sm short-landscape:bottom-1 short-landscape:text-sm">{octave}</span>}
+        </PitchDisplay>
+      </ExerciseFrame>
+      <LevelsSheet
+        open={choosingLevel}
+        level={data.arpeggio.level}
+        onChoose={(level) => {
+          update(changeGrowth('arpeggio', (growth) => moveTo(growth, level)));
+          setChoosingLevel(false);
+        }}
+        onClose={() => setChoosingLevel(false)}
+      />
+    </>
   );
 }

@@ -52,6 +52,8 @@ export const dictionary = {
   'voice.arpeggio.title': 'Arpeggios',
   'voice.arpeggio.tile': '{mode} · level {n}',
   'voice.arpeggio.level': 'Level {n} · {mode}',
+  'voice.arpeggio.offerMinor': 'Ready for minor?',
+  'voice.arpeggio.tryMinor': 'Try minor',
   'voice.arpeggio.task': 'Sing “no” in one breath.',
   'voice.arpeggio.help': 'It trains your voice to land each note in tune. Sing softly, in any octave.',
   'voice.arpeggio.progress': 'Arpeggio {n} of {total}',

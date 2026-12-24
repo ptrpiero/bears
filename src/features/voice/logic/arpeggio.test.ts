@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Sample } from '../../../core/singing/logic/attempt';
-import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, climbed, inTime, MAJOR, type ArpeggioVerdict } from './arpeggio';
+import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, ARPEGGIOS, climbed, inTime, type ArpeggioVerdict } from './arpeggio';
 import { initialFlow, type Flow } from './flow';
 
 const ROOT = 52;
+const MAJOR = ARPEGGIOS.major;
 const NOTES = arpeggioNotes(ROOT, MAJOR.degrees);
 const FRAME = 50;
 
@@ -90,8 +91,8 @@ describe('judging an arpeggio', () => {
     expect(verdict.sung.map((midi) => Math.round(midi * 100) / 100)).toEqual([52, 55.5, 59, 56, 52]);
   });
 
-  it('judges any pattern of degrees', () => {
-    const minor = arpeggioNotes(ROOT, ['1', 'b3', '5', 'b3', '1']);
+  it('judges minor on its flat 3', () => {
+    const minor = arpeggioNotes(ROOT, ARPEGGIOS.minor.degrees);
     expect(minor).toEqual([52, 55, 59, 55, 52]);
     expect(judgeOn(minor, minor.map((midi): Part => [midi, 600])).landed).toBe(true);
     expect(judgeOn(minor, sung([0, 0, 0, 0, 0])).verdict).toMatchObject({ kind: 'high' });

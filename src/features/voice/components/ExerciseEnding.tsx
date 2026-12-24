@@ -54,8 +54,10 @@ export default function ExerciseEnding({ palette, title, done, tune = HELD_NOTES
           <button type="button" onClick={next?.onClick ?? onDone} className={`${mainButtonClass} w-full`}>
             {next ? <next.icon className="text-[1.375rem]" /> : <CheckIcon className="text-[1.375rem]" />} {next?.label ?? t('common.done')}
           </button>
-          {next && <button type="button" onClick={onDone} className={quietButtonClass}>{t('common.done')}</button>}
+          {next && <button type="button" onClick={onDone} className={`${quietButtonClass} text-muted!`}>{t('common.done')}</button>}
           {onAgain && <button type="button" onClick={onAgain} className={quietButtonClass}>{t('voice.again')}</button>}
+          {/* Alone, Done stays where the main action always is. */}
+          {!next && !onAgain && <div className="h-11 short-landscape:hidden" />}
         </div>
       </div>
     </div>

@@ -7,14 +7,17 @@ import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/component
 import { cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { HoldIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
-import { MAJOR } from '../logic/arpeggio';
+import { ARPEGGIOS } from '../logic/arpeggio';
+import type { ArpeggioLevel } from '../logic/data';
 import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../logic/warmUp';
 import { STEP_ICONS } from './stepIcons';
 
 /** The Voice page of the home: the warm-up is the main card, the exercises are tiles under it (beside it in short landscape). */
-export default function VoiceHome({ range, onRange, chipRef, onOpen, openers }: {
+export default function VoiceHome({ range, arpeggio, onRange, chipRef, onOpen, openers }: {
   /** The player's range, or null while it is not known. */
   range: NoteRange | null;
+  /** The level of Arpeggios in use, named by its tile. */
+  arpeggio: ArpeggioLevel;
   /** Opens the range question. */
   onRange: () => void;
   chipRef: RefObject<HTMLButtonElement | null>;
@@ -72,7 +75,7 @@ export default function VoiceHome({ range, onRange, chipRef, onOpen, openers }: 
         </div>
         <div className="grid grid-cols-2 gap-3 short-portrait:gap-2 short-landscape:gap-2">
           {tile('hold', <HoldIcon />, t('voice.hold.title'), t('voice.hold.tile'))}
-          {tile('arpeggio', <StepsIcon />, t('voice.arpeggio.title'), t('voice.arpeggio.tile', { mode: t(`functional.mode.${MAJOR.mode}`), n: MAJOR.level }))}
+          {tile('arpeggio', <StepsIcon />, t('voice.arpeggio.title'), t('voice.arpeggio.tile', { mode: t(`functional.mode.${arpeggio}`), n: ARPEGGIOS[arpeggio].level }))}
         </div>
       </div>
     </section>
