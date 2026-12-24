@@ -5,6 +5,8 @@ import { dayKey } from '../../../shared/logic/days';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
 import { practisedOn } from '../logic/data';
+import { MAJOR } from '../logic/arpeggio';
+import ArpeggioExercise from './ArpeggioExercise';
 import HoldExercise from './HoldExercise';
 
 /** The screens that take the place of the Voice home, one per tile: App knows only this one. */
@@ -25,6 +27,7 @@ export default function VoiceScreen({ screen, settings, range, store, dayStreak,
   }
   const screens: Record<VoiceScreenId, () => React.ReactNode> = {
     hold: () => <HoldExercise settings={settings} range={range} dayStreak={dayStreak} onPractised={practised} onHome={onHome} />,
+    arpeggio: () => <ArpeggioExercise arpeggio={MAJOR} settings={settings} range={range} dayStreak={dayStreak} onPractised={() => practised()} onHome={onHome} />,
   };
   return screens[screen]();
 }

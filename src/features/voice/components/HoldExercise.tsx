@@ -7,10 +7,9 @@ import { playOptions, type Settings } from '../../../core/settings/logic/setting
 import type { Sample } from '../../../core/singing/logic/attempt';
 import { micMessage } from '../../../core/singing/logic/mic';
 import { firstClick } from '../../../core/ui/components/firstClick';
-import { PlayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { PlayIcon } from '../../../core/ui/components/icons';
 import { Spoken } from '../../../core/ui/components/Spoken';
-import { buttonClass, mainButtonClass } from '../../../core/ui/components/styles';
-import { ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
+import { mainButtonClass } from '../../../core/ui/components/styles';
 import { useExerciseFlow } from '../app/useExerciseFlow';
 import { timeInView, voiceLine, type Scale, type Window } from '../logic/display';
 import type { Flow } from '../logic/flow';
@@ -19,6 +18,7 @@ import { holdNote } from '../logic/notes';
 import ExerciseEnding from './ExerciseEnding';
 import ExerciseFrame from './ExerciseFrame';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
+import ResultActions from './ResultActions';
 
 /** How long the note is heard (s): enough to take it in, whatever the goal. */
 const GUIDE_S = 2;
@@ -26,9 +26,6 @@ const GUIDE_S = 2;
 const VIEW = { semitones: 6, note: 0.42 };
 /** The voice line stops this far (semitones) from the note, clear of the seconds below it. */
 const LINE_REACH = 2.1;
-
-/** The icons leave the room to the words on small phones. */
-const actionIcon = 'text-[1.375rem] short-portrait:hidden short-landscape:hidden';
 
 /** The seconds in view: in a result, always the longest stretch from its start. */
 const view = ({ samples, result }: Flow<HoldVerdict>, goalMs: number): Window => timeInView(samples, goalMs, result?.heard ? result.verdict.start : undefined);
@@ -123,25 +120,7 @@ export default function HoldExercise({ settings, range, dayStreak, onPractised, 
           <PlayIcon className="text-xl" /> {t('start.begin')}
         </button>
       ) : result && (
-        <>
-          {!result.heard && <p id="voice-closer" className="leading-snug text-muted">{t('voice.closer')}</p>}
-          <div className="flex w-full gap-3 short-landscape:max-[40rem]:flex-col-reverse short-landscape:max-[40rem]:gap-2">
-            {result.landed ? (
-              <button type="button" onClick={firstClick(retry)} className={`${buttonClass} min-h-15 flex-1 px-3 short-landscape:min-h-13`}>
-                <ReplayIcon className={actionIcon} /> {t('voice.again')}
-              </button>
-            ) : (up || down) && (
-              <button type="button" onClick={firstClick(compare)} aria-label={t('sing.compareLabel')} className={`${buttonClass} min-h-15 flex-1 px-3 short-landscape:min-h-13`}>
-                <SpeakerIcon className={actionIcon} /> {t('sing.compare')}
-              </button>
-            )}
-            <button ref={mainRef} type="button" onClick={firstClick(result.landed ? next : retry)} aria-describedby={result.heard ? undefined : 'voice-closer'} className={`${mainButtonClass} flex-[1.3] px-3 short-landscape:max-[40rem]:text-base`}>
-              {result.landed
-                ? <>{t('exercise.next')} <ArrowRightIcon className={actionIcon} /></>
-                : <><ReplayIcon className={actionIcon} /> {t('sing.retry')}</>}
-            </button>
-          </div>
-        </>
+        <ResultActions landed={result.landed} heard={result.heard} mainRef={mainRef} onRetry={retry} onNext={next} onCompare={up || down ? compare : null} />
       )}
     >
       <PitchDisplay
