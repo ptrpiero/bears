@@ -295,6 +295,32 @@ describe('the screen during a Voice exercise', () => {
     expect(held.size).toBe(0);
   });
 
+  it('stays awake on a result, which waits for the player, and again after the background, where the browser lets it go', async () => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await landTurn();
+    await settle();
+    expect(held.size).toBe(1);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    held.clear();
+    mic.interrupt();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(request).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await settle();
+    said(en['voice.hold.steady']);
+    expect(held.size).toBe(1);
+
+    await user.click(button(en['exercise.next']));
+    await landTurn();
+    await user.click(button(en['app.homeLabel']));
+    await settle();
+    expect(held.size).toBe(0);
+  });
+
   it('a lock that comes after a pause is let go, and a refused one changes nothing', async () => {
     let answer = (): void => undefined;
     request.mockImplementationOnce(() => new Promise((resolve) => {

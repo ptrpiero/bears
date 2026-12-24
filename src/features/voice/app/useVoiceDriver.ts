@@ -8,7 +8,7 @@
  * - The background, a microphone that stops, and a call or another app that takes the audio while the page stays visible all
  *   pause it, and so does a sound that cannot play. Such a call shows at once on the playback, and as missing frames on the
  *   microphone, which reports a failure only seconds later. Nothing starts again by itself. A result stays as it is.
- * - The screen is kept awake while it runs.
+ * - The screen is kept awake from the start to a pause or the end, results included: they are read without a touch.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { onPlaybackLost, unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
@@ -133,7 +133,7 @@ export function useVoiceDriver<State, Tap extends { type: string }>(
 
   const stage = machine.stage(state);
   const running = stage === 'running';
-  useWakeLock(running);
+  useWakeLock(running || stage === 'result');
   useEffect(() => {
     if (!running) return;
     let last = performance.now();
