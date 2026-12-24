@@ -1,12 +1,12 @@
 /** Voice's own data in React state: loaded once, saved on every change. */
-import { useCallback, useEffect, useState } from 'react';
-import { answerRange as answerRangeOf, type VoiceData } from '../logic/data';
+import { useEffect, useState } from 'react';
+import type { VoiceData } from '../logic/data';
 import { loadVoice, saveVoice } from '../storage';
 
 export interface VoiceStore {
   data: VoiceData;
-  /** The range question was answered in Voice. */
-  answerRange: () => void;
+  /** Applies a change of `logic/data.ts`. Stable. */
+  update: (change: (data: VoiceData) => VoiceData) => void;
 }
 
 /**
@@ -15,12 +15,11 @@ export interface VoiceStore {
  */
 export function useVoiceStore(onSaved: (saved: boolean) => void): VoiceStore {
   const [loaded] = useState<VoiceData>(loadVoice);
-  const [data, setData] = useState<VoiceData>(loaded);
+  const [data, update] = useState<VoiceData>(loaded);
 
   useEffect(() => {
     if (data !== loaded) onSaved(saveVoice(data));
   }, [data, loaded, onSaved]);
 
-  const answerRange = useCallback(() => setData(answerRangeOf), []);
-  return { data, answerRange };
+  return { data, update };
 }

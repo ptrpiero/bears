@@ -89,7 +89,7 @@ describe('the range question', () => {
     expect(tab(en['pager.voice'])).toHaveAttribute('aria-selected', 'true');
     expect(rangeChip(VOICE_RANGES.T)).toHaveFocus();
     expect(loadSettings()).toMatchObject({ voices: ['T'], voiceSet: true, measuredRange: null });
-    expect(loadVoice()).toEqual({ rangeAnswered: true });
+    expect(loadVoice().rangeAnswered).toBe(true);
     swipeTo(0);
     expect(within(homePage(en['pager.train'])).getByRole('button', { name: `${en['start.voice']}: ${en['voice.T.name']}` })).toBeInTheDocument();
   });
@@ -235,7 +235,7 @@ describe('the range question', () => {
     await user.click(button(en['onboarding.next']));
     expect(localStorage.getItem(STATS_KEY)).toBeNull();
     expect(localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
-    expect(JSON.parse(localStorage.getItem(VOICE_KEY)!)).toEqual({ version: VOICE_VERSION, data: { rangeAnswered: true } });
+    expect(JSON.parse(localStorage.getItem(VOICE_KEY)!)).toEqual({ version: VOICE_VERSION, data: { rangeAnswered: true, practiceDays: [] } });
   });
 
   it('leaves the data of a newer version alone and says that progress cannot be saved', async () => {

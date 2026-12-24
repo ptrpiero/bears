@@ -4,4 +4,5 @@
  */
 export { useRangeQuestion } from './app/useRangeQuestion';
 export { useVoiceStore, type VoiceStore } from './app/useVoiceStore';
+export { answerRange } from './logic/data';
 export { voiceRange } from './logic/range';

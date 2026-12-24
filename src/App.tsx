@@ -15,7 +15,7 @@ import { intervalName } from './core/i18n/labels';
 import { useDayStreak } from './shell/app/useDayStreak';
 import { useSaveNotice, type SaveNoticeState } from './shell/app/useSaveNotice';
 import { useFunctionalSing, useFunctionalStore, useFunctionalTraining, type FunctionalStore } from './features/functional';
-import { useRangeQuestion, useVoiceStore, voiceRange, type VoiceStore } from './features/voice';
+import { answerRange, useRangeQuestion, useVoiceStore, voiceRange, type VoiceStore } from './features/voice';
 import { singingRange } from './core/music/logic/voices';
 import { practiceDays } from './core/intervals/logic/stats';
 import { usePersistentState, type PersistentState } from './core/storage/app/usePersistentState';
@@ -98,7 +98,7 @@ function AppContent({
   const rangeQuestion = useRangeQuestion(range, (answer) => {
     // One range for the whole app: Training sings in it too.
     updateSettings({ ...answer, voiceSet: true });
-    voice.answerRange();
+    voice.update(answerRange);
   });
   // The Piano page's chip replays the last question of the most recent exercise, of either domain.
   const [lastDomain, setLastDomain] = useState<'intervals' | 'degrees'>('intervals');
