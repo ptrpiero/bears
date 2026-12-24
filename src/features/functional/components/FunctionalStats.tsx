@@ -1,4 +1,5 @@
 import { useI18n } from '../../../core/i18n';
+import '../../../core/i18n/locales/en.stats';
 import { formatDecimal, formatPercent } from '../../../core/i18n/format';
 import { dayKey, keyToDate } from '../../../shared/logic/days';
 import { MAX_POINTS } from '../../../core/singing/logic/points';

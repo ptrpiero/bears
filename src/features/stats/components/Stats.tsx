@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useI18n } from '../../../core/i18n';
+import '../../../core/i18n/locales/en.stats';
 import { formatDecimal, formatPercent } from '../../../core/i18n/format';
 import { intervalName, intervalShort, levelLabel } from '../../../core/i18n/labels';
 import {
