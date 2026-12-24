@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { en, escapeRegExp } from '../helpers';
 
 /** The home pager: tabs and their pages. */
@@ -33,4 +33,28 @@ export function home(page: Page) {
       await panel(en['pager.train']).getByRole('button', { name: en['start.begin'] }).click();
     },
   };
+}
+
+/**
+ * Checks that the filled shape of the current tab covers the tab at `position` of the bar, left edge and width. A
+ * fractional position is a swipe on its way: the shape is that far between the two tabs, in place and in width.
+ */
+export async function expectShapeAt(tablist: Locator, position: number): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        tablist.evaluate((list, position) => {
+          const shape = list.querySelector(':scope > [aria-hidden]')!.getBoundingClientRect();
+          const tabs = [...list.querySelectorAll('[role="tab"]')].map((tab) => tab.getBoundingClientRect());
+          const from = tabs[Math.floor(position)]!;
+          const to = tabs[Math.ceil(position)]!;
+          const between = (a: number, b: number) => a + (b - a) * (position % 1);
+          return Math.max(
+            Math.abs(shape.left - between(from.left, to.left)),
+            Math.abs(shape.width - between(from.width, to.width)),
+          );
+        }, position),
+      { message: `distance in px between the shape and position ${position}` },
+    )
+    .toBeLessThanOrEqual(1);
 }
