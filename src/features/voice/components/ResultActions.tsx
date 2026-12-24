@@ -27,7 +27,7 @@ export default function ResultActions({ landed, heard, again = 'sing.retry', mai
   return (
     <>
       {!heard && <p id="voice-closer" className="leading-snug text-muted">{t('voice.closer')}</p>}
-      <div className="flex w-full gap-3 short-landscape:max-[40rem]:flex-col-reverse short-landscape:max-[40rem]:gap-2">
+      <div className="flex w-full gap-3 short-landscape:max-[48rem]:flex-col-reverse short-landscape:max-[48rem]:gap-2">
         {landed ? (
           <button type="button" onClick={firstClick(onRetry)} className={side}>
             <ReplayIcon className={icon} /> {t('voice.again')}

@@ -98,6 +98,20 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
     : t(verdict.octave === -1 ? 'voice.arpeggio.octaveBelow' : verdict.octave === 1 ? 'voice.arpeggio.octaveAbove' : 'voice.arpeggio.octaves');
   const picture = t('voice.arpeggio.notes', { degrees: degrees.map(spokenDegree).join(', '), note: spokenNoteName(root) });
   const mode = t(`functional.mode.${arpeggio.mode}`);
+  /** Halfway between the note and the voice when it stands beside them: under the lowest note and over the highest there is no room. */
+  const arrow = worst === null ? null : arrowTo(worst);
+
+  function arrowTo(on: number) {
+    const midi = notes[on]!;
+    const sung = verdict!.sung[on]!;
+    const up = kind === 'low';
+    const outside = midi === (up ? Math.min(...notes) : Math.max(...notes));
+    return {
+      on, up, x: 50,
+      y: heightOf(outside ? midi + Math.max(-1, Math.min(1, sung - midi)) / 2 : sung, scale),
+      beside: outside ? (on === notes.length - 1 ? 'left' as const : 'right' as const) : null,
+    };
+  }
 
   function compare(): void {
     if (!verdict) return;
@@ -139,10 +153,10 @@ export default function ArpeggioExercise({ arpeggio, settings, range, dayStreak,
         notes={timed.map(({ midi, at, beats: length }) => ({ midi, from: at / beats, to: (at + length) / beats }))}
         names={degrees.flatMap((degree, i) => (degrees.indexOf(degree) === i ? [{ midi: notes[i]!, name: symbol(degree), note: degree === '1' ? noteName(root) : undefined }] : []))}
         sounding={phase === 'listen' ? sounding : null}
-        arrow={worst === null ? null : { on: worst, x: 50, y: heightOf(verdict!.sung[worst]!, scale), up: kind === 'low' }}
+        arrow={arrow}
         faint={kind === 'most'}
       >
-        {octave && <span className="absolute inset-x-0 bottom-3.5 px-3.5 text-center text-[0.9375rem] leading-tight font-bold text-secondary-text">{octave}</span>}
+        {octave && <span className="absolute right-1 bottom-3.5 left-13 text-center text-[0.9375rem] leading-tight font-bold text-secondary-text short-portrait:bottom-2 short-portrait:text-sm short-landscape:bottom-1 short-landscape:text-sm">{octave}</span>}
       </PitchDisplay>
     </ExerciseFrame>
   );

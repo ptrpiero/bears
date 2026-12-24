@@ -142,7 +142,8 @@ describe('a warm-up', () => {
     await user.click(button(en['voice.hold.title']));
     expect(heading(en['voice.hold.title'])).toHaveFocus();
     expect(button(en['start.begin'])).toBeInTheDocument();
-  });
+    // More than two minutes of frames.
+  }, 20_000);
 
   it('with steps skipped, says how many were done; Done goes back to its Start', async () => {
     const user = await startWarmUp();

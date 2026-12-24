@@ -64,7 +64,7 @@ export const dictionary = {
   'voice.arpeggio.most': 'Let’s hear it once more.',
   'voice.arpeggio.octaveBelow': 'Sung an octave lower. That’s fine.',
   'voice.arpeggio.octaveAbove': 'Sung an octave higher. That’s fine.',
-  'voice.arpeggio.octaves': 'Sung in another octave. That’s fine.',
+  'voice.arpeggio.octaves': 'In another octave. That’s fine.',
   'voice.arpeggio.listenAgain': 'Listen again',
   'voice.arpeggio.ask': 'Go a little higher?',
   'voice.arpeggio.easy': 'Only if it feels easy.',
