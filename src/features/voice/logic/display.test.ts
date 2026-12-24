@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heightOf, timeInView, voiceLine } from './display';
+import { freeScale, heightOf, patternScale, timeInView, voiceLine } from './display';
 
 const scale = { top: 60, semitones: 6 };
 
@@ -42,5 +42,19 @@ describe('the pitch display', () => {
     const samples = [{ time: 1000, midi: 57 }, { time: 7000, midi: 57 }];
     expect(timeInView(samples, 4000, 2000).from).toBe(2000);
     expect(timeInView(samples, 4000, 5000).from).toBe(3000);
+  });
+
+  it('keeps a pattern whole in view, at the same height on any root', () => {
+    for (const root of [40, 52]) {
+      expect(heightOf(root, patternScale(root))).toBe(85);
+      expect(heightOf(root + 7, patternScale(root))).toBe(15);
+    }
+  });
+
+  it('puts a voice with no note in the middle, by the pitch it began on and not by one wrong reading', () => {
+    const sung = [69, 57, 57, 57, 57, 57, 57, 57, 60, 60].map((midi, i) => ({ time: i * 50, midi }));
+    expect(heightOf(57, freeScale(sung))).toBe(50);
+    expect(heightOf(60, freeScale(sung))).toBe(25);
+    expect(freeScale([]).semitones).toBe(freeScale(sung).semitones);
   });
 });

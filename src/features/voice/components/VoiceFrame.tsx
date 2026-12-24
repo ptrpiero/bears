@@ -112,7 +112,7 @@ export function MainAction({ ref, icon: Icon, label, onClick, explained }: {
 /** Beside or under the main one. */
 export function QuietAction({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={firstClick(onClick)} className={`${quietButtonClass} leading-tight text-muted! short-portrait:min-h-15 short-portrait:flex-1`}>{label}</button>
+    <button type="button" onClick={firstClick(onClick)} className={`${quietButtonClass} leading-tight text-muted! short-portrait:min-h-15 short-portrait:flex-1 short-portrait:px-0`}>{label}</button>
   );
 }
 

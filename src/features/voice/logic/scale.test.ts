@@ -41,6 +41,13 @@ describe('the voice over the scale', () => {
     expect(scaleLines(singing(NOTES, SCALE_NOTE_MS, -12), NOTES, VIEW).lines[0]!.path).toMatch(/^M0 100L/);
   });
 
+  it('leaves out the way from a note to the next one', () => {
+    for (const line of scaleLines(singing(NOTES, SCALE_NOTE_MS), NOTES, VIEW).lines) {
+      const heights = [...line.path.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map(([, y]) => Number(y));
+      expect(Math.max(...heights) - Math.min(...heights)).toBe(0);
+    }
+  });
+
   it('stays on a note through a slip, and draws nothing in silence', () => {
     const held = singing([52, 52, 52], SCALE_NOTE_MS).map((s, i) => (i === 5 ? { ...s, midi: 53.4 } : s));
     expect(scaleLines(held, NOTES, VIEW).current).toBe(0);
