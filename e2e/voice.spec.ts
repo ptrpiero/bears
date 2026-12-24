@@ -246,11 +246,23 @@ test('a warm-up runs by itself, hears a real voice and counts for the day, with 
   await expect(says(en['voice.breathe'])).toBeVisible();
   const circle = page.getByRole('img', { name: en['voice.warmUp.breathe.task'] });
   const moving = () => circle.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  /** The size of the breath's circle, over the still ring around it. */
+  const size = async () => {
+    const [ring, breath] = await Promise.all([circle.locator('circle').first().boundingBox(), circle.locator('circle').last().boundingBox()]);
+    return breath!.width / ring!.width;
+  };
   expect(await moving()).toBe(1);
+  const small = await size();
+  await expect.poll(size).toBeGreaterThan(small + 0.05);
   await expect(says(en['voice.breatheOut'])).toBeVisible();
+  // Breathing out it starts whole and gets smaller.
+  const whole = await size();
+  expect(whole).toBeGreaterThan(0.85);
+  await expect.poll(size).toBeLessThan(whole - 0.05);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await moving()).toBe(0);
-  await expect(circle).toContainText('2');
+  const count = (await circle.textContent())!;
+  await expect(circle).not.toHaveText(count);
 
   await expect(title(en['voice.warmUp.hum'])).toBeVisible({ timeout: 40_000 });
   await expect(says(en['voice.takeTime'])).toBeVisible();
