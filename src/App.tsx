@@ -287,7 +287,7 @@ function AppContent({
             )}
             viewsReady={viewsReady}
             training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
-            voice={<VoiceHome range={range} arpeggio={voice.data.arpeggio.level} done={voice.data.done} today={today} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} openers={voiceScreen.openers}
+            voice={<VoiceHome range={range} arpeggio={voice.data.arpeggio.current} done={voice.data.done} today={today} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} openers={voiceScreen.openers}
               onOpen={(screen) => rangeQuestion.withRange(() => voiceScreen.open(screen))} />}
             degrees={(
               <DegreesPage

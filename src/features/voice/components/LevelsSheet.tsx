@@ -21,7 +21,7 @@ export default function LevelsSheet({ open, level, onChoose, onClose }: {
       <div className="flex flex-col gap-2 px-5 pt-1 pb-5">
         {ARPEGGIO_LEVELS.map((id) => {
           const { level: n, mode, degrees } = ARPEGGIOS[id];
-          const notes = degrees.filter((degree, i) => degrees.indexOf(degree) === i);
+          const notes = [...new Set(degrees)];
           return (
             <button
               key={id}

@@ -15,6 +15,13 @@ export const MIDDLE_C = 60;
 /** Where setting the range by hand starts when nothing is chosen yet. */
 export const BLANK_RANGE: NoteRange = { low: MIDDLE_C - 6, high: MIDDLE_C + 6 };
 
+/** A note to hear and to sing: when it begins and how long it is held (s, from the start of the sound it belongs to). */
+export interface TimedNote {
+  midi: number;
+  at: number;
+  duration: number;
+}
+
 export function safeRange({ low, high }: NoteRange): NoteRange {
   const margin = Math.max(0, Math.min(SAFE_MARGIN, Math.floor((high - low - PATTERN_SPAN) / 2)));
   return { low: low + margin, high: high - margin };

@@ -3,9 +3,6 @@ import { stopAll, unlockAudio } from '../../../core/audio/engine';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
 import type { VoicePart } from '../logic/data';
 
-/** What opens from the Voice home, from its card or its tile. */
-export type VoiceScreenId = VoicePart;
-
 /** The microphone of the screen: it outlives the wait for the lazy view. */
 export type VoiceMic = ReturnType<typeof useMicFrames>;
 
@@ -15,11 +12,11 @@ export type VoiceMic = ReturnType<typeof useMicFrames>;
  * is loaded.
  */
 export function useVoiceScreen() {
-  const [screen, setScreen] = useState<VoiceScreenId | null>(null);
+  const [screen, setScreen] = useState<VoicePart | null>(null);
   const mic = useMicFrames();
   /** The buttons of the home, by the screen they open. */
-  const openers = useRef<Partial<Record<VoiceScreenId, HTMLButtonElement | null>>>({});
-  const last = useRef<VoiceScreenId | null>(null);
+  const openers = useRef<Partial<Record<VoicePart, HTMLButtonElement | null>>>({});
+  const last = useRef<VoicePart | null>(null);
   useEffect(() => {
     if (!screen && last.current) openers.current[last.current]?.focus();
     last.current = screen;
@@ -28,7 +25,7 @@ export function useVoiceScreen() {
     screen,
     openers,
     mic,
-    open(next: VoiceScreenId): void {
+    open(next: VoicePart): void {
       // A replay on another page must not go on under the exercise.
       stopAll();
       // The warm-up plays by itself later: iOS wants the tap.

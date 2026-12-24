@@ -43,7 +43,7 @@ export function useWarmUp(mic: VoiceMic, range: NoteRange, { play, onStep, onEnd
   const { state, problem, send, ask, goWithoutMic, pause } = useVoiceDriver<WarmUp, Tap>(mic, () => initialWarmUp(plan), {
     step: (now, event) => stepWarmUp(plan, now, event),
     stage: ({ phase }) => STAGES[phase],
-    place: ({ phase, step, round, cue }) => `${phase} ${step} ${round} ${cue}`,
+    place: ({ phase, step, cycle, cue }) => `${phase} ${step} ${cycle} ${cue}`,
     detail: ({ second, quiet }) => `${second} ${quiet}`,
     withoutMic: ({ mic }) => !mic,
     listens: (now) => cueOf(plan, now).kind === 'listen',

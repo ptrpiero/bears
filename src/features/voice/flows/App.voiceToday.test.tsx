@@ -119,7 +119,7 @@ describe('a part is done once its ending is reached', () => {
   const plan = warmUpPlan(VOICE_RANGES.T);
   /** Lets the first step go by in silence, then skips the others. */
   async function finishWarmUp(user: User): Promise<void> {
-    const breaths = plan[0]!.rounds.flat();
+    const breaths = plan[0]!.cycles.flat();
     for (const [i, cue] of breaths.entries()) {
       const { kind } = breaths[i + 1] ?? {};
       mic.advance(cue.ms);
@@ -199,7 +199,7 @@ describe('the reset in Statistics', () => {
   it('is there with Voice’s days alone, clears them and keeps the choices', async () => {
     const user = openVoicePage({
       practiceDays: [YESTERDAY, TODAY], done: on(TODAY, 'warmUp', 'hold'), easyNote: 57,
-      hold: { level: 7, successDays: [TODAY], stayedOn: YESTERDAY }, arpeggio: { level: 'minor', successDays: [TODAY], stayedOn: null },
+      hold: { current: 7, successDays: [TODAY], stayedOn: YESTERDAY }, arpeggio: { current: 'minor', successDays: [TODAY], stayedOn: null },
     });
     expect(flame(2)).toBeInTheDocument();
     await openStats(user);
@@ -209,7 +209,7 @@ describe('the reset in Statistics', () => {
     expect(resetButton()).not.toBeInTheDocument();
     expect(loadVoice()).toEqual({
       rangeAnswered: true, practiceDays: [], done: {}, easyNote: 57,
-      hold: { level: 7, successDays: [], stayedOn: null }, arpeggio: { level: 'minor', successDays: [], stayedOn: null },
+      hold: { current: 7, successDays: [], stayedOn: null }, arpeggio: { current: 'minor', successDays: [], stayedOn: null },
     });
     await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
     expect(flame(2)).not.toBeInTheDocument();

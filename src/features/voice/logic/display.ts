@@ -25,6 +25,19 @@ export interface Line {
   dot: { x: number; y: number } | null;
 }
 
+/** Semitones in view around a pattern, and how many of them are over its highest note. */
+const PATTERN_VIEW = { semitones: 10, above: 1.5 };
+/** Semitones in view for a voice with no note to sing. */
+const FREE_VIEW = 12;
+/** Semitones in view around Hold's note, and where the note is in them, from the top: there are numbers under it. */
+const HOLD_VIEW = { semitones: 6, note: 0.42 };
+/** Hold's voice line stops this far (semitones) from the note, clear of the seconds below it. */
+export const HOLD_LINE_REACH = 2.1;
+/** Semitones in view around a guide note of Hum. */
+const HUM_VIEW = 6;
+/** Hum's voice line stops at the edge. */
+export const HUM_LINE_REACH = HUM_VIEW / 2;
+
 /** A shorter hole in the voice is drawn over. */
 const HOLE_MS = 200;
 
@@ -65,11 +78,21 @@ export function timeInView(samples: readonly Sample[], ms: number, keep = Infini
 
 /** The view of a pattern that starts on `root`: its notes stand in the same place wherever it has climbed. */
 export function patternScale(root: number): Scale {
-  return { top: root + PATTERN_SPAN + 1.5, semitones: 10 };
+  return { top: root + PATTERN_SPAN + PATTERN_VIEW.above, semitones: PATTERN_VIEW.semitones };
+}
+
+/** The view of Hold a note: `note` is a little over the middle. */
+export function holdScale(note: number): Scale {
+  return { top: note + HOLD_VIEW.note * HOLD_VIEW.semitones, semitones: HOLD_VIEW.semitones };
+}
+
+/** The view of a guide note of Hum, in the middle. */
+export function humScale(note: number): Scale {
+  return { top: note + HUM_VIEW / 2, semitones: HUM_VIEW };
 }
 
 /** A voice with no note to sing stays in the middle, an octave in view, by the pitch it began on. */
 export function freeScale(samples: readonly Sample[]): Scale {
   const voiced = samples.flatMap(({ midi }) => midi ?? []).slice(0, FIRST_READINGS);
-  return { top: (voiced.length > 0 ? median(voiced) : MIDDLE_C) + 6, semitones: 12 };
+  return { top: (voiced.length > 0 ? median(voiced) : MIDDLE_C) + FREE_VIEW / 2, semitones: FREE_VIEW };
 }

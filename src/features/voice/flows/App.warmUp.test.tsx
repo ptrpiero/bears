@@ -20,7 +20,7 @@ const PLAN = warmUpPlan(VOICE_RANGES.T);
 const START_NOTE = arpeggioRoot(VOICE_RANGES.T, 0);
 const ALL = PLAN.length;
 const [BREATHE, HUM, LIPS, SIREN, SCALE] = PLAN;
-const cuesOf = (step: (typeof PLAN)[number] | undefined): Cue[] => step!.rounds.flat();
+const cuesOf = (step: (typeof PLAN)[number] | undefined): Cue[] => step!.cycles.flat();
 
 const card = () => within(homePage(en['pager.voice'])).getByRole('region', { name: en['voice.warmUp'] });
 const start = () => within(card()).getByRole('button', { name: en['start.begin'] });
@@ -43,8 +43,11 @@ function slides(glide: Glide): void {
   const { low, high } = glide;
   expect(screen.getByRole('img', { name: new RegExp(t('voice.warmUp.glide', { low: spokenNoteName(low), high: spokenNoteName(high) })) })).toBeInTheDocument();
 }
-/** The voice line, in the colour of the voice: a glide is a path too. */
-const lineDrawn = () => [...document.querySelectorAll('[role="img"] path.stroke-secondary')].some((path) => path.getAttribute('d'));
+/** The voice line: a glide is a path too, but drawn twice, an edge and a fill. */
+function lineDrawn(): boolean {
+  const drawn = [...document.querySelectorAll('[role="img"] path')].flatMap((path) => path.getAttribute('d') || []);
+  return drawn.some((d) => drawn.indexOf(d) === drawn.lastIndexOf(d));
+}
 
 /** A tap that starts a cue: the first frame comes a moment later. */
 async function tap(user: User, target: HTMLElement): Promise<void> {
@@ -234,7 +237,7 @@ describe('a warm-up', () => {
       notSaid(en['voice.takeTime']);
       notSaid(en['voice.closer']);
       // The dot goes on without a voice: it has nearly come back down.
-      const dot = document.querySelector<HTMLElement>('[role="img"] [class*="animate-glide"]')!;
+      const dot = [...document.querySelectorAll<HTMLElement>('[role="img"] span')].find((el) => el.style.animationDuration)!;
       expect(dot.style.left).toBe('75%');
       expect(lineDrawn()).toBe(false);
       mic.hold(null, 0);
@@ -323,7 +326,7 @@ describe('a warm-up without the microphone', () => {
     notSaid(en['voice.warmUp.micReady']);
     for (const step of [BREATHE, HUM, LIPS, SIREN, SCALE]) {
       onStep(step!.id);
-      for (const cue of step!.rounds.flat()) {
+      for (const cue of step!.cycles.flat()) {
         const word = { in: 'voice.breathe', out: 'voice.breatheOut', listen: 'voice.listen', sing: 'voice.turn', rest: 'voice.warmUp.breathe' } as const;
         await vi.waitFor(() => said(en[word[cue.kind]]));
         if (cue.kind === 'sing') {
@@ -382,7 +385,7 @@ describe('a warm-up without the microphone', () => {
 });
 
 describe('a warm-up, interrupted', () => {
-  it('stops the clock while paused; Resume starts the round again', async () => {
+  it('stops the clock while paused; Resume starts the cycle again', async () => {
     const user = await startWarmUp();
     await tap(user, button(en['sing.skip']));
     await pass(cuesOf(HUM).slice(0, 2));
@@ -416,7 +419,7 @@ describe('a warm-up, interrupted', () => {
     said(en['voice.breathe']);
   });
 
-  it('a call that stops the frames with the page still visible pauses it, in the round on screen', async () => {
+  it('a call that stops the frames with the page still visible pauses it, in the cycle on screen', async () => {
     const user = await startWarmUp();
     await tap(user, button(en['sing.skip']));
     await pass(cuesOf(HUM).slice(0, 2));

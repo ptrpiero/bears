@@ -489,7 +489,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         const goal = HOLD_GOALS[2];
         await seed({
           settings: { ...TENOR.settings, language },
-          voice: { ...TENOR.voice, hold: { level: HOLD_GOALS[1], successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
+          voice: { ...TENOR.voice, hold: { current: HOLD_GOALS[1], successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
         });
         await page.goto('/');
         await waitForAppFont(page);
@@ -534,7 +534,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         const tl = createT(language);
         await seed({
           settings: { ...TENOR.settings, language },
-          voice: { ...TENOR.voice, arpeggio: { level: 'major', successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
+          voice: { ...TENOR.voice, arpeggio: { current: 'major', successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
         });
         await page.goto('/');
         await waitForAppFont(page);

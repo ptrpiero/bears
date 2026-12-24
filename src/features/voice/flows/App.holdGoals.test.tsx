@@ -24,7 +24,7 @@ const title = () => screen.getByRole('heading', { name: en['voice.hold.title'] }
 const picture = (goal: number, note = A3) => screen.getByRole('img', { name: t('voice.hold.notes', { note: spokenNoteName(note, 'en'), goal }) });
 const chip = (note = A3) => button(t('voice.note', { note: spokenNoteName(note, 'en') }));
 const offer = (goal: number) => screen.queryByRole('group', { name: t('voice.hold.offer', { n: goal }) });
-const hold = (level: HoldGoal, ...successDays: string[]): Pick<VoiceData, 'hold'> => ({ hold: { level, successDays, stayedOn: null } });
+const hold = (current: HoldGoal, ...successDays: string[]): Pick<VoiceData, 'hold'> => ({ hold: { current, successDays, stayedOn: null } });
 
 /** Hold a note of a tenor who answered the range question, on Ready. */
 async function openHold(data: Partial<VoiceData> = {}, settings: Partial<Settings> = {}): Promise<User> {
@@ -78,7 +78,7 @@ describe('the next goal of Hold a note', () => {
     expect(offer(7)).not.toBeInTheDocument();
     expect(picture(7)).toBeInTheDocument();
     expect(title()).toHaveFocus();
-    expect(loadVoice().hold).toMatchObject({ level: 7, successDays: [] });
+    expect(loadVoice().hold).toMatchObject({ current: 7, successDays: [] });
     await successfulRun(user, 7);
     expect(loadVoice().hold.successDays).toEqual([TODAY]);
   });
@@ -91,7 +91,7 @@ describe('the next goal of Hold a note', () => {
     expect(title()).toHaveFocus();
     await successfulRun(user, 4);
     // Today was already counted.
-    expect(loadVoice().hold).toMatchObject({ level: 4, successDays: [] });
+    expect(loadVoice().hold).toMatchObject({ current: 4, successDays: [] });
     await user.click(button(en['common.done']));
     await openTile(user);
     expect(offer(7)).not.toBeInTheDocument();
@@ -103,7 +103,7 @@ describe('the next goal of Hold a note', () => {
     await user.click(button(t('voice.hold.tryGoal', { n: 10 })));
     expect(picture(10)).toBeInTheDocument();
     await successfulRun(user, 10);
-    expect(loadVoice().hold).toMatchObject({ level: 10, successDays: [] });
+    expect(loadVoice().hold).toMatchObject({ current: 10, successDays: [] });
     await user.click(button(en['voice.again']));
     expect(button(en['start.begin'])).toBeInTheDocument();
   });
