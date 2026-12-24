@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StorageLike } from '../../core/storage/storage';
-import { answerRange, emptyVoiceData, practisedOn } from './logic/data';
+import { answerRange, doneOn, emptyVoiceData, hasProgress, practisedOn, resetProgress, type VoiceData } from './logic/data';
 import { loadVoice, saveVoice, VOICE_KEY, VOICE_VERSION } from './storage';
 
 function memory(text?: string): StorageLike & { map: Map<string, string> } {
@@ -13,7 +13,7 @@ describe('the Voice key', () => {
   it('is named like the other keys and starts unanswered', () => {
     expect(VOICE_KEY).toBe('ear-training-intervalli:voice');
     expect(loadVoice(memory())).toEqual({
-      rangeAnswered: false, practiceDays: [], easyNote: null,
+      rangeAnswered: false, practiceDays: [], done: { warmUp: null, hold: null, arpeggio: null }, easyNote: null,
       hold: { level: 4, successDays: [], stayedOn: null }, arpeggio: { level: 'major', successDays: [], stayedOn: null },
     });
   });
@@ -30,6 +30,22 @@ describe('the Voice key', () => {
     expect(loadVoice(memory(stored({ rangeAnswered: true })))).toEqual({ ...emptyVoiceData(), rangeAnswered: true });
     expect(loadVoice(memory(stored({ practiceDays: ['2026-06-15', '2026-02-30', 7, '2026-06-15'] }))).practiceDays).toEqual(['2026-06-15']);
     expect(loadVoice(memory(stored({ practiceDays: '2026-06-15' }))).practiceDays).toEqual([]);
+  });
+
+  it('keeps the last day each part was done', () => {
+    const storage = memory();
+    const once = doneOn(emptyVoiceData(), 'hold', '2026-06-15');
+    expect(doneOn(once, 'hold', '2026-06-15')).toBe(once);
+    saveVoice(doneOn(once, 'hold', '2026-06-16'), storage);
+    expect(loadVoice(storage).done).toEqual({ warmUp: null, hold: '2026-06-16', arpeggio: null });
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['no object', '2026-06-15'],
+    ['days that do not exist', { warmUp: '2026-02-30', hold: 7, piano: '2026-06-15' }],
+  ])('reads %s as no part done', (_, done) => {
+    expect(loadVoice(memory(stored({ done }))).done).toEqual({ warmUp: null, hold: null, arpeggio: null });
   });
 
   it('keeps the easy note and the goal of Hold a note', () => {
@@ -85,5 +101,34 @@ describe('the Voice key', () => {
   it('reports a missing or full storage', () => {
     expect(saveVoice(emptyVoiceData(), null)).toBe(false);
     expect(saveVoice(emptyVoiceData(), { getItem: () => null, setItem: () => { throw new Error('full'); } })).toBe(false);
+  });
+});
+
+describe('the reset of the statistics', () => {
+  const used: VoiceData = {
+    rangeAnswered: true,
+    practiceDays: ['2026-06-14', '2026-06-15'],
+    done: { warmUp: '2026-06-15', hold: '2026-06-14', arpeggio: null },
+    easyNote: 57,
+    hold: { level: 7, successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
+    arpeggio: { level: 'minor', successDays: ['2026-06-14'], stayedOn: null },
+  };
+
+  it('clears every day and keeps what the player chose', () => {
+    expect(resetProgress(used)).toEqual({
+      ...emptyVoiceData(), rangeAnswered: true, easyNote: 57,
+      hold: { level: 7, successDays: [], stayedOn: null }, arpeggio: { level: 'minor', successDays: [], stayedOn: null },
+    });
+  });
+
+  it('has nothing to clear in choices alone, and then changes nothing', () => {
+    expect(hasProgress(used)).toBe(true);
+    const chosen = resetProgress(used);
+    expect(hasProgress(chosen)).toBe(false);
+    expect(resetProgress(chosen)).toBe(chosen);
+  });
+
+  it('has something to clear after an ending without the voice', () => {
+    expect(hasProgress(doneOn(emptyVoiceData(), 'warmUp', '2026-06-15'))).toBe(true);
   });
 });

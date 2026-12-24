@@ -44,12 +44,12 @@ function linesOf(step: StepId, { samples }: WarmUpState, cue: Cue): Line[] {
  * The warm-up, hands-free from the tap that opened it: steps on a clock, heard and sung in turns, the voice drawn as a line
  * and nothing graded. It can go on without the microphone. Skipping every step goes home, with no ending.
  */
-export default function WarmUp({ settings, range, dayStreak, onPractised, onHold, onHome }: {
+export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, onHome }: {
   settings: Settings;
   range: NoteRange;
   dayStreak: number;
-  /** An ending was reached with the voice heard: the day counts. */
-  onPractised: () => void;
+  /** An ending was reached: whether the voice was heard. */
+  onEnding: (heard: boolean) => void;
   /** On to Hold a note. */
   onHold: () => void;
   onHome: () => void;
@@ -68,7 +68,7 @@ export default function WarmUp({ settings, range, dayStreak, onPractised, onHold
     },
     onEnd(now) {
       if (stepsDone(now) === 0) onHome();
-      else if (now.heard) onPractised();
+      else onEnding(now.heard);
     },
   });
   const { state, plan, problem } = run;

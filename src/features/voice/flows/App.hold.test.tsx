@@ -130,7 +130,7 @@ describe('Hold a note', () => {
     expect(loadVoice().practiceDays).toEqual([dayKey(TEST_NOW)]);
 
     await user.click(button(en['common.done']));
-    expect(tile()).toHaveFocus();
+    expect(button(`${en['voice.hold.title']} ${en['voice.today.done']}`)).toHaveFocus();
     expect(screen.getByRole('img', { name: t.plural('app.dayStreak', 1) })).toBeInTheDocument();
   });
 

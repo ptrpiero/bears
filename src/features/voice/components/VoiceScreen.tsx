@@ -4,7 +4,7 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { dayKey } from '../../../shared/logic/days';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
-import { ARPEGGIO_LEVELS, HOLD_GOALS, practisedOn, type VoiceData } from '../logic/data';
+import { ARPEGGIO_LEVELS, doneOn, HOLD_GOALS, practisedOn, type VoiceData } from '../logic/data';
 import { afterRun, changeGrowth } from '../logic/growth';
 import ArpeggioExercise from './ArpeggioExercise';
 import HoldExercise from './HoldExercise';
@@ -23,22 +23,28 @@ export default function VoiceScreen({ screen, settings, range, store, dayStreak,
   onOpen: (screen: VoiceScreenId) => void;
   onHome: () => void;
 }) {
-  /** `also`: what else the exercise remembers of the day. */
-  function practised(also: (data: VoiceData, day: string) => VoiceData = (data) => data): void {
+  /**
+   * The ending of the screen was reached: it is done for today. The day counts for the streak only when the voice was heard;
+   * `also` is what else the exercise then remembers of it.
+   */
+  function ended(heard: boolean, also: (data: VoiceData, day: string) => VoiceData = (data) => data): void {
     const now = new Date();
     const day = dayKey(now);
-    store.update((data) => also(practisedOn(data, day), day));
-    onPractised(now);
+    store.update((data) => {
+      const done = doneOn(data, screen, day);
+      return heard ? also(practisedOn(done, day), day) : done;
+    });
+    if (heard) onPractised(now);
   }
   const screens: Record<VoiceScreenId, () => React.ReactNode> = {
-    warmUp: () => <WarmUp settings={settings} range={range} dayStreak={dayStreak} onPractised={() => practised()} onHold={() => onOpen('hold')} onHome={onHome} />,
+    warmUp: () => <WarmUp settings={settings} range={range} dayStreak={dayStreak} onEnding={ended} onHold={() => onOpen('hold')} onHome={onHome} />,
     hold: () => (
       <HoldExercise settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
-        onPractised={(landed) => practised((data, day) => changeGrowth('hold', (hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
+        onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('hold', (hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
     ),
     arpeggio: () => (
       <ArpeggioExercise settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
-        onPractised={(landed) => practised((data, day) => changeGrowth('arpeggio', (growth) => afterRun(growth, ARPEGGIO_LEVELS, landed, day))(data))} />
+        onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('arpeggio', (growth) => afterRun(growth, ARPEGGIO_LEVELS, landed, day))(data))} />
     ),
   };
   return screens[screen]();

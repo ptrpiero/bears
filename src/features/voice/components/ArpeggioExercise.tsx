@@ -42,13 +42,13 @@ const scheduled = (notes: readonly number[], beat: number, at = 0): ScheduledNot
  * sung without the voice line. After it, three more can follow, a little higher. The level is the player's: offered on Ready
  * (`growth.ts`), or chosen in the levels sheet.
  */
-export default function ArpeggioExercise({ settings, range, store: { data, update }, dayStreak, onPractised, onHome }: {
+export default function ArpeggioExercise({ settings, range, store: { data, update }, dayStreak, onEnding, onHome }: {
   settings: Settings;
   range: NoteRange;
   store: VoiceStore;
   dayStreak: number;
-  /** The ending was reached with the voice heard: the day counts. `landed`: per turn. */
-  onPractised: (landed: readonly boolean[]) => void;
+  /** The ending was reached: whether the voice was heard, and the turns landed. */
+  onEnding: (heard: boolean, landed: readonly boolean[]) => void;
   onHome: () => void;
 }) {
   const { t, noteName, spokenNoteName } = useI18n();
@@ -76,9 +76,7 @@ export default function ArpeggioExercise({ settings, range, store: { data, updat
       const hidden = byEar(now);
       drawing.current?.draw(hidden ? [] : lines, now.phase === 'sing', hidden ? current : null);
     },
-    onEnding(ended) {
-      if (ended.heard) onPractised(ended.landed);
-    },
+    onEnding: ({ heard, landed }) => onEnding(heard, landed),
   });
   const { flow, start, retry, next, more, again } = run;
   const { phase, result } = flow;
