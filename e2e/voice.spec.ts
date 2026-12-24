@@ -676,6 +676,8 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
 
     // German has the longest words.
     test('Hold a note keeps its picture in place and its actions in view, from Ready to the ending', async ({ page, seed, voice }) => {
+      // Three whole turns, heard and sung.
+      test.slow();
       const tl = createT('de');
       await seed({ ...TENOR, settings: { ...TENOR.settings, language: 'de' } });
       await page.goto('/');
@@ -717,8 +719,21 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
       await fits(button(tl('sing.retry')), page.getByText(tl('voice.closer')), button(tl('exercise.next')));
       await inPlace();
 
+      // An octave lower: one line, under the numbers of the seconds and over the seconds held.
       await button(tl('exercise.next')).click();
-      await button(tl('sing.skip')).click();
+      await expect(announced(page)).toHaveText(tl('voice.turn'), PHASE_TIMEOUT);
+      await voice.sing(midiToFrequency(NOTE - 12));
+      await expect(announced(page)).toContainText(tl('voice.hold.steady'), PHASE_TIMEOUT);
+      await voice.silence();
+      const octave = picture.getByText(tl('voice.octaveBelow'));
+      await expect(octave).toBeInViewport({ ratio: 1 });
+      const words = (await octave.boundingBox())!;
+      expect(words.height).toBeLessThan(24);
+      const number = (await picture.getByText(String(GOAL), { exact: true }).boundingBox())!;
+      expect(words.y).toBeGreaterThanOrEqual(number.y + number.height);
+      await inPlace();
+
+      await button(tl('exercise.next')).click();
       await fits(button(tl('common.done')), button(tl('voice.again')), page.getByText(tl.plural('app.dayStreak', 1)), page.getByRole('heading', { name: tl('voice.finished') }));
     });
 
@@ -756,7 +771,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         // An octave lower: the sentence is one line, clear of the notes and their names.
         await singArpeggio(page, voice, ROOT - 12, turn);
         await expect(announced(page)).toContainText(landed);
-        const octave = picture.getByText(tl('voice.arpeggio.octaveBelow'));
+        const octave = picture.getByText(tl('voice.octaveBelow'));
         await expect(octave).toBeInViewport({ ratio: 1 });
         const box = (await octave.boundingBox())!;
         expect(box.height).toBeLessThan(24);

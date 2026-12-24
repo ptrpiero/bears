@@ -22,6 +22,7 @@ import EasyNoteSheet from './EasyNoteSheet';
 import ExerciseEnding from './ExerciseEnding';
 import ExerciseFrame from './ExerciseFrame';
 import LevelOffer from './LevelOffer';
+import { octaveWord } from './octaveWord';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import ResultActions from './ResultActions';
 
@@ -90,6 +91,8 @@ export default function HoldExercise({ mic, settings, range, store: { data, upda
       : verdict.kind !== 'short' ? t(`voice.hold.${verdict.kind}`)
         : verdict.seconds > 0 ? t.plural('voice.hold.short', verdict.seconds) : t('voice.hold.brief');
   const seconds = verdict && verdict.seconds > 0 ? t('voice.hold.seconds', { n: verdict.seconds, goal }) : null;
+  const octaveKey = verdict && result?.landed ? octaveWord(verdict.octave) : null;
+  const octave = octaveKey && t(octaveKey);
   const picture = t('voice.hold.notes', { note: spokenNoteName(note), goal });
 
   function compare(): void {
@@ -114,7 +117,7 @@ export default function HoldExercise({ mic, settings, range, store: { data, upda
             <ChevronDownIcon className="-mr-1 shrink-0" />
           </button>
         )}
-        result={sentence && <span>{sentence}{seconds && <span className="sr-only"> {seconds}</span>}</span>}
+        result={sentence && <span>{sentence}{(seconds || octave) && <span className="sr-only"> {octave} {seconds}</span>}</span>}
         actions={phase === 'ready' ? nextGoal !== null ? (
           <LevelOffer
             question={t('voice.hold.offer', { n: nextGoal })}
@@ -143,7 +146,8 @@ export default function HoldExercise({ mic, settings, range, store: { data, upda
         >
           <span className="absolute inset-x-0 bottom-[5%] text-center">
             <span ref={live} hidden={phase !== 'sing'} className="text-[3.5rem] leading-none font-extrabold text-secondary-text tabular-nums short-portrait:text-4xl short-landscape:text-4xl" />
-            {seconds && <span className="text-xl leading-none text-muted">{seconds}</span>}
+            {octave && <span className="mb-2 block px-3.5 text-[0.9375rem] leading-tight font-bold text-secondary-text short-portrait:mb-1 short-portrait:text-sm short-landscape:mb-1 short-landscape:text-sm">{octave}</span>}
+            {seconds && <span className="block text-xl leading-none text-muted">{seconds}</span>}
           </span>
         </PitchDisplay>
       </ExerciseFrame>

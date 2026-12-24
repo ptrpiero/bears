@@ -154,6 +154,32 @@ describe('Hold a note', () => {
   });
 
   it.each([
+    [-1200, 'voice.octaveBelow'],
+    [1200, 'voice.octaveAbove'],
+    [-2400, 'voice.octaves'],
+  ] as const)('counts another octave, and says that it is fine beside the praise (%i cents)', async (cents, sentence) => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await toMyTurn();
+    sing(cents, HELD_MS);
+    said(en['voice.hold.steady']);
+    said(en[sentence]);
+    expect(screen.getAllByText(en[sentence]).some((el) => el.closest('[role="img"]')), 'under the note').toBe(true);
+    expect(button(en['exercise.next'])).toHaveFocus();
+  });
+
+  it('says nothing of the octave when there is something to change, or nothing to say', async () => {
+    const user = await openHold();
+    await landWith(user, en['start.begin']);
+    for (const key of ['voice.octaveBelow', 'voice.octaveAbove', 'voice.octaves'] as const) expect(screen.queryByText(en[key])).not.toBeInTheDocument();
+    await user.click(button(en['voice.again']));
+    await toMyTurn();
+    sing(-1280, HELD_MS);
+    said(en['voice.hold.low']);
+    expect(screen.queryByText(en['voice.octaveBelow'])).not.toBeInTheDocument();
+  });
+
+  it.each([
     [2100, t.plural('voice.hold.short', 2), t('voice.hold.seconds', { n: 2, goal: GOAL })],
     [1100, t.plural('voice.hold.short', 1), t('voice.hold.seconds', { n: 1, goal: GOAL })],
     [500, en['voice.hold.brief'], en['voice.hold.brief']],

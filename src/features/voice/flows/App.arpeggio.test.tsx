@@ -138,9 +138,9 @@ describe('Arpeggios', () => {
   });
 
   it.each([
-    [-12, 'voice.arpeggio.octaveBelow'],
-    [12, 'voice.arpeggio.octaveAbove'],
-    [-24, 'voice.arpeggio.octaves'],
+    [-12, 'voice.octaveBelow'],
+    [12, 'voice.octaveAbove'],
+    [-24, 'voice.octaves'],
   ] as const)('says that another octave is fine (%i semitones)', async (shift, sentence) => {
     const user = await openArpeggios();
     await user.click(button(en['start.begin']));

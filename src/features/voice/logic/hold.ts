@@ -28,6 +28,8 @@ export interface HoldVerdict {
   start: number;
   /** The pitch Compare plays, in the target's octave (fractional MIDI). */
   sung: number;
+  /** Octaves from the target to the voice: -1 is an octave lower. */
+  octave: number;
 }
 
 interface Stretch {
@@ -133,6 +135,7 @@ export function holdRules(target: number, goal: HoldGoal) {
           seconds: Math.min(goal, Math.floor(length(best) / 1000)),
           start: best.start,
           sung: nearTarget(target, pitch),
+          octave: Math.round((best.reference - target) / 12),
         },
       };
     },

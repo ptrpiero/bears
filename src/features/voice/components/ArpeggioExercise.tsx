@@ -24,6 +24,7 @@ import ExerciseFrame from './ExerciseFrame';
 import HigherOffer from './HigherOffer';
 import LevelOffer from './LevelOffer';
 import LevelsSheet from './LevelsSheet';
+import { octaveWord } from './octaveWord';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import ResultActions from './ResultActions';
 
@@ -96,8 +97,8 @@ export default function ArpeggioExercise({ mic, settings, range, store: { data, 
   /** Three more turns can follow: this one landed, and there is a semitone more in the safe range. */
   const higher = !!result?.landed && isLastTurn(flow) && arpeggioRoot(range, climbed(flow) + 1) > root;
   const said = worst === null ? '' : t(`voice.arpeggio.${kind === 'low' ? 'lowAt' : 'highAt'}`, { n: worst + 1, total: notes.length });
-  const octave = !verdict || kind !== 'landed' || verdict.octave === 0 ? null
-    : t(verdict.octave === -1 ? 'voice.arpeggio.octaveBelow' : verdict.octave === 1 ? 'voice.arpeggio.octaveAbove' : 'voice.arpeggio.octaves');
+  const octaveKey = verdict && result?.landed ? octaveWord(verdict.octave) : null;
+  const octave = octaveKey && t(octaveKey);
   const picture = t('voice.arpeggio.notes', { degrees: degrees.map(spokenDegree).join(', '), note: spokenNoteName(root) });
   const mode = t(`functional.mode.${arpeggio.mode}`);
   /** Halfway between the note and the voice when it stands beside them: under the lowest note and over the highest there is no room. */
