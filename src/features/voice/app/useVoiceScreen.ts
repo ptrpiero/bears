@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { stopAll, unlockAudio } from '../../../core/audio/engine';
+import type { VoicePart } from '../logic/data';
 
-/** What opens from the Voice home: the warm-up from its Start, an exercise from its tile. */
-export type VoiceScreenId = 'warmUp' | 'hold' | 'arpeggio';
+/** What opens from the Voice home, from its card or its tile. */
+export type VoiceScreenId = VoicePart;
 
 /** The Voice screen over the home, if any. Closed, the focus goes back to the button it was opened from. */
 export function useVoiceScreen() {

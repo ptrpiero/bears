@@ -1,13 +1,15 @@
 import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { noteName } from '../src/core/i18n/format';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
-import { HOLD_GOALS } from '../src/features/voice/logic/data';
+import { emptyVoiceData, HOLD_GOALS, VOICE_PARTS, type VoiceData, type VoicePart } from '../src/features/voice/logic/data';
 import { arpeggioNotes, ARPEGGIOS } from '../src/features/voice/logic/arpeggio';
 import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
 import { glideAt } from '../src/features/voice/logic/glide';
 import { arpeggioRoot, holdNote, PATTERN_SPAN } from '../src/features/voice/logic/notes';
 import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../src/features/voice/logic/warmUp';
+import { saveVoice } from '../src/features/voice/storage';
 import { midiToFrequency } from '../src/shared/audio/midi';
+import { dayKey } from '../src/shared/logic/days';
 import type { Locator } from '@playwright/test';
 import { test, expect, type FakeVoice, type Page } from './fixtures';
 import { bringToForeground, en, escapeRegExp, expectNoHorizontalOverflow, expectNotCovered, sendToBackground, t, templatePattern, waitForAppFont } from './helpers';
@@ -23,20 +25,21 @@ const PHASE_TIMEOUT = { timeout: BREATHE_MS + GOAL * 1000 + 5000 };
 const announced = (page: Page) => page.getByRole('status').last();
 const holdTile = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${escapeRegExp(title)}`) });
 
-/** These parts show whole, every button can be tapped, and the page does not scroll sideways. */
-async function expectFits(page: Page, ...parts: Locator[]): Promise<void> {
+/** These parts show whole, every button in `area` can be tapped, and the page does not scroll sideways. */
+async function expectFitsIn(area: Page | Locator, page: Page, parts: readonly Locator[]): Promise<void> {
   for (const part of parts) {
     await expect(part).toBeInViewport({ ratio: 1 });
     await expectNotCovered(part);
     // A tight line of text is a little taller than its box, a button never.
     expect(await part.evaluate((el) => el.scrollWidth <= el.clientWidth && (el.tagName !== 'BUTTON' || el.scrollHeight <= el.clientHeight))).toBe(true);
   }
-  for (const control of await page.getByRole('button').all()) {
+  for (const control of await area.getByRole('button').all()) {
     const box = (await control.boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   }
   await expectNoHorizontalOverflow(page);
 }
+const expectFits = (page: Page, ...parts: Locator[]): Promise<void> => expectFitsIn(page, page, parts);
 
 const MAJOR = ARPEGGIOS.major;
 /** The 1 of a tenor's first arpeggio, and how long each note is sung here: a rushed one, that still counts. */
@@ -53,6 +56,19 @@ async function singArpeggio(page: Page, voice: FakeVoice, root: number, turn: st
   }
   await voice.silence();
   await expect(announced(page)).not.toHaveText(turn, ARPEGGIO_TIMEOUT);
+}
+
+/** Voice's data with these parts done today. */
+function doneToday(...parts: VoicePart[]): Partial<VoiceData> {
+  const today = dayKey(new Date());
+  return { ...TENOR.voice, done: Object.fromEntries(parts.map((part) => [part, today])) };
+}
+/** Starts the app again with other data of Voice's. */
+async function reloadWith(page: Page, voice: Partial<VoiceData>): Promise<void> {
+  const entries: [string, string][] = [];
+  saveVoice({ ...emptyVoiceData(), ...voice }, { getItem: () => null, setItem: (key, value) => void entries.push([key, value]) });
+  await page.evaluate((all) => { for (const [key, value] of all) localStorage.setItem(key, value); }, entries);
+  await page.reload();
 }
 
 const historyLength = (page: Page) => page.evaluate(() => history.length);
@@ -443,6 +459,33 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await expect(tile).toContainText(tl('voice.arpeggio.tile', { mode: tl('functional.mode.minor'), n: 2 }));
         await expectNotCovered(tile);
         await expectNoHorizontalOverflow(page);
+      });
+    }
+
+    for (const language of LANGUAGES) {
+      test(`${language}: the home shows whole whatever was done today, with its main action in view`, async ({ page, seed }) => {
+        const tl = createT(language);
+        const done = tl('voice.today.done');
+        const panel = page.getByRole('tabpanel', { name: tl('pager.voice') });
+        const button = (name: string) => panel.getByRole('button', { name, exact: true });
+        const title = (name: string) => panel.getByRole('heading', { name, exact: true });
+        const [warmUp, hold, arpeggios, start, again] = [tl('voice.warmUp'), tl('voice.hold.title'), tl('voice.arpeggio.title'), tl('start.begin'), tl('voice.again')];
+        const arpeggioTile = `${arpeggios} ${tl('voice.arpeggio.tile', { mode: tl('functional.mode.major'), n: 1 })}`;
+        const states: [VoicePart[], Locator[]][] = [
+          [['hold', 'arpeggio'], [title(warmUp), button(start), button(`${hold} ${done}`), button(`${arpeggios} ${done}`)]],
+          [['warmUp'], [title(warmUp), button(again), title(hold), panel.getByText(tl('voice.hold.task')), button(start), button(arpeggioTile)]],
+          [['warmUp', 'hold'], [title(warmUp), button(again), title(arpeggios), panel.getByText(tl('voice.arpeggio.task')), button(start), button(`${hold} ${done}`)]],
+          [[...VOICE_PARTS], [title(tl('voice.today.all')), button(again), button(`${hold} ${done}`), button(`${arpeggios} ${done}`)]],
+        ];
+        await seed({ settings: { ...TENOR.settings, language }, voice: TENOR.voice });
+        await page.goto('/');
+        for (const [parts, shown] of states) {
+          await reloadWith(page, doneToday(...parts));
+          await waitForAppFont(page);
+          await page.getByRole('tab', { name: tl('pager.voice') }).click();
+          // The other pages stay mounted: only this one is on screen.
+          await expectFitsIn(panel, page, [...shown, panel.getByText(tl('voice.rest')), panel.getByRole('button', { name: templatePattern('voice.range', false, language) })]);
+        }
       });
     }
 
