@@ -30,7 +30,7 @@ The service worker is only registered in the production build (`npm run build &&
 
 ## Language
 
-Write commit messages and code (identifiers, comments, test names, log and error messages) in English. Only user-facing strings are localized, in every language (one module per language in `src/core/i18n/locales/`, registered in `src/core/i18n/translations.ts`; see **i18n** below). Static presentation copy lives in `src/landing/locales/`, with one typed module per language. Italian words that are data (the `ear-training-intervalli:*` storage keys) stay.
+Write commit messages and code (identifiers, comments, test names, log and error messages) in English. Only user-facing strings are localized, in every language (one module per language in `src/core/i18n/locales/`, English in parts, registered in `src/core/i18n/translations.ts`; see **i18n** below). Static presentation copy lives in `src/landing/locales/`, with one typed module per language. Italian words that are data (the `ear-training-intervalli:*` storage keys) stay.
 
 GLOSSARY.md defines the domain words (round, answer, set, domain, practice, mode, direction): read it before naming anything or writing copy.
 
@@ -56,7 +56,7 @@ Before considering any change complete, run `npm run lint` and `npm test` (and `
 
 ## Architecture
 
-The production build splits the heavy sheets, Onboarding, Piano, Tuner, Degrees and Voice views. Home navigation keeps a panel mounted once visited, and the app preloads the view chunks when idle. Icons the first screen needs are in `core/ui/components/icons.tsx`; one that only lazy views show goes in `viewIcons.tsx`, out of the startup bundle. The English dictionary is in it too: every string costs. To measure startup JavaScript consistently, run the production build and `node scripts/check-bundle-size.mjs --measure`. The CI budget counts gzip for the module entry and the static modulepreloads declared by `dist/index.html`.
+The production build splits the heavy sheets, Onboarding, Piano, Tuner, Degrees and Voice views. Home navigation keeps a panel mounted once visited, and the app preloads the view chunks when idle. Icons the first screen needs are in `core/ui/components/icons.tsx`; one that only lazy views show goes in `viewIcons.tsx`, out of the startup bundle. The English dictionary is in it too: every string costs, except those of Voice and Settings, which load with their views (`src/core/i18n/CLAUDE.md`). To measure startup JavaScript consistently, run the production build and `node scripts/check-bundle-size.mjs --measure`. The CI budget counts gzip for the module entry and the static modulepreloads declared by `dist/index.html`.
 
 Module details (constants and their values, algorithms, props, data shapes) are documented in each module's header and JSDoc comments: read them before changing a module and keep them current. This section keeps the map and the rules that span modules.
 

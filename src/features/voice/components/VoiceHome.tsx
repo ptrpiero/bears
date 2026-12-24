@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import { useI18n } from '../../../core/i18n';
+import '../../../core/i18n/locales/en.voice';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import { ChevronDownIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { chipClass } from '../../../core/ui/components/styles';

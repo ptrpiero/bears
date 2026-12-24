@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { playOptions } from '../../core/settings/logic/settings';
 import { playNote } from '../../core/audio/engine';
 import { useI18n } from '../../core/i18n';
+import '../../core/i18n/locales/en.settings';
 import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../../core/i18n/format';
 import { modeLabel } from '../../core/i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../../core/i18n/translations';

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { playSequence, stopAll, unlockAudio } from '../../../core/audio/engine';
 import { useI18n } from '../../../core/i18n';
+import '../../../core/i18n/locales/en.voice';
 import RangeLabel from '../../../core/music/components/RangeLabel';
 import { VOICE_RANGES, voicesForRange, VOICES, type NoteRange, type Voice } from '../../../core/music/logic/voices';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';

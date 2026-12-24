@@ -19,8 +19,15 @@ const loadDictionary = {
   pt: () => import('./locales/pt'),
 };
 
-const dictionaries = new Map<Language, Dictionary>([['en', en.dictionary]]);
+/** Typed as complete: a view that shows a string outside the startup part imports its module, which adds it here first. */
+const english = { ...en.dictionary } as Dictionary;
+const dictionaries = new Map<Language, Dictionary>([['en', english]]);
 const pending = new Map<Language, Promise<void>>();
+
+/** Adds the English strings of some lazy views (`locales/en.<views>.ts`). */
+export function registerEnglish(strings: Partial<Dictionary>): void {
+  Object.assign(english, strings);
+}
 
 export function registerLocale(locale: Locale<Language>): void {
   dictionaries.set(locale.id, locale.dictionary);
@@ -41,7 +48,7 @@ export function loadLocale(language: Language): Promise<void> {
 }
 
 function dictionaryOf(language: Language): Dictionary {
-  return dictionaries.get(language) ?? en.dictionary;
+  return dictionaries.get(language) ?? english;
 }
 
 /** Each language's own name (endonym): the same in every UI language. */
