@@ -378,6 +378,36 @@ test('the lip trill keeps its pace by itself, and a siren sung with a real voice
   await expect(says(en['voice.listen'])).toBeVisible();
 });
 
+for (const [from, answered] of [['its card', true], ['the range question', false]] as const) {
+  test(`the warm-up asks for the microphone in the tap that starts it from ${from}, even before its screen is loaded`, async ({ page, seed, voice }) => {
+    await seed({ ...TENOR, voice: { rangeAnswered: answered } });
+    let load = (): void => undefined;
+    const loaded = new Promise<void>((resolve) => { load = resolve; });
+    await page.route('**/assets/VoiceScreen-*.js', async (route) => {
+      await loaded;
+      await route.continue();
+    });
+    await page.goto('/');
+    const h = home(page);
+    await h.tab(en['pager.voice']).click();
+    await expect(h.tab(en['pager.voice'])).toHaveAttribute('aria-selected', 'true');
+    await voice.holdPermission();
+    await h.voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
+    if (!answered) {
+      expect(await voice.pendingRequests()).toBe(0);
+      await page.getByRole('button', { name: en['onboarding.next'] }).click();
+    }
+    await expect.poll(() => voice.pendingRequests()).toBe(1);
+    load();
+    await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+    await voice.grant();
+    await expect(page.getByRole('status').getByText(en['voice.breathe'], { exact: true })).toBeVisible();
+    expect(await voice.liveTracks()).toBe(1);
+    await page.getByRole('button', { name: en['app.homeLabel'] }).click();
+    await expect.poll(() => voice.liveTracks()).toBe(0);
+  });
+}
+
 test('leaving the app while the warm-up asks for the microphone drops the question; Start asks again', async ({ page, seed, voice }) => {
   await seed(TENOR);
   await page.goto('/');

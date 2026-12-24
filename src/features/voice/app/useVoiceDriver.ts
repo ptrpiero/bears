@@ -1,9 +1,9 @@
 /**
  * Drives the state machine of a sung screen (`logic/flow.ts`, `logic/warmUp.ts`): reads the clock on a short tick, plays the
- * sound of each Listen and owns the microphone.
+ * sound of each Listen, and opens and closes the microphone (`useVoiceScreen` owns it, and closes it on leaving).
  *
- * - The microphone opens only inside a tap (`ask`) and closes on a pause, at the ending and on leaving. The machine moves once
- *   it is granted; until then, and when it is refused, `problem` says so.
+ * - The microphone opens only inside a tap (`ask`) and closes on a pause and at the ending. The machine moves once it is
+ *   granted; until then, and when it is refused, `problem` says so.
  * - React sees a change of place or of `detail`. What changes with every frame goes to `onStep`, for the display's refs.
  * - The background, a microphone that stops, and a call or another app that takes the audio while the page stays visible all
  *   pause it, and so does a sound that cannot play. Such a call shows at once on the playback, and as missing frames on the
@@ -12,11 +12,12 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { onPlaybackLost, unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
-import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
+import { useFrameHandler } from '../../../core/singing/app/useMicFrames';
 import { frequencyToSample, type Sample } from '../../../core/singing/logic/attempt';
 import { micMessage, type MicMessageKey } from '../../../core/singing/logic/mic';
 import { deafFor, LOST_MS, TICK_MS } from '../logic/clock';
 import { useGuide } from './useGuide';
+import type { VoiceMic } from './useVoiceScreen';
 import { useWakeLock } from './useWakeLock';
 
 /** What the driver tells a machine by itself. */
@@ -74,12 +75,17 @@ export interface VoiceDriver<State, Tap> {
   waiting: Tap | null;
 }
 
-export function useVoiceDriver<State, Tap extends { type: string }>(initial: () => State, machine: Machine<State, Tap>): VoiceDriver<State, Tap> {
-  const { mic, registerFrameHandler } = useMicFrames();
+/** `asked`: the tap that opened the screen, which has asked for the microphone already. */
+export function useVoiceDriver<State, Tap extends { type: string }>(
+  { mic, registerFrameHandler }: VoiceMic,
+  initial: () => State,
+  machine: Machine<State, Tap>,
+  asked: Tap | null = null,
+): VoiceDriver<State, Tap> {
   const { status: micStatus, start: startMic, stop: stopMic } = mic;
   const [state, setState] = useState(initial);
   const [audioError, setAudioError] = useState(false);
-  const [waiting, setWaiting] = useState<Tap | null>(null);
+  const [waiting, setWaiting] = useState(asked);
   /** The state between renders: the frames of a turn are only here. */
   const live = useRef(state);
   /** For how long the microphone has given no frame (ms), while the clock runs; null until its first one. */
@@ -102,6 +108,7 @@ export function useVoiceDriver<State, Tap extends { type: string }>(initial: () 
       if (moved || detail?.(after) !== detail?.(before)) setState(after);
       onStep(after);
       if (!moved) return false;
+      setWaiting(null);
       silence();
       const now = stage(after);
       if (now === 'paused' || now === 'over') stopMic();
@@ -161,25 +168,30 @@ export function useVoiceDriver<State, Tap extends { type: string }>(initial: () 
     if (stage(live.current) === 'running' && !withoutMic?.(live.current)) pause();
   }, [micStatus, pause]);
 
-  function begin(tap: Tap | null): void {
+  // The microphone is granted.
+  useEffect(() => {
+    if (micStatus === 'listening' && waiting) send(waiting);
+  }, [micStatus, waiting, send]);
+
+  function begin(): void {
     void unlockAudio();
     setAudioError(false);
-    setWaiting(tap);
   }
   function ask(tap: Tap): void {
-    begin(tap);
-    const go = () => {
-      setWaiting(null);
+    begin();
+    if (micStatus === 'listening') {
       send(tap);
-    };
-    if (micStatus === 'listening') go();
-    else void startMic().then((granted) => { if (granted) go(); });
+      return;
+    }
+    setWaiting(tap);
+    void startMic();
   }
 
   function currentProblem(): Problem | null {
     if (running || stage === 'over') return null;
-    // A microphone lost while a result is on screen matters only once it is needed again.
-    const message = machine.withoutMic?.(state) || (stage === 'result' && !waiting) ? null : micMessage(micStatus);
+    // Before a start and on a result the microphone matters only once it is asked: what became of it before is past.
+    const matters = waiting || stage === 'paused' || micStatus === 'unsupported';
+    const message = matters && !machine.withoutMic?.(state) ? micMessage(micStatus) : null;
     if (message?.tone === 'info') return { kind: 'requesting', message: message.key };
     if (message) return { kind: 'mic', message: message.key, canRetry: micStatus !== 'unsupported' };
     return audioError ? { kind: 'sound' } : null;
@@ -191,7 +203,7 @@ export function useVoiceDriver<State, Tap extends { type: string }>(initial: () 
     send,
     ask,
     goWithoutMic(tap) {
-      begin(null);
+      begin();
       stopMic();
       send(tap);
     },

@@ -7,6 +7,7 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { MicIcon, PlayIcon } from '../../../core/ui/components/icons';
 import { ArrowRightIcon, HoldIcon, MicOffIcon } from '../../../core/ui/components/viewIcons';
 import { useSoundingNote } from '../app/useSoundingNote';
+import type { VoiceMic } from '../app/useVoiceScreen';
 import { useWarmUp } from '../app/useWarmUp';
 import { TUNE_CENTS, type VoiceOver } from '../logic/arpeggio';
 import { freeScale, patternScale, timeInView, voiceLine, type Line } from '../logic/display';
@@ -52,7 +53,8 @@ function voiceOver(step: StepId, range: NoteRange, { samples, since }: WarmUpSta
  * The warm-up, hands-free from the tap that opened it: steps on a clock, heard and sung in turns, the voice drawn as a line
  * and nothing graded. It can go on without the microphone. Skipping every step goes home, with no ending.
  */
-export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, onHome }: {
+export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHold, onHome }: {
+  mic: VoiceMic;
   settings: Settings;
   range: NoteRange;
   dayStreak: number;
@@ -69,7 +71,7 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
   const mainRef = useRef<HTMLButtonElement>(null);
   const { sounding, play, forget } = useSoundingNote();
 
-  const run = useWarmUp(range, {
+  const run = useWarmUp(mic, range, {
     play: ({ glide, notes = [] }) => {
       const heard = glide ? [glideNote(glide)] : notes;
       return play(heard, { volume: settings.volume, timbre: audibleTimbre(settings.timbre, Math.min(...heard.map(({ midi }) => midi))) });

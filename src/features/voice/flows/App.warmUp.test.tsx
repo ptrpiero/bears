@@ -474,6 +474,15 @@ describe('a warm-up, interrupted', () => {
     said(en['voice.breathe']);
   });
 
+  it('a refusal here is past in an exercise: its Ready asks nothing back', async () => {
+    mic.deny = true;
+    const user = await startWarmUp();
+    await user.click(button(en['app.homeLabel']));
+    await user.click(button(`${en['voice.hold.title']} ${en['voice.hold.tile']}`));
+    expect(screen.queryByText(en['sing.micDenied'])).not.toBeInTheDocument();
+    expect(button(en['start.begin'])).toBeInTheDocument();
+  });
+
   it('Skip on a pause starts the next step', async () => {
     const user = await startWarmUp();
     await user.click(button(en['voice.pause']));

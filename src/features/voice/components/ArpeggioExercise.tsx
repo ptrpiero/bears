@@ -11,6 +11,7 @@ import { Spoken } from '../../../core/ui/components/Spoken';
 import { chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { useExerciseFlow } from '../app/useExerciseFlow';
 import { useSoundingNote } from '../app/useSoundingNote';
+import type { VoiceMic } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
 import { arpeggioLines, arpeggioNotes, arpeggioRules, ARPEGGIOS, byEar, climbed, comparison, guide, inTime, TUNE_CENTS, type ArpeggioVerdict } from '../logic/arpeggio';
 import { ARPEGGIO_LEVELS } from '../logic/data';
@@ -34,7 +35,8 @@ const TUNE = 'M150 150C159 150 159 168 168 168H177C180 168 179 124 182 124H191C1
  * sung without the voice line. After it, three more can follow, a little higher. The level is the player's: offered on Ready
  * (`growth.ts`), or chosen in the levels sheet.
  */
-export default function ArpeggioExercise({ settings, range, store: { data, update }, dayStreak, onEnding, onHome }: {
+export default function ArpeggioExercise({ mic, settings, range, store: { data, update }, dayStreak, onEnding, onHome }: {
+  mic: VoiceMic;
   settings: Settings;
   range: NoteRange;
   store: VoiceStore;
@@ -60,7 +62,7 @@ export default function ArpeggioExercise({ settings, range, store: { data, updat
   const mainRef = useRef<HTMLButtonElement>(null);
   const { sounding, play, forget } = useSoundingNote();
 
-  const run = useExerciseFlow<ArpeggioVerdict>({
+  const run = useExerciseFlow<ArpeggioVerdict>(mic, {
     rules,
     play: (now) => play(guide(notesOf(now)), sound(rootOf(now))),
     onStep(now) {

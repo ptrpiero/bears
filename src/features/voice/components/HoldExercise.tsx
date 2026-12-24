@@ -10,6 +10,7 @@ import { ChevronDownIcon, PlayIcon } from '../../../core/ui/components/icons';
 import { Spoken } from '../../../core/ui/components/Spoken';
 import { chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { useExerciseFlow } from '../app/useExerciseFlow';
+import type { VoiceMic } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
 import { HOLD_GOALS } from '../logic/data';
 import { timeInView, voiceLine, type Scale, type Window } from '../logic/display';
@@ -33,7 +34,8 @@ const LINE_REACH = 2.1;
 const view = ({ samples, result }: Flow<HoldVerdict>, goalMs: number): Window => timeInView(samples, goalMs, result?.heard ? result.verdict.start : undefined);
 
 /** Hold a note: one easy note, as steady as possible, for the goal's seconds; three turns. The next goal is offered on Ready. */
-export default function HoldExercise({ settings, range, store: { data, update }, dayStreak, onEnding, onHome }: {
+export default function HoldExercise({ mic, settings, range, store: { data, update }, dayStreak, onEnding, onHome }: {
+  mic: VoiceMic;
   settings: Settings;
   range: NoteRange;
   store: VoiceStore;
@@ -58,7 +60,7 @@ export default function HoldExercise({ settings, range, store: { data, update },
   /** The voice in the octave of the note, near enough to be drawn. */
   const drawn = useCallback((samples: readonly Sample[]) => samples.map(({ time, midi }) => ({ time, midi: midi === null ? null : nearTarget(note, midi, LINE_REACH) })), [note]);
 
-  const run = useExerciseFlow<HoldVerdict>({
+  const run = useExerciseFlow<HoldVerdict>(mic, {
     rules,
     play: () => playNote(note, { ...options, duration: GUIDE_S }),
     onStep(now) {

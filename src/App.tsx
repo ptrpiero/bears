@@ -271,7 +271,7 @@ function AppContent({
         ) : rangeQuestion.open ? (
           <RangeQuestion settings={settings} onAnswer={rangeQuestion.answer} onClose={rangeQuestion.close} />
         ) : voiceScreen.screen && range ? (
-          <VoiceScreen screen={voiceScreen.screen} settings={settings} range={range} store={voice} dayStreak={dayStreak} onPractised={markDay} onOpen={voiceScreen.open} onHome={voiceScreen.close} />
+          <VoiceScreen screen={voiceScreen.screen} mic={voiceScreen.mic} settings={settings} range={range} store={voice} dayStreak={dayStreak} onPractised={markDay} onOpen={voiceScreen.open} onHome={voiceScreen.close} />
         ) : (
           <HomeScreen
             page={activePage}

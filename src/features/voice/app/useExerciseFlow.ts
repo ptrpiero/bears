@@ -1,6 +1,7 @@
 /** The flow of a Voice exercise (`logic/flow.ts`) on the shared driver: what its taps do. Hold a note and Arpeggios run on it. */
 import type { ScheduleResult } from '../../../core/audio/engine';
 import { initialFlow, isLastTurn, step, type Flow, type Phase, type TurnRules } from '../logic/flow';
+import type { VoiceMic } from './useVoiceScreen';
 import { useVoiceDriver, type Problem, type Stage } from './useVoiceDriver';
 
 export interface Exercise<V> {
@@ -37,8 +38,8 @@ const STAGES: Readonly<Record<Phase, Stage>> = {
   ready: 'ready', listen: 'running', breathe: 'running', sing: 'running', result: 'result', paused: 'paused', ending: 'over',
 };
 
-export function useExerciseFlow<V>({ rules, play, onStep, onEnding }: Exercise<V>): ExerciseFlow<V> {
-  const { state: flow, problem, send, ask, pause, waiting } = useVoiceDriver<Flow<V>, Tap>(initialFlow, {
+export function useExerciseFlow<V>(mic: VoiceMic, { rules, play, onStep, onEnding }: Exercise<V>): ExerciseFlow<V> {
+  const { state: flow, problem, send, ask, pause, waiting } = useVoiceDriver<Flow<V>, Tap>(mic, initialFlow, {
     step: (state, event) => step(state, event, rules),
     stage: ({ phase }) => STAGES[phase],
     place: ({ phase, turn, tries }) => `${phase} ${turn} ${tries}`,
