@@ -1,7 +1,7 @@
 import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
+import { HOLD_GOALS } from '../src/features/voice/logic/data';
 import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
-import { HOLD_GOALS } from '../src/features/voice/logic/hold';
 import { holdNote } from '../src/features/voice/logic/notes';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import type { Locator } from '@playwright/test';
