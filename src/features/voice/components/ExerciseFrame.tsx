@@ -10,6 +10,9 @@ import { BreathIcon, PauseIcon } from '../../../core/ui/components/viewIcons';
 import type { ExerciseFlow } from '../app/useExerciseFlow';
 import { isRunning, TURNS } from '../logic/flow';
 
+/** The icon leaves the room to the words on small phones. */
+const mainIcon = 'shrink-0 text-[1.375rem] short-portrait:hidden short-landscape:max-[40rem]:hidden';
+
 /** The band of each phase that has one: told apart from arm's length by colour, icon and word. */
 const BANDS = {
   listen: { className: 'bg-accent text-accent-ink', icon: SpeakerIcon, word: 'voice.listen' },
@@ -69,16 +72,16 @@ export default function ExerciseFrame({ palette, title, task, help, run, action,
     </button>
   );
   const quiet = (label: string) => (
-    <button type="button" onClick={firstClick(onHome)} className={`${quietButtonClass} leading-tight text-muted! short-portrait:flex-1`}>{label}</button>
+    <button type="button" onClick={firstClick(onHome)} className={`${quietButtonClass} leading-tight text-muted! short-portrait:min-h-15 short-portrait:flex-1`}>{label}</button>
   );
 
   function stopActions(): ReactNode {
     if (problem?.kind === 'requesting') return quiet(t('voice.back'));
     if (problem?.kind === 'mic') {
       if (!problem.canRetry) return main(t('voice.back'), null, onHome);
-      return <>{main(t('sing.retry'), <MicIcon className="text-[1.375rem]" />, run.tryAgain)}{quiet(t('voice.back'))}</>;
+      return <>{main(t('sing.retry'), <MicIcon className={mainIcon} />, run.tryAgain)}{quiet(t('voice.back'))}</>;
     }
-    return <>{main(t('voice.resume'), <PlayIcon className="text-[1.375rem]" />, run.start)}{quiet(t('voice.stop'))}</>;
+    return <>{main(t('voice.resume'), <PlayIcon className={mainIcon} />, run.start)}{quiet(t('voice.stop'))}</>;
   }
 
   return (
