@@ -16,7 +16,7 @@ export default function LevelOffer({ question, accept, onAccept, onStay }: {
   return (
     <div role="group" aria-labelledby={id} className="w-full rounded-3xl bg-secondary-soft px-4 py-3.5 text-secondary-text short-portrait:py-2 short-landscape:p-2.5">
       <p id={id} className="mb-2.5 text-lg leading-tight font-extrabold short-portrait:mb-1.5 short-landscape:mb-1.5 short-landscape:text-base">{question}</p>
-      <div className="flex gap-3 short-landscape:gap-1.5 short-landscape:max-[40rem]:flex-col">
+      <div className="flex gap-3 short-landscape:gap-1.5 short-landscape:max-[48rem]:flex-col">
         <button type="button" onClick={onAccept} className="min-h-13 flex-[1.3] rounded-button bg-accent px-3 leading-tight font-bold text-accent-ink transition hover:bg-accent-hover active:scale-[0.97] short-portrait:min-h-11 short-landscape:min-h-11 short-landscape:flex-auto">
           {accept}
         </button>

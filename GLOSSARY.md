@@ -92,3 +92,14 @@ _Avoid_: attempt
 **Landed**:
 Said of a turn sung as asked: every note of the arpeggio in tune, or the note held steady to its goal.
 _Avoid_: correct, passed
+
+**Goal**:
+The seconds to hold in Hold a note: 4, then 7, then 10.
+_Avoid_: level (that is for Arpeggios), target (that is the note)
+
+**Easy note**:
+The note Hold a note asks for: near the middle of the range, or the one the player chose inside the safe range.
+
+**Successful day**:
+A day with a run of an exercise in which at least two of the three turns landed. After two, the next goal or level is offered.
+_Avoid_: practice day (that one only needs the voice to be heard)

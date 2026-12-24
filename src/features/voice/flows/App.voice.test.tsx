@@ -11,6 +11,7 @@ import { en, escapeRegExp, t } from '../../../test/i18n';
 import { FUNCTIONAL_KEY, rightAnswer } from '../../../test/functional';
 import { FRAME_MS, mic } from '../../../test/mic';
 import { seedFunctional, seedSettings, seedVoice } from '../../../test/seed';
+import { emptyVoiceData } from '../logic/data';
 import { loadVoice, VOICE_KEY, VOICE_VERSION } from '../storage';
 
 const tab = (name: string) => screen.getByRole('tab', { name });
@@ -235,7 +236,7 @@ describe('the range question', () => {
     await user.click(button(en['onboarding.next']));
     expect(localStorage.getItem(STATS_KEY)).toBeNull();
     expect(localStorage.getItem(FUNCTIONAL_KEY)).toBeNull();
-    expect(JSON.parse(localStorage.getItem(VOICE_KEY)!)).toEqual({ version: VOICE_VERSION, data: { rangeAnswered: true, practiceDays: [] } });
+    expect(JSON.parse(localStorage.getItem(VOICE_KEY)!)).toEqual({ version: VOICE_VERSION, data: { ...emptyVoiceData(), rangeAnswered: true } });
   });
 
   it('leaves the data of a newer version alone and says that progress cannot be saved', async () => {
