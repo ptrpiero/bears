@@ -61,7 +61,7 @@ export default function HoldExercise({ settings, range, dayStreak, onPractised, 
     rules,
     play: () => playNote(note, { ...options, duration: GUIDE_S }),
     onStep(now) {
-      drawing.current?.draw(drawn(now.samples), view(now, goalMs), now.phase === 'sing');
+      drawing.current?.draw([voiceLine(drawn(now.samples), scale, view(now, goalMs))], now.phase === 'sing');
       if (live.current) live.current.textContent = t('voice.seconds', { n: Math.min(goal, Math.floor(heldMs(now.samples) / 1000)) });
     },
     onEnding(ended) {
@@ -152,8 +152,8 @@ export default function HoldExercise({ settings, range, dayStreak, onPractised, 
         notes={[{ midi: note, from: 0, to: 1 }]}
         names={[{ midi: note, name: noteName(note) }]}
         seconds={goal}
-        sounding={phase === 'listen'}
-        arrow={lineEnd && { ...lineEnd, up: !!up }}
+        sounding={phase === 'listen' ? 0 : null}
+        arrow={lineEnd && { on: 0, ...lineEnd, up: !!up }}
       >
         <span className="absolute inset-x-0 bottom-[5%] text-center">
           <span ref={live} hidden={phase !== 'sing'} className="text-[3.5rem] leading-none font-extrabold text-secondary-text tabular-nums short-portrait:text-4xl short-landscape:text-4xl" />

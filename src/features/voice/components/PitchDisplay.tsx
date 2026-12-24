@@ -1,12 +1,14 @@
-import { useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
-import type { Sample } from '../../../core/singing/logic/attempt';
+import { Fragment, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
 import { ArrowDownIcon, ArrowUpIcon } from '../../../core/ui/components/viewIcons';
-import { heightOf, voiceLine, type Scale, type Window } from '../logic/display';
+import { heightOf, type Line, type Scale } from '../logic/display';
 
 /** Draws the voice; called with every frame, so it writes to the elements and never to React state. */
 export interface VoiceDrawing {
-  /** `dot`: the voice is live and its end is marked. No samples: nothing is drawn. */
-  draw: (samples: readonly Sample[], window: Window, dot: boolean) => void;
+  /**
+   * `lines`: the voice over each note, in the note's own width; none, and nothing is drawn. `live`: where the voice is now
+   * is marked. `current`: the note it is on, outlined for a turn sung without the line.
+   */
+  draw: (lines: readonly Line[], live: boolean, current?: number | null) => void;
 }
 
 /** A note to sing. */
@@ -17,11 +19,19 @@ export interface DisplayNote {
   to: number;
 }
 
+interface Name {
+  midi: number;
+  name: string;
+  /** Smaller, under the name: the pitch of a degree. */
+  note?: string;
+}
+
 /**
  * The one picture of every singing exercise: the notes to sing in blue, their names at the left edge, and the voice in
- * amber over them. `scale` stays the same for a whole exercise, so nothing moves from Ready to Result.
+ * amber over them. `scale` stays the same for a whole exercise, so nothing moves from Ready to Result. A single long note
+ * counts its `seconds`; several short ones stand on a line per pitch.
  */
-export default function PitchDisplay({ ref, label, scale, noteCents, notes, names, seconds, sounding = false, arrow, children }: {
+export default function PitchDisplay({ ref, label, scale, noteCents, notes, names, seconds, sounding = null, arrow, faint = false, children }: {
   ref: Ref<VoiceDrawing>;
   /** Everything the picture says, in words. */
   label: string;
@@ -30,48 +40,63 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
   noteCents: number;
   notes: readonly DisplayNote[];
   /** What the left edge says, once per pitch. */
-  names: readonly { midi: number; name: string }[];
+  names: readonly Name[];
   /** A long note: its centre line, and a number under each second. */
   seconds?: number;
-  /** The app is playing the notes: they are filled. */
-  sounding?: boolean;
-  /** Which way to go, next to where the voice was (per cent of the plot, `logic/display.ts`). */
-  arrow?: { x: number; y: number; up: boolean } | null;
+  /** The note the app is playing: it is filled, and so are the ones before it. */
+  sounding?: number | null;
+  /** Which way to go from where the voice was (per cent, over the note `on`, which is outlined among several). */
+  arrow?: { on: number; x: number; y: number; up: boolean } | null;
+  /** The voice stays in the background: there is no single thing to say about it. */
+  faint?: boolean;
   /** Over the lower part, such as the seconds held. Part of the picture: say it elsewhere too. */
   children?: ReactNode;
 }) {
-  const path = useRef<SVGPathElement>(null);
-  const dot = useRef<HTMLSpanElement>(null);
+  const boxes = useRef<(HTMLSpanElement | null)[]>([]);
+  const paths = useRef<(SVGPathElement | null)[]>([]);
+  const dots = useRef<(HTMLSpanElement | null)[]>([]);
   useImperativeHandle(ref, () => ({
-    draw(samples, window, live) {
-      const line = voiceLine(samples, scale, window);
-      path.current?.setAttribute('d', line.path);
-      const end = live ? line.dot : null;
-      if (!dot.current) return;
-      dot.current.hidden = !end;
-      if (end) {
-        dot.current.style.left = `${end.x}%`;
-        dot.current.style.top = `${end.y}%`;
-      }
+    draw(lines, live, current = null) {
+      paths.current.forEach((path, i) => path?.setAttribute('d', lines[i]?.path ?? ''));
+      boxes.current.forEach((box, i) => box?.toggleAttribute('data-current', i === current));
+      dots.current.forEach((dot, i) => {
+        const now = live ? lines[i]?.dot : null;
+        if (!dot) return;
+        dot.hidden = !now;
+        if (now) {
+          dot.style.left = `${now.x}%`;
+          dot.style.top = `${now.y}%`;
+        }
+      });
     },
-  }), [scale]);
+  }), []);
+  const long = seconds !== undefined;
   const height = noteCents / scale.semitones;
+  /** Neighbours keep 6 px between them. */
+  const width = (from: number, to: number): string => (long ? `${(to - from) * 100}%` : `calc(${(to - from) * 100}% - 6px)`);
 
   return (
     <div role="img" aria-label={label} className="absolute inset-0">
-      {names.map(({ midi, name }) => (
-        <span key={midi} style={{ top: `${heightOf(midi, scale)}%` }} className="absolute left-0 w-15.5 -translate-y-1/2 text-center text-xl leading-none font-extrabold short-landscape:text-lg">{name}</span>
+      {names.map(({ midi, name, note }) => (
+        <Fragment key={midi}>
+          {!long && <span style={{ top: `${heightOf(midi, scale)}%` }} className="absolute right-2 left-12 h-[1.5px] -translate-y-1/2 bg-line" />}
+          <span style={{ top: `${heightOf(midi, scale)}%` }} className={`absolute left-0 -translate-y-1/2 text-center text-xl leading-none font-extrabold ${long ? 'w-15.5 short-landscape:text-lg' : 'w-13'}`}>
+            {name}
+            {note && <span className="absolute inset-x-0 top-full mt-1.5 text-sm leading-none font-bold text-muted">{note}</span>}
+          </span>
+        </Fragment>
       ))}
-      <div className="absolute inset-y-0 right-4 left-15.5">
+      <div className={`absolute inset-y-0 ${long ? 'right-4 left-15.5' : 'right-3.5 left-14.5'}`}>
         {notes.map(({ midi, from, to }, i) => (
           <span
             key={i}
-            style={{ left: `${from * 100}%`, width: `${(to - from) * 100}%`, top: `${heightOf(midi, scale)}%`, height: `${height}%` }}
-            className={`absolute flex -translate-y-1/2 items-center rounded-2xl border-2 border-accent-strong px-2 ${sounding ? 'bg-accent' : 'bg-accent-soft'}`}
+            ref={(el) => { boxes.current[i] = el; }}
+            style={{ left: `${from * 100}%`, width: width(from, to), top: `${heightOf(midi, scale)}%`, height: `${height}%` }}
+            className={`absolute flex -translate-y-1/2 items-center data-current:border-3 ${long ? 'rounded-2xl px-2' : 'rounded-[0.625rem]'} ${!long && arrow?.on === i ? 'border-3 border-ink' : `border-accent-strong ${!long && sounding === i ? 'border-3' : 'border-2'}`} ${sounding !== null && i <= sounding ? 'bg-accent' : 'bg-accent-soft'}`}
           >
-            {seconds !== undefined && (
+            {long && (
               <>
-                {!sounding && (
+                {sounding === null && (
                   <svg className="h-0.5 w-full overflow-visible stroke-accent-strong">
                     <line x2="100%" y1="1" y2="1" strokeWidth="2" strokeDasharray="0.1 7" strokeLinecap="round" />
                   </svg>
@@ -91,18 +116,25 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
             )}
           </span>
         ))}
-        {/* The voice keeps clear of the ends of the notes, and its width however the box is stretched. */}
-        <div className="absolute inset-x-2 inset-y-0">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            <path ref={path} fill="none" vectorEffect="non-scaling-stroke" className="stroke-secondary [stroke-width:5]" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span ref={dot} hidden className="absolute size-5.5 -translate-1/2 rounded-full border-2 border-surface bg-secondary" />
-          {arrow && (
-            <span style={{ left: `${Math.min(97, arrow.x)}%`, top: `${arrow.y}%` }} className={`absolute -translate-x-1/2 text-[2rem] ${arrow.up ? 'mt-5' : '-mt-13'}`}>
-              {arrow.up ? <ArrowUpIcon /> : <ArrowDownIcon />}
+        {/* The voice keeps clear of the ends of its note, and its width however the box is stretched. */}
+        {notes.map(({ from, to }, i) => (
+          <span key={i} style={{ left: `${from * 100}%`, width: width(from, to) }} className="absolute inset-y-0">
+            <span className={`absolute inset-y-0 ${long ? 'inset-x-2' : 'inset-x-[3px]'}`}>
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+                <path ref={(el) => { paths.current[i] = el; }} fill="none" vectorEffect="non-scaling-stroke" className={`stroke-secondary ${long ? '[stroke-width:5]' : '[stroke-width:4]'} ${faint ? 'opacity-40' : ''}`} strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span ref={(el) => { dots.current[i] = el; }} hidden className={`absolute -translate-1/2 rounded-full border-2 border-surface bg-secondary ${long ? 'size-5.5' : 'size-4.5'}`} />
+              {arrow?.on === i && (
+                <span
+                  style={{ left: `${Math.min(97, arrow.x)}%`, top: arrow.up ? `min(${arrow.y}%, 100% - 2.75rem)` : `max(${arrow.y}%, 2.5rem)` }}
+                  className={`absolute -translate-x-1/2 text-[2rem] ${long ? (arrow.up ? 'mt-5' : '-mt-13') : arrow.up ? 'mt-2.5' : '-mt-10.5'}`}
+                >
+                  {arrow.up ? <ArrowUpIcon /> : <ArrowDownIcon />}
+                </span>
+              )}
             </span>
-          )}
-        </div>
+          </span>
+        ))}
       </div>
       {children}
     </div>

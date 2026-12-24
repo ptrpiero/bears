@@ -6,12 +6,17 @@ import { FlameIcon } from '../../../core/ui/components/icons';
 import { mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import { CheckIcon } from '../../../core/ui/components/viewIcons';
 
+/** The voice that comes out of the picture: three notes held. */
+const HELD_NOTES = 'M150 150C166 150 166 128 182 128H222M240 128H282M300 128H342';
+
 /** The end of a Voice exercise: what was done and, when the voice was heard, the day streak it counts for. */
-export default function ExerciseEnding({ palette, title, done, dayStreak, onDone, onAgain }: {
+export default function ExerciseEnding({ palette, title, done, tune = HELD_NOTES, dayStreak, onDone, onAgain }: {
   palette: Palette;
   title: string;
   /** "3 notes"; nothing when there is nothing to count. */
   done?: string;
+  /** The voice drawn beside the picture, a path in 350 × 210. */
+  tune?: string;
   /** Null when the voice was not heard: nothing is said about it. */
   dayStreak: number | null;
   onDone: () => void;
@@ -31,7 +36,7 @@ export default function ExerciseEnding({ palette, title, done, dayStreak, onDone
             {/* The bear's note goes on: the voice that was heard. */}
             {heard && (
               <svg viewBox="0 0 350 210" aria-hidden="true" className="absolute inset-0 size-full">
-                <path d="M150 150C166 150 166 128 182 128H222M240 128H282M300 128H342" fill="none" className="stroke-secondary" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                <path d={tune} fill="none" className="stroke-secondary" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             )}
           </div>

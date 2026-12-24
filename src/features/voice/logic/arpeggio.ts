@@ -9,7 +9,7 @@
 import { MAX_GAP_MS, median, segmentNotes, type Sample, type SungNote } from '../../../core/singing/logic/attempt';
 import { DEGREE_SEMITONES, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
 import { voiceLine, type Line, type Scale } from './display';
-import type { Flow, TurnRules } from './flow';
+import { TURNS, type Flow, type TurnRules } from './flow';
 
 /** How far (cents) a note may be from its pitch, whatever the tolerance setting. */
 export const TUNE_CENTS = 35;
@@ -30,13 +30,23 @@ export interface Arpeggio {
 
 export const MAJOR: Arpeggio = { level: 1, mode: 'major', degrees: ['1', '3', '5', '3', '1'] };
 
-/** How long the notes are, in beats: one each, and the last twice that. */
-export function beatsOf(notes: readonly unknown[]): number[] {
-  return notes.map((_, i) => (i === notes.length - 1 ? 2 : 1));
+/** The notes in time, in beats: one each, and two for the last. */
+export function inTime(notes: readonly number[]): { midi: number; at: number; beats: number }[] {
+  return notes.map((midi, at) => ({ midi, at, beats: at === notes.length - 1 ? 2 : 1 }));
 }
 
 export function arpeggioNotes(root: number, degrees: readonly DegreeId[]): number[] {
   return degrees.map((degree) => root + DEGREE_SEMITONES[degree]);
+}
+
+/** The semitones climbed since the start note: one for each landed turn before the one on screen. */
+export function climbed({ landed, turn }: Flow<ArpeggioVerdict>): number {
+  return landed.slice(0, turn).filter(Boolean).length;
+}
+
+/** The last of each three turns is sung without seeing the voice, until it is tried again. */
+export function byEar({ phase, turn, tries }: Flow<ArpeggioVerdict>): boolean {
+  return phase === 'sing' && turn % TURNS === TURNS - 1 && tries === 0;
 }
 
 export interface ArpeggioVerdict {
@@ -130,7 +140,7 @@ export function arpeggioLines(samples: readonly Sample[], notes: readonly number
   const sung = now ? [...segments, now] : segments;
   const found = (!live && match(sung, notes, true)) || match(sung, notes, false);
   const current = found ? found.groups.filter((group) => group.length > 0).length - 1 : null;
-  const beats = beatsOf(notes);
+  const timed = inTime(notes);
   const silent = samples.at(-1)?.midi === null;
   const lines = notes.map((_, i): Line => {
     const group = found?.groups[i] ?? [];
@@ -140,7 +150,7 @@ export function arpeggioLines(samples: readonly Sample[], notes: readonly number
     const line = voiceLine(
       samplesOf(samples, group).map(({ time, midi }) => ({ time, midi: midi! - 12 * found.octave })),
       scale,
-      { from, ms: live && i === current ? Math.max(length, beats[i]! * BEAT_MS) : length },
+      { from, ms: live && i === current ? Math.max(length, timed[i]!.beats * BEAT_MS) : length },
     );
     return live && i === current && !silent ? line : { ...line, dot: null };
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Sample } from '../../../core/singing/logic/attempt';
-import { arpeggioLines, arpeggioNotes, arpeggioRules, MAJOR, type ArpeggioVerdict } from './arpeggio';
-import { initialFlow } from './flow';
+import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, climbed, inTime, MAJOR, type ArpeggioVerdict } from './arpeggio';
+import { initialFlow, type Flow } from './flow';
 
 const ROOT = 52;
 const NOTES = arpeggioNotes(ROOT, MAJOR.degrees);
@@ -141,5 +141,29 @@ describe('the voice over the notes', () => {
     expect(lines(voice([52, 1000], [null, 300]), true).lines.every(({ dot }) => dot === null)).toBe(true);
     expect(lines([], true)).toMatchObject({ current: null });
     expect(drawn([], true)).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe('the turns of an arpeggio', () => {
+  const at = (turn: number, landed: boolean[], tries = 0): Flow<ArpeggioVerdict> => ({ ...initialFlow(), phase: 'sing', turn, landed, tries });
+
+  it('climbs a semitone after each landed turn, and only from the next one', () => {
+    expect(climbed(at(0, [false, false, false]))).toBe(0);
+    expect(climbed(at(0, [true, false, false]))).toBe(0);
+    expect(climbed(at(1, [true, false, false]))).toBe(1);
+    expect(climbed(at(2, [true, false, false]))).toBe(1);
+    expect(climbed(at(3, [true, false, true, false, false, false]))).toBe(2);
+  });
+
+  it('leaves the third one to the ear, on its first try only', () => {
+    expect([0, 1, 2, 3, 4, 5].map((turn) => byEar(at(turn, [])))).toEqual([false, false, true, false, false, true]);
+    expect(byEar(at(2, [], 1))).toBe(false);
+    expect(byEar({ ...at(2, []), phase: 'result' })).toBe(false);
+  });
+
+  it('is a beat a note and two for the last', () => {
+    expect(inTime(NOTES)).toEqual([
+      { midi: 52, at: 0, beats: 1 }, { midi: 56, at: 1, beats: 1 }, { midi: 59, at: 2, beats: 1 }, { midi: 56, at: 3, beats: 1 }, { midi: 52, at: 4, beats: 2 },
+    ]);
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { stopAll } from '../../../core/audio/engine';
 
 /** The exercises that open from a tile of the Voice home. */
-export type VoiceScreenId = 'hold';
+export type VoiceScreenId = 'hold' | 'arpeggio';
 
 /** The Voice screen over the home, if any. Closed, the focus goes back to the tile it was opened from. */
 export function useVoiceScreen() {

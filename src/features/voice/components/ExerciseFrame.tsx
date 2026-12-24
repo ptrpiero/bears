@@ -20,7 +20,7 @@ const BANDS = {
  * notes, and the actions. The card has the same size in every phase, so the room for the actions is always kept. In short
  * landscape the card takes the right side.
  */
-export default function ExerciseFrame({ palette, title, titleRef, task, help, phase, turn, action, onHome, chip, result, children, actions }: {
+export default function ExerciseFrame({ palette, title, titleRef, task, help, phase, turn, marks = 'placement.voice.progress', action, onHome, chip, result, children, actions }: {
   palette: Palette;
   title: string;
   titleRef: Ref<HTMLHeadingElement>;
@@ -31,6 +31,8 @@ export default function ExerciseFrame({ palette, title, titleRef, task, help, ph
   phase: Phase;
   /** The turn on screen, from 0. */
   turn: number;
+  /** What the marks of the turns are called: "Note 1 of 3". */
+  marks?: 'placement.voice.progress' | 'voice.arpeggio.progress';
   /** The quiet way on in the top row (Skip, Next). */
   action: { label: string; onClick: () => void } | null;
   onHome: () => void;
@@ -52,7 +54,7 @@ export default function ExerciseFrame({ palette, title, titleRef, task, help, ph
         <ExerciseTopRow
           palette={palette}
           onHome={onHome}
-          set={phase === 'ready' ? null : { question: n, total: TURNS, label: t('placement.voice.progress', { n, total: TURNS }) }}
+          set={phase === 'ready' ? null : { question: n, total: TURNS, label: t(marks, { n, total: TURNS }) }}
           action={action}
         />
         <div className="flex items-center gap-2">
