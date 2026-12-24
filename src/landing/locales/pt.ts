@@ -23,6 +23,10 @@ export default {
       "Cante intervalos com afinação",
       "Ouça a primeira nota e cante a que foi pedida. O guia mostra em tempo real quantos cents sua voz está acima ou abaixo da nota. Escolha um tipo de voz, ajuste sua extensão vocal ou meça cantando sua nota mais grave e a mais aguda.",
     ],
+    voice: [
+      "Aqueça e treine a voz",
+      "Siga um aquecimento guiado de quatro minutos, da respiração a uma escala de cinco notas. Depois, faça dois exercícios curtos, Nota sustentada e Arpejos, e veja sua voz desenhada sobre as notas. Tudo fica dentro da sua extensão vocal.",
+    ],
     progress: [
       "Pratique no seu ritmo",
       "Os intervalos que você erra aparecem com mais frequência. Quando você os domina, o Bears sugere avançar de nível. Escolha os intervalos ou graus que quer treinar e acompanhe seu progresso e sua sequência de dias de prática nas estatísticas.",
@@ -72,7 +76,7 @@ export default {
     ],
     microphone: [
       "Preciso de microfone?",
-      "Só para avaliar o canto, medir a extensão vocal e usar o afinador. Use fones de ouvido para que o microfone não capte a nota de referência.",
+      "Só para avaliar o canto, fazer os exercícios da seção Voz, medir a extensão vocal e usar o afinador. O aquecimento também pode ser feito sem ele. Use fones de ouvido para que o microfone não capte a nota de referência.",
     ],
     devices: [
       "Quais aparelhos e navegadores posso usar?",
