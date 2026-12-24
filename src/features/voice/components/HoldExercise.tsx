@@ -107,7 +107,7 @@ export default function HoldExercise({ settings, range, store: { data, update },
         onHome={onHome}
         action={phase === 'ready' || result?.landed ? null : { label: t(missed ? 'exercise.next' : 'sing.skip'), onClick: next }}
         chip={phase === 'ready' && (
-          <button type="button" onClick={() => setChoosingNote(true)} aria-haspopup="dialog" className={`${chipClass} text-base`}>
+          <button type="button" onClick={() => setChoosingNote(true)} aria-haspopup="dialog" className={`${chipClass} text-base!`}>
             <span><Spoken visible={t('voice.note', { note: noteName(note) })} spoken={t('voice.note', { note: spokenNoteName(note) })} /></span>
             <ChevronDownIcon className="-mr-1 shrink-0" />
           </button>

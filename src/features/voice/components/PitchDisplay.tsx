@@ -7,7 +7,7 @@ import PitchNames, { type PitchName } from './PitchNames';
 export interface VoiceDrawing {
   /**
    * `lines`: the voice over each note, in the note's own width; none, and nothing is drawn. `live`: where the voice is now
-   * is marked. `current`: the note it is on, outlined for a turn sung without the line.
+   * is marked. `current`: the note it is on, outlined: for a turn sung without the line, and for notes too short to tell by the dot.
    */
   draw: (lines: readonly Line[], live: boolean, current?: number | null) => void;
 }
@@ -90,10 +90,10 @@ export default function PitchDisplay({ ref, label, scale, noteCents, notes, name
               <>
                 {sounding === null && (
                   <svg className="h-0.5 w-full overflow-visible stroke-accent-strong">
-                    <line x2="100%" y1="1" y2="1" strokeWidth="2" strokeDasharray="0.1 7" strokeLinecap="round" />
+                    <line x2="100%" y1="1" y2="1" strokeWidth="2" strokeDasharray="2 7" strokeLinecap="round" />
                   </svg>
                 )}
-                <span className="absolute inset-x-0 top-full mt-2 text-[0.9375rem] leading-none text-muted tabular-nums">
+                <span className="absolute inset-x-0 top-full mt-3 text-[0.9375rem] leading-none text-muted tabular-nums">
                   {Array.from({ length: seconds }, (_, i) => i + 1).filter((n) => seconds <= MOST_NUMBERS || (seconds - n) % 2 === 0).map((n) => (
                     <span
                       key={n}

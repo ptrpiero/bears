@@ -293,6 +293,19 @@ describe('a warm-up', () => {
     expect(engine.stopAll).toHaveBeenCalled();
   });
 
+  it('outlines the note of the scale the voice is on', async () => {
+    const user = await startWarmUp();
+    for (let i = 0; i < 4; i++) await tap(user, button(en['sing.skip']));
+    const outlined = () => [...document.querySelectorAll('[role="img"] [data-current]')].map((note) => [...note.parentElement!.children].indexOf(note));
+    await pass([cuesOf(SCALE)[0]!]);
+    said(en['voice.turn']);
+    expect(outlined()).toEqual([]);
+    mic.hold(midiToFrequency(START_NOTE), 600);
+    expect(outlined()).toEqual([0]);
+    mic.hold(midiToFrequency(START_NOTE + 2), 600);
+    expect(outlined()).toEqual([1]);
+  });
+
   it('sings the scale at one height in a narrow range', async () => {
     const user = await startWarmUp({ measuredRange: { low: 50, high: 57 } });
     for (let i = 0; i < 4; i++) await tap(user, button(en['sing.skip']));

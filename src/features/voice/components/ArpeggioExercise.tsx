@@ -131,7 +131,7 @@ export default function ArpeggioExercise({ settings, range, store: { data, updat
         onHome={onHome}
         action={phase === 'ready' || (result?.landed && !higher) ? null : { label: t(higher ? 'common.done' : result ? 'exercise.next' : 'sing.skip'), onClick: next }}
         chip={phase === 'ready' && (
-          <button type="button" onClick={() => setChoosingLevel(true)} aria-haspopup="dialog" className={`${chipClass} text-base`}>
+          <button type="button" onClick={() => setChoosingLevel(true)} aria-haspopup="dialog" className={`${chipClass} text-base!`}>
             {t('voice.arpeggio.level', { n: arpeggio.level, mode })}
             <ChevronDownIcon className="-mr-1 shrink-0" />
           </button>

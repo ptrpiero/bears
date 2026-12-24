@@ -8,7 +8,7 @@ import { MicIcon, PlayIcon } from '../../../core/ui/components/icons';
 import { ArrowRightIcon, HoldIcon, MicOffIcon } from '../../../core/ui/components/viewIcons';
 import { useSoundingNote } from '../app/useSoundingNote';
 import { useWarmUp } from '../app/useWarmUp';
-import { TUNE_CENTS } from '../logic/arpeggio';
+import { TUNE_CENTS, type VoiceOver } from '../logic/arpeggio';
 import { freeScale, patternScale, timeInView, voiceLine, type Line } from '../logic/display';
 import { voiceHeard } from '../logic/flow';
 import { glideLine, glideNote, glideScale } from '../logic/glide';
@@ -32,18 +32,20 @@ const FULL_TUNE = `${PART_TUNE}S264 58 290 58S322 140 344 140`;
 const HUM_VIEW = 6;
 const humScale = (note: number) => ({ top: note + HUM_VIEW / 2, semitones: HUM_VIEW });
 
+const over = (...lines: Line[]): VoiceOver => ({ lines, current: null });
+
 /** The voice over what the player's turn asks for; a glide keeps it in the rest that follows. */
-function linesOf(step: StepId, range: NoteRange, { samples, since }: WarmUpState, cue: Cue): Line[] {
-  if (cue.kind === 'rest') return [glideLine(samples, cue.glide, since - cue.glide.ms, glideScale(safeRange(range), cue.glide))];
-  if (cue.kind !== 'sing') return [];
-  if (cue.glide) return [glideLine(samples, cue.glide, since, glideScale(safeRange(range), cue.glide))];
+function voiceOver(step: StepId, range: NoteRange, { samples, since }: WarmUpState, cue: Cue): VoiceOver {
+  if (cue.kind === 'rest') return over(glideLine(samples, cue.glide, since - cue.glide.ms, glideScale(safeRange(range), cue.glide)));
+  if (cue.kind !== 'sing') return over();
+  if (cue.glide) return over(glideLine(samples, cue.glide, since, glideScale(safeRange(range), cue.glide)));
   const view = timeInView(samples, cue.ms);
   const notes = cue.notes.map(({ midi }) => midi);
   const [note] = notes;
-  if (note === undefined) return [voiceLine(samples, freeScale(samples), view)];
-  if (step === 'scale') return scaleLines(samples, notes, patternScale(note)).lines;
+  if (note === undefined) return over(voiceLine(samples, freeScale(samples), view));
+  if (step === 'scale') return scaleLines(samples, notes, patternScale(note));
   const near = samples.map(({ time, midi }) => ({ time, midi: midi === null ? null : nearTarget(note, midi, HUM_VIEW / 2) }));
-  return [voiceLine(near, humScale(note), view)];
+  return over(voiceLine(near, humScale(note), view));
 }
 
 /**
@@ -73,7 +75,8 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
       return play(heard, { volume: settings.volume, timbre: audibleTimbre(settings.timbre, Math.min(...heard.map(({ midi }) => midi))) });
     },
     onStep(now, cue) {
-      drawing.current?.draw(linesOf(run.plan[now.step]!.id, range, now, cue), now.phase === 'running' && cue.kind === 'sing');
+      const { lines, current } = voiceOver(run.plan[now.step]!.id, range, now, cue);
+      drawing.current?.draw(lines, now.phase === 'running' && cue.kind === 'sing', current);
     },
     onEnd(now) {
       if (stepsDone(now) === 0) onHome();
