@@ -5,8 +5,9 @@
  * Every change returns the same object when there is nothing to save.
  */
 import type { Growth, VoiceData } from './data';
+import { TURNS } from './flow';
 
-/** Turns landed in one run that make its day successful. */
+/** Turns landed in one run, out of its `TURNS`, that make the day successful. */
 const SUCCESS_TURNS = 2;
 /** Successful days before an offer. */
 const OFFER_DAYS = 2;
@@ -18,10 +19,14 @@ export function offered<L>(growth: Growth<L>, levels: readonly L[]): L | null {
   return growth.successDays.length >= OFFER_DAYS ? nextLevel(growth, levels) : null;
 }
 
-/** A run that reached its ending on `day`. `landed`: per turn. After the last level nothing is counted. */
+/** Whether any run of three turns has enough of them landed. An exercise that went on is several runs, never added up. */
+const succeeded = (landed: readonly boolean[]): boolean =>
+  landed.some((_, i) => i % TURNS === 0 && landed.slice(i, i + TURNS).filter(Boolean).length >= SUCCESS_TURNS);
+
+/** An exercise that reached its ending on `day`. `landed`: per turn. After the last level nothing is counted. */
 export function afterRun<L>(growth: Growth<L>, levels: readonly L[], landed: readonly boolean[], day: string): Growth<L> {
   const { successDays, stayedOn } = growth;
-  const counts = landed.filter(Boolean).length >= SUCCESS_TURNS && nextLevel(growth, levels) !== null;
+  const counts = succeeded(landed) && nextLevel(growth, levels) !== null;
   return !counts || day === stayedOn || successDays.includes(day) ? growth : { ...growth, successDays: [...successDays, day] };
 }
 
@@ -35,10 +40,13 @@ export function stay<L>(growth: Growth<L>): Growth<L> {
   return { ...growth, successDays: [], stayedOn: growth.successDays.at(-1) ?? growth.stayedOn };
 }
 
-/** A change of Hold's growth as a change of Voice's data, for `store.update`. */
-export function changeHold(change: (growth: VoiceData['hold']) => VoiceData['hold']): (data: VoiceData) => VoiceData {
+/** The exercises that grow: the names of their `Growth` in Voice's data. */
+type Growing = 'hold' | 'arpeggio';
+
+/** A change of the growth of one exercise as a change of Voice's data, for `store.update`. */
+export function changeGrowth<K extends Growing>(exercise: K, change: (growth: VoiceData[K]) => VoiceData[K]): (data: VoiceData) => VoiceData {
   return (data) => {
-    const hold = change(data.hold);
-    return hold === data.hold ? data : { ...data, hold };
+    const growth = change(data[exercise]);
+    return growth === data[exercise] ? data : { ...data, [exercise]: growth };
   };
 }

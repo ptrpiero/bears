@@ -14,7 +14,7 @@ import type { VoiceStore } from '../app/useVoiceStore';
 import { HOLD_GOALS } from '../logic/data';
 import { timeInView, voiceLine, type Scale, type Window } from '../logic/display';
 import type { Flow } from '../logic/flow';
-import { changeHold, moveTo, offered, stay } from '../logic/growth';
+import { changeGrowth, moveTo, offered, stay } from '../logic/growth';
 import { heldMs, holdRules, nearTarget, STEADY_CENTS, type HoldVerdict } from '../logic/hold';
 import { easyNote, safeRange } from '../logic/notes';
 import EasyNoteSheet from './EasyNoteSheet';
@@ -121,8 +121,8 @@ export default function HoldExercise({ settings, range, store: { data, update },
           <LevelOffer
             question={t('voice.hold.offer', { n: nextGoal })}
             accept={t('voice.hold.tryGoal', { n: nextGoal })}
-            onAccept={() => update(changeHold((hold) => moveTo(hold, nextGoal)))}
-            onStay={() => update(changeHold(stay))}
+            onAccept={() => update(changeGrowth('hold', (hold) => moveTo(hold, nextGoal)))}
+            onStay={() => update(changeGrowth('hold', stay))}
           />
         ) : (
           <button type="button" onClick={firstClick(start)} className={`${mainButtonClass} w-full`}>

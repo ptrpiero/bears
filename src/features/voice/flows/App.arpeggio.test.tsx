@@ -13,12 +13,13 @@ import { DICTIONARIES } from '../../../test/dictionaries';
 import { en, spokenNoteName, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
 import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
-import { arpeggioNotes, MAJOR } from '../logic/arpeggio';
+import { arpeggioNotes, ARPEGGIOS } from '../logic/arpeggio';
 import { BREATHE_MS, TURNS } from '../logic/flow';
 import { arpeggioRoot } from '../logic/notes';
 import { loadVoice } from '../storage';
 
 type User = ReturnType<typeof renderApp>['user'];
+const MAJOR = ARPEGGIOS.major;
 const START = arpeggioRoot(VOICE_RANGES.T, 0);
 const NOTE_MS = 400;
 
@@ -78,7 +79,7 @@ describe('Arpeggios', () => {
   it('opens from its tile, which names the level', async () => {
     const user = await openArpeggios();
     expect(title()).toHaveFocus();
-    expect(screen.getByText(t('voice.arpeggio.level', { n: 1, mode: en['functional.mode.major'] }))).toBeInTheDocument();
+    expect(button(t('voice.arpeggio.level', { n: 1, mode: en['functional.mode.major'] }))).toBeInTheDocument();
     expect(screen.getByText(en['voice.arpeggio.task'])).toBeInTheDocument();
     rootShown(START);
     expect(within(picture()).getByText(noteName(START, 'en'))).toBeInTheDocument();

@@ -2,7 +2,7 @@ import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { noteName } from '../src/core/i18n/format';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
 import { HOLD_GOALS } from '../src/features/voice/logic/data';
-import { arpeggioNotes, MAJOR } from '../src/features/voice/logic/arpeggio';
+import { arpeggioNotes, ARPEGGIOS } from '../src/features/voice/logic/arpeggio';
 import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
 import { arpeggioRoot, holdNote } from '../src/features/voice/logic/notes';
 import { midiToFrequency } from '../src/shared/audio/midi';
@@ -36,6 +36,7 @@ async function expectFits(page: Page, ...parts: Locator[]): Promise<void> {
   await expectNoHorizontalOverflow(page);
 }
 
+const MAJOR = ARPEGGIOS.major;
 /** The 1 of a tenor's first arpeggio, and how long each note is sung here: a rushed one, that still counts. */
 const ROOT = arpeggioRoot(VOICE_RANGES.T, 0);
 const ARPEGGIO_TIMEOUT = { timeout: 7000 + BREATHE_MS + 5000 };

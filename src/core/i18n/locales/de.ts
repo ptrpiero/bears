@@ -415,6 +415,8 @@ const dictionary: Dictionary = {
   'voice.arpeggio.title': 'Arpeggien',
   'voice.arpeggio.tile': '{mode} · Stufe {n}',
   'voice.arpeggio.level': 'Stufe {n} · {mode}',
+  'voice.arpeggio.offerMinor': 'Bereit für Moll?',
+  'voice.arpeggio.tryMinor': 'Moll probieren',
   'voice.arpeggio.task': 'Sing „no“ in einem Atemzug.',
   'voice.arpeggio.help': 'Das übt, jeden Ton sauber zu treffen. Sing leise, in jeder Oktave.',
   'voice.arpeggio.progress': 'Arpeggio {n} von {total}',
