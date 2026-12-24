@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS } from '../../settings/logic/settings';
 import { singingQuestionPool } from './pool';
 import { describe, expect, it } from 'vitest';
 import { intervalsForLevel, intervalsForSingLevel, LEVEL_NUMBERS, MAX_LEVEL } from './levels';
-import { isMastered, levelDownFor, levelDownWindow, levelUpFor, masteryWindow } from './mastery';
+import { isMastered, levelDownFor, levelDownWindow, levelUpFor, masteryWindow, nextLevelGap, nextLevelProgress } from './mastery';
 import type { RecentResult } from './stats';
 
 const up = ['ascending'] as const;
@@ -35,11 +35,27 @@ describe('mastery within the current stint', () => {
     expect(levelUpFor(listening, 'choose', MAX_LEVEL, up)).toBeNull();
   });
 
-  it('other levels and custom interrupt a stint, singing does not', () => {
-    for (const level of [2, undefined] as const) {
-      expect(levelUpFor([...listening, { ...right, level }, right], 'choose', 1, up)).toBeNull();
-    }
+  it('another numbered level interrupts a stint, custom and singing do not', () => {
+    expect(levelUpFor([...listening, { ...right, level: 2 }, right], 'choose', 1, up)).toBeNull();
+    const custom: RecentResult = { ...right, level: undefined, score: 0 };
+    expect(levelUpFor([...listening.slice(1), custom, custom], 'choose', 1, up)).toBeNull();
+    expect(levelUpFor([...listening.slice(1), custom, custom, right], 'choose', 1, up)).toBe(2);
     expect(levelUpFor([...listening, { ...right, practice: 'sing' }], 'choose', 1, up)).toBe(2);
+  });
+
+  it('says what the next level still needs: rounds, then the weakest interval, a direction, the overall accuracy', () => {
+    const ids = intervalsForLevel(1);
+    const gap = (recent: readonly RecentResult[], directions: readonly ('ascending' | 'descending')[] = up) => nextLevelGap(recent, 'choose', 1, directions, ids);
+    expect(gap([])).toBeNull();
+    expect(gap(listening.slice(4))).toEqual({ kind: 'rounds', left: 4 });
+    const weak = listening.map((r): RecentResult => ({ ...r, score: r.id === 'P5' ? 0 : 1 }));
+    expect(gap(weak)).toEqual({ kind: 'interval', id: 'P5' });
+    expect(gap(listening, both)).toEqual({ kind: 'direction', direction: 'descending' });
+    const early = listening.map((r, i): RecentResult => ({ ...r, score: i < 12 ? 0 : 1 }));
+    expect(gap(early)).toEqual({ kind: 'accuracy' });
+    expect(gap(listening)).toBeNull();
+    expect(nextLevelGap(weak, 'choose', 'custom', up, ids)).toBeNull();
+    expect(nextLevelGap(weak.map((r) => ({ ...r, level: MAX_LEVEL })), 'choose', MAX_LEVEL, up, ids)).toBeNull();
   });
 
   it('requires 80% overall and four correct in each last six', () => {
@@ -125,4 +141,31 @@ it('uses only the reachable singing intervals to offer a higher or lower level',
     ...right, practice: 'sing', id: 'P8', level, score: 0,
   });
   expect(levelDownFor([...rows, ...unreachable], 'sing', level, intervals)).toBeNull();
+});
+
+describe('progress to the next level', () => {
+  const ids = intervalsForLevel(1);
+  const progress = (recent: readonly RecentResult[], directions: readonly ('ascending' | 'descending')[] = up) => nextLevelProgress(recent, 'choose', 1, directions, ids);
+
+  it('fills with the rounds of the current stint and says how many are left', () => {
+    expect(progress(listening.slice(0, 15))).toEqual({ value: 0.5, left: 15 });
+    expect(progress([...listening, { ...right, level: 2 }, right])).toEqual({ value: 1 / 30, left: 29 });
+  });
+
+  it('is not full while an interval, a direction or the accuracy is missing, and full once mastered', () => {
+    const weak = listening.map((r): RecentResult => ({ ...r, score: r.id === 'P5' ? 0 : 1 }));
+    for (const missing of [progress(weak), progress(listening, both)]) {
+      expect(missing?.left).toBeNull();
+      expect(missing?.value).toBeGreaterThan(0.9);
+      expect(missing?.value).toBeLessThan(1);
+    }
+    expect(progress(listening)).toEqual({ value: 1, left: null });
+  });
+
+  it('is nothing before the first round, on Custom and at the last level', () => {
+    expect(progress([])).toBeNull();
+    expect(progress([{ ...right, level: 2 }])).toBeNull();
+    expect(nextLevelProgress(listening, 'choose', 'custom', up, ids)).toBeNull();
+    expect(nextLevelProgress(listening.map((r) => ({ ...r, level: MAX_LEVEL })), 'choose', MAX_LEVEL, up, ids)).toBeNull();
+  });
 });

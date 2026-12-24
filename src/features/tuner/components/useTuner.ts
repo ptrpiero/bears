@@ -26,6 +26,7 @@ export function useTuner(volume: number, active: boolean) {
   const nameEl = useRef<HTMLSpanElement>(null);
   const octaveEl = useRef<HTMLSpanElement>(null);
   const centsEl = useRef<HTMLSpanElement>(null);
+  const needleEl = useRef<HTMLSpanElement>(null);
   const aboveEl = useRef<HTMLSpanElement>(null);
   const belowEl = useRef<HTMLSpanElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
@@ -50,6 +51,15 @@ export function useTuner(volume: number, active: boolean) {
     const setText = (ref: RefObject<HTMLElement | null>, text: string): void => {
       if (ref.current) ref.current.textContent = text;
     };
+    /** The needle and the dot say the same, or nothing without a voice. */
+    const place = (cents: number | null): void => {
+      dotNode.style.opacity = cents === null ? '0' : '1';
+      if (needleEl.current) needleEl.current.style.opacity = dotNode.style.opacity;
+      if (cents === null) return;
+      const position = tunerPosition(cents, TUNER_RANGE_CENTS) * 100;
+      dotNode.style.top = `${100 - position}%`;
+      if (needleEl.current) needleEl.current.style.left = `${position}%`;
+    };
     const { midi } = state.current;
     const { note: fixed, masked, sounding } = readReference(time);
     const reading = midi === null ? null : tunerReading(midi, fixed);
@@ -68,7 +78,7 @@ export function useTuner(volume: number, active: boolean) {
       setText(centsEl, ' ');
       aboveNode.textContent = '';
       belowNode.textContent = '';
-      dotNode.style.opacity = '0';
+      place(null);
       return;
     }
     const [name, octave] = splitNoteName(noteName(shown));
@@ -81,7 +91,7 @@ export function useTuner(volume: number, active: boolean) {
       box.dataset.status = masked ? 'reference' : 'stale';
       lastStatus.current = null;
       setText(centsEl, ' ');
-      dotNode.style.opacity = '0';
+      place(null);
       return;
     }
     const { cents } = reading;
@@ -92,8 +102,7 @@ export function useTuner(volume: number, active: boolean) {
     setText(centsEl, t('sing.cents', {
       value: formatSignedCents(language, cents),
     }));
-    dotNode.style.top = `${(1 - tunerPosition(cents, TUNER_RANGE_CENTS)) * 100}%`;
-    dotNode.style.opacity = '1';
+    place(cents);
     // Screen readers: on a change of note or status, and not more often than ANNOUNCE_MS.
     const label = `${spokenNoteName(shown)}, ${t(`tuner.${status}`)}`;
     const next = nextAnnouncement(announced.current, label, time);
@@ -220,6 +229,6 @@ export function useTuner(volume: number, active: boolean) {
 
   return {
     mic, listening, playReference, start, stopListening, controlRef, referenceEl,
-    root, nameEl, octaveEl, centsEl, aboveEl, belowEl, dot, canvas, live,
+    root, nameEl, octaveEl, centsEl, needleEl, aboveEl, belowEl, dot, canvas, live,
   };
 }

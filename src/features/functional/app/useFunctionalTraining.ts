@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { unlockAudio } from '../../../core/audio/engine';
+import { isIntroRound } from '../../../shared/logic/intro';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { adaptiveOf } from '../logic/data';
+import { isCorrect } from '../logic/evaluate';
 import type { DegreeId } from '../logic/degrees';
 import { afterQuestion, degreeProbabilities, dueDegrees, EMPTY_QUEUE, scheduleConfusion, type ConfusionQueue } from '../logic/adaptive';
 import { activeCustomSpec, CHORD_LEVELS, isChordLevel, isMelodyLevel, playableLevel, specOf, type ChordLevel, type FunctionalLevel, type LevelRef, type MelodyLevel } from '../logic/levels';
 import { levelDownFor, levelUpFor, pickFunctionalSuggestion, type FunctionalSuggestion } from '../logic/mastery';
-import { generateChordQuestion, generateFunctionalQuestion, generateMelodyQuestion, listeningRange, MAX_DEGREE_REPEATS, type FunctionalQuestion } from '../logic/question';
+import { generateChordQuestion, generateFunctionalQuestion, generateMelodyQuestion, listeningRange, MAX_DEGREE_REPEATS, retryQuestion, type FunctionalQuestion } from '../logic/question';
+import { dayResults } from '../logic/stats';
 import type { Sounding, TimelinePart } from '../logic/timeline';
 import { functionalRoundReducer, INITIAL_FUNCTIONAL_ROUND_STATE, isAnswered, type FunctionalRound } from './round';
 import { useFunctionalPlayback } from './useFunctionalPlayback';
@@ -62,12 +65,24 @@ export interface FunctionalTraining {
   answer: (degree: DegreeId) => void;
   /** Takes back the last degree entered in an unanswered melody round. */
   undo: () => void;
+  /** Hands in a full melody (the Check button of the `melodyCheck` setting). */
+  check: () => void;
+  /** After a melody: plays the step that reaches its note `index` (from the first, the step that leaves it), with its keys lit. */
+  step: (index: number) => void;
+  /** One of the first rounds: the exercise adds a line of help. */
+  intro: boolean;
   /** Replays the cadence. */
   cadence: () => void;
   /** Replays the note (a melody: its notes), after the cadence when it has not sounded yet in this round. */
   note: () => void;
   /** Plays a degree tapped after the answer (compare): its note nearest the question note and its path home; changes nothing else. Ignored for `COMPARE_GUARD_MS` after the answer. */
   compare: (degree: DegreeId) => void;
+  /** Plays the question from the start: the cadence, then the note. */
+  replay: () => void;
+  /** After a miss on a single degree: the degree chosen, then the one asked. */
+  comparePair: () => void;
+  /** After a miss on a single degree: an unscored round on one of the two, in the same key. */
+  retry: () => void;
   /** Plays the round's resolution again (after the answer only); a melody round replays the melody with its keys lit. */
   resolution: () => void;
   /** Accepts the suggestion: chooses its level and starts a new round there. */
@@ -114,11 +129,16 @@ export interface FunctionalTraining {
  *   totals, recent log, adaptive data or confusion schedule. Taps within `COMPARE_GUARD_MS` of the answer (a double
  *   tap) are ignored.
  *
+ * - After a miss on a single degree (#293): `comparePair` plays the degree chosen and then the one asked, their keys lit,
+ *   and `retry` opens a round on one of the two in the same key (`retryQuestion`). A retry never reaches the store, the
+ *   totals, the confusion schedule or the repeat rule and offers no level; it can be retried in turn. Next then draws
+ *   as usual, from another key.
  * - Melodies (#142, decision D23): with a melody level chosen (`store.melody`), every round is a `MelodyQuestion`
  *   (`generateMelodyQuestion` at the level's degrees and mode, weighted by the same adaptive probabilities; the
  *   confusion schedule and the degree-repeat rule are for single degrees only). `answer` enters the next note's degree
  *   (`entries`, mirrored in a ref so that two answers in one render complete the melody once), `undo` takes the last one
- *   back, and a repeat of the same key within `MELODY_REPEAT_GUARD_MS` is ignored (a bounce or double tap); nothing stops or is recorded until the last note is entered. Then
+ *   back, and a repeat of the same key within `MELODY_REPEAT_GUARD_MS` is ignored (a bounce or double tap); nothing stops or is recorded until the last note is entered (with
+ *   the `melodyCheck` setting, until `check`: the full strip can still be edited). Then
  *   what plays stops, the round goes to `store.recordRound` once (one answer per note, `record.ts`), the session totals
  *   count the melody once (right only when every note is, as the store's verdict says), and with
  *   `autoPlay` on the melody plays again with its keys lit (`playMelody`; `resolution` replays it). Compare works as
@@ -166,6 +186,8 @@ export function useFunctionalTraining({
    * answers in the same render (before the reducer's state reaches this closure) still complete the melody exactly once.
    */
   const melodyEntries = useRef<DegreeId[]>([]);
+  /** The id of the round whose melody was handed in: two taps in one render submit it once. */
+  const submitted = useRef(-1);
   /** The latest melody entry and when it was made, for `MELODY_REPEAT_GUARD_MS`. */
   const lastEntry = useRef<{ degree: DegreeId; at: number } | null>(null);
   const level = playableLevel(store.level);
@@ -185,7 +207,9 @@ export function useFunctionalTraining({
   // Both offers wait for the answered round; "Stay here" hides only the offer declined; the lower level wins (`pickFunctionalSuggestion`).
   // A melody or chord round offers nothing: the mastery rules read single degrees.
   const answered = round !== null && isAnswered(round);
-  const offers = customLevel === null && (round === null || round.question.kind === 'degree');
+  const given = Object.values(dayResults(store.data.history, store.data.rounds)).reduce((sum, day) => sum + day.total, 0);
+  const intro = isIntroRound(given, answered && !round.retry);
+  const offers = customLevel === null && (round === null || (round.question.kind === 'degree' && !round.retry));
   const lower = offers && answered && !declined.has(`down${level}`) ? levelDownFor(store.data.recent, level) : null;
   const up = !offers || declined.has(`up${level}`) ? null : levelUpFor(store.data.recent, level);
   const suggestion = pickFunctionalSuggestion(lower, up, answered);
@@ -216,8 +240,8 @@ export function useFunctionalTraining({
     });
   }
 
-  function begin(question: FunctionalQuestion): void {
-    dispatch({ type: 'new', question });
+  function begin(question: FunctionalQuestion, retry = false): void {
+    dispatch({ type: 'new', question, retry });
     melodyEntries.current = [];
     lastEntry.current = null;
     setLast(question);
@@ -238,6 +262,8 @@ export function useFunctionalTraining({
   }
 
   function next(): void {
+    // Next takes the place of Check: the second tap of a double tap must not skip the answer.
+    if (settings.melodyCheck && round && submitted.current === round.id && performance.now() - answeredAt.current < COMPARE_GUARD_MS) return;
     begin(newQuestion(round?.question ?? null));
   }
 
@@ -251,19 +277,18 @@ export function useFunctionalTraining({
       lastEntry.current = { degree, at: now };
       const entries = [...melodyEntries.current, degree];
       melodyEntries.current = entries;
-      dispatch({ type: 'answer', answer: degree });
-      if (entries.length < question.melody.length) return;
-      playback.stop();
-      answeredAt.current = performance.now();
-      const right = store.recordRound({ question, entries, level: loggedLevel }, new Date());
-      setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (right ? 1 : 0) }));
-      if (settings.autoPlay) void playback.playMelody(question, settings);
+      dispatch({ type: 'answer', answer: degree, hold: settings.melodyCheck });
+      if (entries.length === question.melody.length && !settings.melodyCheck) submitMelody(round.id, question);
       return;
     }
     // What plays stops at the answer (designer §6.2): a cadence cut here plays again before the next Note.
     playback.stop();
     answeredAt.current = performance.now();
     dispatch({ type: 'answer', answer: degree });
+    if (round.retry) {
+      if (settings.autoPlay) void playback.playResolution(question, settings);
+      return;
+    }
     const right = store.recordRound({ question, entries: [degree], level: loggedLevel }, new Date());
     // A chord has no confusion schedule: it is not degree learning.
     if (question.kind !== 'chord') queue.current = scheduleConfusion(queue.current, { mode: question.mode, asked: question.degree, answered: degree }, Math.random);
@@ -271,8 +296,31 @@ export function useFunctionalTraining({
     if (settings.autoPlay) void playback.playResolution(question, settings);
   }
 
+  /** One submission, one attempt. */
+  function submitMelody(id: number, question: FunctionalQuestion): void {
+    if (submitted.current === id) return;
+    submitted.current = id;
+    playback.stop();
+    answeredAt.current = performance.now();
+    const right = store.recordRound({ question, entries: melodyEntries.current, level: loggedLevel }, new Date());
+    setTotals((prev) => ({ answered: prev.answered + 1, correct: prev.correct + (right ? 1 : 0) }));
+    if (settings.autoPlay) void playback.playMelody(question, settings);
+  }
+
+  function check(): void {
+    if (round?.question.kind !== 'melody' || melodyEntries.current.length < round.question.melody.length) return;
+    dispatch({ type: 'submit' });
+    submitMelody(round.id, round.question);
+  }
+
+  function step(index: number): void {
+    if (round?.question.kind !== 'melody' || !isAnswered(round)) return;
+    const from = Math.max(0, index - 1);
+    void playback.playMelody({ ...round.question, melody: round.question.melody.slice(from, from + 2) }, settings);
+  }
+
   function undo(): void {
-    if (!round || round.question.kind !== 'melody' || melodyEntries.current.length >= round.question.melody.length) return;
+    if (!round || round.question.kind !== 'melody' || submitted.current === round.id) return;
     melodyEntries.current = melodyEntries.current.slice(0, -1);
     lastEntry.current = null;
     dispatch({ type: 'undo' });
@@ -281,6 +329,21 @@ export function useFunctionalTraining({
   function resolution(): void {
     if (!round || !isAnswered(round)) return;
     void (round.question.kind === 'melody' ? playback.playMelody : playback.playResolution)(round.question, settings);
+  }
+
+  /** The degree chosen, when the round is a missed single degree: what Compare and Try again are about. */
+  const missed = round?.question.kind === 'degree' && round.answer !== null && !isCorrect(round.question, round.answer) ? round.answer : null;
+
+  function comparePair(): void {
+    if (round && missed) void playback.playPair(round.question, missed, settings);
+  }
+
+  function retry(): void {
+    if (round && missed) begin(retryQuestion(round.question, missed, Math.random), true);
+  }
+
+  function replay(): void {
+    if (round) playWithCadence(round.question, true);
   }
 
   function compare(degree: DegreeId): void {
@@ -341,9 +404,15 @@ export function useFunctionalTraining({
     next,
     answer,
     undo,
+    check,
+    step,
+    intro,
     cadence,
     note,
     resolution,
+    replay,
+    comparePair,
+    retry,
     compare,
     acceptSuggestion,
     dismissSuggestion,

@@ -19,6 +19,7 @@ import {
   WIDE_BAND,
   widePositions,
 } from './levels';
+import { writeDegree } from './notation';
 
 describe('functional levels', () => {
   it('asks 1 3 5, then 1–5, then 1–7 in major (wide at level 4), then the minor levels 5 and 6, narrow, then the chromatic levels 7 and 8, major and wide', () => {
@@ -138,6 +139,9 @@ describe('levelDegreesHint', () => {
   it('writes a range only for the major scale, not for another seven degrees', () => {
     expect(degreesHint(DIATONIC_DEGREES)).toBe('1–7');
     expect(degreesHint(['1', '2', 'b3', '4', '5', 'b6', 'b7'])).toBe('1 2 ♭3 4 5 ♭6 ♭7');
+    // In the notation of the language: Italian.
+    expect(degreesHint(DIATONIC_DEGREES, (degree) => writeDegree('it', degree))).toBe('I–VII');
+    expect(degreesHint(['1', 'b3', '5'], (degree) => writeDegree('it', degree))).toBe('I ♭III V');
   });
 });
 

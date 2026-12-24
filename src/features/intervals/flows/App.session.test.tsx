@@ -70,40 +70,41 @@ describe('save failures', () => {
     return setItem;
   }
 
-  const notice = () => screen.queryByRole('status');
+  const notice = () => screen.queryByText(en['app.saveFailed'])?.closest<HTMLElement>('[role="status"]') ?? null;
 
   it('shows a discreet notice once per session', async () => {
     seedSettings();
     const setItem = breakStorage();
     const { user } = renderApp();
     expect(setItem).not.toHaveBeenCalled();
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
 
-    await user.click(headerButton(en['themes.open']));
-    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.pink'] }));
-    await user.click(within(dialog(en['themes.title'])).getByRole('button', { name: en['themes.close'] }));
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['palette.pink'] }));
+    await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.close'] }));
     expect(setItem).toHaveBeenCalled();
-    expect(await screen.findByRole('status')).toHaveTextContent(en['app.saveFailed']);
+    await screen.findByText(en['app.saveFailed']);
+    expect(notice()).toBeInTheDocument();
 
     await user.click(within(notice() as HTMLElement).getByRole('button', { name: en['common.close'] }));
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
 
     // A later failed save does not bring it back.
     const calls = setItem.mock.calls.length;
-    await user.click(headerButton(en['themes.open']));
-    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.lime'] }));
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['palette.lime'] }));
     expect(setItem.mock.calls.length).toBeGreaterThan(calls);
     await act(async () => {});
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
   });
 
   it('stays hidden while saving works', async () => {
     seedSettings();
     const { user } = renderApp();
-    await user.click(headerButton(en['themes.open']));
-    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.lime'] }));
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['palette.lime'] }));
     await act(async () => {});
-    expect(notice()).not.toBeInTheDocument();
+    expect(notice()).toBeNull();
   });
 
   it('does not write the functional key until its data changes', async () => {

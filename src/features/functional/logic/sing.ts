@@ -21,9 +21,10 @@
 import { MAX_POINTS } from '../../../core/singing/logic/points';
 import type { DegreeId } from './degrees';
 import { degreeOfMidi } from './keys';
-import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel } from './levels';
+import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type FunctionalLevel } from './levels';
 import { currentStint } from './mastery';
 import type { SungRound } from './sung';
+import { progressToward, type Progress } from '../../../shared/logic/progress';
 
 /** Sung rounds per degree the mastery rule looks at (and the least it needs). */
 export const SING_MASTERY_ROUNDS = 6;
@@ -41,12 +42,17 @@ export function sungOtherDegree(foldedMidi: number, tonic: number, target: Degre
   return sung === target ? null : sung;
 }
 
+/** The sung rounds mastery reads: the current stint at the level, of the level's mode and degrees. */
+function sungEvidence(recent: readonly SungRound[], level: FunctionalLevel): SungRound[] {
+  const { mode, degrees } = FUNCTIONAL_LEVELS[level];
+  return currentStint(recent, level).filter((e) => e.mode === mode && degrees.includes(e.degree));
+}
+
 /** Whether `level` is mastered in Sing: every degree of it earned at least `SING_MASTERY_SHARE` of the stars over its last `SING_MASTERY_ROUNDS` rounds of the stint. */
 export function isSungLevelMastered(recent: readonly SungRound[], level: number): boolean {
   if (!isFunctionalLevel(level)) return false;
-  const { mode, degrees } = FUNCTIONAL_LEVELS[level];
-  const stint = currentStint(recent, level).filter((e) => e.mode === mode);
-  return degrees.every((degree) => {
+  const stint = sungEvidence(recent, level);
+  return FUNCTIONAL_LEVELS[level].degrees.every((degree) => {
     const last = stint.filter((e) => e.degree === degree).slice(-SING_MASTERY_ROUNDS);
     const points = last.reduce((sum, e) => sum + e.points, 0);
     return last.length === SING_MASTERY_ROUNDS && points >= SING_MASTERY_SHARE * MAX_POINTS * SING_MASTERY_ROUNDS;
@@ -57,4 +63,11 @@ export function isSungLevelMastered(recent: readonly SungRound[], level: number)
 export function singLevelUpFor(recent: readonly SungRound[], level: number): number | null {
   const up = level + 1;
   return (FUNCTIONAL_LEVEL_IDS as readonly number[]).includes(up) && isSungLevelMastered(recent, level) ? up : null;
+}
+
+/** How close the next level is in Sing: the sung rounds of the stint out of the least that can master the level. Null as in `nextLevelProgress`. */
+export function singNextLevelProgress(recent: readonly SungRound[], level: number): Progress | null {
+  if (!isFunctionalLevel(level) || level === FUNCTIONAL_LEVEL_IDS.at(-1)) return null;
+  const window = SING_MASTERY_ROUNDS * FUNCTIONAL_LEVELS[level].degrees.length;
+  return progressToward(sungEvidence(recent, level).length, window, isSungLevelMastered(recent, level));
 }

@@ -14,6 +14,7 @@ import {
   MASTERY_MIN_PER_POSITION,
   MASTERY_MIN_RIGHT,
   MASTERY_WINDOW,
+  nextLevelProgress,
   pickFunctionalSuggestion,
 } from './mastery';
 
@@ -304,10 +305,10 @@ describe('currentStint', () => {
     expect(currentStint([], 2)).toEqual([]);
   });
 
-  it('stops at an entry without a level', () => {
+  it('skips the entries without a level: a custom set leaves the stint as it was', () => {
     const noLevel: RecentAnswer = { mode: 'major', kind: 'degree', asked: '1', answered: '1', right: true };
     const log = [entry('1', '1', 2), noLevel, entry('3', '3', 2)];
-    expect(currentStint(log, 2)).toEqual([log[2]]);
+    expect(currentStint(log, 2)).toEqual([log[0], log[2]]);
   });
 
   it('keeps mastery evidence of an earlier stint out: going down and up again starts afresh', () => {
@@ -328,5 +329,27 @@ describe('pickFunctionalSuggestion', () => {
   it('lets the lower level win and never shows both', () => {
     expect(pickFunctionalSuggestion(1, 3, true)).toEqual({ level: 1, kind: 'down' });
     expect(pickFunctionalSuggestion(1, 3, false)).toEqual({ level: 1, kind: 'down' });
+  });
+});
+
+describe('nextLevelProgress', () => {
+  it('fills with the answers of the stint, up to the least that can master the level', () => {
+    expect(nextLevelProgress(allRight(5), 1)).toEqual({ value: 0.75, left: 5 });
+    // Seven degrees need six right answers each: 42, more than the least for any level.
+    const level3 = allRight(3, FUNCTIONAL_LEVELS[3].degrees, 3);
+    expect(nextLevelProgress(level3, 3)).toEqual({ value: 0.5, left: 21 });
+  });
+
+  it('is not full while a degree is missing, and full once the level is mastered', () => {
+    const noFive = Array.from({ length: 30 }, (_, i) => entry(i % 2 ? '1' : '3'));
+    expect(nextLevelProgress(noFive, 1)).toEqual({ value: 0.95, left: null });
+    expect(nextLevelProgress(allRight(7), 1)).toEqual({ value: 1, left: null });
+  });
+
+  it('is nothing before the first answer of the stint and at the last level', () => {
+    expect(nextLevelProgress([], 1)).toBeNull();
+    expect(nextLevelProgress(allRight(7), 2)).toBeNull();
+    expect(nextLevelProgress(allRight(7, FUNCTIONAL_LEVELS[8].degrees, 8), 8)).toBeNull();
+    expect(nextLevelProgress(allRight(7), 99)).toBeNull();
   });
 });

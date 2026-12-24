@@ -8,7 +8,7 @@ const started = (question = fq('5')): FunctionalRoundState =>
 describe('functional round reducer', () => {
   it('starts each round with a new id, no answer and the cadence not heard', () => {
     const first = started();
-    expect(first.round).toEqual({ id: 1, question: fq('5'), answer: null, entries: [], cadenceHeard: false });
+    expect(first.round).toEqual({ id: 1, question: fq('5'), retry: false, answer: null, entries: [], submitted: false, cadenceHeard: false });
     const second = functionalRoundReducer(first, { type: 'new', question: fq('3', { tonic: 62 }) });
     expect(second.round).toMatchObject({ id: 2, answer: null, cadenceHeard: false });
     expect(second.round?.question.degree).toBe('3');
@@ -62,5 +62,21 @@ describe('functional round reducer', () => {
     expect(functionalRoundReducer(state, { type: 'undo' })).toBe(state);
     const empty = started(fm(['1', '3']));
     expect(functionalRoundReducer(empty, { type: 'undo' })).toBe(empty);
+  });
+
+  it('on hold, the last note leaves the melody editable until it is submitted', () => {
+    let state = started(fm(['5', '3']));
+    const act = (action: Parameters<typeof functionalRoundReducer>[1]) => (state = functionalRoundReducer(state, action));
+    act({ type: 'answer', answer: '5', hold: true });
+    expect(act({ type: 'submit' }).round?.submitted).toBe(false);
+    act({ type: 'answer', answer: '1', hold: true });
+    expect(state.round && isAnswered(state.round)).toBe(false);
+    const full = state;
+    expect(act({ type: 'answer', answer: '2', hold: true })).toBe(full);
+    act({ type: 'undo' });
+    act({ type: 'answer', answer: '3', hold: true });
+    act({ type: 'submit' });
+    expect(state.round).toMatchObject({ entries: ['5', '3'], submitted: true });
+    expect(state.round && isAnswered(state.round)).toBe(true);
   });
 });

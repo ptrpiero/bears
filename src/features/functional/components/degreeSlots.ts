@@ -22,3 +22,19 @@ export const SLOTS: readonly Slot[] = CHROMATIC_DEGREES.map((degree, semitones):
   const below = DIATONIC_DEGREES.filter((d) => CHROMATIC_DEGREES.indexOf(d) <= semitones).length - 1;
   return isDiatonic(degree) ? { degree, column: 2 * below + 1, top: false } : { degree, column: 2 * below + 2, top: true };
 });
+
+const FLOAT_GAP = 0.25;
+
+/**
+ * The place of a slot in the staircase: a bottom key grows by `--step` from `--low`, an altered one is `float` rem high
+ * and hangs over the taller of its two neighbours.
+ */
+export function stairStyle({ column, top }: Pick<Slot, 'column' | 'top'>, float: number) {
+  const step = (index: number) => `var(--low) + ${index} * var(--step)`;
+  const index = Math.floor((column - 1) / 2) + (top ? 1 : 0);
+  return {
+    gridColumn: `${column} / span 2`,
+    gridRow: 1,
+    ...(top ? { height: `${float}rem`, marginBottom: `calc(${step(index)} + ${FLOAT_GAP}rem)` } : { height: `calc(${step(index)})` }),
+  };
+}

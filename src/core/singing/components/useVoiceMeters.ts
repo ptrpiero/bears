@@ -11,8 +11,19 @@ import { setHoldRing } from './holdRing';
 const DOT_HIDE_MS = 200;
 /** Weight of the new reading in the smoothing of the guide dot. */
 const DOT_SMOOTHING = 0.45;
+/** The trail of the voice on the lane: how far back it goes, and where the dot is (percent of the width). */
+const TRAIL_MS = 3000;
+const TRAIL_X = 75;
+/** The words under the lane change at most this often, so a voice on the edge of the band does not make them flicker. */
+const STATUS_MS = 250;
 /** Vibration when the voice enters the target band (ms); at most one every ANNOUNCE_MS. */
 const IN_BAND_VIBRATION_MS = 30;
+
+interface TrailPoint {
+  time: number;
+  /** Position in the lane (0-1). */
+  pos: number;
+}
 
 interface Cue {
   announced: Announcement;
@@ -26,7 +37,8 @@ const NO_CUE: Readonly<Cue> = Object.freeze({ announced: NO_ANNOUNCEMENT, inBand
  * The live meters of a sung attempt, written through refs on every frame and never through React
  * state: the record button's ring and the voice ring follow the volume, the hold ring how long the
  * current note has been held (`noteProgress`, pitch-neutral: not a hint), the guide dot the smoothed
- * pitch against the target. With `guide` on, a polite live region (`liveRef`) says where the voice
+ * pitch against the target, with its trail (`trailRef`, the `d` of a path 100 wide and high) and the words under the
+ * lane (`statusRef`: `data-status` picks the arrow, the last child holds the text). With `guide` on, a polite live region (`liveRef`) says where the voice
  * is against the band (on a change, at most every ANNOUNCE_MS), with a short vibration when the
  * voice enters it.
  */
@@ -37,6 +49,10 @@ export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }
   const holdRingRef = useRef<SVGSVGElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
   const liveRef = useRef<HTMLSpanElement>(null);
+  const trailRef = useRef<SVGPathElement>(null);
+  const statusRef = useRef<HTMLSpanElement>(null);
+  const trail = useRef<TrailPoint[]>([]);
+  const statusAt = useRef(Number.NEGATIVE_INFINITY);
   const dotState = useRef<{ pos: number | null; lastVoice: number }>({ pos: null, lastVoice: 0 });
   const cue = useRef<Cue>(NO_CUE);
 
@@ -48,6 +64,38 @@ export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }
     dotState.current = { pos: null, lastVoice: 0 };
     cue.current = NO_CUE;
     if (liveRef.current) liveRef.current.textContent = '';
+    trail.current = [];
+    trailRef.current?.setAttribute('d', '');
+    statusAt.current = Number.NEGATIVE_INFINITY;
+    writeStatus(null);
+  }
+
+  function writeStatus(status: 'flat' | 'in' | 'sharp' | null): void {
+    const el = statusRef.current;
+    if (!el) return;
+    if (status === null) delete el.dataset.status;
+    else el.dataset.status = status;
+    if (el.lastElementChild) {
+      el.lastElementChild.textContent = t(status === null ? 'sing.listening' : status === 'in' ? 'sing.inTune' : status === 'flat' ? 'sing.higher' : 'sing.lower');
+    }
+  }
+
+  function drawTrail(time: number): void {
+    const el = trailRef.current;
+    if (!el) return;
+    const points = trail.current;
+    const { pos, lastVoice } = dotState.current;
+    if (pos !== null && lastVoice === time) points.push({ time, pos });
+    while (points[0] && time - points[0].time > TRAIL_MS) points.shift();
+    let path = '';
+    let previous = Number.NEGATIVE_INFINITY;
+    for (const point of points) {
+      const x = TRAIL_X * (1 - (time - point.time) / TRAIL_MS);
+      // A silence breaks the line.
+      path += `${point.time - previous > DOT_HIDE_MS ? 'M' : 'L'}${x.toFixed(1)} ${((1 - point.pos) * 100).toFixed(1)}`;
+      previous = point.time;
+    }
+    el.setAttribute('d', path);
   }
 
   function moveDot(frequency: number | null, time: number): void {
@@ -74,6 +122,10 @@ export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }
     if (pos === null || lastVoice !== time) return;
     const status = tuneStatus(guideCents(pos), tolerance);
     const inBand = status === 'in';
+    if (statusRef.current && statusRef.current.dataset.status !== status && time - statusAt.current >= STATUS_MS) {
+      statusAt.current = time;
+      writeStatus(status);
+    }
     const current = cue.current;
     let buzzAt = current.buzzAt;
     if (inBand && !current.inBand && time - buzzAt >= ANNOUNCE_MS) {
@@ -93,13 +145,14 @@ export function useVoiceMeters({ targetMidi, tolerance, guide, judge = 'class' }
   /** One frame of the attempt: rings, dot and (guided) the spoken position. */
   const update: AttemptFrameHandler = (pitch, time, level, samples) => {
     const volume = voiceLevel(level);
-    if (ringRef.current) ringRef.current.style.transform = `scale(${1 + 0.5 * volume})`;
+    if (ringRef.current) ringRef.current.style.transform = `scale(${1 + 0.25 * volume})`;
     if (voiceRingRef.current) voiceRingRef.current.style.transform = `scale(${1 + 0.6 * volume})`;
     // How long the note has been held, whatever its pitch: the ring gives nothing away.
     setHoldRing(holdRingRef.current, noteProgress(samples, time));
     moveDot(pitch ? pitch.frequency : null, time);
+    drawTrail(time);
     if (guide) describeVoice(time);
   };
 
-  return { ringRef, voiceRingRef, holdRingRef, dotRef, liveRef, update, reset };
+  return { ringRef, voiceRingRef, holdRingRef, dotRef, liveRef, trailRef, statusRef, update, reset };
 }

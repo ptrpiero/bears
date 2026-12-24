@@ -15,32 +15,32 @@ const PLURAL_BASES = KEYS.filter((k) => k.endsWith('.other')).map((k) => k.slice
  */
 const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
   it: [
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'exercise.home', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.guide', 'voice.S', 'voice.A', 'voice.T',
     'voice.B', 'voice.S.name', 'palette.lime', 'palette.pink', 'privacy.open', 'privacy.title',
   ],
   es: [
     'settings.toleranceManual',
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'piano.plusOctaves', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'sing.cents', 'stats.total',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime',
   ],
   fr: [
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
     'voice.S.name', 'voice.A.name', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',
-    'piano.compound.24', 'functional.cadence', 'functional.note', 'functional.melody.notes.one', 'functional.melody.notes.other', 'functional.melody.title',
+    'piano.compound.24', 'functional.melody.notes.one', 'functional.melody.notes.other',
   ],
   pt: [
     'settings.toleranceManual',
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'pager.piano', 'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano',
     'language.system', 'theme.system', 'settings.voiceRange', 'settings.toleranceValue', 'settings.guide',
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'palette.lime', 'stats.total', 'sing.cents',
   ],
   de: [
-    'pager.train',
-    'piano.rangeSep', 'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
+    'pager.train', 'keys.start', 'sing.prompt',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'settings.durationValue', 'language.system', 'theme.system', 'settings.voiceRange',
     'settings.guide', 'voice.S', 'voice.A', 'voice.T', 'voice.B', 'voice.T.name', 'voice.B.name', 'palette.lime',
   ],
 };
@@ -129,7 +129,7 @@ describe('dictionaries', () => {
   it('buttons for different actions start with different words', () => {
     // Start the exercise, start the tuner, go home, the two practices, play the question, record.
     const actions = [
-      'start.begin', 'tuner.start', 'exercise.home', 'practice.choose', 'practice.sing', 'exercise.play', 'sing.record',
+      'start.begin', 'tuner.start', 'app.homeLabel', 'practice.choose', 'practice.sing', 'exercise.play', 'sing.record',
     ] as const;
     for (const language of LANGUAGES) {
       const firstWords = actions.map((key) => DICTIONARIES[language][key].toLowerCase().split(/\s+/)[0]);

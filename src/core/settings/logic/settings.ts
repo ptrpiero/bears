@@ -32,6 +32,10 @@ export interface Settings {
   timbre: Timbre;
   /** Start and Next play the question at once; when false it waits for the play button. */
   autoPlay: boolean;
+  /** How the answers write an interval: "M3" or "Major third". */
+  intervalNames: 'short' | 'full';
+  /** Melodies (Degrees): a Check button confirms the answer; when false the last note does. */
+  melodyCheck: boolean;
   theme: ThemePreference;
   /** Colour palette ("theme" in the UI), independent of light/dark. */
   palette: Palette;
@@ -42,6 +46,8 @@ export interface Settings {
   practice: Practice;
   /** Vocal range used to generate the questions. */
   voices: Voice[];
+  /** Whether the user has chosen (or declined to choose) a vocal range: until then the first Start in Sing asks for it. */
+  voiceSet: boolean;
   /** Maximum error in cents for a sung note to count as in tune. */
   tolerance: Tolerance;
   /** Active range selected by measurement or set by hand. */
@@ -67,13 +73,16 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   noteDuration: 0.9,
   timbre: 'piano',
   autoPlay: true,
+  intervalNames: 'short',
+  melodyCheck: false,
   theme: 'system',
   palette: DEFAULT_PALETTE,
   language: 'system',
   accidentals: DEFAULT_ACCIDENTALS,
-  trainingDomain: 'intervals',
+  trainingDomain: 'degrees',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
+  voiceSet: false,
   tolerance: 'auto',
   measuredRange: null,
   singLevel: 1,
@@ -127,14 +136,18 @@ export function sanitizeSettings(raw: unknown): Settings {
     noteDuration: finiteIn(r.noteDuration, NOTE_DURATION_MIN, NOTE_DURATION_MAX, d.noteDuration),
     timbre: isTimbre(r.timbre) ? r.timbre : d.timbre,
     autoPlay: typeof r.autoPlay === 'boolean' ? r.autoPlay : d.autoPlay,
+    intervalNames: r.intervalNames === 'full' ? 'full' : d.intervalNames,
+    melodyCheck: typeof r.melodyCheck === 'boolean' ? r.melodyCheck : d.melodyCheck,
     theme: isTheme(r.theme) ? r.theme : d.theme,
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
     accidentals: isAccidentalPreference(r.accidentals) ? r.accidentals : d.accidentals,
-    trainingDomain: r.trainingDomain === 'degrees' ? 'degrees' : 'intervals',
+    trainingDomain: r.trainingDomain === 'intervals' ? 'intervals' : d.trainingDomain,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
+    // Settings saved before this field existed belong to people who already have their voices.
+    voiceSet: typeof r.voiceSet === 'boolean' ? r.voiceSet : true,
     tolerance: typeof r.tolerance === 'number' && r.tolerance >= TOLERANCE_MIN && r.tolerance <= TOLERANCE_MAX
       ? r.tolerance : 'auto',
     measuredRange: sanitizeNoteRange(r.measuredRange),

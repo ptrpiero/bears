@@ -13,7 +13,7 @@ export const it = DICTIONARIES.it;
 
 /** How a degree is written on screen (`b3` is `♭3`) and said by a screen reader ("flat 3"), from the app's own rules. */
 export { degreeSymbol } from '../src/test/functional';
-export { degreeName, spokenDegree } from '../src/test/i18n';
+export { degreeName, keyNames, spokenDegree } from '../src/test/i18n';
 
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
@@ -41,6 +41,11 @@ export async function expectNotCovered(locator: Locator): Promise<void> {
     return hit !== null && el.contains(hit);
   });
   expect(onTop, 'covered by another element').toBe(true);
+}
+
+/** Answers the first step of a first run with "Set up singing": the voice step opens. */
+export async function setUpSinging(page: Page): Promise<void> {
+  await page.getByRole('button', { name: en['onboarding.sing'] }).click();
 }
 
 /** Escapes a string for use inside a RegExp. */

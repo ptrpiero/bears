@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { playInterval, playNote, playSequence, stopAll, type ScheduleResult } from '../../audio/engine';
+import { playInterval, playNote, playSchedule, playSequence, stopAll, type ScheduleResult } from '../../audio/engine';
 import { audibleTimbre, intervalNotes, type PlacedNote } from '../../audio/envelope';
 import { litPlan } from '../logic/playbackPlan';
 import type { IntervalId } from '../logic/intervals';
@@ -28,7 +28,12 @@ export interface Playback {
   playOpening: (question: Question, s: Settings) => void;
   /** Plays the sung note and right after it the right one. */
   playCompare: (sungMidi: number, question: Question, s: Settings) => void;
+  /** Plays two intervals one after the other, each lighting its own answer. */
+  playPair: (pair: readonly [Question, Question], s: Settings) => void;
 }
+
+/** Silence between the two intervals of `playPair` (s). */
+const PAIR_GAP_S = 0.5;
 
 /** Playback of the questions, with `playing` kept up to date until each playback ends. */
 export function usePlayback(): Playback {
@@ -61,7 +66,7 @@ export function usePlayback(): Playback {
     };
   }, [stop]);
 
-  function start(schedule: Promise<ScheduleResult>, notes: PlacedNote[] = [], comparison?: IntervalId): void {
+  function start(schedule: Promise<ScheduleResult>, notes: PlacedNote[] = [], comparison?: IntervalId, then?: { id: IntervalId; at: number }): void {
     cancel();
     const timers = pending.current;
     setPlaying(comparison ?? true);
@@ -73,6 +78,7 @@ export function usePlayback(): Playback {
         for (const step of litPlan(notes, startsInMs)) {
           if (step.atMs < end) timers.push(window.setTimeout(() => setLit(step.lit), step.atMs));
         }
+        if (then) timers.push(window.setTimeout(() => setPlaying(then.id), Math.max(0, Math.ceil(startsInMs + then.at * 1000))));
         timers.push(window.setTimeout(() => {
           setLit([]);
           setPlaying(false);
@@ -114,6 +120,16 @@ export function usePlayback(): Playback {
     start(playSequence([sungMidi, question.endMidi], playOptions(s)));
   }
 
+  function playPair([first, second]: readonly [Question, Question], s: Settings): void {
+    const options = playOptions(s);
+    const notes = (q: Question) => intervalNotes(q.startMidi, q.endMidi, q.direction === 'harmonic', options.duration);
+    const opening = notes(first);
+    const at = Math.max(...opening.map((n) => n.at + n.duration)) + PAIR_GAP_S;
+    const both = [...opening, ...notes(second).map((n) => ({ ...n, at: n.at + at }))];
+    const timbre = audibleTimbre(options.timbre, Math.min(...both.map((n) => n.midi)));
+    start(playSchedule(both, { ...options, timbre }), both, first.intervalId, { id: second.intervalId, at });
+  }
+
   const comparing = typeof playing === 'string' ? playing : null;
-  return { playing: playing !== false, lit, comparing, audioError, stop, play, playOpening, playCompare };
+  return { playing: playing !== false, lit, comparing, audioError, stop, play, playOpening, playCompare, playPair };
 }

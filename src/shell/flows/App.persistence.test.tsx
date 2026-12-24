@@ -34,7 +34,6 @@ describe('interval persistence', () => {
     }
     for (const [open, close] of [
       [en['app.settings'], en['settings.close']],
-      [en['themes.open'], en['themes.close']],
       [en['stats.open'], en['stats.close']],
     ] as const) {
       await user.click(headerButton(open));
@@ -42,7 +41,7 @@ describe('interval persistence', () => {
     }
     await user.click(trainingStart());
     await user.click(screen.getByRole('button', { name: new RegExp(en['exercise.skip']) }));
-    await user.click(screen.getByRole('button', { name: en['exercise.home'] }));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
 
     expect(write).not.toHaveBeenCalled();
     for (const [key, original] of originals) expect(localStorage.getItem(key)).toBe(original);
@@ -57,8 +56,8 @@ describe('interval persistence', () => {
   it('saves only settings on a palette change', async () => {
     const write = seedStorage();
     const { user } = renderApp();
-    await user.click(headerButton(en['themes.open']));
-    await user.click(within(dialog(en['themes.title'])).getByRole('radio', { name: en['palette.lime'] }));
+    await user.click(headerButton(en['app.settings']));
+    await user.click(within(dialog(en['settings.title'])).getByRole('radio', { name: en['palette.lime'] }));
     expect(write.mock.calls.map(([key]) => key)).toEqual([STORAGE_KEY]);
   });
 

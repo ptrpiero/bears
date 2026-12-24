@@ -3,18 +3,20 @@ import { formatDecimal, formatPercent } from '../../../core/i18n/format';
 import { dayKey, keyToDate } from '../../../shared/logic/days';
 import { MAX_POINTS } from '../../../core/singing/logic/points';
 import type { Practice } from '../../../core/settings/logic/settings';
-import { Card, Empty, GrowthChart, Tile } from '../../../core/ui/components/statsParts';
+import { Card, Empty, GrowthChart, ScoreRow, Tile } from '../../../core/ui/components/statsParts';
 import { StarIcon } from '../../../core/ui/components/icons';
 import type { FunctionalData } from '../logic/data';
-import { CHROMATIC_DEGREES, degreeSymbol, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
+import { CHROMATIC_DEGREES, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
 import { chordRoots, romanNumeral } from '../logic/chords';
-import { useChordName, useDegreeName } from './useDegreeName';
+import { useChordName, useDegreeName, useDegreeSymbol } from './useDegreeName';
 import { bestDayOf, dailySeriesOf, dayResults, melodyNoteTotals, perChord, perDegree, type BestDay, type DayPoint, type DegreeTallies, type Tally } from '../logic/stats';
-import { emptySung, sungBestDay, sungDailySeries, sungDayPoints, sungPerDegree, sungTotals } from '../logic/sung';
+import { emptySung, sungBestDay, sungDailySeries, sungPerDegree, sungTotals } from '../logic/sung';
 
-/** One degree's score: what the bar and the percentage show, and its accessible value (null: untried). */
+/** One degree's score: what the bar and the count show, and its accessible value (null: untried). */
 interface DegreeScore {
   pct: number;
+  /** The sample: "3 of 5", in Sing the stars out of the maximum. */
+  count: string;
   value: (name: string) => string;
 }
 
@@ -25,7 +27,6 @@ interface PracticeView {
   /** Right answers out of the answers (Listen), stars out of the maximum (Sing); null without any. */
   score: number | null;
   best: BestDay | null;
-  todayPoints: number;
   series: DayPoint[];
   byDegree: (mode: Mode) => Partial<Record<DegreeId, DegreeScore>>;
   /** Listen only (#143): the chords answered, by root. */
@@ -40,19 +41,19 @@ interface FunctionalStatsProps {
   data: Pick<FunctionalData, 'history' | 'rounds' | 'sung'>;
   /** The practice chosen in the sheet's Listen / Sing switch. */
   practice: Practice;
-  /** When the sheet was opened: fixes "today" for the best-day highlight. */
+  /** When the sheet was opened: fixes "today" for the record and the chart. */
   today: Date;
 }
 
 /**
  * The Degrees section of the Stats sheet (decision D13), for the practice of the sheet's Listen / Sing switch (story
  * #145; the sung rounds are their own data, `sung.ts`, never merged with the answers): tiles Questions, Accuracy (Sing:
- * Score, the stars out of the maximum) and Best day (Sing: stars), and the "By degree" card per mode with results, one
+ * Score, the stars out of the maximum) and the most in a day (Sing: stars), the shared 30-day `GrowthChart` of the right
+ * answers (Sing: stars) per day, worded like the interval charts, and the "By degree" card per mode with results, one
  * row per degree in scale (pitch) order, never sorted by score: the mode's own degrees (the seven of major, the eight of
  * the composite minor) always, plus each chromatic degree of levels 7–8 (`b2 b3 #4 b6 b7` in major) once it has results,
  * so a major-only user never sees five empty rows. An untried degree shows "–" and an empty track. No weakness colours:
- * the bars are `accent-strong` like the interval ones. Between the tiles and the card sits the shared 30-day
- * `GrowthChart` of the right answers (Sing: stars) per day, worded like the interval charts. Built by `App` and handed
+ * the bars are `accent-strong` like the interval ones. Built by `App` and handed
  * to `Stats` as its functional section, so `Stats.tsx` imports no functional logic; the data are never merged with the
  * intervals'.
  *
@@ -63,12 +64,11 @@ interface FunctionalStatsProps {
 export default function FunctionalStats({ data, practice, today }: FunctionalStatsProps) {
   const { t, language, locale } = useI18n();
   const degreeName = useDegreeName();
+  const symbol = useDegreeSymbol();
   const chordName = useChordName();
   const num = (n: number) => formatDecimal(language, n, 0);
   const view = practice === 'sing' ? singView(data, today, t, num) : chooseView(data, today, t, num);
   const { best } = view;
-  // Like the intervals: highlighted when today's points equal the record (also a tie with an earlier day).
-  const isToday = best !== null && view.todayPoints === best.points;
   const bestDate =
     best === null
       ? null
@@ -84,7 +84,7 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2.5">
         <Tile label={t('stats.answers')} value={num(view.count)} />
         <Tile
           label={t(practice === 'sing' ? 'stats.score' : 'stats.accuracy')}
@@ -107,19 +107,14 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
           }
           extra={
             bestDate && (
-              <span className={`truncate text-xs ${isToday ? 'font-semibold text-secondary-text' : 'text-muted'}`}>
-                {bestDate}
-              </span>
+              <span className="truncate text-xs text-muted">{bestDate}</span>
             )
           }
-          highlight={isToday}
         />
       </div>
 
       {view.count === 0 ? (
-        <section className="rounded-2xl border border-line bg-surface">
-          <Empty />
-        </section>
+        <Empty />
       ) : (
         <>
           <GrowthChart series={view.series} label={pointsLabel} />
@@ -128,7 +123,7 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
               <ScoreRows
                 rows={CHROMATIC_DEGREES.filter((d) => MODE_DEGREES[mode].includes(d) || byMode[mode][d]).map((degree) => ({
                   degree,
-                  label: degreeSymbol(degree),
+                  label: symbol(degree),
                   name: degreeName(degree),
                   score: byMode[mode][degree],
                 }))}
@@ -143,7 +138,7 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
                     degree: '1',
                     label: '♪',
                     name: t('stats.melodyNotes'),
-                    score: { pct: percent(view.melodyNotes.right, view.melodyNotes.total), value: (name) => t('stats.degreeValue', { degree: name, correct: num(view.melodyNotes?.right ?? 0), n: num(view.melodyNotes?.total ?? 0) }) },
+                    score: { pct: percent(view.melodyNotes.right, view.melodyNotes.total), count: t('stats.of', { correct: num(view.melodyNotes.right), n: num(view.melodyNotes.total) }), value: (name) => t('stats.degreeValue', { degree: name, correct: num(view.melodyNotes?.right ?? 0), n: num(view.melodyNotes?.total ?? 0) }) },
                   },
                 ]}
               />
@@ -162,23 +157,12 @@ export default function FunctionalStats({ data, practice, today }: FunctionalSta
   );
 }
 
-/** The rows of a "By degree" or "By chord" card: the label, a bar and the percentage, named with the score ("Degree 4: 9 of 18"). */
+/** The rows of a "By degree" or "By chord" card: the label, a bar and the count, named with the score ("Degree 4: 9 of 18"). */
 function ScoreRows({ rows }: { rows: readonly { degree: DegreeId; label: string; name: string; score: DegreeScore | undefined }[] }) {
-  const { language } = useI18n();
   return (
-    <ul className="space-y-2.5">
+    <ul>
       {rows.map(({ degree, label, name, score }) => (
-        <li key={degree} className="grid grid-cols-[4.5rem_1fr_2.75rem] items-center gap-3 text-sm" aria-label={score ? score.value(name) : name}>
-          <span aria-hidden="true" className="truncate font-medium">
-            {label}
-          </span>
-          <span aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-surface-2">
-            {score && <span className="block h-full rounded-full bg-accent-strong" style={{ width: `${Math.max(score.pct, 2)}%` }} />}
-          </span>
-          <span aria-hidden="true" className="text-right font-semibold tabular-nums">
-            {score ? formatPercent(language, score.pct) : '–'}
-          </span>
-        </li>
+        <ScoreRow key={degree} name={label} spoken={score ? score.value(name) : name} pct={score?.pct ?? null} count={score?.count ?? '–'} />
       ))}
     </ul>
   );
@@ -198,7 +182,6 @@ function chooseView({ history, rounds }: FunctionalStatsProps['data'], today: Da
     count: all.total,
     score: all.total === 0 ? null : percent(all.right, all.total),
     best: bestDayOf(days, (day) => day?.right ?? 0),
-    todayPoints: days[dayKey(today)]?.right ?? 0,
     series: dailySeriesOf(days, today, (day) => ({ attempts: day?.total ?? 0, points: day?.right ?? 0 })),
     melodyNotes: notes.total > 0 ? notes : null,
     byDegree: (mode) => answerScores(perDegree(history, mode), t, num),
@@ -210,7 +193,7 @@ function chooseView({ history, rounds }: FunctionalStatsProps['data'], today: Da
 function answerScores(tallies: DegreeTallies, t: T, num: Num): Partial<Record<DegreeId, DegreeScore>> {
   const out: Partial<Record<DegreeId, DegreeScore>> = {};
   for (const [degree, { right, total }] of Object.entries(tallies) as [DegreeId, { right: number; total: number }][]) {
-    out[degree] = { pct: percent(right, total), value: (name) => t('stats.degreeValue', { degree: name, correct: num(right), n: num(total) }) };
+    out[degree] = { pct: percent(right, total), count: t('stats.of', { correct: num(right), n: num(total) }), value: (name) => t('stats.degreeValue', { degree: name, correct: num(right), n: num(total) }) };
   }
   return out;
 }
@@ -223,13 +206,12 @@ function singView({ sung = emptySung() }: FunctionalStatsProps['data'], today: D
     count: all.rounds,
     score: all.rounds === 0 ? null : percent(all.points, all.rounds * MAX_POINTS),
     best: sungBestDay(history),
-    todayPoints: sungDayPoints(history, today),
     series: sungDailySeries(history, today),
     byDegree: (mode) => {
       const out: Partial<Record<DegreeId, DegreeScore>> = {};
       for (const [degree, { rounds, points }] of Object.entries(sungPerDegree(history, mode)) as [DegreeId, { rounds: number; points: number }][]) {
         const max = rounds * MAX_POINTS;
-        out[degree] = { pct: percent(points, max), value: (name) => t('stats.degreeValue.sing', { degree: name, points: num(points), max: num(max) }) };
+        out[degree] = { pct: percent(points, max), count: `${t('stats.of', { correct: num(points), n: num(max) })} ★`, value: (name) => t('stats.degreeValue.sing', { degree: name, points: num(points), max: num(max) }) };
       }
       return out;
     },

@@ -2,7 +2,7 @@ import { DEGREE_SEMITONES, type DegreeId } from '../features/functional/logic/de
 import { NARROW_POSITIONS } from '../features/functional/logic/levels';
 import { chordBass, closeVoicings } from '../features/functional/logic/chords';
 import type { ChordQuestion, ChordQuestionOptions, FunctionalQuestion, FunctionalQuestionOptions, MelodyQuestion, MelodyQuestionOptions } from '../features/functional/logic/question';
-import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, resolutionTimeline, roundTimeline } from '../features/functional/logic/timeline';
+import { CADENCE_GAP_S, cadenceTimeline, compareTimeline, droneTimeline, melodyTimeline, noteTimeline, pairTimeline, resolutionTimeline, roundTimeline } from '../features/functional/logic/timeline';
 import { timelineOptions, type PlaybackSettings } from '../features/functional/app/useFunctionalPlayback';
 
 // Only types come from `features/functional/logic/question`: `setup.ts` wraps that module and imports this one.
@@ -123,6 +123,8 @@ export const scheduledNotes = {
   /** A chord's continuation (#143) depends on the settings (the cadence's timbre); a degree's path does not. */
   resolution: (question: FunctionalQuestion, s?: PlaybackSettings) => resolutionTimeline(question, s && timelineOptions(s)).notes,
   compare: (question: FunctionalQuestion, degree: DegreeId, s?: PlaybackSettings) => compareTimeline(question, degree, s && timelineOptions(s)).notes,
+  /** Compare after a miss: the degree chosen, then the one asked. */
+  pair: (question: FunctionalQuestion, chosen: DegreeId, s: PlaybackSettings) => pairTimeline(question, chosen, timelineOptions(s)).notes,
   /** A melody replayed after the answer, its keys lit. */
   melody: (question: FunctionalQuestion, s: PlaybackSettings) => melodyTimeline(question, timelineOptions(s)).notes,
   drone: (question: FunctionalQuestion) => droneTimeline(question).notes,

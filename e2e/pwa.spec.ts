@@ -59,7 +59,7 @@ test('opens a deferred sheet and changes to a language never selected before whi
   await page.reload();
   await home(page).headerButton(en['app.settings']).click();
   const sheet = page.getByRole('dialog', { name: en['settings.title'] });
-  await sheet.getByText(LANGUAGE_NAMES.it, { exact: true }).click();
+  await sheet.getByRole('combobox', { name: en['settings.language'] }).selectOption(LANGUAGE_NAMES.it);
   await expect(page.getByRole('dialog', { name: it['settings.title'] })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'it');
   await page.reload();

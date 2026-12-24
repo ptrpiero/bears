@@ -6,7 +6,7 @@ import type { Round } from './round';
 import { useSingRound } from './useSingRound';
 
 const asked = question('M3', 60);
-const round: Round = { id: 1, question: asked, answer: null, played: true };
+const round: Round = { id: 1, question: asked, purpose: 'scored', answer: null, played: true };
 const settings = sanitizeSettings({ practice: 'sing' });
 
 it('records zero only when an unfinished round had an attempt', () => {

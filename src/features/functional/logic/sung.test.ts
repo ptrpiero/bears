@@ -109,16 +109,17 @@ describe('sanitizeSung', () => {
     expect(sanitizeSung(raw, isFunctionalLevelNumber)).toEqual({
       history: { [key]: { major: { '5': { rounds: 2, points: 5 } } } },
       recent: [
-        { mode: 'major', degree: '5', points: 3, day: key, level: 1 },
+        // Dropped entries follow it, so it joins no stint.
+        { mode: 'major', degree: '5', points: 3, day: key },
         { mode: 'major', degree: '2', points: 0 },
       ],
     });
   });
 
-  it('breaks the stint at a dropped entry: the next one loses its level', () => {
+  it('breaks the stint at a dropped entry: the ones before it lose their level', () => {
     const at1 = (degree: string) => ({ mode: 'major', degree, points: 3, level: 1 });
     const sung = sanitizeSung({ history: {}, recent: [at1('1'), at1('3'), { mode: 'major', degree: 'x', points: 3, level: 2 }, at1('5'), at1('1')] }, isFunctionalLevelNumber);
-    expect(sung?.recent.map((e) => e.level)).toEqual([1, 1, undefined, 1]);
-    expect(currentStint(sung?.recent ?? [], 1).map((e) => e.degree)).toEqual(['1']);
+    expect(sung?.recent.map((e) => e.level)).toEqual([undefined, undefined, 1, 1]);
+    expect(currentStint(sung?.recent ?? [], 1).map((e) => e.degree)).toEqual(['5', '1']);
   });
 });

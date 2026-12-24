@@ -20,6 +20,7 @@ import {
   generateFunctionalQuestion,
   generateMelodyQuestion,
   melodyContours,
+  retryQuestion,
   type MelodyQuestion,
   tonicsForRange,
   type DegreeSelection,
@@ -500,5 +501,24 @@ describe('custom degree set (#139, decision D33)', () => {
     expect(unlimited.some((c) => Math.abs((c[1]?.offset ?? 0) - (c[0]?.offset ?? 0)) > MELODY_LEVELS[1].maxLeap)).toBe(true);
     // Two degrees too far apart for M1's leap still make two-note melodies.
     expect(melodyContours(customSpec(['1', '5']), 1).every((c) => c.length === 2)).toBe(true);
+  });
+});
+
+describe('retryQuestion', () => {
+  const missed = generateFunctionalQuestion({ level: 3, previous: null, recent: [], range: listeningRange('narrow'), rng: seededRng(5) });
+
+  it('asks one of the two degrees mixed up, whichever comes, in the same key after the same cadence', () => {
+    const other: DegreeId = missed.degree === '5' ? '2' : '5';
+    const rng = seededRng(9);
+    const asked = new Set<DegreeId>();
+    for (let i = 0; i < 40; i++) {
+      const retry = retryQuestion(missed, other, rng);
+      expect(retry).toMatchObject({ kind: 'degree', mode: missed.mode, tonic: missed.tonic, cadenceId: missed.cadenceId, position: missed.position });
+      expect(degreeOfMidi(retry.midi, retry.tonic)).toBe(retry.degree);
+      // Close to the missed note, so the register gives nothing away.
+      expect(Math.abs(retry.midi - missed.midi)).toBeLessThanOrEqual(6);
+      asked.add(retry.degree);
+    }
+    expect([...asked].sort()).toEqual([missed.degree, other].sort());
   });
 });

@@ -41,7 +41,7 @@ export function createTrailPainter(ctx: TrailContext) {
         break;
       }
     }
-    if (!last || head <= 0 || height === 0 || now - last.time > TUNER_TRAIL_MS * (1 + 1.5 * dpr / head)) {
+    if (!last || head <= 0 || height === 0 || now - last.time > TUNER_TRAIL_MS * (1 + 2.5 * dpr / head)) {
       clear();
       return false;
     }
@@ -55,7 +55,7 @@ export function createTrailPainter(ctx: TrailContext) {
     gradient.addColorStop(1, withAlpha(colour, 1));
     ctx.strokeStyle = gradient;
     ctx.fillStyle = gradient;
-    ctx.lineWidth = 3 * dpr;
+    ctx.lineWidth = 5 * dpr;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const line of trailSegments(trail, now)) {
@@ -63,7 +63,7 @@ export function createTrailPainter(ctx: TrailContext) {
       if (!first) continue;
       ctx.beginPath();
       if (line.length === 1) {
-        ctx.arc(first.x * head, (1 - first.y) * height, 1.5 * dpr, 0, 2 * Math.PI);
+        ctx.arc(first.x * head, (1 - first.y) * height, 2.5 * dpr, 0, 2 * Math.PI);
         ctx.fill();
         continue;
       }

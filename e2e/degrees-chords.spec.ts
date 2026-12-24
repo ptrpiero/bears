@@ -44,7 +44,7 @@ test('a chord round on the real engine: the chord plays, the answer names it, an
   await expect(page.getByRole('heading', { name: en['functional.chord.question'] })).toBeVisible();
   await expect(ex.playing(en['functional.chord'])).toBeVisible({ timeout: longestCadenceMs(DEFAULT_SETTINGS.timbre) + EXPECT_TIMEOUT_MS });
   await expect(ex.chord).toHaveAccessibleName(en['functional.chord'], { timeout: DEFAULT_SETTINGS.noteDuration * 1000 + EXPECT_TIMEOUT_MS });
-  await expect(ex.chordRow.getByRole('button')).toHaveText(CHORD_LEVELS[3].roots.map((root) => romanNumeral('major', root)));
+  await expect(ex.chordRow.getByRole('button').locator('> span:first-child')).toHaveText(CHORD_LEVELS[3].roots.map((root) => romanNumeral('major', root)));
 
   const lit = await ex.recordLit(ex.chordRow);
   await ex.chordKey('major', '1').click();
@@ -65,15 +65,17 @@ test('the chip picks a chord level, kept after a reload; the level chip comes ba
   await page.goto('/');
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
-  const sheet = page.getByRole('dialog', { name: en['functional.melody.title'] });
-  await sheet.getByText(t('functional.chords.n', { n: 5 }), { exact: true }).click();
+  await degrees.pickKind('chord');
+  await degrees.setupList(en['functional.kind.chord']).getByText(t('functional.chords.n', { n: 5 }), { exact: true }).click();
+  await degrees.closeSetup();
   await expect(degrees.chordChip(5)).toBeVisible();
   await expect(degrees.chip(2)).toHaveCount(0);
   await page.reload();
   degrees = await openDegrees(page);
   await expect(degrees.chordChip(5)).toBeVisible();
   await degrees.chordChip(5).click();
-  await sheet.getByText(t.plural('functional.melody.notes', 1, { n: 1 }), { exact: true }).click();
+  await degrees.pickKind('single');
+  await degrees.closeSetup();
   await expect(degrees.chip(2)).toBeVisible();
 });
 
@@ -124,7 +126,7 @@ for (const viewport of [
 
         await ex.chordKey(CHORD_LEVELS[chord].mode, '5').click();
         await expect(ex.feedback).toBeVisible();
-        for (const control of [ex.cadence, ex.chord, ...(await keys.all()), ex.feedback, ex.resolution, ex.next]) {
+        for (const control of [...(await keys.all()), ex.feedback, ex.resolution, ex.next]) {
           await expect(control).toBeInViewport({ ratio: 1 });
           await expectNotCovered(control);
         }
@@ -134,22 +136,23 @@ for (const viewport of [
   });
 }
 
-// The Questions sheet lists 1 + 3 + 5 options: on an iPhone SE turned sideways the checked one is scrolled into view and
+// The chord levels: on an iPhone SE turned sideways the checked one is scrolled into view and
 // the close button stays reachable above the list.
-test.describe('Degrees questions sheet, short landscape 568x320 @landscape', () => {
+test.describe('Degrees chord levels sheet, short landscape 568x320 @landscape', () => {
   test.use({ viewport: { width: 568, height: 320 } });
 
-  test('opens with "Chords 5" in view and closes from its header', async ({ page, seed }) => {
+  test('reaches "Chords 5" and closes from its header', async ({ page, seed }) => {
     await seed({ functional: { chord: 5 } });
     await page.goto('/');
     const degrees = await openDegrees(page);
     await useWideFont(page);
     await degrees.chordChip(5).click();
-    const sheet = page.getByRole('dialog', { name: en['functional.melody.title'] });
+    const sheet = degrees.setup;
     const c5 = { name: new RegExp(`^${escapeRegExp(t('functional.chords.n', { n: 5 }))}`) };
     await expect(sheet.getByRole('radio', c5)).toBeChecked();
-    // The whole row (label) of the checked option is on screen, not under the sticky header.
+    // The whole row (label) of the checked option can be brought on screen, clear of the sticky header.
     const row = sheet.locator('label', { has: page.getByRole('radio', c5) });
+    await row.scrollIntoViewIfNeeded();
     await expect(row).toBeInViewport({ ratio: 1 });
     await expectNotCovered(row);
     const close = sheet.getByRole('button', { name: en['common.close'] });

@@ -18,14 +18,14 @@ export default function ConfirmDialog({ open, title, confirmLabel, cancelLabel, 
           type="button"
           autoFocus
           onClick={onCancel}
-          className="min-h-12 rounded-xl bg-surface-2 px-3 font-semibold hover:bg-line"
+          className="min-h-12 rounded-chip bg-surface-2 px-3 font-bold hover:bg-line"
         >
           {cancelLabel}
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="min-h-12 rounded-xl bg-danger-soft px-3 font-semibold text-danger-text hover:brightness-95"
+          className="min-h-12 rounded-chip bg-danger-soft px-3 font-bold text-danger-text hover:brightness-95"
         >
           {confirmLabel}
         </button>

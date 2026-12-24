@@ -74,6 +74,16 @@ describe('storage', () => {
     expect(loadSettings(memoryStorage({ [STORAGE_KEY]: empty })).onboarded).toBe(false);
   });
 
+  it('version 1 opens on In key once, whatever was saved, keeping everything else; a later choice stays', () => {
+    const saved = sanitizeSettings({ onboarded: true, trainingDomain: 'intervals', level: 4, palette: 'lime', practice: 'sing' });
+    const s = memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: 1, settings: saved }) });
+    const loaded = loadSettings(s);
+    expect(loaded).toEqual({ ...saved, trainingDomain: 'degrees' });
+
+    saveSettings({ ...loaded, trainingDomain: 'intervals' }, s);
+    expect(loadSettings(s).trainingDomain).toBe('intervals');
+  });
+
   it('fixes invalid fields one by one', () => {
     const bad = JSON.stringify({
       version: SCHEMA_VERSION,

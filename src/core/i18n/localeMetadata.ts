@@ -54,6 +54,10 @@ export const LOCALE_METADATA: LocaleMetadata = {
     noteNamesFlat: ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'],
     spokenNoteNames: ['Do', 'Do diesis', 'Re', 'Re diesis', 'Mi', 'Fa', 'Fa diesis', 'Sol', 'Sol diesis', 'La', 'La diesis', 'Si'],
     spokenNoteNamesFlat: ['Do', 'Re bemolle', 'Re', 'Mi bemolle', 'Mi', 'Fa', 'Sol bemolle', 'Sol', 'La bemolle', 'La', 'Si bemolle', 'Si'],
+    degreeFunctions: {
+      major: { 1: 'la tonica', 2: 'la sopratonica', 3: 'la mediante', 4: 'la sottodominante', 5: 'la dominante', 6: 'la sopradominante', 7: 'la sensibile' },
+      minor: { 1: 'la tonica', 2: 'la sopratonica', b3: 'la mediante', 4: 'la sottodominante', 5: 'la dominante', b6: 'la sopradominante', b7: 'la sottotonica', 7: 'la sensibile' },
+    },
   },
   pt: {
     id: 'pt',

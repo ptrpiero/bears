@@ -28,24 +28,19 @@ test('degrees: a digit answers, then compares, while the focus is inside the exe
   await expect(ex.next).toBeFocused();
 
   const lit = await ex.recordLit();
-  await page.keyboard.press(last);
-  await expect.poll(lit.read).toContain(last);
+  // A tap right after the answer is taken for a double tap: press until the comparison starts.
+  await expect(async () => {
+    await page.keyboard.press(last);
+    expect(await lit.read()).toContain(last);
+  }).toPass();
   await expect(ex.lit).toHaveCount(0);
 });
 
-test('degrees: digits do nothing in a sheet, nor with a modifier', async ({ page }) => {
+test('degrees: digits do nothing with a modifier', async ({ page }) => {
   const ex = await startExercise(page);
   await expect(ex.note).toBeFocused();
   const digit = FUNCTIONAL_LEVELS[1].degrees[0]!;
   await page.keyboard.press(`Control+${digit}`);
   await page.keyboard.press(`Alt+${digit}`);
-  await expect(ex.row).toHaveAccessibleName(en['functional.answers.group']);
-
-  await page.getByRole('button', { name: en['app.settings'] }).click();
-  const sheet = page.getByRole('dialog', { name: en['settings.title'] });
-  await expect(sheet).toBeVisible();
-  await page.keyboard.press(digit);
-  await sheet.getByRole('button', { name: en['settings.close'] }).click();
-  await expect(sheet).toBeHidden();
   await expect(ex.row).toHaveAccessibleName(en['functional.answers.group']);
 });

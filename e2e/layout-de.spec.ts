@@ -18,7 +18,7 @@ async function expectNoClippedLabels(scope: Locator): Promise<void> {
   const clipped = await scope.evaluate((root) => {
     const found: string[] = [];
     const hidden = (el: Element) =>
-      el.closest('[inert], .sr-only, [aria-hidden="true"]') !== null || el.getClientRects().length === 0;
+      el.closest('[inert], .sr-only, [aria-hidden="true"]') !== null || el.getClientRects().length === 0 || getComputedStyle(el).clipPath !== 'none'; // `max-lg:sr-only`
     const outside = (r: DOMRect, box: DOMRect, vertical: boolean) =>
       r.left < box.left - 1 ||
       r.right > box.right + 1 ||
@@ -59,8 +59,9 @@ async function checkTrainingSettingsAndStats(page: Page): Promise<void> {
   const training = page.getByRole('tabpanel', { name: de['pager.train'] });
   const header = page.getByRole('banner');
   for (const practice of ['practice.choose', 'practice.sing'] as const) {
-    await training.getByRole('button', { name: de[practice] }).click();
-    await expect(training.getByRole('button', { name: de[practice] })).toHaveAttribute('aria-pressed', 'true');
+    const choice = training.getByRole('radio', { name: de[practice] });
+    await choice.locator('..').click();
+    await expect(choice).toBeChecked();
     await expectNoHorizontalOverflow(page);
     await expectNoClippedLabels(header);
     await expectNoClippedLabels(page.getByRole('tablist'));
@@ -99,6 +100,7 @@ async function checkDegreesSing(page: Page): Promise<void> {
   await expectNoHorizontalOverflow(page);
   await expectNoClippedLabels(page.getByRole('main'));
 
+  await page.getByRole('button', { name: de['app.homeLabel'], exact: true }).click();
   await page.getByRole('banner').getByRole('button', { name: de['stats.open'] }).click();
   const stats = page.getByRole('dialog', { name: de['stats.title'] });
   await expect(stats.getByRole('radio', { name: de['practice.sing'] })).toBeChecked();

@@ -9,8 +9,8 @@ describe('roundReducer', () => {
   it('every new round gets a new id', () => {
     const a = roundReducer(INITIAL_ROUND_STATE, { type: 'new', question: first, played: true });
     const b = roundReducer(a, { type: 'new', question: second, played: false });
-    expect(a.round).toEqual({ id: 1, question: first, answer: null, played: true });
-    expect(b.round).toEqual({ id: 2, question: second, answer: null, played: false });
+    expect(a.round).toEqual({ id: 1, question: first, purpose: 'scored', answer: null, played: true });
+    expect(b.round).toEqual({ id: 2, question: second, purpose: 'scored', answer: null, played: false });
   });
 
   it('keeps only the first answer', () => {

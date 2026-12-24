@@ -47,6 +47,11 @@ export interface Locale<Id extends string = string> {
   spokenNoteNames: NoteNames;
   spokenNoteNamesFlat: NoteNames;
   /**
+   * What each scale degree does in its key, with its article ("la dominante"), by mode and degree id. Only where players
+   * learn degrees by these names (Italian): elsewhere a degree is just its number.
+   */
+  degreeFunctions?: Readonly<Record<'major' | 'minor', Readonly<Record<string, string>>>>;
+  /**
    * Plurals of 0 use `.other` even where `Intl.PluralRules` says `one` (Brazilian Portuguese:
    * "0 estrelas", where CLDR gives the singular).
    */

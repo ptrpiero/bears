@@ -9,13 +9,8 @@
  * a whole step up). The chromatic degrees of levels 7–8 (#137) are major-based, so their paths sit in the major table
  * (musicologist §4.1: first a half step in the tendency direction, then the shortest diatonic way home): ♯4 – 5 – 1,
  * ♭7 – 1', ♭3 – 2 – 1, ♭6 – 5 – 1, ♭2 – 1.
- *
- * The feedback card's replay button shows a path by its ends (`resolutionLabel`: "4→1", "♭6→1", "1" for the tonic alone,
- * accidentals as symbols: visible text) and names it with every degree (`resolutionSpoken`: "4, 3, 2, 1", inside the
- * localized "Resolution {path}"). The name is for screen readers, which read ♭ unreliably, so the caller passes `spoken`
- * to say an accidental in words ("flat 6, 5, 1", "sharp 4, 5, 1", from the dictionaries); without it the ids are joined as they are.
  */
-import { DEGREE_SEMITONES, degreeSymbol, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, type DegreeId, type Mode } from './degrees';
 
 /** The degrees of each path, from the question's degree to the tonic, per mode. */
 export const RESOLUTION_PATHS: Readonly<Partial<Record<Mode, Readonly<Partial<Record<DegreeId, readonly DegreeId[]>>>>>> = {
@@ -50,17 +45,6 @@ export function resolutionDegrees(mode: Mode, degree: DegreeId): readonly Degree
   const degrees = RESOLUTION_PATHS[mode]?.[degree];
   if (!degrees) throw new Error(`No ${mode} resolution path for degree ${degree}`);
   return degrees;
-}
-
-/** The visible label of a path: its first and last degree ("4→1", "7→1"), the degree alone when it is the only one ("1"); `symbol` writes each (a chord path: its Roman numerals, "ii→I"). */
-export function resolutionLabel(degrees: readonly DegreeId[], symbol: (degree: DegreeId) => string = degreeSymbol): string {
-  const [first = '', last = first] = [degrees[0], degrees.at(-1)].map((d) => (d ? symbol(d) : ''));
-  return degrees.length > 1 ? `${first}→${last}` : first;
-}
-
-/** Every degree of a path, for its accessible name: "4, 3, 2, 1"; `spoken` says each degree ("flat 6, 5, 1", "sharp 4, 5, 1"). */
-export function resolutionSpoken(degrees: readonly DegreeId[], spoken: (degree: DegreeId) => string = (d) => d): string {
-  return degrees.map(spoken).join(', ');
 }
 
 export interface PathStep {

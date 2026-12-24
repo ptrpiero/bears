@@ -8,7 +8,8 @@
  * - `CADENCE_GAP_S` 0.9 s of real silence between the end of the final chord's release and the question note;
  * - the question note lasts the user's `noteDuration` (`DEFAULT_NOTE_S` 1.0 s without one); a melody's notes (#142) each
  *   last as long, one after the other (`noteTimeline`), and so they do when the melody replays after the answer with
- *   each key lit (`melodyTimeline`, part `melody`, dark for `MELODY_LIGHT_GAP_S` between notes);
+ *   each key lit (`melodyTimeline`, part `melody`, dark for `MELODY_LIGHT_GAP_S` between notes); Compare after a
+ *   miss plays the degree chosen and the one asked the same way (`pairTimeline`, part `pair`);
  * - resolution steps `PATH_STEP_S` 0.3 s, the final tonic `FINAL_TONIC_S` 0.8 s over a soft tonic triad voiced under
  *   the arrival note (`RESOLUTION_TRIAD_OFFSETS`); when that would sound below `RESOLUTION_BAND` (an arrival in the low
  *   octaves of the wide register, where a bass is inaudible on phone speakers) the whole triad moves up an octave, so
@@ -76,7 +77,7 @@ export interface ScheduledNote {
  * What is sounding: the cadence, the question note (or melody), the resolution path, a degree tapped after the answer
  * (compare), a melody replayed after the answer with its keys lit, or the sing exercise's tonic drone.
  */
-export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare' | 'melody' | 'drone';
+export type TimelinePart = 'cadence' | 'note' | 'resolution' | 'compare' | 'pair' | 'melody' | 'drone';
 
 /** A stretch of a timeline. `degree` only on resolution, compare and answered melody steps and on the drone (1): the question never names its degree. */
 export interface Segment {
@@ -244,6 +245,14 @@ export function compareTimeline(question: FunctionalQuestion, degree: DegreeId, 
     notes: shift === 0 ? notes : notes.map((n) => ({ ...n, midi: n.midi + shift })),
     segments: segments.map((segment) => ({ ...segment, part: 'compare' })),
   };
+}
+
+/** Compare after a miss: the degree chosen (its note nearest the one asked), then the one asked, back to back like a melody. */
+export function pairTimeline(question: FunctionalQuestion, chosen: DegreeId, options: TimelineOptions = {}): Timeline {
+  const { degree, midi } = question;
+  const melody = [{ degree: chosen, midi: nearestNote(chosen, question.tonic, midi) }, { degree, midi }];
+  const { notes, segments } = melodyTimeline({ ...question, kind: 'melody', melody }, options);
+  return { notes, segments: segments.map((segment) => ({ ...segment, part: 'pair' })) };
 }
 
 /**

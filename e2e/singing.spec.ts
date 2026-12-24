@@ -61,7 +61,10 @@ test.describe('singing', () => {
     await voice.deny();
     await home(page).start();
     await expect(page.getByText(en['sing.micDenied'])).toBeVisible();
-    await expect(singRound(page, voice).record).toBeVisible();
+    await expect(page.getByRole('button', { name: en['sing.retry'] })).toBeVisible();
+    // The same session goes on by ear.
+    await page.getByRole('button', { name: en['sing.listenInstead'] }).click();
+    await expect(page.getByRole('group', { name: en['answers.group'] })).toBeVisible();
   });
 
   test('holding an off-pitch note fills the ring and closes the attempt during singing', async ({ page, voice }) => {
@@ -102,9 +105,10 @@ test('level 2 rejects the complementary interval or starting octave and compares
   await seed({ settings: { practice: 'sing', singLevel: 1 } });
   await page.goto('/');
   const h = home(page);
-  await h.training.getByRole('button', { name: t('level.n', { n: 1 }) }).click();
-  await page.getByRole('dialog', { name: en['start.level'] })
+  await h.setupChip(t('level.n', { n: 1 })).click();
+  await h.setupList(en['start.level'])
     .getByText(t('level.n', { n: OCTAVE_VERIFIED_FROM_LEVEL }), { exact: true }).click();
+  await h.closeSetup();
   await h.start();
   const round = singRound(page, voice);
   await round.attempt(OFF_PITCH);

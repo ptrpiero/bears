@@ -1,8 +1,8 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Attempt } from '../../core/intervals/logic/stats';
 import { loadAdaptive, loadSettings, loadStats } from '../../core/storage/storage';
-import { degreeKey, degreesStart, dialog, headerButton, renderApp } from '../../test/app';
+import { degreeKey, degreesStart, dialog, headerButton, renderApp, trainingStart } from '../../test/app';
 import { FUNCTIONAL_KEY, loadFunctional, rightAnswer } from '../../test/functional';
 import { fq, functionalQuestions } from '../../test/functionalQuestions';
 import { en, t } from '../../test/i18n';
@@ -17,6 +17,18 @@ function onDay(days: number): Date {
 
 const interval = (days: number): Attempt => ({ practice: 'choose', intervalId: 'M3', correct: true, date: onDay(days) });
 const flame = (n: number) => screen.queryByRole('img', { name: t.plural('app.dayStreak', n) });
+
+it.each(['pager.degrees', 'pager.intervals'] as const)('an exercise (%s) shows only the way home, the score and Skip in its top row', async (domain) => {
+  seedSettings();
+  const { user } = renderApp();
+  await user.click(screen.getByRole('radio', { name: en[domain] }));
+  await user.click(domain === 'pager.degrees' ? degreesStart() : trainingStart());
+  const banner = within(screen.getByRole('banner'));
+  expect(banner.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([en['app.homeLabel'], en['exercise.skip']]);
+  await user.click(banner.getByRole('button', { name: en['app.homeLabel'] }));
+  expect(headerButton(en['stats.open'])).toBeInTheDocument();
+  expect(headerButton(en['app.settings'])).toBeInTheDocument();
+});
 
 describe('one day streak for both domains', () => {
   beforeEach(() => {
@@ -53,9 +65,17 @@ describe('one day streak for both domains', () => {
     await user.click(screen.getByRole('radio', { name: en['pager.degrees'] }));
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
 
     expect(flame(2)).toBeInTheDocument();
-    expect(flame(2)?.querySelector('svg')).toHaveClass('motion-safe:animate-flame');
+    const icon = flame(2)?.querySelector('svg') as SVGElement;
+    expect(icon).toHaveClass('motion-safe:animate-flame');
+
+    // Once: not again on every way back from an exercise.
+    fireEvent.animationEnd(icon);
+    await user.click(degreesStart());
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
+    expect(flame(2)?.querySelector('svg')).not.toHaveClass('motion-safe:animate-flame');
   });
 });
 

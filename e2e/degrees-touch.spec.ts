@@ -1,12 +1,12 @@
 import { FUNCTIONAL_LEVELS, MASTERY_MIN_ANSWERS, MASTERY_WINDOW, rightAnswer } from '../src/test/functional';
 import { test, expect, type Page } from './fixtures';
-import { degreeName, en } from './helpers';
+import { en, keyNames } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 
 /** The smallest touch target (CSS px) of an interactive control: designer §10.4. */
 const MIN_TARGET = 44;
 
-/** Every button of the exercise, the session bar and the level offer included, is at least `MIN_TARGET` in both dimensions. */
+/** Every button of the exercise, the top row and the level offer included, is at least `MIN_TARGET` in both dimensions. */
 async function expectTouchTargets(page: Page): Promise<void> {
   const section = page.getByRole('region', { name: en['functional.question'] });
   const buttons = await section.getByRole('button').all();
@@ -45,7 +45,7 @@ for (const viewport of [
         const degrees = FUNCTIONAL_LEVELS[level].degrees;
         await expect(ex.keys).toHaveCount(degrees.length);
         // The DOM order is the pitch order, whatever the layout.
-        expect(await ex.keys.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(degrees.map((degree) => degreeName(degree)));
+        expect(await ex.keys.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(keyNames(degrees));
         await expectTouchTargets(page);
         await ex.keys.first().click();
         await expect(ex.resolution).toBeVisible();

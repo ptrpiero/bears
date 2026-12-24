@@ -1,11 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { selectDegrees, degreeGroup, degreeKey, degreesStart, renderApp } from '../../../test/app';
+import { degreeGroup, degreeKey, degreesStart, keyNumerals, resolutionButton, renderApp, selectDegrees } from '../../../test/app';
 import { engine } from '../../../test/audio';
-import { COMPARE_GUARD_MS, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, resolutionDegrees, resolutionSpoken, voiceCadence, WIDE_RANGE } from '../../../test/functional';
+import { COMPARE_GUARD_MS, degreeSymbol, FUNCTIONAL_LEVELS, loadFunctional, voiceCadence, WIDE_RANGE } from '../../../test/functional';
 import { fq, functionalQuestions, scheduledNotes as notes } from '../../../test/functionalQuestions';
-import { degreeName, en, spokenDegree, t } from '../../../test/i18n';
+import { keyNames, en, spokenDegree, t } from '../../../test/i18n';
 import { mic } from '../../../test/mic';
 import { seedFunctional, seedSettings } from '../../../test/seed';
 
@@ -31,8 +31,8 @@ describe('Degrees exercise at the chromatic levels', () => {
     await startDegrees();
     expect(functionalQuestions.lastCall()).toMatchObject({ level: 7, range: WIDE_RANGE });
     const degrees = ['1', '2', '3', '4', '#4', '5', '6', 'b7', '7'];
-    expect(keys().map((key) => key.textContent)).toEqual(degrees.map(degreeSymbol));
-    expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(degrees.map(degreeName));
+    expect(keyNumerals()).toEqual(degrees.map(degreeSymbol));
+    expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(keyNames(degrees));
     expect(degreeKey('#4')).toHaveAccessibleName(t('functional.degree.sharp', { n: '4' }));
     expect(degreeKey('b7')).toHaveAccessibleName(t('functional.degree.flat', { n: '7' }));
     for (const key of keys()) expect(key.getAttribute('aria-label')).not.toMatch(/[♭♯]/);
@@ -40,19 +40,17 @@ describe('Degrees exercise at the chromatic levels', () => {
     expect(screen.getByText(t('level.n', { n: 7 }))).toBeInTheDocument();
   });
 
-  it('level 8 shows all twelve degrees, and the tab order walks them in pitch order from Note to Skip', async () => {
+  it('level 8 shows all twelve degrees, and the tab order walks them in pitch order from Note', async () => {
     seedFunctional({ level: 8 });
     functionalQuestions.push(fq('b2'));
     const user = await startDegrees();
     expect(FUNCTIONAL_LEVELS[8].degrees).toHaveLength(12);
-    expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(FUNCTIONAL_LEVELS[8].degrees.map(degreeName));
+    expect(keys().map((key) => key.getAttribute('aria-label'))).toEqual(keyNames(FUNCTIONAL_LEVELS[8].degrees));
     expect(button(en['functional.note'])).toHaveFocus();
     for (const degree of FUNCTIONAL_LEVELS[8].degrees) {
       await user.tab();
       expect(degreeKey(degree)).toHaveFocus();
     }
-    await user.tab();
-    expect(button(en['exercise.skip'])).toHaveFocus();
   });
 
   it('plays a major cadence, then the chromatic note', async () => {
@@ -78,7 +76,7 @@ describe('Degrees exercise at the chromatic levels', () => {
     expect(degreeKey('4')).toHaveAccessibleName(t('functional.degree', { degree: '4' }) + en['answers.wrongSuffix']);
   });
 
-  it('resolves ♯4 up a half step to 5, then home, over a major triad; the replay button shows ♯4→1 and names every step', async () => {
+  it('resolves ♯4 up a half step to 5, then home, over a major triad; the button says ♯4, in words to screen readers', async () => {
     seedFunctional({ level: 7 });
     const question = fq('#4', { tonic: 60, midi: 66 });
     functionalQuestions.push(question);
@@ -87,10 +85,10 @@ describe('Degrees exercise at the chromatic levels', () => {
     const scheduled = engine.playSchedule.mock.calls.at(-1)?.[0];
     expect(scheduled).toEqual(notes.resolution(question));
     expect(scheduled?.slice(0, 3).map((n) => n.midi)).toEqual([66, 67, 72]);
-    const replay = button(new RegExp(`^${t('functional.resolution', { path: '' }).trim()} `));
-    expect(replay).toHaveTextContent(`${degreeSymbol('#4')}→${degreeSymbol('1')}`);
+    const replay = resolutionButton();
+    expect(replay).toHaveTextContent(t('functional.resolution', { degree: degreeSymbol('#4') }));
     expect(replay).toHaveAccessibleName(
-      t('exercise.playing', { label: t('functional.resolution', { path: resolutionSpoken(resolutionDegrees('major', '#4'), spokenDegree) }) }),
+      t('exercise.playing', { label: t('functional.resolution', { degree: spokenDegree('#4') }) }),
     );
   });
 

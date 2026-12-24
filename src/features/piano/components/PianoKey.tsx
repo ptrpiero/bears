@@ -1,5 +1,6 @@
 import { memo, type KeyboardEvent, type PointerEvent } from 'react';
 import { useI18n } from '../../../core/i18n';
+import { splitNoteName } from '../../../core/singing/logic/singing';
 import { navigateKey, WHITE_KEY_REM, type PIANO_KEYS } from '../../../core/music/logic/piano';
 
 interface PianoKeyProps {
@@ -17,9 +18,9 @@ interface PianoKeyProps {
 
 function keyFill(black: boolean, held: boolean, mark: PianoKeyProps['mark']): string {
   const neutral = black ? 'bg-zinc-900' : 'bg-white';
-  if (held) return black ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--accent)_40%,white)]';
+  if (held) return 'bg-accent';
   if (mark === 'end') return 'bg-accent-key';
-  if (mark === 'start') return `${black ? neutral : 'bg-accent-soft'} ring-4 ring-inset ring-accent-key`;
+  if (mark === 'start') return `${black ? neutral : 'bg-[color-mix(in_srgb,var(--accent)_25%,white)]'} ring-4 ring-inset ring-accent-key`;
   return neutral;
 }
 
@@ -34,9 +35,7 @@ const PianoKey = memo(function PianoKey({
 }: PianoKeyProps) {
   const { noteName, spokenNoteName } = useI18n();
   const release = () => onRelease(midi);
-  const labelStyle = reference
-    ? `font-bold text-[#18181b] underline decoration-2 underline-offset-2 ${held ? 'decoration-current' : 'decoration-accent-key'}`
-    : 'font-semibold text-[#52525b]';
+  const labelStyle = reference ? `underline decoration-2 underline-offset-2 ${held ? 'decoration-current' : 'decoration-accent-key'}` : '';
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -83,18 +82,19 @@ const PianoKey = memo(function PianoKey({
         left: `${center * 100 - width / 2}%`,
         width: black ? `${width}%` : `calc(${WHITE_KEY_REM}rem - 1px)`,
       }}
-      className={`absolute top-0 touch-pan-x rounded-b-md transition-colors focus-visible:-outline-offset-4 ${
+      className={`absolute top-0 touch-pan-x transition-colors focus-visible:-outline-offset-4 ${
         black
-          ? 'z-10 h-3/5 border border-t-0 border-black/60 shadow-md focus-visible:outline-white'
+          ? 'z-10 h-[57%] rounded-b-[0.625rem] border border-t-0 border-black/60 shadow-md focus-visible:outline-white'
           : 'h-full focus-visible:outline-zinc-900'
       } ${keyFill(black, held, mark)}`}
     >
-      {midi % 12 === 0 && (
+      {/* The white keys are named; each C carries its octave. */}
+      {!black && (
         <span
           aria-hidden="true"
-          className={`absolute inset-x-0 bottom-1.5 text-center text-xs leading-none ${labelStyle}`}
+          className={`absolute inset-x-0 bottom-3 text-center text-sm leading-none font-extrabold text-[#18181b] short-landscape:bottom-2 ${labelStyle}`}
         >
-          {noteName(midi)}
+          {midi % 12 === 0 ? noteName(midi) : splitNoteName(noteName(midi))[0]}
         </span>
       )}
     </button>

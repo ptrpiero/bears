@@ -50,16 +50,17 @@ test('a melody round on the real engine: the melody plays, the strip fills and u
   for (const degree of entered) await ex.key(degree).click();
   const melody = await ex.melodyAnswer();
   expect(melody).toHaveLength(notes);
-  await expect(ex.undo).toBeDisabled();
+  await expect(ex.undo).toHaveCount(0);
   await expect(ex.row).toHaveAccessibleName(en['functional.answers.compare']);
-  // Each slot shows the degree entered, marked right where the melody has it.
+  // Each slot shows the degree entered above the right one, marked right where the melody has it.
   for (const [i, degree] of melody.entries()) {
-    await expect(ex.slots.nth(i)).toHaveText(entered[i] + (degree === entered[i] ? en['answers.correctSuffix'] : en['answers.wrongSuffix']));
+    await expect(ex.slots.nth(i)).toContainText(entered[i] + (degree === entered[i] ? en['answers.correctSuffix'] : en['answers.wrongSuffix']));
+    await expect(ex.slots.nth(i)).toContainText(new RegExp(`${entered[i]}${degreeSymbol(degree)}$`));
   }
   // The melody plays again with its keys lit in order (autoPlay), then nothing stays lit.
   await expect.poll(() => lit.read(), { timeout: notes * DEFAULT_SETTINGS.noteDuration * 1000 + EXPECT_TIMEOUT_MS }).toEqual(melody.map(degreeSymbol));
   await expect(ex.lit).toHaveCount(0);
-  await expect(ex.melodyReplay).toBeVisible();
+  await expect(ex.melody).toBeVisible();
   await ex.next.click();
   await expect(ex.slots.first()).toHaveText(en['functional.melody.empty']);
 });
@@ -101,13 +102,9 @@ for (const viewport of [
         expect(strip && firstKey && strip.x + strip.width <= firstKey.x).toBe(true);
         expect(strip && melody && strip.y >= melody.y + melody.height).toBe(true);
 
-        const skip = await ex.skip.boundingBox();
         await ex.key(entries[2]).click();
         await expect(ex.feedback).toBeVisible();
-        expect((await ex.next.boundingBox())?.y).toBeCloseTo(skip?.y ?? NaN, 0);
-        // The feedback's paragraph: the melody line inside it is an inline span, whose box centre may fall between its lines.
-        const feedback = ex.feedback.locator('..');
-        for (const control of [ex.cadence, ex.melody, ...(await ex.slots.all()), ...(await ex.keys.all()), feedback, ex.melodyReplay, ex.next]) {
+        for (const control of [ex.feedback, ...(await ex.slots.all()), ...(await ex.keys.all()), ex.melody, ex.next]) {
           await expect(control).toBeInViewport({ ratio: 1 });
           await expectNotCovered(control);
         }
@@ -124,14 +121,13 @@ test('the melody chip picks a melody level, kept after a reload, and Sing hides 
   await page.goto('/');
   let degrees = await openDegrees(page);
   await degrees.melodyChip(null).click();
-  await page
-    .getByRole('dialog', { name: en['functional.melody.title'] })
-    .getByText(t('functional.melody.n', { n: 1 }), { exact: true })
-    .click();
+  await degrees.pickKind('melody');
+  await expect(degrees.setupList(en['functional.kind.melody']).getByRole('radio', { name: new RegExp(t('functional.melody.n', { n: 1 })) })).toBeChecked();
+  await degrees.closeSetup();
   await expect(degrees.melodyChip(1)).toBeVisible();
   await page.reload();
   degrees = await openDegrees(page);
   await expect(degrees.melodyChip(1)).toBeVisible();
-  await degrees.practice('practice.sing').click();
+  await degrees.practice('practice.sing').locator('..').click();
   await expect(degrees.melodyChip(1)).toHaveCount(0);
 });

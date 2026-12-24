@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { bringToForeground, en, OFF_PITCH, sendToBackground } from './helpers';
+import { bringToForeground, en, OFF_PITCH, sendToBackground, setUpSinging } from './helpers';
 import { degreesSing, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
@@ -47,7 +47,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await expect(page.getByRole('status').filter({ hasText: en['sing.micRequesting'] })).toHaveText(en['sing.micRequesting']);
     await expect(page.locator('p[aria-hidden="true"]').filter({ hasText: en['sing.micRequesting'] })).toBeVisible();
 
-    await page.getByRole('button', { name: en['exercise.home'], exact: true }).click();
+    await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
     await expect(home(page).startButton).toBeVisible();
     await voice.grant();
     await expect.poll(() => voice.trackState()).toBe('ended');
@@ -102,7 +102,7 @@ test.describe('microphone stopped while the permission is pending', () => {
     await voice.holdPermission();
     await round.record.click();
     await expect.poll(() => voice.pendingRequests()).toBe(1);
-    await page.getByRole('button', { name: en['sing.skip'] }).click();
+    await page.getByRole('button', { name: en['exercise.skip'] }).click();
     await voice.grant();
     await expect(round.record).toBeEnabled();
     await expect(round.stop).toHaveCount(0);
@@ -114,6 +114,7 @@ test.describe('microphone stopped while the permission is pending', () => {
   test('onboarding: skipping the range check', async ({ page, seed, voice }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
+    await setUpSinging(page);
     await voice.holdPermission();
     await page.getByRole('button', { name: en['onboarding.measure'] }).click();
     await expect.poll(() => voice.pendingRequests()).toBe(1);

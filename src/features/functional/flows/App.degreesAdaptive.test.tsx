@@ -18,7 +18,8 @@ import { fq, functionalQuestions } from '../../../test/functionalQuestions';
 import { en } from '../../../test/i18n';
 import { seedFunctional, seedSettings } from '../../../test/seed';
 
-const next = () => screen.getByRole('button', { name: new RegExp(`${en['exercise.next']}|${en['exercise.skip']}`) });
+/** Next once answered, Skip before. */
+const next = () => screen.queryByRole('button', { name: en['exercise.next'] }) ?? screen.getByRole('button', { name: en['exercise.skip'] });
 /** The degrees the app asked the generator to bring back for its latest question. */
 const forced = () => functionalQuestions.lastCall().selection?.forced ?? [];
 
@@ -113,13 +114,14 @@ describe('Degrees adaptive selection', () => {
     expect(forced()).not.toContain('5');
   });
 
-  it('forgets the planned confusions when the statistics are reset during the exercise', async () => {
+  it('forgets the planned confusions when the statistics are reset after the exercise', async () => {
     seedFunctional({ level: LEVEL });
     functionalQuestions.push(fq('3'));
     const { user } = renderApp();
     selectDegrees();
     await user.click(degreesStart());
     await user.click(degreeKey('5'));
+    await user.click(screen.getByRole('button', { name: en['app.homeLabel'] }));
 
     await user.click(headerButton(en['stats.open']));
     await user.click(screen.getByRole('button', { name: en['stats.reset'] }));
@@ -128,6 +130,7 @@ describe('Degrees adaptive selection', () => {
     expect(loadFunctional().adaptive).toBeUndefined();
 
     const callsBefore = functionalQuestions.calls.length;
+    await user.click(degreesStart());
     for (let round = 1; round <= CONFUSION_LAST; round++) {
       await user.click(next());
       expect(forced()).toEqual([]);

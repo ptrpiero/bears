@@ -37,7 +37,7 @@ Fixed rules applied when the inputs disagree:
 | D6 | Level-down suggestion | Phase 2. | PM (scope) over musicologist and designer |
 | D7 | Adaptive selection and confusion memory | Phase 2, but the log of recent answers is stored from storage v1. | PM, engineering C5 |
 | D8 | Comparing degrees by tapping after the answer | Phase 2 (its own story, recommended; built in #138). In phase 1 the keys were disabled after the answer, as in listening; now they stay enabled and play the tapped degree and its path. | PM (scope) over musicologist, designer, engineering |
-| D9 | Feedback text | "Correct! It was 7" / "Not quite. It was 3" + "You chose 4". No note or key name (locales spell notes with sharps only). | engineering C11, musicologist §4 |
+| D9 | Feedback text | "Correct! It was 7" / "Almost! It was 3" + "You chose 4". No note or key name (locales spell notes with sharps only). | engineering C11, musicologist §4 |
 | D10 | Resolution | Played after every answer, right or wrong, with the keys lit in time. Plays by itself only with autoPlay on; it can always be replayed. On a wrong answer, only the correct note and its path play. | musicologist §4, engineering C12 |
 | D11 | Tab label and layout | "Degrees" (it "Gradi"…). Content-sized tab columns with the icon above and a 12 px label. No label cut at 320 px in any language. "Training" keeps its name. | designer §4, engineering §1.3, C8, C9 |
 | D12 | Pager after a functional exercise | Home returns to the Degrees page, the page the exercise started from, as the interval exercises return to Training. The app still opens on Training. | PM FE1-05, engineering C10 |

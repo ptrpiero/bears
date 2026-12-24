@@ -31,13 +31,13 @@ export default function UpdateNotice({ hidden, aboveBar = false }: { hidden: boo
     <div className={`pointer-events-none fixed inset-x-0 ${offset} z-40 flex justify-center px-4`}>
       <div
         role="status"
-        className="pointer-events-auto flex items-center gap-2 rounded-2xl border border-line bg-surface py-1.5 pr-1.5 pl-4 shadow-lg motion-safe:animate-rise"
+        className="pointer-events-auto flex items-center gap-2 rounded-button border border-line bg-surface py-1.5 pr-1.5 pl-4 shadow-lg motion-safe:animate-rise"
       >
-        <p className="font-medium">{t('update.available')}</p>
+        <p className="font-bold">{t('update.available')}</p>
         <button
           type="button"
           onClick={() => void updateServiceWorker(true)}
-          className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-accent-ink hover:bg-accent-hover"
+          className="min-h-11 rounded-chip bg-accent px-4 font-bold text-accent-ink hover:bg-accent-hover"
         >
           {t('update.reload')}
         </button>
@@ -45,7 +45,7 @@ export default function UpdateNotice({ hidden, aboveBar = false }: { hidden: boo
           type="button"
           onClick={() => setNeedRefresh(false)}
           aria-label={t('common.close')}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-chip text-muted hover:bg-surface-2 hover:text-ink"
         >
           <CrossIcon />
         </button>
