@@ -4,7 +4,7 @@ import { dayKey, keyToDate } from '../../../shared/logic/days';
 import { MAX_POINTS } from '../../../core/singing/logic/points';
 import type { Practice } from '../../../core/settings/logic/settings';
 import { Card, Empty, GrowthChart, ScoreRow, Tile } from '../../../core/ui/components/statsParts';
-import { StarIcon } from '../../../core/ui/components/icons';
+import { StarIcon } from '../../../core/ui/components/viewIcons';
 import type { FunctionalData } from '../logic/data';
 import { CHROMATIC_DEGREES, MODE_DEGREES, MODES, type DegreeId, type Mode } from '../logic/degrees';
 import { chordRoots, romanNumeral } from '../logic/chords';

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 import { formatPercent } from '../../i18n/format';
 import { logoSrc, type Palette } from '../../theme/logic/palettes';
-import { StarIcon } from './icons';
+import { StarIcon } from './viewIcons';
 
 /**
  * The score of an exercise session, structural so that both domains pass their own totals (the interval

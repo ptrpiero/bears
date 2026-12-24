@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { useI18n } from '../../../core/i18n';
-import { CheckIcon } from '../../../core/ui/components/icons';
+import { CheckIcon } from '../../../core/ui/components/viewIcons';
 import { choiceClass } from '../../../core/ui/components/styles';
 import { CHROMATIC_DEGREES, MIN_CUSTOM_DEGREES, type DegreeId } from '../logic/degrees';
 import { toggleCustomDegree } from '../logic/levels';

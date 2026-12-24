@@ -10,7 +10,8 @@ import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } f
 import { NOTE_DURATION_MAX, NOTE_DURATION_MIN, type Settings as SettingsT, type Timbre } from '../../core/settings/logic/settings';
 import type { useInstallPrompt } from '../app/useInstallPrompt';
 import { logoSrc } from '../../core/theme/logic/palettes';
-import { DownloadIcon, GlobeIcon, PlayIcon } from '../../core/ui/components/icons';
+import { PlayIcon } from '../../core/ui/components/icons';
+import { DownloadIcon, GlobeIcon } from '../../core/ui/components/viewIcons';
 import Modal from '../../core/ui/components/Modal';
 import { cardClass, chipClass, quietButtonClass } from '../../core/ui/components/styles';
 import RangeLabel from '../../core/music/components/RangeLabel';
