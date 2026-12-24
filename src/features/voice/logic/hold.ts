@@ -46,6 +46,11 @@ const centsFrom = (reference: number, midi: number): number => foldCents((midi -
 /** Floating point must not decide at exactly 50 cents. */
 const near = (cents: number): boolean => Math.abs(cents) <= STEADY_CENTS + 1e-6;
 
+/** `midi` in the octave nearest to `target`, no further from it than `reach` semitones. */
+export function nearTarget(target: number, midi: number, reach = Infinity): number {
+  return target + Math.max(-reach, Math.min(reach, centsFrom(target, midi) / 100));
+}
+
 function stretches(samples: readonly Sample[]): Stretch[] {
   const voiced = samples.filter((s): s is Sample & { midi: number } => s.midi !== null);
   const found: Stretch[] = [];
@@ -128,7 +133,7 @@ export function holdRules(target: number, goal: HoldGoal): TurnRules<HoldVerdict
           kind,
           seconds: Math.min(goal, Math.floor(length(best) / 1000)),
           start: best.start,
-          sung: target + centsFrom(target, pitch) / 100,
+          sung: nearTarget(target, pitch),
         },
       };
     },

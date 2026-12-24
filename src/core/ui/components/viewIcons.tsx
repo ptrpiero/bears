@@ -193,3 +193,17 @@ export const CompareIcon = (p: IconProps) => (
     <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
   </Base>
 );
+
+/** Wind: breathe in. */
+export const BreathIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 9h10.5a2.5 2.5 0 1 0-2.5-2.5M3 14h15a2.5 2.5 0 1 1-2.5 2.5M3 19h7" />
+  </Base>
+);
+
+/** A long, level note: Hold a note. */
+export const HoldIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 12h16M4 8v8M20 8v8" />
+  </Base>
+);

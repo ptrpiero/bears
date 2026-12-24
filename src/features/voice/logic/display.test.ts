@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { heightOf, voiceLine } from './display';
+
+const scale = { top: 60, semitones: 6 };
+
+describe('the pitch display', () => {
+  it('places a pitch from the top, in per cent, and keeps it in view', () => {
+    expect(heightOf(60, scale)).toBe(0);
+    expect(heightOf(57, scale)).toBe(50);
+    expect(heightOf(54, scale)).toBe(100);
+    expect(heightOf(90, scale)).toBe(0);
+    expect(heightOf(20, scale)).toBe(100);
+  });
+
+  it('draws the voice over the time in view, with a dot where it is now', () => {
+    const samples = [{ time: 1000, midi: 57 }, { time: 1050, midi: 58.5 }, { time: 2000, midi: 57 }, { time: 2050, midi: 57 }];
+    const line = voiceLine(samples, scale, { from: 1000, ms: 2000 });
+    // The hole between 1050 and 2000 stays one: two strokes.
+    expect(line.path).toBe('M0 50L2.5 25M50 50L52.5 50');
+    expect(line.dot).toEqual({ x: 52.5, y: 50 });
+  });
+
+  it('has no dot once the voice has stopped, and leaves out what came before', () => {
+    const samples = [{ time: 900, midi: 57 }, { time: 1000, midi: 57 }, { time: 1050, midi: null }];
+    expect(voiceLine(samples, scale, { from: 1000, ms: 2000 })).toEqual({ path: 'M0 50L0 50', dot: null });
+    expect(voiceLine([], scale, { from: 0, ms: 2000 })).toEqual({ path: '', dot: null });
+  });
+});
