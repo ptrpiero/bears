@@ -12,7 +12,7 @@ import { Spoken } from '../../../core/ui/components/Spoken';
 import { buttonClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { useExerciseFlow } from '../app/useExerciseFlow';
-import { voiceLine, type Scale, type Window } from '../logic/display';
+import { timeInView, voiceLine, type Scale, type Window } from '../logic/display';
 import type { Flow } from '../logic/flow';
 import { heldMs, HOLD_GOALS, holdRules, nearTarget, STEADY_CENTS, type HoldVerdict } from '../logic/hold';
 import { holdNote } from '../logic/notes';
@@ -30,13 +30,8 @@ const LINE_REACH = 2.1;
 /** The icons leave the room to the words on small phones. */
 const actionIcon = 'text-[1.375rem] short-portrait:hidden short-landscape:hidden';
 
-/** The time to show: the goal from the first voice; past it, what was sung last, and always the longest stretch from its start. */
-function timeInView(flow: Flow<HoldVerdict>, goalMs: number): Window {
-  const first = flow.samples.find((s) => s.midi !== null)?.time ?? 0;
-  const now = flow.samples.at(-1)?.time ?? 0;
-  const from = Math.max(first, now - goalMs);
-  return { from: flow.result?.heard ? Math.min(from, flow.result.verdict.start) : from, ms: goalMs };
-}
+/** The seconds in view: in a result, always the longest stretch from its start. */
+const view = ({ samples, result }: Flow<HoldVerdict>, goalMs: number): Window => timeInView(samples, goalMs, result?.heard ? result.verdict.start : undefined);
 
 /** Hold a note: one easy note, as steady as possible, for the goal's seconds; three turns. */
 export default function HoldExercise({ settings, range, dayStreak, onPractised, onHome }: {
@@ -66,7 +61,7 @@ export default function HoldExercise({ settings, range, dayStreak, onPractised, 
     rules,
     play: () => playNote(note, { ...options, duration: GUIDE_S }),
     onStep(now) {
-      drawing.current?.draw(drawn(now.samples), timeInView(now, goalMs), now.phase === 'sing');
+      drawing.current?.draw(drawn(now.samples), view(now, goalMs), now.phase === 'sing');
       if (live.current) live.current.textContent = t('voice.seconds', { n: Math.min(goal, Math.floor(heldMs(now.samples) / 1000)) });
     },
     onEnding(ended) {
@@ -92,7 +87,7 @@ export default function HoldExercise({ settings, range, dayStreak, onPractised, 
   const missed = result !== null && !result.landed;
   const up = verdict && (verdict.kind === 'low' || verdict.kind === 'down');
   const down = verdict && (verdict.kind === 'high' || verdict.kind === 'up');
-  const lineEnd = up || down ? voiceLine(drawn(flow.samples.filter((s) => s.midi !== null)), scale, timeInView(flow, goalMs)).dot : null;
+  const lineEnd = up || down ? voiceLine(drawn(flow.samples.filter((s) => s.midi !== null)), scale, view(flow, goalMs)).dot : null;
   const sentence = !result ? null
     : !verdict ? t('sing.noVoice')
       : verdict.kind !== 'short' ? t(`voice.hold.${verdict.kind}`)

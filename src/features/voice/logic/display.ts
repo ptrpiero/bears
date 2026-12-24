@@ -2,7 +2,7 @@
  * The geometry of the pitch display (`PitchDisplay`), in per cent of its plot: time runs to the right, pitch up. The view
  * of an exercise is fixed, so that the notes keep their place and size from Ready to Result.
  */
-import type { Sample } from '../../../core/singing/logic/attempt';
+import { lastVoicedTime, type Sample } from '../../../core/singing/logic/attempt';
 
 /** The pitches in view: the one at the top edge (fractional MIDI), and how many semitones there are below it. */
 export interface Scale {
@@ -51,4 +51,10 @@ export function voiceLine(samples: readonly Sample[], scale: Scale, { from, ms }
   // A move alone draws nothing: the first moment of a voice is a point.
   if (last && strokes === 0) path += `L${last.x} ${last.y}`;
   return { path, dot: last && samples.at(-1)!.midi !== null ? { x: last.x, y: last.y } : null };
+}
+
+/** The time to show of a voice: `ms` from its first moment; once it is longer, its last `ms`, or earlier to include `keep`. */
+export function timeInView(samples: readonly Sample[], ms: number, keep = Infinity): Window {
+  const first = samples.find((s) => s.midi !== null)?.time ?? 0;
+  return { from: Math.min(keep, Math.max(first, (lastVoicedTime(samples) ?? 0) - ms)), ms };
 }
