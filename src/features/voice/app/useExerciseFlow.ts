@@ -1,36 +1,8 @@
-/**
- * Drives the flow of a Voice exercise (`logic/flow.ts`): reads the clock on a short tick, plays the notes of each turn, and
- * owns the microphone. Every singing screen of Voice runs on it.
- *
- * - The microphone opens only inside a tap (Start, Resume, or a new turn after it stopped by itself) and closes on a pause,
- *   at the ending and on leaving. The flow moves once it is granted; until then, and when it is refused, `problem` says so.
- * - React sees a change of phase, turn or try. What changes with every frame goes to `onStep`, for the display's refs.
- * - A microphone that stops during a turn (the app in the background, a call) or a sound that cannot play pauses it.
- *   Nothing starts again by itself. A result stays as it is.
- * - The screen is kept awake while a turn runs.
- */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
-import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
-import { frequencyToSample } from '../../../core/singing/logic/attempt';
-import { micMessage, type MicMessageKey } from '../../../core/singing/logic/mic';
-import { initialFlow, isLastTurn, isRunning, step, type Flow, type FlowEvent, type TurnRules } from '../logic/flow';
-import { useGuide } from './useGuide';
-import { useWakeLock } from './useWakeLock';
-
-export const TICK_MS = 50;
-
-/** The taps that need the microphone. */
-type MicTap = 'start' | 'retry' | 'next' | 'more';
-
-/** Why the flow cannot go on now. */
-export type Problem =
-  /** The permission is being asked. */
-  | { kind: 'requesting'; message: MicMessageKey }
-  /** No microphone. `canRetry`: asking again may help. */
-  | { kind: 'mic'; message: MicMessageKey; canRetry: boolean }
-  /** The sound could not play, which paused the turn. */
-  | { kind: 'sound' };
+/** The flow of a Voice exercise (`logic/flow.ts`) on the shared driver: what its taps do. Hold a note and Arpeggios run on it. */
+import type { ScheduleResult } from '../../../core/audio/engine';
+import { initialFlow, isLastTurn, step, type Flow, type Phase, type TurnRules } from '../logic/flow';
+import type { VoiceMic } from './useVoiceScreen';
+import { useVoiceDriver, type Problem, type Stage } from './useVoiceDriver';
 
 export interface Exercise<V> {
   rules: TurnRules<V>;
@@ -60,98 +32,32 @@ export interface ExerciseFlow<V> {
   again: () => void;
 }
 
-export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
-  const { mic, registerFrameHandler } = useMicFrames();
-  const { status: micStatus, start: startMic, stop: stopMic } = mic;
-  const [flow, setFlow] = useState<Flow<V>>(initialFlow);
-  const [audioError, setAudioError] = useState(false);
-  /** The tap that waits for the microphone, or did not get it. */
-  const [waiting, setWaiting] = useState<MicTap | null>(null);
-  /** The state between renders: the frames of a turn are only here. */
-  const live = useRef(flow);
-  const latest = useRef(exercise);
-  useLayoutEffect(() => {
-    latest.current = exercise;
+type Tap = { type: 'start' | 'retry' | 'next' | 'more' | 'again' };
+
+const STAGES: Readonly<Record<Phase, Stage>> = {
+  ready: 'ready', listen: 'running', breathe: 'running', sing: 'running', result: 'result', paused: 'paused', ending: 'over',
+};
+
+export function useExerciseFlow<V>(mic: VoiceMic, { rules, play, onStep, onEnding }: Exercise<V>): ExerciseFlow<V> {
+  const { state: flow, problem, send, ask, pause, waiting } = useVoiceDriver<Flow<V>, Tap>(mic, initialFlow, {
+    step: (state, event) => step(state, event, rules),
+    stage: ({ phase }) => STAGES[phase],
+    place: ({ phase, turn, tries }) => `${phase} ${turn} ${tries}`,
+    listens: ({ phase }) => phase === 'listen',
+    play,
+    onStep,
+    onOver: onEnding,
   });
-
-  const { listen, silence } = useGuide();
-  const send = useCallback((event: FlowEvent) => {
-    /** Applies one event, and tells whether a turn began. */
-    const apply = (next: FlowEvent): boolean => {
-      const before = live.current;
-      const after = step(before, next, latest.current.rules);
-      if (after === before) return false;
-      live.current = after;
-      const moved = after.phase !== before.phase || after.turn !== before.turn || after.tries !== before.tries;
-      if (moved) setFlow(after);
-      latest.current.onStep(after);
-      if (moved && (after.phase === 'ending' || after.phase === 'paused')) {
-        silence();
-        stopMic();
-        if (after.phase === 'ending') latest.current.onEnding(after);
-      }
-      return moved && after.phase === 'listen';
-    };
-    if (!apply(event)) return;
-    listen(
-      () => latest.current.play(live.current),
-      (until) => apply({ type: 'sounding', until }),
-      () => {
-        setAudioError(true);
-        apply({ type: 'pause' });
-      },
-    );
-  }, [listen, silence, stopMic]);
-
-  const running = isRunning(flow.phase);
-  useWakeLock(running);
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => send({ type: 'tick', now: performance.now() }), TICK_MS);
-    return () => window.clearInterval(timer);
-  }, [running, send]);
-  useFrameHandler(registerFrameHandler, (pitch, time) => {
-    send({ type: 'frame', sample: frequencyToSample(time, pitch?.frequency ?? null) });
-    send({ type: 'tick', now: time });
-  });
-
-  // The microphone stopped by itself: whatever is sung now would not be heard.
-  useEffect(() => {
-    if (micStatus !== 'listening' && isRunning(live.current.phase)) send({ type: 'pause' });
-  }, [micStatus, send]);
-
-  /** Runs `event` now, or as soon as the microphone is granted. */
-  function withMic(event: MicTap): void {
-    void unlockAudio();
-    setAudioError(false);
-    setWaiting(event);
-    const go = () => {
-      setWaiting(null);
-      send({ type: event, now: performance.now() });
-    };
-    if (micStatus === 'listening') go();
-    else void startMic().then((granted) => { if (granted) go(); });
-  }
-
-  /** A microphone lost while a result is on screen matters only once it is needed again. */
-  function currentProblem(): Problem | null {
-    if (running || flow.phase === 'ending') return null;
-    const mic = flow.phase === 'result' && !waiting ? null : micMessage(micStatus);
-    if (mic?.tone === 'info') return { kind: 'requesting', message: mic.key };
-    if (mic) return { kind: 'mic', message: mic.key, canRetry: micStatus !== 'unsupported' };
-    return audioError ? { kind: 'sound' } : null;
-  }
-
   return {
     flow,
-    problem: currentProblem(),
-    start: () => withMic('start'),
-    pause: () => send({ type: 'pause' }),
-    tryAgain: () => withMic(waiting ?? 'start'),
-    retry: () => withMic('retry'),
+    problem,
+    start: () => ask({ type: 'start' }),
+    pause,
+    tryAgain: () => ask(waiting ?? { type: 'start' }),
+    retry: () => ask({ type: 'retry' }),
     // The ending needs no microphone.
-    next: () => (isLastTurn(flow) ? send({ type: 'next', now: performance.now() }) : withMic('next')),
-    more: () => withMic('more'),
-    again: () => send({ type: 'again' }),
+    next: () => (isLastTurn(flow) ? void send({ type: 'next' }) : ask({ type: 'next' })),
+    more: () => ask({ type: 'more' }),
+    again: () => void send({ type: 'again' }),
   };
 }

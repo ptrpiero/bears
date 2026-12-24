@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { VOICE_RANGES, type NoteRange } from '../../../core/music/logic/voices';
 import { noteName } from '../../../core/i18n/format';
@@ -11,23 +11,20 @@ import { homePage, renderApp, swipeTo } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { DICTIONARIES } from '../../../test/dictionaries';
 import { en, spokenNoteName, t } from '../../../test/i18n';
-import { FRAME_MS, mic } from '../../../test/mic';
+import { mic } from '../../../test/mic';
 import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
+import { button, land, loseFrames, openVoicePage, said, toMyTurn, type User } from '../../../test/voice';
 import { arpeggioNotes, ARPEGGIOS } from '../logic/arpeggio';
-import { BREATHE_MS, TURNS } from '../logic/flow';
+import { TURNS } from '../logic/flow';
 import { arpeggioRoot } from '../logic/notes';
 import { loadVoice } from '../storage';
 
-type User = ReturnType<typeof renderApp>['user'];
 const MAJOR = ARPEGGIOS.major;
 const START = arpeggioRoot(VOICE_RANGES.T, 0);
 const NOTE_MS = 400;
 
-const button = (name: string) => screen.getByRole('button', { name });
 const tile = (name = en['voice.arpeggio.title']) => within(homePage(en['pager.voice'])).getByRole('button', { name: new RegExp(`^${name}`) });
 const title = () => screen.getByRole('heading', { name: en['voice.arpeggio.title'] });
-/** What the card announces; the first status region is the "?" bubble's. */
-const said = (text: string) => expect(screen.getAllByRole('status').at(-1)!).toHaveTextContent(text);
 const turnShown = (n: number) => expect(screen.getByRole('img', { name: t('voice.arpeggio.progress', { n, total: TURNS }) })).toBeInTheDocument();
 const pictureOf = (root: number) => t('voice.arpeggio.notes', { degrees: MAJOR.degrees.join(', '), note: spokenNoteName(root) });
 const picture = () => screen.getByRole('img', { name: new RegExp(`^${en['voice.arpeggio.notes'].split(' ')[0]} 1,`) });
@@ -38,41 +35,23 @@ const played = () => engine.playSchedule.mock.lastCall![0].map(({ midi }) => mid
 const lineDrawn = () => [...picture().querySelectorAll('path')].some((path) => path.getAttribute('d')?.startsWith('M0 '));
 
 async function openArpeggios(settings: Partial<Settings> = {}): Promise<User> {
-  seedSettings({ voices: ['T'], voiceSet: true, ...settings });
-  seedVoice({ rangeAnswered: true });
-  const { user } = renderApp();
-  swipeTo(1);
+  const user = openVoicePage({}, settings);
   await user.click(tile());
   return user;
 }
 
-/** From the tap that starts a turn to the player's part, on the fake clock. */
-async function toMyTurn(): Promise<void> {
-  // The schedule of the notes is a promise.
-  await act(async () => undefined);
-  said(en['voice.listen']);
-  mic.hold(null, 2 * FRAME_MS);
-  said(en['voice.breathe']);
-  mic.hold(null, BREATHE_MS);
-  said(en['voice.turn']);
-}
 /** Sings the arpeggio on `root`, each note `cents` away, up to its result. */
 function sing(root: number, cents: readonly number[] = []): void {
   arpeggioNotes(root, MAJOR.degrees).forEach((midi, i) => mic.hold(midiToFrequency(midi + (cents[i] ?? 0) / 100), NOTE_MS));
   mic.hold(null, END_SILENCE_MS);
 }
 /** Starts a turn with `name` and lands it on `root`. */
-async function land(user: User, name: string, root: number): Promise<void> {
-  await user.click(button(name));
-  await toMyTurn();
-  sing(root);
-  said(en['voice.arpeggio.landed']);
-}
+const landOn = (user: User, name: string, root: number) => land(user, name, () => sing(root), en['voice.arpeggio.landed']);
 /** Three landed turns, up to the offer. */
 async function landThree(user: User, root = START, first = en['start.begin']): Promise<void> {
-  await land(user, first, root);
-  await land(user, en['exercise.next'], root + 1);
-  await land(user, en['exercise.next'], root + 2);
+  await landOn(user, first, root);
+  await landOn(user, en['exercise.next'], root + 1);
+  await landOn(user, en['exercise.next'], root + 2);
 }
 
 describe('Arpeggios', () => {
@@ -102,7 +81,7 @@ describe('Arpeggios', () => {
     expect(picture()).toHaveAccessibleName(`${pictureOf(START)} ${en['voice.hold.drawn']}`);
     expect(button(en['exercise.next'])).toHaveFocus();
     // Again keeps the notes, and does not climb twice.
-    await land(user, en['voice.again'], START);
+    await landOn(user, en['voice.again'], START);
     turnShown(1);
     await user.click(button(en['exercise.next']));
     expect(played()).toEqual(arpeggioNotes(START + 1, MAJOR.degrees));
@@ -159,9 +138,9 @@ describe('Arpeggios', () => {
   });
 
   it.each([
-    [-12, 'voice.arpeggio.octaveBelow'],
-    [12, 'voice.arpeggio.octaveAbove'],
-    [-24, 'voice.arpeggio.octaves'],
+    [-12, 'voice.octaveBelow'],
+    [12, 'voice.octaveAbove'],
+    [-24, 'voice.octaves'],
   ] as const)('says that another octave is fine (%i semitones)', async (shift, sentence) => {
     const user = await openArpeggios();
     await user.click(button(en['start.begin']));
@@ -243,22 +222,22 @@ describe('Arpeggios', () => {
 
   it('does not offer to go higher when the third turn did not land, or when a retry has not landed it yet', async () => {
     const user = await openArpeggios();
-    await land(user, en['start.begin'], START);
-    await land(user, en['exercise.next'], START + 1);
+    await landOn(user, en['start.begin'], START);
+    await landOn(user, en['exercise.next'], START + 1);
     await user.click(button(en['exercise.next']));
     await toMyTurn();
     sing(START + 2, [0, 0, 60]);
     expect(screen.queryByText(en['voice.arpeggio.ask'])).not.toBeInTheDocument();
-    await land(user, en['sing.retry'], START + 2);
+    await landOn(user, en['sing.retry'], START + 2);
     expect(screen.getByText(en['voice.arpeggio.ask'])).toBeInTheDocument();
   });
 
   it('stays at one height on the narrowest range, and never offers more', async () => {
     const measuredRange: NoteRange = { low: 48, high: 55 };
     const user = await openArpeggios({ measuredRange });
-    await land(user, en['start.begin'], 48);
-    await land(user, en['exercise.next'], 48);
-    await land(user, en['exercise.next'], 48);
+    await landOn(user, en['start.begin'], 48);
+    await landOn(user, en['exercise.next'], 48);
+    await landOn(user, en['exercise.next'], 48);
     expect(screen.queryByText(en['voice.arpeggio.ask'])).not.toBeInTheDocument();
     await user.click(button(en['exercise.next']));
     expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
@@ -266,7 +245,7 @@ describe('Arpeggios', () => {
 
   it('pauses, by hand or in the background: Resume plays the same notes, and the third turn is still by ear', async () => {
     const user = await openArpeggios();
-    await land(user, en['start.begin'], START);
+    await landOn(user, en['start.begin'], START);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await toMyTurn();
@@ -280,6 +259,12 @@ describe('Arpeggios', () => {
     turnShown(3);
     await toMyTurn();
     mic.interrupt();
+    said(en['voice.paused']);
+    await user.click(button(en['voice.resume']));
+    await toMyTurn();
+    // A call, with the page still visible.
+    mic.hold(midiToFrequency(START + 1), NOTE_MS);
+    await loseFrames(END_SILENCE_MS);
     said(en['voice.paused']);
     await user.click(button(en['voice.resume']));
     await toMyTurn();

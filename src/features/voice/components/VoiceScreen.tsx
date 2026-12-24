@@ -2,9 +2,9 @@ import '../../../core/i18n/locales/en.voice';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { dayKey } from '../../../shared/logic/days';
-import type { VoiceScreenId } from '../app/useVoiceScreen';
+import type { VoiceMic } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
-import { ARPEGGIO_LEVELS, HOLD_GOALS, practisedOn, type VoiceData } from '../logic/data';
+import { ARPEGGIO_LEVELS, HOLD_GOALS, practisedOn, type VoiceData, type VoicePart } from '../logic/data';
 import { afterRun, changeGrowth } from '../logic/growth';
 import { doneOn } from '../logic/today';
 import ArpeggioExercise from './ArpeggioExercise';
@@ -12,8 +12,10 @@ import HoldExercise from './HoldExercise';
 import WarmUp from './WarmUp';
 
 /** The screens that take the place of the Voice home, the warm-up and one per tile: App knows only this one. */
-export default function VoiceScreen({ screen, settings, range, store, dayStreak, onPractised, onOpen, onHome }: {
-  screen: VoiceScreenId;
+export default function VoiceScreen({ screen, mic, settings, range, store, dayStreak, onPractised, onOpen, onHome }: {
+  screen: VoicePart;
+  /** Already asked in the tap that opened the warm-up. */
+  mic: VoiceMic;
   settings: Settings;
   range: NoteRange;
   store: VoiceStore;
@@ -21,7 +23,7 @@ export default function VoiceScreen({ screen, settings, range, store, dayStreak,
   /** The day counts for the shared streak. */
   onPractised: (date: Date) => void;
   /** On to another screen. */
-  onOpen: (screen: VoiceScreenId) => void;
+  onOpen: (screen: VoicePart) => void;
   onHome: () => void;
 }) {
   /**
@@ -37,14 +39,14 @@ export default function VoiceScreen({ screen, settings, range, store, dayStreak,
     });
     if (heard) onPractised(now);
   }
-  const screens: Record<VoiceScreenId, () => React.ReactNode> = {
-    warmUp: () => <WarmUp settings={settings} range={range} dayStreak={dayStreak} onEnding={ended} onHold={() => onOpen('hold')} onHome={onHome} />,
+  const screens: Record<VoicePart, () => React.ReactNode> = {
+    warmUp: () => <WarmUp mic={mic} settings={settings} range={range} dayStreak={dayStreak} onEnding={ended} onHold={() => onOpen('hold')} onHome={onHome} />,
     hold: () => (
-      <HoldExercise settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
+      <HoldExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
         onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('hold', (hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
     ),
     arpeggio: () => (
-      <ArpeggioExercise settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
+      <ArpeggioExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
         onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('arpeggio', (growth) => afterRun(growth, ARPEGGIO_LEVELS, landed, day))(data))} />
     ),
   };

@@ -1,11 +1,30 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useI18n } from '../../../core/i18n';
+import type { NoteRange } from '../../../core/music/logic/voices';
+import type { Settings } from '../../../core/settings/logic/settings';
 import type { Palette } from '../../../core/theme/logic/palettes';
+import { firstClick } from '../../../core/ui/components/firstClick';
 import { MicIcon, PlayIcon } from '../../../core/ui/components/icons';
+import { mainButtonClass } from '../../../core/ui/components/styles';
 import type { ExerciseFlow } from '../app/useExerciseFlow';
+import type { VoiceMic } from '../app/useVoiceScreen';
+import type { VoiceStore } from '../app/useVoiceStore';
 import { isRunning, TURNS } from '../logic/flow';
 import { BANDS } from './bands';
+import LevelOffer, { type Offer } from './LevelOffer';
 import VoiceFrame, { MainAction, PauseButton, QuietAction } from './VoiceFrame';
+
+/** What `VoiceScreen` gives to every exercise. */
+export interface ExerciseProps {
+  mic: VoiceMic;
+  settings: Settings;
+  range: NoteRange;
+  store: VoiceStore;
+  dayStreak: number;
+  /** The ending was reached: whether the voice was heard, and the turns landed. */
+  onEnding: (heard: boolean, landed: readonly boolean[]) => void;
+  onHome: () => void;
+}
 
 /**
  * The frame of every Voice exercise: the top row, what to sing, the card with the band of the phase and the picture of the
@@ -13,9 +32,10 @@ import VoiceFrame, { MainAction, PauseButton, QuietAction } from './VoiceFrame';
  * landscape the card takes the right side.
  *
  * What does not depend on the exercise is all here: Pause while a turn runs, the Paused screen, the microphone's messages
- * with their ways on, and where the focus goes. The exercise gives the actions of Ready and of a result.
+ * with their ways on, Start or the offer that takes its place, and where the focus goes. The exercise gives the actions of a
+ * result.
  */
-export default function ExerciseFrame({ palette, title, task, help, run, marks = 'placement.voice.progress', action, onHome, chip, result, mainRef, offer = null, children, actions }: {
+export default function ExerciseFrame({ palette, title, task, help, run, marks = 'placement.voice.progress', action, onHome, chip, result, mainRef, offer, children, actions }: {
   palette: Palette;
   title: string;
   /** What to sing, in one line under the title. */
@@ -35,11 +55,11 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
   result?: ReactNode;
   /** The main button of a result, for the focus. */
   mainRef: RefObject<HTMLButtonElement | null>;
-  /** The level offered among the actions of Ready. Once it is answered its buttons are gone, and the title takes the focus. */
-  offer?: number | string | null;
+  /** The next goal or level, in place of Start. Once it is answered its buttons are gone, and the title takes the focus. */
+  offer: Offer | null;
   /** The card under the band. */
   children: ReactNode;
-  /** The buttons of Ready and of a result. */
+  /** The buttons of a result. */
   actions: ReactNode;
 }) {
   const { t } = useI18n();
@@ -50,12 +70,13 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
   const band = phase === 'ready' || phase === 'result' || phase === 'ending' ? null : BANDS[phase];
   const stopped = phase === 'paused' || problem !== null;
 
+  const offering = offer !== null;
   // The title takes the focus from a button that is gone; a stop and a result give it to the way on.
   const problemKind = problem?.kind;
   useEffect(() => {
     const wayOn = problemKind !== 'requesting' && (phase === 'result' || phase === 'paused' || problemKind !== undefined);
     (wayOn ? mainRef : titleRef).current?.focus();
-  }, [phase, turn, tries, problemKind, mainRef, offer]);
+  }, [phase, turn, tries, problemKind, mainRef, offering]);
 
   const explained = problem !== null;
   const backToVoice = <QuietAction label={t('voice.back')} onClick={onHome} />;
@@ -73,6 +94,12 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
     );
   }
 
+  const readyActions = offer ? <LevelOffer {...offer} /> : (
+    <button type="button" onClick={firstClick(run.start)} className={`${mainButtonClass} w-full`}>
+      <PlayIcon className="text-xl" /> {t('start.begin')}
+    </button>
+  );
+
   return (
     <VoiceFrame
       palette={palette}
@@ -88,7 +115,7 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
       result={result}
       problem={problem}
       stopped={stopped}
-      actions={stopped ? stopActions() : isRunning(phase) ? <PauseButton onClick={run.pause} /> : actions}
+      actions={stopped ? stopActions() : isRunning(phase) ? <PauseButton onClick={run.pause} /> : phase === 'ready' ? readyActions : actions}
     >
       {children}
     </VoiceFrame>

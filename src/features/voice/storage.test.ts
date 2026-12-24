@@ -15,7 +15,7 @@ describe('the Voice key', () => {
     expect(VOICE_KEY).toBe('ear-training-intervalli:voice');
     expect(loadVoice(memory())).toEqual({
       rangeAnswered: false, practiceDays: [], done: {}, easyNote: null,
-      hold: { level: 4, successDays: [], stayedOn: null }, arpeggio: { level: 'major', successDays: [], stayedOn: null },
+      hold: { current: 4, successDays: [], stayedOn: null }, arpeggio: { current: 'major', successDays: [], stayedOn: null },
     });
   });
 
@@ -51,18 +51,18 @@ describe('the Voice key', () => {
 
   it('keeps the easy note and the goal of Hold a note', () => {
     const storage = memory();
-    const data = { ...emptyVoiceData(), easyNote: 57, hold: { level: 7 as const, successDays: ['2026-06-15'], stayedOn: '2026-06-14' } };
+    const data = { ...emptyVoiceData(), easyNote: 57, hold: { current: 7 as const, successDays: ['2026-06-15'], stayedOn: '2026-06-14' } };
     saveVoice(data, storage);
     expect(loadVoice(storage)).toEqual(data);
   });
 
   it('keeps the level of Arpeggios, and starts data saved before there were levels at major', () => {
     const storage = memory();
-    const data = { ...emptyVoiceData(), arpeggio: { level: 'minor' as const, successDays: [], stayedOn: '2026-06-14' } };
+    const data = { ...emptyVoiceData(), arpeggio: { current: 'minor' as const, successDays: [], stayedOn: '2026-06-14' } };
     saveVoice(data, storage);
     expect(loadVoice(storage)).toEqual(data);
-    expect(loadVoice(memory(stored({ rangeAnswered: true }))).arpeggio).toEqual({ level: 'major', successDays: [], stayedOn: null });
-    expect(loadVoice(memory(stored({ arpeggio: { level: 'blues', successDays: ['2026-06-15'] } }))).arpeggio.level).toBe('major');
+    expect(loadVoice(memory(stored({ rangeAnswered: true }))).arpeggio).toEqual({ current: 'major', successDays: [], stayedOn: null });
+    expect(loadVoice(memory(stored({ arpeggio: { current: 'blues', successDays: ['2026-06-15'] } }))).arpeggio.current).toBe('major');
   });
 
   it.each([57.5, '57', null, -1, 128])('reads the easy note %j as none chosen', (easyNote) => {
@@ -111,14 +111,14 @@ describe('the reset of the statistics', () => {
     practiceDays: ['2026-06-14', '2026-06-15'],
     done: { warmUp: '2026-06-15', hold: '2026-06-14' },
     easyNote: 57,
-    hold: { level: 7, successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
-    arpeggio: { level: 'minor', successDays: ['2026-06-14'], stayedOn: null },
+    hold: { current: 7, successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
+    arpeggio: { current: 'minor', successDays: ['2026-06-14'], stayedOn: null },
   };
 
   it('clears every day and keeps what the player chose', () => {
     expect(resetProgress(used)).toEqual({
       ...emptyVoiceData(), rangeAnswered: true, easyNote: 57,
-      hold: { level: 7, successDays: [], stayedOn: null }, arpeggio: { level: 'minor', successDays: [], stayedOn: null },
+      hold: { current: 7, successDays: [], stayedOn: null }, arpeggio: { current: 'minor', successDays: [], stayedOn: null },
     });
   });
 

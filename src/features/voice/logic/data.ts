@@ -30,9 +30,9 @@ export type ArpeggioLevel = (typeof ARPEGGIO_LEVELS)[number];
 
 /** Where the player is in an exercise that grows, and what counts towards the next offer. The rule is in `growth.ts`. */
 export interface Growth<L> {
-  /** The level or goal in use. */
-  level: L;
-  /** The successful days (`YYYY-MM-DD`) at this level since the last offer. */
+  /** The goal or level in use. */
+  current: L;
+  /** The successful days (`YYYY-MM-DD`) at `current` since the last offer. */
   successDays: readonly string[];
   /** The last day counted by an offer that was answered with "Stay here": it does not count again. */
   stayedOn: string | null;
@@ -47,8 +47,8 @@ export interface VoiceData {
   arpeggio: Growth<ArpeggioLevel>;
 }
 
-export function firstGrowth<L>(levels: readonly L[]): Growth<L> {
-  return { level: levels[0]!, successDays: [], stayedOn: null };
+export function firstGrowth<L>(ladder: readonly L[]): Growth<L> {
+  return { current: ladder[0]!, successDays: [], stayedOn: null };
 }
 
 export function emptyVoiceData(): VoiceData {
@@ -61,12 +61,12 @@ const readDays = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(r
 const readDone = (raw: unknown): DoneDays =>
   Object.fromEntries(VOICE_PARTS.map((part) => [part, (raw as DoneDays | null | undefined)?.[part]]).filter(([, day]) => isDay(day)));
 
-/** Days at a level that is not known say nothing about the first one: all starts over. */
-export function sanitizeGrowth<L>(raw: unknown, levels: readonly L[]): Growth<L> {
-  const { level, successDays, stayedOn } = (raw ?? {}) as Partial<Record<keyof Growth<L>, unknown>>;
-  const known = levels.find((l) => l === level);
-  if (known === undefined) return firstGrowth(levels);
-  return { level: known, successDays: readDays(successDays), stayedOn: isDay(stayedOn) ? stayedOn : null };
+/** Days at something that is not on the ladder say nothing about the first one: all starts over. */
+export function sanitizeGrowth<L>(raw: unknown, ladder: readonly L[]): Growth<L> {
+  const { current, successDays, stayedOn } = (raw ?? {}) as Partial<Record<keyof Growth<L>, unknown>>;
+  const known = ladder.find((l) => l === current);
+  if (known === undefined) return firstGrowth(ladder);
+  return { current: known, successDays: readDays(successDays), stayedOn: isDay(stayedOn) ? stayedOn : null };
 }
 
 export function sanitizeVoiceData(raw: unknown): VoiceData {
@@ -95,5 +95,5 @@ export const hasProgress = ({ practiceDays, done }: VoiceData): boolean => pract
 /** The reset of the statistics: every day goes; the levels, the easy note and the answer about the range stay. */
 export function resetProgress(data: VoiceData): VoiceData {
   const { rangeAnswered, easyNote, hold, arpeggio } = data;
-  return hasProgress(data) ? { ...emptyVoiceData(), rangeAnswered, easyNote, hold: firstGrowth([hold.level]), arpeggio: firstGrowth([arpeggio.level]) } : data;
+  return hasProgress(data) ? { ...emptyVoiceData(), rangeAnswered, easyNote, hold: firstGrowth([hold.current]), arpeggio: firstGrowth([arpeggio.current]) } : data;
 }

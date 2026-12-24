@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { spokenNoteName } from '../../../core/i18n/format';
 import { VOICE_RANGES } from '../../../core/music/logic/voices';
@@ -10,59 +10,32 @@ import { engine } from '../../../test/audio';
 import { rightAnswer } from '../../../test/functional';
 import { en, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
-import { seedFunctional, seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
+import { seedFunctional, seedSettings, TEST_NOW } from '../../../test/seed';
+import { announcement, button, land, openVoicePage, said, settle, toMyTurn, type User } from '../../../test/voice';
 import { HOLD_GOALS } from '../logic/data';
 import { BREATHE_MS, TURNS } from '../logic/flow';
 import { holdNote } from '../logic/notes';
 import { loadVoice } from '../storage';
 
-type User = ReturnType<typeof renderApp>['user'];
 const GOAL = HOLD_GOALS[0];
 const NOTE = holdNote(VOICE_RANGES.T);
 const HELD_MS = GOAL * 1000 + FRAME_MS;
 
-const button = (name: string) => screen.getByRole('button', { name });
 const tile = () => within(homePage(en['pager.voice'])).getByRole('button', { name: `${en['voice.hold.title']} ${en['voice.hold.tile']}` });
 const title = () => screen.getByRole('heading', { name: en['voice.hold.title'] });
-/** What the card announces; the first status region is the "?" bubble's. */
-const announcement = () => screen.getAllByRole('status').at(-1)!;
-const said = (text: string) => expect(announcement()).toHaveTextContent(text);
 const turnShown = (n: number) => expect(screen.getByRole('img', { name: t('placement.voice.progress', { n, total: TURNS }) })).toBeInTheDocument();
 const streak = (n: number) => screen.queryByText(t.plural('app.dayStreak', n));
 
-/** The answered range question of a tenor, and the app on the Voice page. */
-function openVoice(): User {
-  seedSettings({ voices: ['T'], voiceSet: true });
-  seedVoice({ rangeAnswered: true });
-  const { user } = renderApp();
-  swipeTo(1);
-  return user;
-}
 async function openHold(): Promise<User> {
-  const user = openVoice();
+  const user = openVoicePage();
   await user.click(tile());
   return user;
 }
 
-/** From the tap that starts a turn to the player's part, on the fake clock. */
-async function toMyTurn(): Promise<void> {
-  // The schedule of the note is a promise.
-  await act(async () => undefined);
-  said(en['voice.listen']);
-  mic.hold(null, 2 * FRAME_MS);
-  said(en['voice.breathe']);
-  mic.hold(null, BREATHE_MS);
-  said(en['voice.turn']);
-}
 const sing = (cents: number, ms: number) => mic.hold(midiToFrequency(NOTE + cents / 100), ms);
 const silence = () => mic.hold(null, END_SILENCE_MS);
 /** Starts with `name` and sings the whole turn on the note. */
-async function land(user: User, name: string): Promise<void> {
-  await user.click(button(name));
-  await toMyTurn();
-  sing(0, HELD_MS);
-  said(en['voice.hold.steady']);
-}
+const landWith = (user: User, name: string) => land(user, name, () => sing(0, HELD_MS), en['voice.hold.steady']);
 
 describe('Hold a note', () => {
   it('asks for the range first, then opens on what was tapped', async () => {
@@ -105,7 +78,7 @@ describe('Hold a note', () => {
   it('hears nothing before the turn', async () => {
     const user = await openHold();
     await user.click(button(en['start.begin']));
-    await act(async () => undefined);
+    await settle();
     sing(-300, BREATHE_MS + 2 * FRAME_MS);
     said(en['voice.turn']);
     sing(0, HELD_MS);
@@ -114,10 +87,10 @@ describe('Hold a note', () => {
 
   it('ends after three turns with the streak, and Done goes back to the tile', async () => {
     const user = await openHold();
-    await land(user, en['start.begin']);
-    await land(user, en['exercise.next']);
+    await landWith(user, en['start.begin']);
+    await landWith(user, en['exercise.next']);
     turnShown(2);
-    await land(user, en['exercise.next']);
+    await landWith(user, en['exercise.next']);
     turnShown(3);
     expect(loadVoice().practiceDays).toEqual([]);
     expect(engine.playNote).toHaveBeenCalledTimes(TURNS);
@@ -137,7 +110,7 @@ describe('Hold a note', () => {
   it('starts over with Again, and the day counts once', async () => {
     const user = await openHold();
     for (let run = 0; run < 2; run++) {
-      await land(user, en['start.begin']);
+      await landWith(user, en['start.begin']);
       for (let i = 0; i < TURNS - 1; i++) await user.click(button(i ? en['sing.skip'] : en['exercise.next']));
       await user.click(button(en['sing.skip']));
       expect(streak(1)).toBeInTheDocument();
@@ -152,7 +125,7 @@ describe('Hold a note', () => {
     yesterday.setDate(yesterday.getDate() - 1);
     seedFunctional({ answers: [rightAnswer('3', yesterday)] });
     const user = await openHold();
-    await land(user, en['start.begin']);
+    await landWith(user, en['start.begin']);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await user.click(button(en['sing.skip']));
@@ -178,6 +151,32 @@ describe('Hold a note', () => {
     expect(Math.sign(sung - right)).toBe(sentence === 'voice.hold.low' || sentence === 'voice.hold.down' ? -1 : 1);
     await user.click(button(en['exercise.next']));
     turnShown(2);
+  });
+
+  it.each([
+    [-1200, 'voice.octaveBelow'],
+    [1200, 'voice.octaveAbove'],
+    [-2400, 'voice.octaves'],
+  ] as const)('counts another octave, and says that it is fine beside the praise (%i cents)', async (cents, sentence) => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await toMyTurn();
+    sing(cents, HELD_MS);
+    said(en['voice.hold.steady']);
+    said(en[sentence]);
+    expect(screen.getAllByText(en[sentence]).some((el) => el.closest('[role="img"]')), 'under the note').toBe(true);
+    expect(button(en['exercise.next'])).toHaveFocus();
+  });
+
+  it('says nothing of the octave when there is something to change, or nothing to say', async () => {
+    const user = await openHold();
+    await landWith(user, en['start.begin']);
+    for (const key of ['voice.octaveBelow', 'voice.octaveAbove', 'voice.octaves'] as const) expect(screen.queryByText(en[key])).not.toBeInTheDocument();
+    await user.click(button(en['voice.again']));
+    await toMyTurn();
+    sing(-1280, HELD_MS);
+    said(en['voice.hold.low']);
+    expect(screen.queryByText(en['voice.octaveBelow'])).not.toBeInTheDocument();
   });
 
   it.each([
@@ -216,15 +215,15 @@ describe('Hold a note', () => {
     await user.click(button(en['start.begin']));
     await toMyTurn();
     sing(-80, HELD_MS);
-    await land(user, en['sing.retry']);
+    await landWith(user, en['sing.retry']);
     turnShown(1);
-    await land(user, en['voice.again']);
+    await landWith(user, en['voice.again']);
     turnShown(1);
   });
 
   it('leaves with the logo at any moment: sound and microphone off, no day', async () => {
     const user = await openHold();
-    await land(user, en['start.begin']);
+    await landWith(user, en['start.begin']);
     await user.click(button(en['exercise.next']));
     await toMyTurn();
     sing(0, 1000);

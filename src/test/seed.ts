@@ -42,7 +42,7 @@ export function seedFunctional(seed: FunctionalSeed = {}): FunctionalData {
   return data;
 }
 
-/** Writes Voice's own data (whether its range question was answered) into its key. */
+/** Writes Voice's own data, `patch` over an empty one, into its key. */
 export function seedVoice(patch: Partial<VoiceData>): VoiceData {
   const data = { ...emptyVoiceData(), ...patch };
   saveVoice(data);

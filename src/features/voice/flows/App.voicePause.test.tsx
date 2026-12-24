@@ -3,58 +3,39 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VOICE_RANGES } from '../../../core/music/logic/voices';
 import { micMessage } from '../../../core/singing/logic/mic';
 import { midiToFrequency } from '../../../shared/audio/midi';
-import { homePage, renderApp, swipeTo } from '../../../test/app';
+import { homePage } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, spokenNoteName, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
-import { seedSettings, seedVoice } from '../../../test/seed';
+import { button, loseFrames, noButton, openVoicePage, said, settle, toBreathe, toMyTurn, type User } from '../../../test/voice';
 import { HOLD_GOALS } from '../logic/data';
 import { BREATHE_MS, TURNS } from '../logic/flow';
 import { holdNote } from '../logic/notes';
 import { loadVoice } from '../storage';
 
-type User = ReturnType<typeof renderApp>['user'];
 const NOTE = holdNote(VOICE_RANGES.T);
 const HELD_MS = HOLD_GOALS[0] * 1000 + FRAME_MS;
 
-const button = (name: string) => screen.getByRole('button', { name });
-const noButton = (name: string) => expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
 const tile = () => within(homePage(en['pager.voice'])).getByRole('button', { name: `${en['voice.hold.title']} ${en['voice.hold.tile']}` });
 const title = () => screen.getByRole('heading', { name: en['voice.hold.title'] });
-/** The band of the card, the last status region. */
-const said = (text: string) => expect(screen.getAllByRole('status').at(-1)!).toHaveTextContent(text);
 const turnShown = (n: number) => expect(screen.getByRole('img', { name: t('placement.voice.progress', { n, total: TURNS }) })).toBeInTheDocument();
 
 async function openHold(): Promise<User> {
-  seedSettings({ voices: ['T'], voiceSet: true });
-  seedVoice({ rangeAnswered: true });
-  const { user } = renderApp();
-  swipeTo(1);
+  const user = openVoicePage();
   await user.click(tile());
   return user;
 }
 
-/** The note of a turn is scheduled by a promise. */
-const settle = () => act(async () => undefined);
-async function toBreathe(): Promise<void> {
-  await settle();
-  mic.hold(null, 2 * FRAME_MS);
-  said(en['voice.breathe']);
-}
-async function toMyTurn(): Promise<void> {
-  await toBreathe();
-  mic.hold(null, BREATHE_MS);
-  said(en['voice.turn']);
-}
 const sing = (ms: number) => mic.hold(midiToFrequency(NOTE), ms);
-async function land(): Promise<void> {
+/** Sings the turn that a tap has started. */
+async function landTurn(): Promise<void> {
   await toMyTurn();
   sing(HELD_MS);
   said(en['voice.hold.steady']);
 }
 
 const PHASES = [
-  ['Listen', async () => { await settle(); said(en['voice.listen']); }],
+  ['Listen', async () => { await settle(); mic.emit(null); said(en['voice.listen']); }],
   ['Breathe in', toBreathe],
   ['Your turn', async () => { await toMyTurn(); sing(1000); }],
 ] as const;
@@ -63,7 +44,7 @@ describe('a Voice exercise, interrupted', () => {
   it.each(PHASES)('pauses in %s: sound and microphone off; Resume repeats the turn from Listen', async (_, reach) => {
     const user = await openHold();
     await user.click(button(en['start.begin']));
-    await land();
+    await landTurn();
     await user.click(button(en['exercise.next']));
     await reach();
     engine.stopAll.mockClear();
@@ -89,7 +70,7 @@ describe('a Voice exercise, interrupted', () => {
     turnShown(2);
     expect(title()).toHaveFocus();
     expect(engine.playNote).toHaveBeenCalledTimes(1);
-    await land();
+    await landTurn();
   });
 
   it.each(PHASES)('pauses by itself in %s when the app goes to the background, and waits for Resume', async (_, reach) => {
@@ -104,19 +85,56 @@ describe('a Voice exercise, interrupted', () => {
     said(en['voice.paused']);
     expect(mic.starts).toBe(starts);
     await user.click(button(en['voice.resume']));
-    await land();
+    await landTurn();
+  });
+
+  it.each(PHASES)('pauses in %s when a call stops the frames with the page still visible: missing frames are no silence', async (_, reach) => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await landTurn();
+    await user.click(button(en['exercise.next']));
+    await reach();
+    await loseFrames();
+    said(en['voice.paused']);
+    expect(mic.listening.size).toBe(0);
+    await user.click(button(en['voice.resume']));
+    turnShown(2);
+    await landTurn();
+  });
+
+  it('pauses at once when a call takes the sound it is playing', async () => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await settle();
+    said(en['voice.listen']);
+    act(() => engine.onPlaybackLost.mock.lastCall![0]());
+    said(en['voice.paused']);
+    expect(mic.listening.size).toBe(0);
+    await user.click(button(en['voice.resume']));
+    await landTurn();
+  });
+
+  it('waits for a microphone that is slow to give its first frame', async () => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await settle();
+    await loseFrames();
+    said(en['voice.breathe']);
+    mic.hold(null, BREATHE_MS);
+    said(en['voice.turn']);
   });
 
   it('keeps a result through the background; the way on opens the microphone again', async () => {
     const user = await openHold();
     await user.click(button(en['start.begin']));
-    await land();
+    await landTurn();
+    await loseFrames();
     mic.interrupt('error');
     said(en['voice.hold.steady']);
     expect(screen.queryByText(en['sing.micError'])).not.toBeInTheDocument();
     await user.click(button(en['exercise.next']));
     turnShown(2);
-    await land();
+    await landTurn();
   });
 
   it('stops for good with Stop here: the Voice home, and no day', async () => {
@@ -139,7 +157,7 @@ describe('a Voice exercise, interrupted', () => {
     said(en['voice.paused']);
     expect(mic.listening.size).toBe(0);
     await user.click(button(en['voice.resume']));
-    await land();
+    await landTurn();
   });
 });
 
@@ -166,7 +184,7 @@ describe('the microphone of a Voice exercise', () => {
     await user.click(button(en['sing.retry']));
     expect(screen.queryByText(message)).not.toBeInTheDocument();
     turnShown(1);
-    await land();
+    await landTurn();
   });
 
   it('refused after a pause or a result: Try again does what was asked', async () => {
@@ -181,7 +199,7 @@ describe('the microphone of a Voice exercise', () => {
     mic.fail = false;
     await user.click(button(en['sing.retry']));
     turnShown(1);
-    await land();
+    await landTurn();
 
     mic.interrupt();
     mic.fail = 'busy';
@@ -191,7 +209,7 @@ describe('the microphone of a Voice exercise', () => {
     mic.fail = false;
     await user.click(button(en['sing.retry']));
     turnShown(2);
-    await land();
+    await landTurn();
   });
 
   it('lost during a turn: paused, with the message and Try again', async () => {
@@ -203,7 +221,7 @@ describe('the microphone of a Voice exercise', () => {
     expect(screen.getByText(en['sing.micError'])).toBeInTheDocument();
     await user.click(button(en['sing.retry']));
     turnShown(1);
-    await land();
+    await landTurn();
   });
 
   it('not supported: said at once, with Back to Voice as the only way', async () => {
@@ -233,7 +251,7 @@ describe('the microphone of a Voice exercise', () => {
     await user.click(tile());
     await user.click(button(en['start.begin']));
     await mic.grant();
-    await land();
+    await landTurn();
   });
 });
 
@@ -277,6 +295,32 @@ describe('the screen during a Voice exercise', () => {
     expect(held.size).toBe(0);
   });
 
+  it('stays awake on a result, which waits for the player, and again after the background, where the browser lets it go', async () => {
+    const user = await openHold();
+    await user.click(button(en['start.begin']));
+    await landTurn();
+    await settle();
+    expect(held.size).toBe(1);
+    expect(request).toHaveBeenCalledTimes(1);
+
+    const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    held.clear();
+    mic.interrupt();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(request).toHaveBeenCalledTimes(1);
+    hidden.mockRestore();
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await settle();
+    said(en['voice.hold.steady']);
+    expect(held.size).toBe(1);
+
+    await user.click(button(en['exercise.next']));
+    await landTurn();
+    await user.click(button(en['app.homeLabel']));
+    await settle();
+    expect(held.size).toBe(0);
+  });
+
   it('a lock that comes after a pause is let go, and a refused one changes nothing', async () => {
     let answer = (): void => undefined;
     request.mockImplementationOnce(() => new Promise((resolve) => {
@@ -291,6 +335,6 @@ describe('the screen during a Voice exercise', () => {
     expect(held.size).toBe(0);
     request.mockRejectedValueOnce(new DOMException('low battery', 'NotAllowedError'));
     await user.click(button(en['voice.resume']));
-    await land();
+    await landTurn();
   });
 });

@@ -6,7 +6,6 @@ import { firstClick } from '../../../core/ui/components/firstClick';
 import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { CheckIcon, HoldIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
-import type { VoiceScreenId } from '../app/useVoiceScreen';
 import { ARPEGGIOS } from '../logic/arpeggio';
 import type { ArpeggioLevel, DoneDays, VoicePart } from '../logic/data';
 import { EXERCISES, nextPart, type ExerciseId } from '../logic/today';
@@ -38,9 +37,9 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   onRange: () => void;
   chipRef: RefObject<HTMLButtonElement | null>;
   /** Opens the warm-up or an exercise. */
-  onOpen: (screen: VoiceScreenId) => void;
+  onOpen: (screen: VoicePart) => void;
   /** Filled with the buttons that open: the focus comes back to the one that was tapped, or to what took its place. */
-  openers: RefObject<Partial<Record<VoiceScreenId, HTMLButtonElement | null>>>;
+  openers: RefObject<Partial<Record<VoicePart, HTMLButtonElement | null>>>;
 }) {
   const { t } = useI18n();
   const isDone = (part: VoicePart): boolean => done[part] === today;
@@ -54,13 +53,13 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
     },
   };
   /** The button that opens `id`: each part has one, wherever it is shown. */
-  const opens = (id: VoiceScreenId) => ({
+  const opens = (id: VoicePart) => ({
     type: 'button' as const,
     ref: (el: HTMLButtonElement | null) => { openers.current[id] = el; },
     onClick: firstClick(() => onOpen(id)),
   });
 
-  const start = (id: VoiceScreenId, describedBy: string) => (
+  const start = (id: VoicePart, describedBy: string) => (
     <button {...opens(id)} aria-describedby={describedBy} className={`${mainButtonClass} w-full short-portrait:min-h-13 short-landscape:max-[40rem]:min-h-11`}>
       <PlayIcon className="text-[1.375rem]" /> {t('start.begin')}
     </button>
@@ -74,7 +73,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
       <button
         key={id}
         {...opens(id)}
-        className={`${cardClass} flex rounded-3xl text-left transition-colors hover:bg-surface-2 active:bg-surface-2 ${alone
+        className={`${cardClass} flex text-left transition-colors hover:bg-surface-2 active:bg-surface-2 ${alone
           ? 'col-span-2 min-h-18 items-center gap-3 px-3.5 py-2 short-portrait:min-h-15 short-landscape:min-h-15'
           : 'min-h-28 flex-col items-start gap-2 p-3.5 short-portrait:min-h-23 short-portrait:gap-1.5 short-portrait:p-2.5 short-landscape:min-h-23 short-landscape:p-3'}`}
       >

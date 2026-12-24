@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Sample } from '../../../core/singing/logic/attempt';
 import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, ARPEGGIOS, climbed, comparison, guide, inTime, type ArpeggioVerdict } from './arpeggio';
 import { initialFlow, type Flow } from './flow';
-import type { TimedNote } from './warmUp';
+import type { TimedNote } from './notes';
 
 const ROOT = 52;
 const MAJOR = ARPEGGIOS.major;

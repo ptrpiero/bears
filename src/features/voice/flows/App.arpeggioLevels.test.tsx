@@ -14,12 +14,12 @@ import { engine } from '../../../test/audio';
 import { en, t } from '../../../test/i18n';
 import { FRAME_MS, mic } from '../../../test/mic';
 import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
+import { button, said, toMyTurn, type User } from '../../../test/voice';
 import { emptyVoiceData, type ArpeggioLevel, type VoiceData } from '../logic/data';
 import { BREATHE_MS } from '../logic/flow';
 import { arpeggioRoot } from '../logic/notes';
 import { loadVoice } from '../storage';
 
-type User = ReturnType<typeof renderApp>['user'];
 const TODAY = dayKey(TEST_NOW);
 const START = arpeggioRoot(VOICE_RANGES.T, 0);
 const NOTE_MS = 400;
@@ -27,16 +27,14 @@ const NOTE_MS = 400;
 const MAJOR = [0, 4, 7, 4, 0];
 const MINOR = [0, 3, 7, 3, 0];
 
-const button = (name: string) => screen.getByRole('button', { name });
 const title = () => screen.getByRole('heading', { name: en['voice.arpeggio.title'] });
 const tile = () => within(homePage(en['pager.voice'])).getByRole('button', { name: new RegExp(`^${en['voice.arpeggio.title']}`) });
 const level = (n: 1 | 2) => t('voice.arpeggio.level', { n, mode: en[n === 1 ? 'functional.mode.major' : 'functional.mode.minor'] });
 const chip = (n: 1 | 2) => button(level(n));
 const offer = () => screen.queryByRole('group', { name: en['voice.arpeggio.offerMinor'] });
-const said = (text: string) => expect(screen.getAllByRole('status').at(-1)!).toHaveTextContent(text);
 const played = () => engine.playSchedule.mock.lastCall![0].map(({ midi }) => midi);
 const on = (root: number, pattern: readonly number[]) => pattern.map((above) => root + above);
-const arpeggio = (at: ArpeggioLevel, ...successDays: string[]): Pick<VoiceData, 'arpeggio'> => ({ arpeggio: { level: at, successDays, stayedOn: null } });
+const arpeggio = (at: ArpeggioLevel, ...successDays: string[]): Pick<VoiceData, 'arpeggio'> => ({ arpeggio: { current: at, successDays, stayedOn: null } });
 
 /** Arpeggios of a tenor who answered the range question, on Ready. */
 async function openArpeggios(data: Partial<VoiceData> = {}, settings: Partial<Settings> = {}): Promise<User> {
@@ -53,20 +51,19 @@ async function openArpeggios(data: Partial<VoiceData> = {}, settings: Partial<Se
 /** Sings `pattern` on `root`, from the tap on `name` to the result. */
 async function sing(user: User, name: string, root: number, pattern: readonly number[]): Promise<void> {
   await user.click(button(name));
-  await act(async () => undefined);
-  mic.hold(null, 2 * FRAME_MS + BREATHE_MS);
+  await toMyTurn();
   for (const midi of on(root, pattern)) mic.hold(midiToFrequency(midi), NOTE_MS);
   mic.hold(null, END_SILENCE_MS);
 }
-async function land(user: User, name: string, root: number, pattern: readonly number[]): Promise<void> {
+async function landOn(user: User, name: string, root: number, pattern: readonly number[]): Promise<void> {
   await sing(user, name, root, pattern);
   said(en['voice.arpeggio.landed']);
 }
 const finished = () => expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
 /** Two turns landed and one skipped, up to the ending. */
 async function successfulRun(user: User, pattern: readonly number[]): Promise<void> {
-  await land(user, en['start.begin'], START, pattern);
-  await land(user, en['exercise.next'], START + 1, pattern);
+  await landOn(user, en['start.begin'], START, pattern);
+  await landOn(user, en['exercise.next'], START + 1, pattern);
   await user.click(button(en['exercise.next']));
   await user.click(button(en['sing.skip']));
   finished();
@@ -88,7 +85,7 @@ describe('minor, the second level of Arpeggios', () => {
 
   it('is not offered after a single day, whatever the runs, nor counted with one landed turn', async () => {
     const user = await openArpeggios();
-    await land(user, en['start.begin'], START, MAJOR);
+    await landOn(user, en['start.begin'], START, MAJOR);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await user.click(button(en['sing.skip']));
@@ -112,7 +109,7 @@ describe('minor, the second level of Arpeggios', () => {
     for (const midi of on(START, MAJOR)) mic.hold(midiToFrequency(midi), NOTE_MS);
     mic.hold(null, END_SILENCE_MS);
     said(en['voice.arpeggio.landed']);
-    await land(user, en['voice.arpeggio.higher'], START + 1, MAJOR);
+    await landOn(user, en['voice.arpeggio.higher'], START + 1, MAJOR);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await user.click(button(en['sing.skip']));
@@ -126,7 +123,7 @@ describe('minor, the second level of Arpeggios', () => {
     expect(offer()).not.toBeInTheDocument();
     expect(title()).toHaveFocus();
     expect(chip(2)).toBeInTheDocument();
-    expect(loadVoice().arpeggio).toEqual({ level: 'minor', successDays: [], stayedOn: null });
+    expect(loadVoice().arpeggio).toEqual({ current: 'minor', successDays: [], stayedOn: null });
     await user.click(button(en['start.begin']));
     expect(played()).toEqual(on(START, MINOR));
     await user.click(button(en['app.homeLabel']));
@@ -141,7 +138,7 @@ describe('minor, the second level of Arpeggios', () => {
     expect(chip(1)).toBeInTheDocument();
     await successfulRun(user, MAJOR);
     // Today was already counted.
-    expect(loadVoice().arpeggio).toEqual({ level: 'major', successDays: [], stayedOn: TODAY });
+    expect(loadVoice().arpeggio).toEqual({ current: 'major', successDays: [], stayedOn: TODAY });
     await user.click(button(en['voice.again']));
     expect(offer()).not.toBeInTheDocument();
   });
@@ -150,12 +147,12 @@ describe('minor, the second level of Arpeggios', () => {
     const user = await openArpeggios(arpeggio('minor'));
     await sing(user, en['start.begin'], START, [0, 4, 7, 3, 0]);
     said(t('voice.arpeggio.highAt', { n: 2, total: 5 }));
-    await land(user, en['sing.retry'], START, MINOR);
-    await land(user, en['exercise.next'], START + 1, MINOR);
+    await landOn(user, en['sing.retry'], START, MINOR);
+    await landOn(user, en['exercise.next'], START + 1, MINOR);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     finished();
-    expect(loadVoice().arpeggio).toEqual({ level: 'minor', successDays: [], stayedOn: null });
+    expect(loadVoice().arpeggio).toEqual({ current: 'minor', successDays: [], stayedOn: null });
     await user.click(button(en['voice.again']));
     expect(button(en['start.begin'])).toBeInTheDocument();
   });
@@ -189,7 +186,7 @@ describe('the levels sheet', () => {
     await user.click(option(2));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chip(2)).toBeInTheDocument();
-    expect(loadVoice().arpeggio).toEqual({ level: 'minor', successDays: [], stayedOn: null });
+    expect(loadVoice().arpeggio).toEqual({ current: 'minor', successDays: [], stayedOn: null });
     await user.click(button(en['start.begin']));
     expect(played()).toEqual(on(START, MINOR));
   });
@@ -198,7 +195,7 @@ describe('the levels sheet', () => {
     const user = await openArpeggios(arpeggio('minor'));
     await user.click(chip(2));
     await user.click(option(1));
-    expect(loadVoice().arpeggio.level).toBe('major');
+    expect(loadVoice().arpeggio.current).toBe('major');
     await successfulRun(user, MAJOR);
     await user.click(button(en['voice.again']));
     await user.click(chip(1));

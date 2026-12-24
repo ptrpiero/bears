@@ -4,12 +4,11 @@ import { test, expect, type Page } from './fixtures';
 import { en, expectNoHorizontalOverflow, expectNotCovered, t, templatePattern, waitForAppFont } from './helpers';
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
+import { announced, exerciseTile, openVoice, PHASE_TIMEOUT, says, stepTimeout, warmUpStep } from './pages/voice';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
 import { SET_SIZE } from '../src/features/intervals/logic/set';
-import { HOLD_GOALS } from '../src/features/voice/logic/data';
-import { BREATHE_MS, TURNS } from '../src/features/voice/logic/flow';
+import { TURNS } from '../src/features/voice/logic/flow';
 import { holdNote } from '../src/features/voice/logic/notes';
-import { WARM_UP_STEPS } from '../src/features/voice/logic/warmUp';
 import { midiToFrequency } from '../src/shared/audio/midi';
 
 /**
@@ -53,23 +52,22 @@ function voiceGuides(language: Language): void {
   const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
   /** The page is as wide as the screen, and these can be tapped now. */
   async function next(page: Page, ...names: string[]): Promise<void> {
-    await expect(button(page, names[0]!)).toBeVisible({ timeout: BREATHE_MS + HOLD_GOALS[0] * 1000 + 5000 });
+    await expect(button(page, names[0]!)).toBeVisible(PHASE_TIMEOUT);
     await expectReachable(...names.map((name) => button(page, name)));
     await expectNoHorizontalOverflow(page);
   }
-  async function openVoice(page: Page): Promise<Locator> {
+  async function open(page: Page): Promise<Locator> {
     await page.goto('/');
     await waitForAppFont(page);
-    await page.getByRole('tab', { name: tl('pager.voice') }).click();
-    return page.getByRole('tabpanel', { name: tl('pager.voice') });
+    return openVoice(page, language);
   }
 
   test(`${language}, Voice: from the first tap to the end of Hold a note`, async ({ page, seed, voice }) => {
     test.slow();
     await seed({ settings: { language } });
-    const panel = await openVoice(page);
+    const panel = await open(page);
     await expectReachable(panel.getByRole('button', { name: tl('start.begin'), exact: true }));
-    await panel.getByRole('button', { name: new RegExp(`^${tl('voice.hold.title')}`) }).click();
+    await exerciseTile(page, tl('voice.hold.title')).click();
 
     await page.getByRole('radio', { name: new RegExp(tl('voice.T.name')) }).locator('..').click();
     await next(page, tl('onboarding.next'));
@@ -79,13 +77,13 @@ function voiceGuides(language: Language): void {
     await next(page, tl('voice.pause'), tl('sing.skip'));
 
     // A semitone low: what to do about it.
-    await expect(page.getByRole('status').last()).toHaveText(tl('voice.turn'), { timeout: BREATHE_MS + 5000 });
+    await expect(announced(page)).toHaveText(tl('voice.turn'), PHASE_TIMEOUT);
     await voice.sing(midiToFrequency(note - 1));
     await next(page, tl('sing.retry'), tl('sing.compareLabel'), tl('exercise.next'));
     await voice.silence();
     await button(page, tl('exercise.next')).click();
     // In tune: on to the next.
-    await expect(page.getByRole('status').last()).toHaveText(tl('voice.turn'), { timeout: BREATHE_MS + 5000 });
+    await expect(announced(page)).toHaveText(tl('voice.turn'), PHASE_TIMEOUT);
     await voice.sing(midiToFrequency(note));
     await next(page, tl('exercise.next'), tl('voice.again'));
     await voice.silence();
@@ -97,16 +95,15 @@ function voiceGuides(language: Language): void {
 
   test(`${language}, Voice: the warm-up, from Start to what comes after it`, async ({ page, seed, voice }) => {
     // Its clock is real: an ending needs a finished step, and the first one takes half a minute.
-    test.setTimeout(WARM_UP_STEPS[0]!.ms + 60_000);
+    test.setTimeout(warmUpStep('breathe').ms + 60_000);
     await seed({ settings: { language, voices: ['T'], voiceSet: true }, voice: { rangeAnswered: true } });
-    await (await openVoice(page)).getByRole('button', { name: tl('start.begin'), exact: true }).click();
+    await (await open(page)).getByRole('button', { name: tl('start.begin'), exact: true }).click();
     await next(page, tl('voice.pause'), tl('sing.skip'));
-    await expect(page.getByRole('heading', { name: tl('voice.warmUp.hum'), exact: true })).toBeVisible({ timeout: WARM_UP_STEPS[0]!.ms + 5000 });
+    await expect(page.getByRole('heading', { name: tl('voice.warmUp.hum'), exact: true })).toBeVisible(stepTimeout('breathe'));
     // The hint goes once the voice was heard for long enough to count.
-    const says = (text: string) => page.getByRole('status').getByText(text, { exact: true });
-    await expect(says(tl('voice.takeTime'))).toBeVisible();
+    await expect(says(page, tl('voice.takeTime'))).toBeVisible();
     await voice.sing(midiToFrequency(note));
-    await expect(says(tl('voice.turn'))).toBeVisible();
+    await expect(says(page, tl('voice.turn'))).toBeVisible();
     await next(page, tl('voice.pause'), tl('sing.skip'));
     await button(page, tl('voice.pause')).click();
     await next(page, tl('voice.resume'), tl('voice.warmUp.end'));

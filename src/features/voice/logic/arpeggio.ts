@@ -11,7 +11,7 @@ import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degre
 import type { ArpeggioLevel } from './data';
 import { voiceLine, type Line, type Scale } from './display';
 import { TURNS, type Flow, type TurnRules } from './flow';
-import type { TimedNote } from './warmUp';
+import type { TimedNote } from './notes';
 
 /** How far (cents) a note may be from its pitch, whatever the tolerance setting. */
 export const TUNE_CENTS = 35;

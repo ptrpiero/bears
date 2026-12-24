@@ -77,6 +77,10 @@ _Avoid_: exercise, lesson
 **Step**:
 One part of the warm-up: Breathe, Hum, Lip trill, Siren or Scale.
 
+**Cycle**:
+One go through what a step asks: a breath in and out, or a Listen and the singing after it. A step is made of several.
+_Avoid_: round, turn (that is for the exercises)
+
 **Exercise**:
 In Voice, Hold a note or Arpeggios: three turns and an ending. Arpeggios can go on for three more, a little higher.
 _Avoid_: technique, round (Voice has none)

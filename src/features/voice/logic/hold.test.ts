@@ -41,6 +41,10 @@ describe('holding a note', () => {
     expect(judge([cents, long])).toMatchObject({ landed, verdict: { kind, seconds: GOAL } });
   });
 
+  it.each([[-1200, -1], [-1180, -1], [0, 0], [40, 0], [1230, 1], [-2400, -2]])('counts in any octave, and tells which: %i cents', (cents, octave) => {
+    expect(judge([cents, long])).toMatchObject({ landed: true, verdict: { octave } });
+  });
+
   it('takes the note from where the voice settles, not from the way there', () => {
     expect(judge([[-300, 0], 300], [0, long])).toMatchObject({ landed: true, verdict: { kind: 'steady' } });
   });

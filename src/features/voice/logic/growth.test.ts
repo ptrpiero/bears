@@ -46,7 +46,7 @@ describe('successful days and offers', () => {
 
   it('starts counting again at the level moved to, and offers nothing after the last', () => {
     const moved = moveTo(succeed(start, '2026-06-15', '2026-06-16'), 'minor');
-    expect(moved.level).toBe('minor');
+    expect(moved.current).toBe('minor');
     expect(offered(moved, LEVELS)).toBeNull();
     expect(offered(succeed(moved, '2026-06-17', '2026-06-18'), LEVELS)).toBeNull();
     expect(moveTo(moved, 'minor')).toBe(moved);
@@ -62,7 +62,7 @@ describe('successful days and offers', () => {
 
   it('hides the offer after "Stay here" until two more successful days', () => {
     const stayed = stay(succeed(start, '2026-06-15', '2026-06-16'));
-    expect(stayed.level).toBe('major');
+    expect(stayed.current).toBe('major');
     expect(offered(stayed, LEVELS)).toBeNull();
     // The day already counted is not one more.
     expect(succeed(stayed, '2026-06-16')).toBe(stayed);
@@ -79,12 +79,12 @@ describe('a stored growth', () => {
     }
   });
 
-  it.each([undefined, null, 7, 'x', [], { level: 'augmented', successDays: ['2026-06-15'] }])('reads %j as a new start', (raw) => {
+  it.each([undefined, null, 7, 'x', [], { current: 'augmented', successDays: ['2026-06-15'] }])('reads %j as a new start', (raw) => {
     expect(sanitizeGrowth(raw, LEVELS)).toEqual(start);
   });
 
   it('drops days that do not exist and repeated ones', () => {
-    const growth = sanitizeGrowth({ level: 'major', successDays: ['2026-06-15', '2026-06-15', '2026-02-30', 4], stayedOn: 'x' }, LEVELS);
-    expect(growth).toEqual({ level: 'major', successDays: ['2026-06-15'], stayedOn: null });
+    const growth = sanitizeGrowth({ current: 'major', successDays: ['2026-06-15', '2026-06-15', '2026-02-30', 4], stayedOn: 'x' }, LEVELS);
+    expect(growth).toEqual({ current: 'major', successDays: ['2026-06-15'], stayedOn: null });
   });
 });

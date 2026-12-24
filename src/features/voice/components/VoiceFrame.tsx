@@ -7,7 +7,7 @@ import HelpToggle from '../../../core/ui/components/HelpToggle';
 import { MicIcon, SpeakerIcon, type IconProps } from '../../../core/ui/components/icons';
 import { cardClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
 import { PauseIcon } from '../../../core/ui/components/viewIcons';
-import type { Problem } from '../app/useExerciseFlow';
+import type { Problem } from '../app/useVoiceDriver';
 
 /** The band of a phase: told apart from arm's length by colour, icon and word. */
 export interface Band {

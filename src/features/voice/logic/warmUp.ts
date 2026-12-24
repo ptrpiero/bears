@@ -2,9 +2,9 @@
  * The warm-up: its steps as data (`WARM_UP_STEPS`), the notes they ask of a range (`warmUpPlan`), and its clock, a pure
  * state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing here is graded.
  *
- * A step is a list of rounds and a round a list of cues, each with its length: one breath in and out, or a Listen and the
+ * A step is a list of cycles and a cycle a list of cues, each with its length: one breath in and out, or a Listen and the
  * player's turn on the same notes or the same glide, with a rest where one is needed. The cues follow one another by
- * themselves, on time whether or not a voice is heard. A pause stops the clock, and Resume starts the round again: nobody can
+ * themselves, on time whether or not a voice is heard. A pause stops the clock, and Resume starts the cycle again: nobody can
  * go on from the middle of a sound or of a breath.
  */
 import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
@@ -12,7 +12,7 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
 import { QUIET_AFTER_SOUND_MS, voiceHeard } from './flow';
 import type { Glide } from './glide';
-import { arpeggioRoot, PATTERN_SPAN, safeRange } from './notes';
+import { arpeggioRoot, PATTERN_SPAN, safeRange, type TimedNote } from './notes';
 
 const BREATHS = 3;
 const IN_MS = 4000;
@@ -55,13 +55,6 @@ export const QUIET_HINT_MS = 3000;
 /** The clock keeps its time when a tick comes late, up to this much (ms). Later than that the phone was asleep. */
 const MAX_LAG_MS = 250;
 
-/** A note to hear and to sing: when it begins and how long it is held (s, from the start of its cue). */
-export interface TimedNote {
-  midi: number;
-  at: number;
-  duration: number;
-}
-
 export type StepId = 'breathe' | 'hum' | 'lips' | 'siren' | 'scale';
 
 /** What is heard and then sung: notes (none: any note), or a glide. */
@@ -81,14 +74,14 @@ interface StepRules {
   soft?: true;
   /** The length of the step: its cues add up to it. */
   ms: number;
-  rounds: (range: NoteRange) => readonly (readonly Cue[])[];
+  cycles: (range: NoteRange) => readonly (readonly Cue[])[];
 }
 
 export interface Step {
   id: StepId;
   soft?: true;
   ms: number;
-  rounds: readonly (readonly Cue[])[];
+  cycles: readonly (readonly Cue[])[];
 }
 
 /** The guide, then the player's turn on the same. */
@@ -106,12 +99,12 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
   {
     id: 'breathe',
     ms: 30_000,
-    rounds: () => Array.from({ length: BREATHS }, () => [{ kind: 'in', ms: IN_MS }, { kind: 'out', ms: OUT_MS }]),
+    cycles: () => Array.from({ length: BREATHS }, () => [{ kind: 'in', ms: IN_MS }, { kind: 'out', ms: OUT_MS }]),
   },
   {
     id: 'hum',
     ms: 45_000,
-    rounds: (range) => [
+    cycles: (range) => [
       [{ kind: 'sing', ms: FREE_HUM_MS, notes: [] }],
       ...Array.from({ length: GUIDES }, (_, up) => heardThenSung({ notes: [{ midi: arpeggioRoot(range, 0) + up, at: 0, duration: HUM_S }] }, HUM_LISTEN_MS, HUM_SING_MS)),
     ],
@@ -120,12 +113,12 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
     id: 'lips',
     ms: 45_000,
     soft: true,
-    rounds: (range) => Array.from({ length: TRILLS }, (_, up) => heardThenSung({ glide: fifth(range, up, TRILL_MS) }, TRILL_LISTEN_MS, TRILL_MS)),
+    cycles: (range) => Array.from({ length: TRILLS }, (_, up) => heardThenSung({ glide: fifth(range, up, TRILL_MS) }, TRILL_LISTEN_MS, TRILL_MS)),
   },
   {
     id: 'siren',
     ms: 60_000,
-    rounds: (range) => {
+    cycles: (range) => {
       const small = fifth(range, 0, SIREN_MS);
       return [small, small, { ...safeRange(range), ms: SIREN_MS }].map((glide) => [
         ...heardThenSung({ glide }, SIREN_LISTEN_MS, SIREN_MS), { kind: 'rest', ms: SIREN_REST_MS, glide },
@@ -135,7 +128,7 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
   {
     id: 'scale',
     ms: 60_000,
-    rounds: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(arpeggioRoot(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
+    cycles: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(arpeggioRoot(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
   },
 ];
 
@@ -154,15 +147,15 @@ export const WARM_UP_MINUTES = Math.round(WARM_UP_STEPS.reduce((sum, { ms }) => 
 
 /** The warm-up for a range: every note is inside its safe range. */
 export function warmUpPlan(range: NoteRange): Step[] {
-  return WARM_UP_STEPS.map(({ rounds, ...step }) => ({ ...step, rounds: rounds(range) }));
+  return WARM_UP_STEPS.map(({ cycles, ...step }) => ({ ...step, cycles: cycles(range) }));
 }
 
 export interface WarmUp {
   /** `waiting`: the microphone has not answered yet, and the clock has not started. */
   phase: 'waiting' | 'running' | 'paused' | 'ended';
-  /** Where it is: the step, its round and the cue of the round, from 0. */
+  /** Where it is: the step, its cycle and the cue of the cycle, from 0. */
   step: number;
-  round: number;
+  cycle: number;
   cue: number;
   /** When the cue began (ms). */
   since: number;
@@ -196,19 +189,19 @@ export type WarmUpEvent =
 
 export function initialWarmUp(plan: readonly Step[]): WarmUp {
   return {
-    phase: 'waiting', step: 0, round: 0, cue: 0, since: 0, second: 0, soundEnd: 0, mic: true,
+    phase: 'waiting', step: 0, cycle: 0, cue: 0, since: 0, second: 0, soundEnd: 0, mic: true,
     samples: [], quiet: false, heard: false, done: plan.map(() => false),
   };
 }
 
-export function cueOf(plan: readonly Step[], { step, round, cue }: Pick<WarmUp, 'step' | 'round' | 'cue'>): Cue {
-  return plan[step]!.rounds[round]![cue]!;
+export function cueOf(plan: readonly Step[], { step, cycle, cue }: Pick<WarmUp, 'step' | 'cycle' | 'cue'>): Cue {
+  return plan[step]!.cycles[cycle]![cue]!;
 }
 
 /** How much of the step has gone by, from 0 to 1. */
-export function progress(plan: readonly Step[], { step, round, cue, second }: WarmUp): number {
-  const { rounds, ms } = plan[step]!;
-  const before = [...rounds.slice(0, round).flat(), ...rounds[round]!.slice(0, cue)].reduce((sum, past) => sum + past.ms, 0);
+export function progress(plan: readonly Step[], { step, cycle, cue, second }: WarmUp): number {
+  const { cycles, ms } = plan[step]!;
+  const before = [...cycles.slice(0, cycle).flat(), ...cycles[cycle]!.slice(0, cue)].reduce((sum, past) => sum + past.ms, 0);
   return Math.min(1, (before + second * 1000) / ms);
 }
 
@@ -216,7 +209,7 @@ export function stepsDone({ done }: WarmUp): number {
   return done.filter(Boolean).length;
 }
 
-type Place = Pick<WarmUp, 'step' | 'round' | 'cue'>;
+type Place = Pick<WarmUp, 'step' | 'cycle' | 'cue'>;
 
 /** `at` from its beginning. */
 function cueFrom(plan: readonly Step[], state: WarmUp, at: Place, since: number): WarmUp {
@@ -231,14 +224,14 @@ const ended = (state: WarmUp): WarmUp => ({ ...state, phase: 'ended', samples: [
 
 /** The next step from its beginning, or the ending. */
 function nextStep(plan: readonly Step[], state: WarmUp, since: number): WarmUp {
-  return state.step + 1 < plan.length ? cueFrom(plan, state, { step: state.step + 1, round: 0, cue: 0 }, since) : ended(state);
+  return state.step + 1 < plan.length ? cueFrom(plan, state, { step: state.step + 1, cycle: 0, cue: 0 }, since) : ended(state);
 }
 
 function nextCue(plan: readonly Step[], state: WarmUp, since: number): WarmUp {
-  const { step, round, cue } = state;
-  const { rounds } = plan[step]!;
-  if (cue + 1 < rounds[round]!.length) return cueFrom(plan, state, { step, round, cue: cue + 1 }, since);
-  if (round + 1 < rounds.length) return cueFrom(plan, state, { step, round: round + 1, cue: 0 }, since);
+  const { step, cycle, cue } = state;
+  const { cycles } = plan[step]!;
+  if (cue + 1 < cycles[cycle]!.length) return cueFrom(plan, state, { step, cycle, cue: cue + 1 }, since);
+  if (cycle + 1 < cycles.length) return cueFrom(plan, state, { step, cycle: cycle + 1, cue: 0 }, since);
   return nextStep(plan, { ...state, done: state.done.map((done, i) => done || i === step) }, since);
 }
 
@@ -258,7 +251,7 @@ export function stepWarmUp(plan: readonly Step[], state: WarmUp, event: WarmUpEv
   switch (event.type) {
     case 'start':
       return phase === 'waiting' || phase === 'paused'
-        ? cueFrom(plan, { ...state, phase: 'running', mic: event.mic }, { step: state.step, round: state.round, cue: 0 }, event.now) : state;
+        ? cueFrom(plan, { ...state, phase: 'running', mic: event.mic }, { step: state.step, cycle: state.cycle, cue: 0 }, event.now) : state;
     case 'sounding':
       return running && cueOf(plan, state).kind === 'listen' ? { ...state, soundEnd: event.until } : state;
     case 'tick':

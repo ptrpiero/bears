@@ -21,9 +21,7 @@ export interface ExerciseTopRowProps {
   onHome: () => void;
   /** Leaves the question for the next one; absent where there is nothing to skip (the recap of a set). */
   onSkip?: () => void;
-  /** In place of Skip, on a screen that is only left (Voice's range question). */
-  onClose?: () => void;
-  /** In place of Skip, a quiet action with its own word (Voice: Skip, or Next after a miss). */
+  /** In place of Skip, a quiet action with its own word (Voice: Skip, Next after a miss, or Close). */
   action?: { label: string; onClick: () => void } | null;
   /** The exercise answers the `N` key: said on Skip. */
   shortcut?: boolean;
@@ -55,7 +53,7 @@ function SetMarks({ question, total, label }: { question: number; total: number;
  * The one top row of every exercise, in place of the app's header: the way home (the logo), where the player is, and Skip.
  * Statistics and Settings stay out of an exercise. The hidden `<h1>` keeps the app's name on the page.
  */
-export default function ExerciseTopRow({ palette, onHome, onSkip, onClose, action, shortcut = false, set, marks, score, stars = false, unscored = false }: ExerciseTopRowProps) {
+export default function ExerciseTopRow({ palette, onHome, onSkip, action, shortcut = false, set, marks, score, stars = false, unscored = false }: ExerciseTopRowProps) {
   const { t, language } = useI18n();
   const pill = (content: ReactNode) => (
     <span className="relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm text-ink tabular-nums">{content}</span>
@@ -89,15 +87,15 @@ export default function ExerciseTopRow({ palette, onHome, onSkip, onClose, actio
           </>,
         )}
       </div>
-      {onSkip || onClose || action ? (
+      {onSkip || action ? (
         <button
           type="button"
-          onClick={action?.onClick ?? onSkip ?? onClose}
+          onClick={action?.onClick ?? onSkip}
           aria-label={onSkip && t('exercise.skip')}
           aria-keyshortcuts={shortcut ? 'N' : undefined}
           className="min-h-11 min-w-11 shrink-0 rounded-chip px-2 text-[0.9375rem] text-muted transition-colors hover:bg-surface-2 hover:text-ink"
         >
-          {action?.label ?? t(onSkip ? 'sing.skip' : 'common.close')}
+          {action?.label ?? t('sing.skip')}
         </button>
       ) : (
         <span className="size-11 shrink-0" />

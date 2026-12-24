@@ -7,9 +7,10 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { MicIcon, PlayIcon } from '../../../core/ui/components/icons';
 import { ArrowRightIcon, HoldIcon, MicOffIcon } from '../../../core/ui/components/viewIcons';
 import { useSoundingNote } from '../app/useSoundingNote';
+import type { VoiceMic } from '../app/useVoiceScreen';
 import { useWarmUp } from '../app/useWarmUp';
 import { TUNE_CENTS, type VoiceOver } from '../logic/arpeggio';
-import { freeScale, patternScale, timeInView, voiceLine, type Line } from '../logic/display';
+import { freeScale, HUM_LINE_REACH, humScale, patternScale, timeInView, voiceLine, type Line } from '../logic/display';
 import { voiceHeard } from '../logic/flow';
 import { glideLine, glideNote, glideScale } from '../logic/glide';
 import { nearTarget, STEADY_CENTS } from '../logic/hold';
@@ -18,6 +19,7 @@ import { scaleLines } from '../logic/scale';
 import { cueOf, progress, SCALE, stepsDone, WARM_UP_MINUTES, type Cue, type StepId, type WarmUp as WarmUpState } from '../logic/warmUp';
 import { BANDS } from './bands';
 import BreathCircle from './BreathCircle';
+import { degreeNames } from './degreeNames';
 import ExerciseEnding from './ExerciseEnding';
 import GlideDisplay from './GlideDisplay';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
@@ -27,10 +29,6 @@ import VoiceFrame, { MainAction, PauseButton, QuietAction, type Band } from './V
 /** The voice at the ending: small and then wide, or only the small one when steps were left out. */
 const PART_TUNE = 'M150 150C172 150 178 118 194 118S216 150 236 150';
 const FULL_TUNE = `${PART_TUNE}S264 58 290 58S322 140 344 140`;
-
-/** Around a guide note: semitones in view. The voice line stops at the edge. */
-const HUM_VIEW = 6;
-const humScale = (note: number) => ({ top: note + HUM_VIEW / 2, semitones: HUM_VIEW });
 
 const over = (...lines: Line[]): VoiceOver => ({ lines, current: null });
 
@@ -44,7 +42,7 @@ function voiceOver(step: StepId, range: NoteRange, { samples, since }: WarmUpSta
   const [note] = notes;
   if (note === undefined) return over(voiceLine(samples, freeScale(samples), view));
   if (step === 'scale') return scaleLines(samples, notes, patternScale(note));
-  const near = samples.map(({ time, midi }) => ({ time, midi: midi === null ? null : nearTarget(note, midi, HUM_VIEW / 2) }));
+  const near = samples.map(({ time, midi }) => ({ time, midi: midi === null ? null : nearTarget(note, midi, HUM_LINE_REACH) }));
   return over(voiceLine(near, humScale(note), view));
 }
 
@@ -52,7 +50,8 @@ function voiceOver(step: StepId, range: NoteRange, { samples, since }: WarmUpSta
  * The warm-up, hands-free from the tap that opened it: steps on a clock, heard and sung in turns, the voice drawn as a line
  * and nothing graded. It can go on without the microphone. Skipping every step goes home, with no ending.
  */
-export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, onHome }: {
+export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHold, onHome }: {
+  mic: VoiceMic;
   settings: Settings;
   range: NoteRange;
   dayStreak: number;
@@ -69,7 +68,7 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
   const mainRef = useRef<HTMLButtonElement>(null);
   const { sounding, play, forget } = useSoundingNote();
 
-  const run = useWarmUp(range, {
+  const run = useWarmUp(mic, range, {
     play: ({ glide, notes = [] }) => {
       const heard = glide ? [glideNote(glide)] : notes;
       return play(heard, { volume: settings.volume, timbre: audibleTimbre(settings.timbre, Math.min(...heard.map(({ midi }) => midi))) });
@@ -160,7 +159,6 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
 
   /** The step's picture. */
   function picture(): ReactNode {
-    const sound = listening ? sounding : null;
     if (id === 'breathe') {
       const breath = running && (cue.kind === 'in' || cue.kind === 'out') ? { out: cue.kind === 'out', ms: cue.ms, count: state.second + 1 } : null;
       return <BreathCircle label={task} breath={breath} />;
@@ -174,18 +172,18 @@ export default function WarmUp({ settings, range, dayStreak, onEnding, onHold, o
       );
     }
     if (first === undefined) {
-      return <PitchDisplay ref={drawing} label={`${task} ${drawn}`} scale={freeScale([])} noteCents={0} notes={[{ midi: 0, from: 0, to: 1 }]} names={[]} seconds={0} free />;
+      return <PitchDisplay kind="free" ref={drawing} label={`${task} ${drawn}`} />;
     }
     if (id === 'hum') {
       return (
-        <PitchDisplay ref={drawing} label={`${t('voice.warmUp.hum.picture', { note: spokenNoteName(first) })} ${drawn}`} scale={humScale(first)} noteCents={2 * STEADY_CENTS}
-          notes={places} names={[{ midi: first, name: noteName(first) }]} seconds={0} sounding={sound} />
+        <PitchDisplay kind="long" ref={drawing} label={`${t('voice.warmUp.hum.picture', { note: spokenNoteName(first) })} ${drawn}`} scale={humScale(first)} noteCents={2 * STEADY_CENTS}
+          note={{ midi: first, name: noteName(first) }} sounding={sounding !== null && listening} />
       );
     }
     return (
-      <PitchDisplay ref={drawing} label={`${t('voice.warmUp.scale.picture', { low: spokenNoteName(first), high: spokenNoteName(Math.max(...notes.map(({ midi }) => midi))) })} ${drawn}`}
-        scale={patternScale(first)} noteCents={2 * TUNE_CENTS} notes={places} sounding={sound}
-        names={SCALE.flatMap((degree, i) => (SCALE.indexOf(degree) === i ? [{ midi: notes[i]!.midi, name: symbol(degree), note: i === 0 ? noteName(first) : undefined }] : []))} />
+      <PitchDisplay kind="notes" ref={drawing} label={`${t('voice.warmUp.scale.picture', { low: spokenNoteName(first), high: spokenNoteName(Math.max(...notes.map(({ midi }) => midi))) })} ${drawn}`}
+        scale={patternScale(first)} noteCents={2 * TUNE_CENTS} notes={places} sounding={listening ? sounding : null}
+        names={degreeNames(SCALE, notes.map(({ midi }) => midi), symbol, noteName)} />
     );
   }
 
