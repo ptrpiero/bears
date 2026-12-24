@@ -1,0 +1,187 @@
+/**
+ * Drives the state machine of a sung screen (`logic/flow.ts`, `logic/warmUp.ts`): reads the clock on a short tick, plays the
+ * sound of each Listen and owns the microphone.
+ *
+ * - The microphone opens only inside a tap (`ask`) and closes on a pause, at the ending and on leaving. The machine moves once
+ *   it is granted; until then, and when it is refused, `problem` says so.
+ * - React sees a change of place or of `detail`. What changes with every frame goes to `onStep`, for the display's refs.
+ * - A microphone that stops (the app in the background, a call) or a sound that cannot play pauses it. Nothing starts again
+ *   by itself. A result stays as it is.
+ * - The screen is kept awake while it runs.
+ */
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
+import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
+import { frequencyToSample, type Sample } from '../../../core/singing/logic/attempt';
+import { micMessage, type MicMessageKey } from '../../../core/singing/logic/mic';
+import { useGuide } from './useGuide';
+import { useWakeLock } from './useWakeLock';
+
+const TICK_MS = 50;
+
+/** What the driver tells a machine by itself. */
+export type DriverEvent =
+  /** The sound of Listen is scheduled and ends at `until`. */
+  | { type: 'sounding'; until: number }
+  | { type: 'tick'; now: number }
+  | { type: 'frame'; sample: Sample }
+  | { type: 'pause' };
+
+/** What the player is waiting for: the machine to be started, itself, a tap on a result, Resume, or nothing more. */
+export type Stage = 'ready' | 'running' | 'result' | 'paused' | 'over';
+
+/** Why it cannot go on now. */
+export type Problem =
+  /** The permission is being asked. */
+  | { kind: 'requesting'; message: MicMessageKey }
+  /** No microphone. `canRetry`: asking again may help. */
+  | { kind: 'mic'; message: MicMessageKey; canRetry: boolean }
+  /** The sound could not play, which paused it. */
+  | { kind: 'sound' };
+
+/** A machine and the screen it runs for. `Tap`: the events of its own, sent by the player's taps with the time added. */
+export interface Machine<State, Tap> {
+  /** The state after an event, or the same object when nothing changed. */
+  step: (state: State, event: DriverEvent | (Tap & { now: number })) => State;
+  stage: (state: State) => Stage;
+  /** Where it is: another place cuts the sound of the one before. */
+  place: (state: State) => string;
+  /** What else React has to show again. */
+  detail?: (state: State) => string;
+  /** Goes on without the microphone. */
+  withoutMic?: (state: State) => boolean;
+  /** Whether the place is a Listen. */
+  listens: (state: State) => boolean;
+  /** Plays what a Listen asks for. */
+  play: (state: State) => Promise<ScheduleResult>;
+  /** After every change, frames included: draws what moves. */
+  onStep: (state: State) => void;
+  /** It is over. */
+  onOver: (state: State) => void;
+}
+
+export interface VoiceDriver<State, Tap> {
+  state: State;
+  problem: Problem | null;
+  /** Sends a tap that needs no microphone, and gives the state after it. */
+  send: (tap: Tap) => State;
+  /** Sends a tap now, or as soon as the microphone is granted. */
+  ask: (tap: Tap) => void;
+  /** Sends a tap that goes on without the microphone. A permission that comes later opens nothing. */
+  goWithoutMic: (tap: Tap) => void;
+  pause: () => void;
+  /** The tap that waits for the microphone, or did not get it. */
+  waiting: Tap | null;
+}
+
+export function useVoiceDriver<State, Tap extends { type: string }>(initial: () => State, machine: Machine<State, Tap>): VoiceDriver<State, Tap> {
+  const { mic, registerFrameHandler } = useMicFrames();
+  const { status: micStatus, start: startMic, stop: stopMic } = mic;
+  const [state, setState] = useState(initial);
+  const [audioError, setAudioError] = useState(false);
+  const [waiting, setWaiting] = useState<Tap | null>(null);
+  /** The state between renders: the frames of a turn are only here. */
+  const live = useRef(state);
+  const latest = useRef(machine);
+  useLayoutEffect(() => {
+    latest.current = machine;
+  });
+
+  const { listen, silence } = useGuide();
+  const dispatch = useCallback((event: DriverEvent | (Tap & { now: number })) => {
+    /** Applies one event, and tells whether a Listen began. */
+    const apply = (next: typeof event): boolean => {
+      const { step, stage, place, detail, listens, onStep, onOver } = latest.current;
+      const before = live.current;
+      const after = step(before, next);
+      if (after === before) return false;
+      live.current = after;
+      const moved = place(after) !== place(before);
+      if (moved || detail?.(after) !== detail?.(before)) setState(after);
+      onStep(after);
+      if (!moved) return false;
+      silence();
+      const now = stage(after);
+      if (now === 'paused' || now === 'over') stopMic();
+      if (now === 'over') onOver(after);
+      return now === 'running' && listens(after);
+    };
+    if (!apply(event)) return;
+    listen(
+      () => latest.current.play(live.current),
+      (until) => apply({ type: 'sounding', until }),
+      () => {
+        setAudioError(true);
+        apply({ type: 'pause' });
+      },
+    );
+  }, [listen, silence, stopMic]);
+  const send = useCallback((tap: Tap) => {
+    dispatch({ ...tap, now: performance.now() });
+    return live.current;
+  }, [dispatch]);
+  const pause = useCallback(() => dispatch({ type: 'pause' }), [dispatch]);
+
+  const stage = machine.stage(state);
+  const running = stage === 'running';
+  useWakeLock(running);
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => dispatch({ type: 'tick', now: performance.now() }), TICK_MS);
+    // Without the microphone, nothing else notices the background.
+    const onHidden = () => { if (document.hidden) pause(); };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
+  }, [running, dispatch, pause]);
+  useFrameHandler(registerFrameHandler, (pitch, time) => {
+    dispatch({ type: 'frame', sample: frequencyToSample(time, pitch?.frequency ?? null) });
+    dispatch({ type: 'tick', now: time });
+  });
+
+  // The microphone stopped by itself: whatever is sung now would not be heard.
+  useEffect(() => {
+    const { stage, withoutMic } = latest.current;
+    if (micStatus !== 'listening' && stage(live.current) === 'running' && !withoutMic?.(live.current)) pause();
+  }, [micStatus, pause]);
+
+  function begin(tap: Tap | null): void {
+    void unlockAudio();
+    setAudioError(false);
+    setWaiting(tap);
+  }
+  function ask(tap: Tap): void {
+    begin(tap);
+    const go = () => {
+      setWaiting(null);
+      send(tap);
+    };
+    if (micStatus === 'listening') go();
+    else void startMic().then((granted) => { if (granted) go(); });
+  }
+
+  function currentProblem(): Problem | null {
+    if (running || stage === 'over') return null;
+    // A microphone lost while a result is on screen matters only once it is needed again.
+    const message = machine.withoutMic?.(state) || (stage === 'result' && !waiting) ? null : micMessage(micStatus);
+    if (message?.tone === 'info') return { kind: 'requesting', message: message.key };
+    if (message) return { kind: 'mic', message: message.key, canRetry: micStatus !== 'unsupported' };
+    return audioError ? { kind: 'sound' } : null;
+  }
+
+  return {
+    state,
+    problem: currentProblem(),
+    send,
+    ask,
+    goWithoutMic(tap) {
+      begin(null);
+      stopMic();
+      send(tap);
+    },
+    pause,
+    waiting,
+  };
+}

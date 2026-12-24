@@ -1,23 +1,12 @@
 /**
- * Runs the warm-up (`logic/warmUp.ts`) hands-free: reads the clock on a short tick, plays the notes or the glide of each Listen and owns
- * the microphone.
- *
- * - It opens in the tap on Start: the microphone is asked at once, and the clock starts with the answer. `withoutMic` goes on
- *   without it, for the rest of the warm-up.
- * - A pause, the background, a lost microphone or a sound that cannot play stop the clock and close the microphone. Nothing
- *   starts again by itself.
- * - React sees the seconds, not the frames: those go to `onStep`, for the display's refs.
+ * The warm-up (`logic/warmUp.ts`) on the shared driver, hands-free. It opens in the tap on Start: the microphone is asked at
+ * once, and the clock starts with the answer. `withoutMic` goes on without it, for the rest of the warm-up.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { unlockAudio, type ScheduleResult } from '../../../core/audio/engine';
+import { useEffect, useMemo, useRef } from 'react';
+import type { ScheduleResult } from '../../../core/audio/engine';
 import type { NoteRange } from '../../../core/music/logic/voices';
-import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
-import { frequencyToSample } from '../../../core/singing/logic/attempt';
-import { micMessage } from '../../../core/singing/logic/mic';
-import { cueOf, initialWarmUp, stepWarmUp, warmUpPlan, type Asked, type Cue, type Step, type WarmUp, type WarmUpEvent } from '../logic/warmUp';
-import { TICK_MS, type Problem } from './useExerciseFlow';
-import { useGuide } from './useGuide';
-import { useWakeLock } from './useWakeLock';
+import { cueOf, initialWarmUp, stepWarmUp, warmUpPlan, type Asked, type Cue, type Step, type WarmUp } from '../logic/warmUp';
+import { useVoiceDriver, type Problem, type Stage } from './useVoiceDriver';
 
 export interface WarmUpHandlers {
   /** Plays the notes or the glide of a Listen. */
@@ -41,115 +30,45 @@ export interface WarmUpRun {
   end: () => void;
 }
 
-/** What React has to show again. */
-const SHOWN = ['phase', 'step', 'round', 'cue', 'second', 'quiet'] as const satisfies readonly (keyof WarmUp)[];
+type Tap = { type: 'start'; mic: boolean } | { type: 'skip' | 'end' };
 
-export function useWarmUp(range: NoteRange, handlers: WarmUpHandlers): WarmUpRun {
-  const { mic, registerFrameHandler } = useMicFrames();
-  const { status: micStatus, start: startMic, stop: stopMic } = mic;
+const STAGES: Readonly<Record<WarmUp['phase'], Stage>> = { waiting: 'ready', running: 'running', paused: 'paused', ended: 'over' };
+
+export function useWarmUp(range: NoteRange, { play, onStep, onEnd }: WarmUpHandlers): WarmUpRun {
   const { low, high } = range;
   const plan = useMemo(() => warmUpPlan({ low, high }), [low, high]);
-  const [state, setState] = useState<WarmUp>(() => initialWarmUp(plan));
-  const [audioError, setAudioError] = useState(false);
-  /** The state between renders: the frames of a turn are only here. */
-  const live = useRef(state);
-  const latest = useRef(handlers);
-  useLayoutEffect(() => {
-    latest.current = handlers;
+  const { state, problem, send, ask, goWithoutMic, pause } = useVoiceDriver<WarmUp, Tap>(() => initialWarmUp(plan), {
+    step: (now, event) => stepWarmUp(plan, now, event),
+    stage: ({ phase }) => STAGES[phase],
+    place: ({ phase, step, round, cue }) => `${phase} ${step} ${round} ${cue}`,
+    detail: ({ second, quiet }) => `${second} ${quiet}`,
+    withoutMic: ({ mic }) => !mic,
+    listens: (now) => cueOf(plan, now).kind === 'listen',
+    play: (now) => play(cueOf(plan, now) as Asked),
+    onStep: (now) => onStep(now, cueOf(plan, now)),
+    onOver: onEnd,
   });
+  const start = ({ mic }: WarmUp) => {
+    const tap: Tap = { type: 'start', mic };
+    if (mic) ask(tap);
+    else goWithoutMic(tap);
+  };
 
-  const { listen, silence } = useGuide();
-  const send = useCallback((event: WarmUpEvent) => {
-    /** Applies one event, and tells whether a Listen began. */
-    const apply = (next: WarmUpEvent): boolean => {
-      const before = live.current;
-      const after = stepWarmUp(plan, before, next);
-      if (after === before) return false;
-      live.current = after;
-      if (SHOWN.some((key) => after[key] !== before[key])) setState(after);
-      const cue = cueOf(plan, after);
-      latest.current.onStep(after, cue);
-      const moved = after.phase !== before.phase || after.since !== before.since;
-      if (moved) silence();
-      if (after.phase !== 'running' && moved) stopMic();
-      if (after.phase === 'ended' && moved) latest.current.onEnd(after);
-      return moved && after.phase === 'running' && cue.kind === 'listen';
-    };
-    if (!apply(event)) return;
-    const cue = cueOf(plan, live.current);
-    if (cue.kind !== 'listen') return;
-    listen(
-      () => latest.current.play(cue),
-      (until) => apply({ type: 'sounding', until }),
-      () => {
-        setAudioError(true);
-        apply({ type: 'pause' });
-      },
-    );
-  }, [plan, listen, silence, stopMic]);
-
-  const running = state.phase === 'running';
-  useWakeLock(running);
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => send({ type: 'tick', now: performance.now() }), TICK_MS);
-    // Without the microphone, nothing else notices the background.
-    const onHidden = () => { if (document.hidden) send({ type: 'pause' }); };
-    document.addEventListener('visibilitychange', onHidden);
-    return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onHidden);
-    };
-  }, [running, send]);
-  useFrameHandler(registerFrameHandler, (pitch, time) => {
-    send({ type: 'frame', sample: frequencyToSample(time, pitch?.frequency ?? null) });
-    send({ type: 'tick', now: time });
-  });
-
-  // The microphone stopped by itself.
-  useEffect(() => {
-    if (micStatus !== 'listening' && live.current.mic) send({ type: 'pause' });
-  }, [micStatus, send]);
-
-  const listenThenStart = useCallback(() => {
-    void startMic().then((granted) => {
-      if (granted) send({ type: 'start', now: performance.now(), mic: true });
-    });
-  }, [startMic, send]);
   // The screen opens inside the tap on Start.
-  useEffect(listenThenStart, [listenThenStart]);
-
-  function start(withMic: boolean): void {
-    void unlockAudio();
-    setAudioError(false);
-    if (withMic) {
-      listenThenStart();
-      return;
-    }
-    // A permission that comes later opens nothing.
-    stopMic();
-    send({ type: 'start', now: performance.now(), mic: false });
-  }
-
-  function currentProblem(): Problem | null {
-    if (state.phase !== 'waiting' && state.phase !== 'paused') return null;
-    const message = state.mic ? micMessage(micStatus) : null;
-    if (message?.tone === 'info') return { kind: 'requesting', message: message.key };
-    if (message) return { kind: 'mic', message: message.key, canRetry: micStatus !== 'unsupported' };
-    return audioError ? { kind: 'sound' } : null;
-  }
+  const open = useRef(() => ask({ type: 'start', mic: true }));
+  useEffect(() => open.current(), []);
 
   return {
     state,
     plan,
-    problem: currentProblem(),
-    start: () => start(live.current.mic),
-    withoutMic: () => start(false),
-    pause: () => send({ type: 'pause' }),
-    skip: () => {
-      send({ type: 'skip', now: performance.now() });
-      if (live.current.phase === 'paused') start(live.current.mic);
+    problem,
+    start: () => start(state),
+    withoutMic: () => goWithoutMic({ type: 'start', mic: false }),
+    pause,
+    skip() {
+      const now = send({ type: 'skip' });
+      if (now.phase === 'paused') start(now);
     },
-    end: () => send({ type: 'end' }),
+    end: () => void send({ type: 'end' }),
   };
 }
