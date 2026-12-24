@@ -109,7 +109,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
           await page.goto('/');
           await waitForAppFont(page);
           await voice.deny();
-          await page.getByRole('button', { name: tl('start.begin'), exact: true }).click();
+          await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin'), exact: true }).click();
           await expect(page.getByRole('alert')).toHaveText(tl('sing.micDenied'));
           await expectReachable(
             ...(['sing.retry', 'sing.listenInstead', 'sing.hearAnswer', 'sing.skip'] as const).map((key) => page.getByRole('button', { name: tl(key), exact: true })),

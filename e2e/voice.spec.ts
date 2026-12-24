@@ -232,6 +232,24 @@ test('a warm-up runs by itself, hears a real voice and counts for the day, with 
   await expect(button(en['start.begin'])).toBeVisible();
 });
 
+test('leaving the app while the warm-up asks for the microphone drops the question; Start asks again', async ({ page, seed, voice }) => {
+  await seed(TENOR);
+  await page.goto('/');
+  await home(page).tab(en['pager.voice']).click();
+  await voice.holdPermission();
+  await home(page).voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
+  await expect(page.getByText(en['sing.micRequesting'])).toBeVisible();
+  await sendToBackground(page);
+  await bringToForeground(page);
+  const again = page.getByRole('button', { name: en['start.begin'], exact: true });
+  await expect(again).toBeFocused();
+  await expect(page.getByRole('button', { name: en['voice.warmUp.noMic'] })).toBeVisible();
+  await again.click();
+  await voice.grant();
+  await expect(page.getByRole('status').getByText(en['voice.breathe'], { exact: true })).toBeVisible();
+  expect(await voice.liveTracks()).toBe(1);
+});
+
 for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [568, 320]] as const) {
   test.describe(`Voice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });

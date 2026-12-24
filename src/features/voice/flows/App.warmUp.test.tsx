@@ -328,11 +328,10 @@ describe('a warm-up, interrupted', () => {
     said(en['voice.listen']);
   });
 
-  it('leaves the question about the microphone when the app goes away, with both ways on', async () => {
+  it('a refused microphone can be asked again', async () => {
     mic.defer = true;
     const user = await openHome();
     await user.click(start());
-    // The request is dropped: the fake microphone only knows how to refuse one that is still open.
     await mic.refuse();
     expect(button(en['voice.warmUp.noMic'])).toBeInTheDocument();
     mic.defer = false;
