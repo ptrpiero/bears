@@ -6,12 +6,15 @@ import { ChevronDownIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
 import { HoldIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import type { VoiceScreenId } from '../app/useVoiceScreen';
-import { MAJOR } from '../logic/arpeggio';
+import { ARPEGGIOS } from '../logic/arpeggio';
+import type { ArpeggioLevel } from '../logic/data';
 
 /** The Voice page of the home. */
-export default function VoiceHome({ range, onRange, chipRef, onOpen, tiles }: {
+export default function VoiceHome({ range, arpeggio, onRange, chipRef, onOpen, tiles }: {
   /** The player's range, or null while it is not known. */
   range: NoteRange | null;
+  /** The level of Arpeggios in use, named by its tile. */
+  arpeggio: ArpeggioLevel;
   /** Opens the range question. */
   onRange: () => void;
   chipRef: RefObject<HTMLButtonElement | null>;
@@ -45,7 +48,7 @@ export default function VoiceHome({ range, onRange, chipRef, onOpen, tiles }: {
       </div>
       <div className="grid grid-cols-2 gap-3">
         {tile('hold', <HoldIcon />, t('voice.hold.title'), t('voice.hold.tile'))}
-        {tile('arpeggio', <StepsIcon />, t('voice.arpeggio.title'), t('voice.arpeggio.tile', { mode: t(`functional.mode.${MAJOR.mode}`), n: MAJOR.level }))}
+        {tile('arpeggio', <StepsIcon />, t('voice.arpeggio.title'), t('voice.arpeggio.tile', { mode: t(`functional.mode.${arpeggio}`), n: ARPEGGIOS[arpeggio].level }))}
       </div>
     </section>
   );

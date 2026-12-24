@@ -6,6 +6,7 @@
  * - `practiceDays`: the local days (`YYYY-MM-DD`) an ending was reached with the voice heard, for the shared streak.
  * - `easyNote`: the note chosen for Hold a note (MIDI), or null for the usual one. `easyNote` in `notes.ts` keeps it in the range.
  * - `hold`: the goal of Hold a note (seconds) and the successful days towards the next (`growth.ts`).
+ * - `arpeggio`: the same for the level of Arpeggios. The notes of each level are in `arpeggio.ts`.
  *
  * Validated field by field. A later field is added without a version bump: `sanitizeVoiceData` gives it its default.
  * A change is a function from data to data that returns the same object when there is nothing to save.
@@ -15,6 +16,10 @@ import { isValidDayKey } from '../../../shared/logic/days';
 /** The seconds to hold in Hold a note, in order. */
 export const HOLD_GOALS = [4, 7, 10] as const;
 export type HoldGoal = (typeof HOLD_GOALS)[number];
+
+/** The levels of Arpeggios, in order. */
+export const ARPEGGIO_LEVELS = ['major', 'minor'] as const;
+export type ArpeggioLevel = (typeof ARPEGGIO_LEVELS)[number];
 
 /** Where the player is in an exercise that grows, and what counts towards the next offer. The rule is in `growth.ts`. */
 export interface Growth<L> {
@@ -31,6 +36,7 @@ export interface VoiceData {
   practiceDays: readonly string[];
   easyNote: number | null;
   hold: Growth<HoldGoal>;
+  arpeggio: Growth<ArpeggioLevel>;
 }
 
 export function firstGrowth<L>(levels: readonly L[]): Growth<L> {
@@ -38,7 +44,7 @@ export function firstGrowth<L>(levels: readonly L[]): Growth<L> {
 }
 
 export function emptyVoiceData(): VoiceData {
-  return { rangeAnswered: false, practiceDays: [], easyNote: null, hold: firstGrowth(HOLD_GOALS) };
+  return { rangeAnswered: false, practiceDays: [], easyNote: null, hold: firstGrowth(HOLD_GOALS), arpeggio: firstGrowth(ARPEGGIO_LEVELS) };
 }
 
 const isDay = (raw: unknown): raw is string => typeof raw === 'string' && isValidDayKey(raw);
@@ -53,12 +59,13 @@ export function sanitizeGrowth<L>(raw: unknown, levels: readonly L[]): Growth<L>
 }
 
 export function sanitizeVoiceData(raw: unknown): VoiceData {
-  const { rangeAnswered, practiceDays, easyNote, hold } = (raw ?? {}) as Partial<Record<keyof VoiceData, unknown>>;
+  const { rangeAnswered, practiceDays, easyNote, hold, arpeggio } = (raw ?? {}) as Partial<Record<keyof VoiceData, unknown>>;
   return {
     rangeAnswered: rangeAnswered === true,
     practiceDays: readDays(practiceDays),
     easyNote: Number.isInteger(easyNote) && (easyNote as number) >= 0 && (easyNote as number) <= 127 ? (easyNote as number) : null,
     hold: sanitizeGrowth(hold, HOLD_GOALS),
+    arpeggio: sanitizeGrowth(arpeggio, ARPEGGIO_LEVELS),
   };
 }
 

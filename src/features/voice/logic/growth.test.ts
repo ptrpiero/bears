@@ -28,6 +28,17 @@ describe('successful days and offers', () => {
     expect(offered(afterRun(before, LEVELS, three!, '2026-06-16'), LEVELS)).toBe('minor');
   });
 
+  it('takes each three turns as a run of its own when the exercise goes on', () => {
+    const before = succeed(start, '2026-06-15');
+    const day = (landed: readonly boolean[]) => afterRun(before, LEVELS, landed, '2026-06-16');
+    expect(offered(day([...none!, ...two!]), LEVELS)).toBe('minor');
+    expect(offered(day([...two!, ...none!]), LEVELS)).toBe('minor');
+    // Landed turns are never added up from one run to the next.
+    expect(day([...one!, ...one!])).toBe(before);
+    expect(day([false, false, true, true, false, false])).toBe(before);
+    expect(day([...one!, ...one!, ...one!])).toBe(before);
+  });
+
   it('counts several successful runs in a day once', () => {
     const once = succeed(start, '2026-06-15');
     expect(succeed(once, '2026-06-15')).toBe(once);

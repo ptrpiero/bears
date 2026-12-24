@@ -13,7 +13,8 @@ describe('the Voice key', () => {
   it('is named like the other keys and starts unanswered', () => {
     expect(VOICE_KEY).toBe('ear-training-intervalli:voice');
     expect(loadVoice(memory())).toEqual({
-      rangeAnswered: false, practiceDays: [], easyNote: null, hold: { level: 4, successDays: [], stayedOn: null },
+      rangeAnswered: false, practiceDays: [], easyNote: null,
+      hold: { level: 4, successDays: [], stayedOn: null }, arpeggio: { level: 'major', successDays: [], stayedOn: null },
     });
   });
 
@@ -36,6 +37,15 @@ describe('the Voice key', () => {
     const data = { ...emptyVoiceData(), easyNote: 57, hold: { level: 7 as const, successDays: ['2026-06-15'], stayedOn: '2026-06-14' } };
     saveVoice(data, storage);
     expect(loadVoice(storage)).toEqual(data);
+  });
+
+  it('keeps the level of Arpeggios, and starts data saved before there were levels at major', () => {
+    const storage = memory();
+    const data = { ...emptyVoiceData(), arpeggio: { level: 'minor' as const, successDays: [], stayedOn: '2026-06-14' } };
+    saveVoice(data, storage);
+    expect(loadVoice(storage)).toEqual(data);
+    expect(loadVoice(memory(stored({ rangeAnswered: true }))).arpeggio).toEqual({ level: 'major', successDays: [], stayedOn: null });
+    expect(loadVoice(memory(stored({ arpeggio: { level: 'blues', successDays: ['2026-06-15'] } }))).arpeggio.level).toBe('major');
   });
 
   it.each([57.5, '57', null, -1, 128])('reads the easy note %j as none chosen', (easyNote) => {
