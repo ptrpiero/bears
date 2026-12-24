@@ -195,6 +195,36 @@ describe('the exercise flow', () => {
     expect(p.flow).toMatchObject({ phase: 'ending', heard: true, sung: [false, true, false] });
   });
 
+  it('goes on for three more turns, only from the last result, and remembers the first three', () => {
+    const p = player();
+    p.start();
+    p.sing(60);
+    const more = () => p.send({ type: 'more', now: p.now });
+    more();
+    expect(p.flow).toMatchObject({ phase: 'result', turn: 0 });
+    p.next();
+    p.next();
+    p.sing(60);
+    more();
+    expect(p.flow).toMatchObject({ phase: 'listen', turn: 3, tries: 0, landed: [true, false, true, false, false, false], sung: [true, false, true, false, false, false] });
+    p.sing(60);
+    p.next();
+    p.next();
+    p.next();
+    expect(p.flow).toMatchObject({ phase: 'ending', landed: [true, false, true, true, false, false] });
+  });
+
+  it('lets the rules judge a try by its turn', () => {
+    const turns: number[] = [];
+    const byTurn: TurnRules<number> = { ...rules, judge: (samples, { turn }) => { turns.push(turn); return rules.judge(samples, initialFlow()); } };
+    let flow: Flow<number> = { ...initialFlow<number>(), phase: 'sing', turn: 1 };
+    for (let time = 5000; flow.phase === 'sing'; time += FRAME) {
+      flow = step(flow, { type: 'frame', sample: { time, midi: 60 } }, byTurn);
+      flow = step(flow, { type: 'tick', now: time }, byTurn);
+    }
+    expect(turns).toEqual([1]);
+  });
+
   it('goes back to Ready with the turn kept when it is broken off, and starts over from the ending', () => {
     const p = player();
     p.start();

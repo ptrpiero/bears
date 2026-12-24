@@ -13,7 +13,7 @@ import { stopAll, unlockAudio, type ScheduleResult } from '../../../core/audio/e
 import { useFrameHandler, useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { frequencyToSample } from '../../../core/singing/logic/attempt';
 import type { MicStatus } from '../../../core/singing/logic/mic';
-import { initialFlow, step, TURNS, type Flow, type FlowEvent, type Phase, type TurnRules } from '../logic/flow';
+import { initialFlow, isLastTurn, step, type Flow, type FlowEvent, type Phase, type TurnRules } from '../logic/flow';
 
 const TICK_MS = 50;
 
@@ -41,6 +41,8 @@ export interface ExerciseFlow<V> {
   retry: () => void;
   /** Next, or Skip. */
   next: () => void;
+  /** From the last result, as many turns again. */
+  more: () => void;
   /** From the ending back to Ready. */
   again: () => void;
 }
@@ -114,7 +116,7 @@ export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
   useEffect(() => silence, [silence]);
 
   /** Runs `event` now, or as soon as the microphone is granted. */
-  function withMic(event: 'start' | 'retry' | 'next'): void {
+  function withMic(event: 'start' | 'retry' | 'next' | 'more'): void {
     void unlockAudio();
     setAudioError(false);
     const go = () => send({ type: event, now: performance.now() });
@@ -129,7 +131,8 @@ export function useExerciseFlow<V>(exercise: Exercise<V>): ExerciseFlow<V> {
     start: () => withMic('start'),
     retry: () => withMic('retry'),
     // The ending needs no microphone.
-    next: () => (flow.turn + 1 < TURNS ? withMic('next') : send({ type: 'next', now: performance.now() })),
+    next: () => (isLastTurn(flow) ? send({ type: 'next', now: performance.now() }) : withMic('next')),
+    more: () => withMic('more'),
     again: () => send({ type: 'again' }),
   };
 }

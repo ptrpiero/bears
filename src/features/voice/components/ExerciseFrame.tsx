@@ -43,6 +43,8 @@ export default function ExerciseFrame({ palette, title, titleRef, task, help, ph
   actions: ReactNode;
 }) {
   const { t } = useI18n();
+  /** After Higher the marks start again. */
+  const n = (turn % TURNS) + 1;
   const band = phase === 'listen' || phase === 'breathe' || phase === 'sing' ? BANDS[phase] : null;
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] short-landscape:grid-rows-[auto_1fr] short-landscape:gap-x-6 short-landscape:max-[40rem]:grid-cols-[13.5rem_minmax(0,1fr)] short-landscape:max-[40rem]:gap-x-4">
@@ -50,7 +52,7 @@ export default function ExerciseFrame({ palette, title, titleRef, task, help, ph
         <ExerciseTopRow
           palette={palette}
           onHome={onHome}
-          set={phase === 'ready' ? null : { question: turn + 1, total: TURNS, label: t('placement.voice.progress', { n: turn + 1, total: TURNS }) }}
+          set={phase === 'ready' ? null : { question: n, total: TURNS, label: t('placement.voice.progress', { n, total: TURNS }) }}
           action={action}
         />
         <div className="flex items-center gap-2">
