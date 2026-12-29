@@ -82,11 +82,15 @@ One go through what a step asks: a breath in and out, or a Listen and the singin
 _Avoid_: round, turn (that is for the exercises)
 
 **Exercise**:
-In Voice, Hold a note or Arpeggios: three turns and an ending. Arpeggios can go on for three more, a little higher.
+In Voice, one thing to sing, such as Hold a note, Scale or Arpeggios: three turns and an ending. All but Hold a note sing a pattern, and can go on for three more turns, a little higher.
 _Avoid_: technique, round (Voice has none)
 
+**Pattern**:
+The notes a turn asks for one after the other in one breath, written as degrees from its 1: the scale is 1 2 3 4 5 4 3 2 1.
+_Avoid_: melody (that is for Degrees), phrase
+
 **Turn**:
-One note or one arpeggio of an exercise, first heard and then sung ("Arpeggio 1 of 3").
+One note or one pattern of an exercise, first heard and then sung ("Arpeggio 1 of 3").
 _Avoid_: round, set
 
 **Try**:
@@ -94,7 +98,7 @@ One go at a turn. "Try again" is a new try at the same turn.
 _Avoid_: attempt
 
 **Landed**:
-Said of a turn sung as asked: every note of the arpeggio in tune, or the note held steady to its goal.
+Said of a turn sung as asked: every note of the pattern in tune, or the note held steady to its goal.
 _Avoid_: correct, passed
 
 **Goal**:

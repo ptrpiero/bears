@@ -25,7 +25,7 @@ export default {
     ],
     voice: [
       "Calienta y entrena la voz",
-      "Sigue un calentamiento guiado de pocos minutos, de la respiración a una escala de cinco notas. Después, prueba dos ejercicios breves, Nota sostenida y Arpegios, y mira tu voz dibujada sobre las notas. Todo queda dentro de tu registro vocal.",
+      "Sigue un calentamiento guiado de pocos minutos, de la respiración a una escala de cinco notas. Después, prueba ejercicios breves como Nota sostenida, Escala y Arpegios, y mira tu voz dibujada sobre las notas. Todo queda dentro de tu registro vocal.",
     ],
     progress: [
       "Practica a tu ritmo",

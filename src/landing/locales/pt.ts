@@ -25,7 +25,7 @@ export default {
     ],
     voice: [
       "Aqueça e treine a voz",
-      "Siga um aquecimento guiado de poucos minutos, da respiração a uma escala de cinco notas. Depois, faça dois exercícios curtos, Nota sustentada e Arpejos, e veja sua voz desenhada sobre as notas. Tudo fica dentro da sua extensão vocal.",
+      "Siga um aquecimento guiado de poucos minutos, da respiração a uma escala de cinco notas. Depois, faça exercícios curtos como Nota sustentada, Escala e Arpejos, e veja sua voz desenhada sobre as notas. Tudo fica dentro da sua extensão vocal.",
     ],
     progress: [
       "Pratique no seu ritmo",
