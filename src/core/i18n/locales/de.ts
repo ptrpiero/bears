@@ -450,7 +450,7 @@ const dictionary: Dictionary = {
   'voice.hold.tryGoal': '{n} s probieren',
   'voice.scale.title': 'Tonleiter',
   'voice.scale.tile': 'Auf und ab',
-  'voice.scale.help': 'So lernst du, Schritt für Schritt sauber zu singen. Sing leise, die Oktave ist egal.',
+  'voice.scale.help': 'So lernst du, sauber von Ton zu Ton zu singen. Sing leise, die Oktave ist egal.',
   'voice.scale.progress': 'Tonleiter {n} von {total}',
   'voice.scale.notes': 'Tonleiter {degrees} ab {note}.',
   'voice.scale.done.one': '{n} Tonleiter',

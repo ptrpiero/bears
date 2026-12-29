@@ -451,7 +451,7 @@ const dictionary: Dictionary = {
   'voice.hold.offer': 'On essaie {n} secondes\u202f?',
   'voice.hold.tryGoal': 'Essayer {n} s',
   'voice.scale.title': 'Gamme',
-  'voice.scale.tile': 'Monter et descendre',
+  'voice.scale.tile': 'Aller et retour',
   'voice.scale.help': 'Pour apprendre à chanter juste de note en note. Chante doucement, à l’octave de ton choix.',
   'voice.scale.progress': 'Gamme {n} sur {total}',
   'voice.scale.notes': 'Gamme {degrees} à partir de {note}.',

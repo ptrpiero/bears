@@ -451,7 +451,7 @@ const dictionary: Dictionary = {
   'voice.hold.tryGoal': 'Tentar {n} s',
   'voice.scale.title': 'Escala',
   'voice.scale.tile': 'Subir e descer',
-  'voice.scale.help': 'Treina a voz para subir e descer afinada, passo a passo. Cante baixinho, em qualquer oitava.',
+  'voice.scale.help': 'Treina a voz para subir e descer afinada, nota a nota. Cante baixinho, em qualquer oitava.',
   'voice.scale.progress': 'Escala {n} de {total}',
   'voice.scale.notes': 'Escala {degrees} a partir de {note}.',
   'voice.scale.done.one': '{n} escala',
