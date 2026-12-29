@@ -167,10 +167,10 @@ describe('minor, the second level of Arpeggios', () => {
     expect(writeDegree(language, 'b3')).toBe(language === 'it' ? '♭III' : '♭3');
   });
 
-  it.each([['sharp', 'D♯3', 'D sharp 3'], ['flat', 'E♭3', 'E flat 3']] as const)('names its lowest note spelled %s', async (accidentals, visible, spoken) => {
-    await openArpeggios(arpeggio('minor'), { accidentals, measuredRange: { low: 47, high: 67 } });
-    const picture = screen.getByRole('img', { name: new RegExp(`${spoken}\\.$`) });
-    expect(within(picture).getByText(visible)).toBeInTheDocument();
+  it('names an altered lowest note, written and in words', async () => {
+    await openArpeggios(arpeggio('minor'), { measuredRange: { low: 47, high: 67 } });
+    const picture = screen.getByRole('img', { name: /E flat 3\.$/ });
+    expect(within(picture).getByText('E♭3')).toBeInTheDocument();
   });
 });
 

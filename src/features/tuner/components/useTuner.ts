@@ -202,7 +202,7 @@ export function useTuner(volume: number, active: boolean) {
     if (live.current) live.current.textContent = '';
   }, [language]);
 
-  // Microphone off: back to the empty display. Also repaints after a change of language or spelling.
+  // Microphone off: back to the empty display. Also repaints after a change of language.
   useEffect(() => {
     if (!listening) {
       clearReference();

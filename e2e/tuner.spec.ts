@@ -70,7 +70,7 @@ test('tuner: a denied microphone shows a message', async ({ page, seed, voice })
 
 test('tuner: reduced motion dims the idle example and leaves a stale altered note at full opacity', async ({ page, seed, voice }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await seed({ settings: { accidentals: 'flat' } });
+  await seed();
   await page.goto('/');
   const h = home(page);
   await h.tab(en['pager.tuner']).click();
@@ -88,8 +88,8 @@ test('tuner: reduced motion dims the idle example and leaves a stale altered not
   const midi = 70;
   await voice.sing(midiToFrequency(midi));
   const live = h.tuner.locator('[aria-live="polite"]');
-  await expect(live).toHaveText(`${spokenNoteName(midi, 'en', 'flat')}, ${en['tuner.in']}`);
-  const readout = h.tuner.getByText(noteName(midi, 'en', 'flat').slice(0, -1), { exact: true }).locator('..');
+  await expect(live).toHaveText(`${spokenNoteName(midi, 'en')}, ${en['tuner.in']}`);
+  const readout = h.tuner.getByText(noteName(midi, 'en').slice(0, -1), { exact: true }).locator('..');
   await voice.silence();
   await expect(h.tuner.getByRole('region', { name: en['pager.tuner'] })).toHaveAttribute('data-status', 'stale', { timeout: TUNER_HOLD_MS + 5000 });
   await expect(readout).toHaveCSS('opacity', '1');

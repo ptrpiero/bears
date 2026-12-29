@@ -1,6 +1,6 @@
 import { chordQuality } from '../features/functional/logic/chords';
 import { degreeAccidental, type DegreeId, type Mode } from '../core/music/logic/degrees';
-import { spokenNoteName as formatSpokenNoteName, type AccidentalPreference } from '../core/i18n/format';
+import { spokenNoteName as formatSpokenNoteName } from '../core/i18n/format';
 import { createT } from '../core/i18n/translations';
 import { DICTIONARIES } from './dictionaries';
 
@@ -10,8 +10,8 @@ export const en = DICTIONARIES.en;
 /** English translation function: `t(key, params)` and `t.plural(base, n)`, as in the app. */
 export const t = createT('en');
 
-export function spokenNoteName(midi: number, accidentals?: AccidentalPreference): string {
-  return formatSpokenNoteName(midi, 'en', accidentals);
+export function spokenNoteName(midi: number): string {
+  return formatSpokenNoteName(midi, 'en');
 }
 
 /** How a screen reader says a degree: "5", "flat 3" for `b3`, "sharp 4" for `#4`; the ♭ and ♯ glyphs are for the eyes only. */
