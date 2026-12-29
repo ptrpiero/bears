@@ -120,8 +120,9 @@ A polyphonic 88-key keyboard (A0–C8) that scrolls horizontally and opens on mi
 ([`src/features/piano/`](../src/features/piano/)). Notes last as long as the key is held, with a minimum length for
 short taps, and use the volume and timbre from Settings. Above the keys a card names the notes played and, with two keys,
 the interval between them and its semitones; a small drawing of the whole keyboard marks the part in view. After an
-exercise the *Last question* chip replays it with its keys highlighted. On desktop
-the computer keyboard plays too (A S D F G H J K, black keys W E T Y U). The timbre is synthesized: see the header of
+exercise the *Last question* chip replays it with its keys highlighted. The keys themselves show no names. On desktop the
+computer keyboard plays too (A S D F G H J K, black keys W E T Y U), from the C with a small mark, which Z and X move by an
+octave; a touch screen shows the mark once a computer keyboard is used. The timbre is synthesized: see the header of
 [`shared/audio/piano.ts`](../src/shared/audio/piano.ts).
 
 ## Tuner
