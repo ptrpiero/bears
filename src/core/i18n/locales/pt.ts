@@ -137,8 +137,8 @@ const dictionary: Dictionary = {
   'piano.replayLast': 'Repetir a última pergunta: {name}',
   'piano.lastQuestion': 'Última pergunta',
   'piano.more': 'Arraste o miniteclado',
-  'piano.view': 'Teclas à vista',
-  'piano.viewRange': '{low} a {high}',
+  'piano.view': 'Teclas visíveis',
+  'piano.viewRange': 'De {low} a {high}',
   'piano.empty': 'Toque uma tecla, ou duas para um intervalo',
 
   'exercise.stats': 'Estatísticas da sessão',

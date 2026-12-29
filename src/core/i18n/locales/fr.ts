@@ -138,7 +138,7 @@ const dictionary: Dictionary = {
   'piano.lastQuestion': 'Dernière question',
   'piano.more': 'Fais glisser le mini-clavier',
   'piano.view': 'Touches visibles',
-  'piano.viewRange': '{low} à {high}',
+  'piano.viewRange': 'De {low} à {high}',
   'piano.empty': 'Joue une touche, ou deux pour un intervalle',
 
   'exercise.stats': 'Statistiques de la séance',
