@@ -426,7 +426,7 @@ const dictionary: Dictionary = {
   'voice.breatheOut': 'Expire',
   'voice.takeTime': 'Sem pressa',
   'voice.hold.title': 'Nota sustentada',
-  'voice.hold.tile': 'Estável e confortável',
+  'voice.hold.tile': 'Estável e leve',
   'voice.hold.task': 'Uma nota confortável no “u”.',
   'voice.hold.help': 'Treina o fôlego e a afinação. Cante baixinho, em qualquer oitava.',
   'voice.hold.notes': 'Uma nota, {note}, para segurar por {goal} segundos.',
