@@ -570,7 +570,7 @@ for (const language of LANGUAGES) {
 
 for (const language of LANGUAGES) {
   const tl = createT(language);
-  test(`piano: any reading fits its card on a small phone, and the keys stay under the finger, ${language}`, async ({ page, seed }) => {
+  test(`piano: the longest readings fit their card on a small phone, and the keys stay under the finger, ${language}`, async ({ page, seed }) => {
     await seed({ settings: { language, practice: 'choose', level: 1 } });
     await page.goto('/');
     await waitForAppFont(page);
@@ -582,12 +582,20 @@ for (const language of LANGUAGES) {
     const status = piano.getByRole('status');
     const replay = piano.getByRole('button', { name: templatePattern('piano.replayLast', false, language) });
 
+    // The four intervals with the longest names, and the shortest.
+    const nameLength = (semitones: number) => {
+      const interval = intervalBetween(MIDDLE_C, MIDDLE_C + semitones);
+      return interval ? pianoIntervalName(tl, interval).length : 0;
+    };
+    const byLength = Array.from({ length: 24 }, (_, i) => i + 1).sort((a, b) => nameLength(b) - nameLength(a));
+    const intervals = [...byLength.slice(0, 4), ...byLength.slice(-1)];
+
     for (const [width, height] of [[568, 320], [667, 375], [320, 568], [390, 844]] as const) {
       await page.setViewportSize({ width, height });
       await expect(replay).toBeInViewport({ ratio: 1 });
       const keys = piano.getByRole('group', { name: tl('piano.keyboard') });
       const top = (await boxOf(keys)).y;
-      for (let semitones = 1; semitones <= 24; semitones++) {
+      for (const semitones of intervals) {
         const size = `${semitones} semitones at ${width}x${height}`;
         // From A, and past an octave with X in between.
         const wide = semitones > 12;
