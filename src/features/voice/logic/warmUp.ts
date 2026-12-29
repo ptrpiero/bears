@@ -1,6 +1,7 @@
 /**
- * The warm-up: its steps as data (`WARM_UP_STEPS`), the notes they ask of a range (`warmUpPlan`), and its clock, a pure
- * state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing here is graded.
+ * The warm-up: its steps as data (`warmUpSteps`, with or without the glides), the notes they ask of a range (`warmUpPlan`),
+ * and its clock, a pure state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing
+ * here is graded.
  *
  * A step is a list of cycles and a cycle a list of cues, each with its length: one breath in and out, or a Listen and the
  * player's turn on the same notes or the same glide, with a rest where one is needed. The cues follow one another by
@@ -94,8 +95,8 @@ function fifth(range: NoteRange, up: number, ms: number): Glide {
   return { low, high: low + PATTERN_SPAN, ms };
 }
 
-/** The steps in order. A new one needs only its place here and its words (`voice.warmUp.*`), its icon (`components/stepIcons.ts`) and its picture (`components/WarmUp.tsx`). */
-export const WARM_UP_STEPS: readonly StepRules[] = [
+/** Every step in order; `warmUpSteps` gives the ones to show. A new one needs only its place here and its words (`voice.warmUp.*`), its icon (`components/stepIcons.ts`) and its picture (`components/WarmUp.tsx`). */
+const STEPS: readonly StepRules[] = [
   {
     id: 'breathe',
     ms: 30_000,
@@ -142,12 +143,22 @@ function scaleNotes(root: number): TimedNote[] {
   }));
 }
 
-/** Whole minutes of the warm-up, as the player reads them. */
-export const WARM_UP_MINUTES = Math.round(WARM_UP_STEPS.reduce((sum, { ms }) => sum + ms, 0) / 60_000);
+/** The steps shown only with the glides on. */
+const GLIDE_STEPS: readonly StepId[] = ['lips', 'siren'];
 
-/** The warm-up for a range: every note is inside its safe range. */
-export function warmUpPlan(range: NoteRange): Step[] {
-  return WARM_UP_STEPS.map(({ cycles, ...step }) => ({ ...step, cycles: cycles(range) }));
+/** The steps of the warm-up. Which of the two a build shows is decided in `app/shownSteps.ts`. */
+export function warmUpSteps(glides: boolean): readonly StepRules[] {
+  return glides ? STEPS : STEPS.filter(({ id }) => !GLIDE_STEPS.includes(id));
+}
+
+/** Whole minutes of these steps, as the player reads them. */
+export function warmUpMinutes(steps: readonly { ms: number }[]): number {
+  return Math.round(steps.reduce((sum, { ms }) => sum + ms, 0) / 60_000);
+}
+
+/** The steps for a range: every note is inside its safe range. */
+export function warmUpPlan(steps: readonly StepRules[], range: NoteRange): Step[] {
+  return steps.map(({ cycles, ...step }) => ({ ...step, cycles: cycles(range) }));
 }
 
 export interface WarmUp {

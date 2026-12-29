@@ -183,6 +183,8 @@ export default defineConfig({
           environment: 'happy-dom',
           include: ['src/**/*.test.tsx'],
           setupFiles: ['src/test/setup.ts'],
+          // The default build, whatever a local `.env` file says: a test turns the glides on with `vi.stubEnv`.
+          env: { VITE_VOICE_GLIDES: '' },
         },
       },
     ],
