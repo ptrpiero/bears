@@ -452,6 +452,25 @@ test('piano: the overview moves the view with a mouse and with the keyboard @lay
   await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
 });
 
+test('piano: Tab goes from the overview into the keys it shows, without scrolling them away', async ({ page, seed }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const slider = overview(page);
+  await slider.focus();
+  await page.keyboard.press('End');
+  await expect.poll(async () => Number(await slider.getAttribute('aria-valuenow'))).toBe(Number(await slider.getAttribute('aria-valuemax')));
+  const shown = await slider.getAttribute('aria-valuetext');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const focused = page.locator(':focus');
+  // A key counts as in view from half of its width.
+  await expect(focused).toBeInViewport({ ratio: 0.5 });
+  expect(t('piano.viewRange', { low: await focused.getAttribute('aria-label') ?? '', high: spokenNoteName(LAST_KEY, 'en') })).toBe(shown);
+  await expect(slider).toHaveAttribute('aria-valuetext', shown ?? '');
+});
+
 test('piano: the overview says which keys are in view', async ({ page, seed }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seed();

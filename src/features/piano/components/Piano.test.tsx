@@ -471,4 +471,28 @@ describe('piano overview', () => {
     fireEvent.keyDown(window, { key: 'a', code: 'KeyA' });
     expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
   });
+
+  it('left with the keyboard, it hands the focus to the first key it shows, and to the last key used while that is in view', async () => {
+    renderPiano();
+    const user = userEvent.setup();
+    const pianoKey = (midi: number) => screen.getByRole('button', { name: spokenNoteName(midi) });
+    layOut();
+    const intoKeys = async () => {
+      await user.tab();
+      expect(screen.getByRole('button', { name: en['piano.octaveUp'] })).toHaveFocus();
+      await user.tab();
+    };
+    act(() => overview().focus());
+    fireEvent.keyDown(overview(), { key: 'ArrowLeft', code: 'ArrowLeft' });
+    await intoKeys();
+    expect(pianoKey(MIDDLE_C)).toHaveFocus();
+    act(() => overview().focus());
+    fireEvent.keyDown(overview(), { key: 'End', code: 'End' });
+    await intoKeys();
+    // Seven more white keys fit after the first one: C7 to C8.
+    expect(pianoKey(LAST_KEY - 12)).toHaveFocus();
+    // The reference C is where it was.
+    await user.keyboard('[KeyA]');
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
+  });
 });

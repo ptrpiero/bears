@@ -15,7 +15,11 @@ const BARS = WHITE_KEYS.map(({ midi }, i) => {
  *
  * The scroll position of `boardRef` is the only state: the mark and the value follow it through refs, without rendering.
  */
-export default function KeysInView({ boardRef }: { boardRef: RefObject<HTMLDivElement | null> }) {
+export default function KeysInView({ boardRef, onLeave }: {
+  boardRef: RefObject<HTMLDivElement | null>;
+  /** The slider loses the focus. */
+  onLeave: () => void;
+}) {
   const { t, spokenNoteName } = useI18n();
   const sliderRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLSpanElement>(null);
@@ -101,13 +105,14 @@ export default function KeysInView({ boardRef }: { boardRef: RefObject<HTMLDivEl
       onPointerCancel={pointerEnd}
       onLostPointerCapture={pointerEnd}
       onKeyDown={keyDown}
+      onBlur={onLeave}
       className="relative h-11 min-w-0 flex-1 cursor-grab touch-none select-none rounded-lg active:cursor-grabbing [-webkit-touch-callout:none]"
     >
       <span
         ref={windowRef}
         className="absolute inset-y-0.75 rounded-lg border border-accent-strong bg-accent-soft forced-colors:border-2 forced-colors:border-[Highlight]"
       />
-      <svg aria-hidden="true" viewBox={`0 0 ${WHITE_KEYS.length * 10} 22`} preserveAspectRatio="none" className="absolute inset-x-0 bottom-1.75 h-5.5 w-full text-muted/45">
+      <svg aria-hidden="true" viewBox={`0 0 ${WHITE_KEYS.length * 10} 22`} preserveAspectRatio="none" className="absolute inset-x-0 bottom-1.75 h-5.5 w-full text-muted/75 forced-colors:text-[CanvasText]">
         <path d={BARS} fill="currentColor" />
       </svg>
     </div>

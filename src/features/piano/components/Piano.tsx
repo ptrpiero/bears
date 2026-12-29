@@ -10,7 +10,7 @@ import {
 import type { Settings } from '../../../core/settings/logic/settings';
 import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
-import { WHITE_KEYS } from '../logic/view';
+import { keysInView, WHITE_KEYS } from '../logic/view';
 import KeysInView from './KeysInView';
 import PianoKey from './PianoKey';
 
@@ -187,6 +187,12 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     keyRefs.current.get(midi)?.focus();
   }, []);
 
+  /** Tab goes from the overview to the keys it shows: the last key used while it is in view, else the first one there. */
+  const keepTabStopInView = useCallback(() => {
+    const view = boardRef.current && keysInView(boardRef.current);
+    if (view) setFocusKey((midi) => (midi >= view.low && midi <= view.high ? midi : view.low));
+  }, []);
+
   const moveOctave = useCallback((direction: -1 | 1) => {
     const next = shiftBaseC(baseC, direction);
     if (next === baseC) return;
@@ -305,7 +311,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
           >
             <ArrowLeftIcon />
           </button>
-          <KeysInView boardRef={boardRef} />
+          <KeysInView boardRef={boardRef} onLeave={keepTabStopInView} />
           <button
             type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveUp')} aria-keyshortcuts="X"
             aria-disabled={baseC === HIGHEST_BASE_C} onClick={() => moveOctave(1)}
