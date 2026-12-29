@@ -1,0 +1,68 @@
+name: Close issues on merge to develop
+
+on:
+  pull_request_target:
+    branches: [develop]
+    types: [closed]
+
+permissions:
+  issues: write
+
+jobs:
+  close-issues:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      # Runs from main, including for forks. Never check out PR code or interpolate the body into the script.
+      - name: Close issues named in the merged PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          pr = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["pull_request"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          body = pr["body"] or ""
+
+          # Accept explicit directives on their own lines, including Markdown list items.
+          # Ignore examples in code fences, comments, blockquotes and indented code.
+          body = re.sub(r"<!--.*?(?:-->|\Z)", "", body, flags=re.S)
+          directive = re.compile(
+              r" {0,3}(?:[-*+] +)?(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):? +#([1-9][0-9]{0,9})[.!]? *",
+              re.I,
+          )
+          issues = set()
+          fence = None
+          for line in body.splitlines():
+              if fence:
+                  if re.fullmatch(r" {0,3}" + fence + fence[0] + r"*\s*", line):
+                      fence = None
+              elif opening := re.match(r" {0,3}(```+|~~~+)", line):
+                  fence = opening[1]
+              elif match := directive.fullmatch(line):
+                  issues.add(int(match[1]))
+
+          failed = []
+          for number in sorted(issues):
+              endpoint = f"repos/{repo}/issues/{number}"
+              try:
+                  issue = json.loads(subprocess.check_output(["gh", "api", endpoint]))
+                  # The issues API also returns PRs and can redirect transferred issues.
+                  if "pull_request" in issue or issue["state"] != "open":
+                      continue
+                  if issue["url"] != f"https://api.github.com/{endpoint}":
+                      continue
+                  subprocess.run([
+                      "gh", "api", endpoint, "--method", "PATCH", "--silent",
+                      "-f", "state=closed", "-f", "state_reason=completed",
+                  ], check=True)
+                  print(f"Closed #{number} via PR #{pr['number']}")
+              except subprocess.CalledProcessError:
+                  failed.append(number)
+          if failed:
+              raise SystemExit(f"Could not process issues {failed}")
