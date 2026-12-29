@@ -5,9 +5,8 @@ import { VOICE_RANGES } from '../src/core/music/logic/voices';
 import { emptyVoiceData, HOLD_GOALS, VOICE_PARTS, type VoiceData, type VoicePart } from '../src/features/voice/logic/data';
 import { ARPEGGIOS } from '../src/features/voice/logic/arpeggio';
 import { TURNS } from '../src/features/voice/logic/flow';
-import { glideAt } from '../src/features/voice/logic/glide';
 import { arpeggioRoot, holdNote } from '../src/features/voice/logic/notes';
-import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../src/features/voice/logic/warmUp';
+import { warmUpMinutes } from '../src/features/voice/logic/warmUp';
 import { saveVoice } from '../src/features/voice/storage';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import { dayKey } from '../src/shared/logic/days';
@@ -15,7 +14,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
 import { bringToForeground, en, expectNoHorizontalOverflow, expectNotCovered, sendToBackground, t, templatePattern, waitForAppFont } from './helpers';
 import { home } from './pages/home';
-import { announced, cueTimeout, exerciseTile, openVoice, PHASE_TIMEOUT, says, singArpeggio, stepTimeout, warmUpStep } from './pages/voice';
+import { announced, cueTimeout, exerciseTile, openVoice, PHASE_TIMEOUT, says, singArpeggio, stepTimeout, WARM_UP } from './pages/voice';
 
 /** A tenor who answered the range question. */
 const TENOR = { settings: { voices: ['T' as const], voiceSet: true }, voice: { rangeAnswered: true } };
@@ -214,7 +213,7 @@ test('a call during a warm-up without the microphone pauses it: a guide cut shor
   await voice.deny();
   await h.voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
   await button(en['voice.warmUp.noMic']).click();
-  for (let i = 0; i < WARM_UP_STEPS.findIndex(({ id }) => id === 'lips'); i++) await button(en['sing.skip']).click();
+  for (let i = 0; i < WARM_UP.findIndex(({ id }) => id === 'scale'); i++) await button(en['sing.skip']).click();
   await expect(says(page, en['voice.listen'])).toBeVisible();
   await voice.interrupt();
   await expect(says(page, en['voice.paused'])).toBeVisible();
@@ -322,32 +321,6 @@ test('a warm-up runs by itself, hears a real voice and counts for the day, with 
   await button(en['voice.hold.title']).click();
   await expect(title(en['voice.hold.title'])).toBeFocused();
   await expect(button(en['start.begin'])).toBeVisible();
-});
-
-test('the lip trill keeps its pace by itself, and a siren sung with a real voice is a smooth glide', async ({ page, seed, voice }) => {
-  test.setTimeout(90_000);
-  await seed(TENOR);
-  await page.goto('/');
-  await openVoice(page);
-  const skip = page.getByRole('button', { name: en['sing.skip'], exact: true });
-  await home(page).voice.getByRole('button', { name: en['start.begin'], exact: true }).click();
-  await skip.click();
-  await skip.click();
-  await expect(says(page, en['voice.warmUp.lips.soft'])).toBeVisible(cueTimeout('lips'));
-  const picture = page.getByRole('img', { name: templatePattern('voice.warmUp.glide', false) });
-  const moving = () => picture.evaluate((el) => el.getAnimations({ subtree: true }).length);
-  expect(await moving()).toBeGreaterThan(0);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await moving()).toBe(0);
-
-  await skip.click();
-  await expect(says(page, en['voice.listen'])).toBeVisible();
-  await expect(says(page, en['voice.turn'])).toBeVisible(cueTimeout('siren'));
-  const glide = warmUpStep('siren').cycles[0]!.find(({ kind }) => kind === 'sing')!.glide!;
-  await voice.glide(Array.from({ length: 81 }, (_, i) => midiToFrequency(glideAt(glide, (glide.ms * i) / 80))), glide.ms);
-  await expect(says(page, en['voice.warmUp.smooth'])).toBeVisible(cueTimeout('siren'));
-  await voice.silence();
-  await expect(says(page, en['voice.listen'])).toBeVisible();
 });
 
 for (const [from, answered] of [['its card', true], ['the range question', false]] as const) {
@@ -579,12 +552,12 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         const button = (name: string) => page.getByRole('button', { name, exact: true });
         const title = (name: string) => page.getByRole('heading', { name, exact: true });
         const start = card.getByRole('button', { name: tl('start.begin'), exact: true });
-        for (const part of [start, title(tl('voice.warmUp')), card.getByText(tl('voice.warmUp.minutes', { n: WARM_UP_MINUTES })), card.getByText(tl('voice.rest')), ...(await card.getByRole('listitem').all())]) {
+        for (const part of [start, title(tl('voice.warmUp')), card.getByText(tl('voice.warmUp.minutes', { n: warmUpMinutes(WARM_UP) })), card.getByText(tl('voice.rest')), ...(await card.getByRole('listitem').all())]) {
           await expect(part).toBeInViewport({ ratio: 1 });
           await expectNotCovered(part);
         }
         // The names of the steps stay apart.
-        const names = await Promise.all(WARM_UP_STEPS.map(({ id }) => card.getByText(tl(`voice.warmUp.${id}`), { exact: true }).boundingBox()));
+        const names = await Promise.all(WARM_UP.map(({ id }) => card.getByText(tl(`voice.warmUp.${id}`), { exact: true }).boundingBox()));
         for (let i = 1; i < names.length; i++) expect(names[i]!.x - (names[i - 1]!.x + names[i - 1]!.width)).toBeGreaterThanOrEqual(4);
         await expectNoHorizontalOverflow(page);
         expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -593,22 +566,12 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await start.click();
         await expectFits(page, button(tl('sing.retry')), button(tl('voice.warmUp.noMic')), page.getByText(tl('sing.micDenied')));
         await button(tl('voice.warmUp.noMic')).click();
-        for (const [i, { id }] of WARM_UP_STEPS.entries()) {
-          const marks = page.getByRole('img', { name: tl('voice.warmUp.progress', { n: i + 1, total: WARM_UP_STEPS.length }) });
+        for (const [i, { id }] of WARM_UP.entries()) {
+          const marks = page.getByRole('img', { name: tl('voice.warmUp.progress', { n: i + 1, total: WARM_UP.length }) });
           const skip = button(tl('sing.skip'));
           await expectFits(page, title(tl(`voice.warmUp.${id}`)), page.getByText(tl(`voice.warmUp.${id}.task`)), marks, skip, button(tl('voice.pause')));
           const [marksBox, skipBox] = [(await marks.boundingBox())!, (await skip.boundingBox())!];
           expect(marksBox.x + marksBox.width).toBeLessThanOrEqual(skipBox.x);
-          if (height > width && (id === 'lips' || id === 'siren')) {
-            // One line, so that the card under it stays where it was.
-            const lines = await page.getByText(tl(`voice.warmUp.${id}.task`)).evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight));
-            expect(Math.round(lines), `${id}: ${tl(`voice.warmUp.${id}.task`)}`).toBe(1);
-          }
-          if (id === 'lips') {
-            const soft = says(page, tl('voice.warmUp.lips.soft'));
-            await expect(soft).toBeVisible(cueTimeout('lips'));
-            await expectFits(page, soft, says(page, tl('voice.turn')));
-          }
           if (i === 0) {
             await button(tl('voice.pause')).click();
             await expectFits(page, button(tl('voice.resume')), button(tl('voice.warmUp.end')), says(page, tl('voice.paused')));

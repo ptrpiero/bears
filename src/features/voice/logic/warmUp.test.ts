@@ -3,11 +3,13 @@ import { VOICE_RANGES, VOICES, type NoteRange } from '../../../core/music/logic/
 import { QUIET_AFTER_SOUND_MS } from './flow';
 import { glideNote } from './glide';
 import { safeRange } from './notes';
-import { cueOf, initialWarmUp, progress, QUIET_HINT_MS, stepsDone, stepWarmUp, WARM_UP_MINUTES, WARM_UP_STEPS, warmUpPlan, type WarmUp, type WarmUpEvent } from './warmUp';
+import { cueOf, initialWarmUp, progress, QUIET_HINT_MS, stepsDone, stepWarmUp, warmUpMinutes, warmUpPlan, warmUpSteps, type WarmUp, type WarmUpEvent } from './warmUp';
 
-const TENOR = warmUpPlan(VOICE_RANGES.T);
+const TENOR = warmUpPlan(warmUpSteps(false), VOICE_RANGES.T);
+/** The same with the glides. */
+const GLIDING = warmUpPlan(warmUpSteps(true), VOICE_RANGES.T);
 const FRAME = 50;
-const cycles = (range: NoteRange, id: string) => warmUpPlan(range).find((step) => step.id === id)!.cycles;
+const cycles = (range: NoteRange, id: string) => warmUpPlan(warmUpSteps(true), range).find((step) => step.id === id)!.cycles;
 /** The notes sung in each cycle. */
 const sung = (range: NoteRange, id: string) => cycles(range, id).map((cycle) => cycle.flatMap((cue) => (cue.kind === 'sing' ? cue.notes?.map((n) => n.midi) ?? [] : [])));
 /** The ends of the glide of each cycle. */
@@ -41,12 +43,21 @@ function player(plan = TENOR, { mic = true, soundMs = 100 } = {}) {
 }
 
 describe('the plan of the warm-up', () => {
+  it('leaves the lip trill and the siren out, unless the glides are on', () => {
+    expect(warmUpSteps(false).map(({ id }) => id)).toEqual(['breathe', 'hum', 'scale']);
+    expect(warmUpSteps(true).map(({ id }) => id)).toEqual(['breathe', 'hum', 'lips', 'siren', 'scale']);
+  });
+
   it('has every step as long as it says', () => {
-    expect(WARM_UP_STEPS.map(({ id, ms }) => [id, ms])).toEqual([
+    expect(GLIDING.map(({ id, ms }) => [id, ms])).toEqual([
       ['breathe', 30_000], ['hum', 45_000], ['lips', 45_000], ['siren', 60_000], ['scale', 60_000],
     ]);
-    for (const { ms, cycles } of TENOR) expect(cycles.flat().reduce((sum, cue) => sum + cue.ms, 0)).toBe(ms);
-    expect(WARM_UP_MINUTES).toBe(4);
+    for (const { ms, cycles } of GLIDING) expect(cycles.flat().reduce((sum, cue) => sum + cue.ms, 0)).toBe(ms);
+  });
+
+  it('counts the minutes of the steps it has', () => {
+    expect(warmUpMinutes(TENOR)).toBe(2);
+    expect(warmUpMinutes(GLIDING)).toBe(4);
   });
 
   it('trills up a fifth and back from the start note, a semitone higher each time', () => {
@@ -84,7 +95,7 @@ describe('the plan of the warm-up', () => {
     const ranges = [...VOICES.map((voice) => VOICE_RANGES[voice]), ...Array.from({ length: 30 }, (_, i) => ({ low: 40, high: 47 + i }))];
     for (const range of ranges) {
       const { low, high } = safeRange(range);
-      for (const { cycles } of warmUpPlan(range)) {
+      for (const { cycles } of warmUpPlan(warmUpSteps(true), range)) {
         for (const cycle of cycles) {
           const [listen, sing] = cycle;
           if (listen?.kind !== 'listen') continue;
@@ -103,21 +114,28 @@ describe('the plan of the warm-up', () => {
 });
 
 describe('the clock of the warm-up', () => {
-  it('waits for the microphone, then runs every step to the ending on time', () => {
+  it('waits for the microphone', () => {
     const p = player();
     p.run(5000);
     expect(p.state.phase).toBe('waiting');
+  });
+
+  it.each([
+    ['without the glides', TENOR, ['breathe', 'hum', 'scale'], 135_000],
+    ['with them', GLIDING, ['breathe', 'hum', 'lips', 'siren', 'scale'], 240_000],
+  ])('runs every step to the ending on time, %s', (_, plan, ids, ms) => {
+    const p = player(plan);
     p.start();
     const seen: string[] = [];
     const from = p.now;
     while (p.state.phase === 'running') {
-      const id = TENOR[p.state.step]!.id;
+      const { id } = plan[p.state.step]!;
       if (seen.at(-1) !== id) seen.push(id);
       p.run(FRAME, 52);
     }
-    expect(seen).toEqual(['breathe', 'hum', 'lips', 'siren', 'scale']);
-    expect(p.now - from).toBe(240_000);
-    expect(p.state).toMatchObject({ phase: 'ended', heard: true, done: [true, true, true, true, true] });
+    expect(seen).toEqual(ids);
+    expect(p.now - from).toBe(ms);
+    expect(p.state).toMatchObject({ phase: 'ended', heard: true, done: ids.map(() => true) });
   });
 
   it('counts the seconds of a cue and fills the step', () => {
@@ -206,9 +224,9 @@ describe('the voice in the warm-up', () => {
 describe('the voice in a glide', () => {
   /** On the player's turn of the first glide of a step. */
   function gliding(id: 'lips' | 'siren', mic = true) {
-    const p = player(TENOR, { mic });
+    const p = player(GLIDING, { mic });
     p.start();
-    for (const { id: before } of TENOR) {
+    for (const { id: before } of GLIDING) {
       if (before === id) break;
       p.wait(1);
       p.send({ type: 'skip', now: p.now });
@@ -224,7 +242,7 @@ describe('the voice in a glide', () => {
       expect(p.state.quiet).toBe(false);
       p.run(FRAME);
     }
-    expect(TENOR[p.state.step]!.id).toBe('lips');
+    expect(GLIDING[p.state.step]!.id).toBe('lips');
     p.run(FRAME);
     expect(p.state).toMatchObject({ step: 3, heard: false, done: [false, false, true, false, false] });
   });
@@ -258,9 +276,9 @@ describe('leaving steps out', () => {
     p.run(10_000);
     p.send({ type: 'skip', now: p.now });
     expect(p.state).toMatchObject({ phase: 'running', step: 2, cycle: 0, cue: 0, second: 0 });
-    p.run(165_000);
+    p.run(60_000);
     expect(p.state.phase).toBe('ended');
-    expect(stepsDone(p.state)).toBe(4);
+    expect(stepsDone(p.state)).toBe(2);
   });
 
   it('skipping while paused stays paused, on the next step', () => {

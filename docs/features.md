@@ -96,9 +96,10 @@ note*, then *Arpeggios*, then "All done for today". Nothing is locked, and what 
   range measured there. It is the range of the whole app, and the chip on the Voice home changes it. Every note stays inside
   the *safe range*, two semitones in from each end (less when the range is narrow)
   ([`logic/notes.ts`](../src/features/voice/logic/notes.ts)).
-- **Warm-up.** Four minutes from one tap: Breathe, Hum, Lip trill, Siren and Scale, heard and then sung in turn
-  ([`logic/warmUp.ts`](../src/features/voice/logic/warmUp.ts)). The voice is drawn as a line. The lip trill never depends on
-  being heard. Steps can be skipped, and it also runs without the microphone.
+- **Warm-up.** About two minutes from one tap: Breathe, Hum and Scale, heard and then sung in turn
+  ([`logic/warmUp.ts`](../src/features/voice/logic/warmUp.ts)). The voice is drawn as a line. Steps can be skipped, and it
+  also runs without the microphone. A build with [`VITE_VOICE_GLIDES=on`](../README.md#environment-variables) adds Lip trill
+  and Siren between Hum and Scale, and takes four minutes. The lip trill never depends on being heard.
 - **One flow for both exercises.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
   ([`logic/flow.ts`](../src/features/voice/logic/flow.ts)). The notes are blue, the voice amber, and an arrow marks a miss.
   The result is one sentence, without cents. A miss offers *Try again* and *Compare*, which plays the pitches sung and then

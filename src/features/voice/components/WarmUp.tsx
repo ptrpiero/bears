@@ -16,7 +16,7 @@ import { glideLine, glideNote, glideScale } from '../logic/glide';
 import { nearTarget, STEADY_CENTS } from '../logic/hold';
 import { PATTERN_SPAN, safeRange } from '../logic/notes';
 import { scaleLines } from '../logic/scale';
-import { cueOf, progress, SCALE, stepsDone, WARM_UP_MINUTES, type Cue, type StepId, type WarmUp as WarmUpState } from '../logic/warmUp';
+import { cueOf, progress, SCALE, stepsDone, warmUpMinutes, type Cue, type StepId, type WarmUp as WarmUpState } from '../logic/warmUp';
 import { BANDS } from './bands';
 import BreathCircle from './BreathCircle';
 import { degreeNames } from './degreeNames';
@@ -114,7 +114,7 @@ export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHo
       <ExerciseEnding
         palette={settings.palette}
         title={t(whole ? 'voice.warmUp.done' : 'voice.warmUp.part')}
-        done={whole ? t('voice.warmUp.all', { n: done, min: WARM_UP_MINUTES }) : t('voice.warmUp.some', { n: done, total: plan.length })}
+        done={whole ? t('voice.warmUp.all', { n: done, min: warmUpMinutes(plan) }) : t('voice.warmUp.some', { n: done, total: plan.length })}
         tune={whole ? FULL_TUNE : PART_TUNE}
         dayStreak={state.heard ? dayStreak : null}
         next={state.heard ? { label: t('voice.hold.title'), icon: HoldIcon, onClick: onHold } : undefined}

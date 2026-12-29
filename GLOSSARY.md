@@ -71,11 +71,11 @@ The lowest and highest notes the player sings comfortably, measured or taken fro
 The range less a small margin at each end. Everything Voice asks for stays inside it.
 
 **Warm-up**:
-The guided four minutes that prepare the voice, made of five steps. It grades nothing.
+The guided few minutes that prepare the voice, made of steps. It grades nothing.
 _Avoid_: exercise, lesson
 
 **Step**:
-One part of the warm-up: Breathe, Hum, Lip trill, Siren or Scale.
+One part of the warm-up: Breathe, Hum or Scale, and the two glides, Lip trill and Siren, in a build that shows them.
 
 **Cycle**:
 One go through what a step asks: a breath in and out, or a Listen and the singing after it. A step is made of several.
