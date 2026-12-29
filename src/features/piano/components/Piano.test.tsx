@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n';
+import { createT } from '../../../core/i18n/translations';
 import { FIRST_KEY, HIGHEST_BASE_C, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../../../core/music/logic/piano';
 import * as format from '../../../core/i18n/format';
 import { pianoIntervalName, semitoneLabel } from '../../../core/i18n/labels';
@@ -31,6 +32,29 @@ function readout(a: number, b: number): string {
 /** The names of the keys that carry the mark of the computer keyboard's reference C. */
 const markedKeys = (keys: readonly HTMLElement[]) =>
   keys.filter((button) => button.querySelector('[aria-hidden="true"]')).map((button) => button.getAttribute('aria-label'));
+
+const overview = () => screen.getByRole('slider', { name: en['piano.view'] });
+const WHITE_KEY = 44;
+/** Scroll position of the keys with middle C at the left edge: 23 white keys come before it. */
+const MIDDLE_C_LEFT = 23 * WHITE_KEY;
+
+/** happy-dom has no layout: a view of 8 white keys that starts on middle C, and an overview of 520 px, 10 per key. */
+function layOut(): { board: HTMLElement; scrollTo: (left: number) => void } {
+  const board = screen.getByRole('group', { name: en['piano.keyboard'] });
+  Object.defineProperties(board, {
+    clientWidth: { configurable: true, value: 8 * WHITE_KEY },
+    scrollWidth: { configurable: true, value: 52 * WHITE_KEY },
+  });
+  vi.spyOn(overview(), 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 520, 44));
+  const scrollTo = (left: number) => {
+    board.scrollLeft = left;
+    fireEvent.scroll(board);
+  };
+  scrollTo(MIDDLE_C_LEFT);
+  return { board, scrollTo };
+}
+
+const viewRange = (low: number, high: number) => t('piano.viewRange', { low: spokenNoteName(low), high: spokenNoteName(high) });
 
 /** The badges of the notes played, in the reading card. */
 const badges = (...notes: number[]) =>
@@ -171,6 +195,8 @@ describe('piano keyboard navigation', () => {
     await user.tab();
     await user.tab();
     expect(screen.getByRole('button', { name: en['piano.octaveDown'] })).toHaveFocus();
+    await user.tab();
+    expect(overview()).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('button', { name: en['piano.octaveUp'] })).toHaveFocus();
     await user.tab();
@@ -329,5 +355,144 @@ describe('piano keyboard navigation', () => {
 
     await user.keyboard('{ArrowLeft}{Enter}');
     expect(engine.startHeldNote).toHaveBeenLastCalledWith(LAST_KEY - 1, expect.anything());
+  });
+});
+
+describe('piano overview', () => {
+  const settings = sanitizeSettings({});
+  const renderPiano = (preference: 'en' | 'de' = 'en') =>
+    render(<I18nProvider preference={preference}><Piano settings={settings} active /></I18nProvider>);
+
+  it('says which keys are in view, and follows the keyboard', () => {
+    renderPiano();
+    const { scrollTo } = layOut();
+    expect(overview()).toHaveAttribute('aria-valuetext', viewRange(MIDDLE_C, MIDDLE_C + 12));
+    expect(overview()).toHaveAttribute('aria-valuemin', '0');
+    expect(overview()).toHaveAttribute('aria-valuenow', '23');
+    expect(overview()).toHaveAttribute('aria-valuemax', '44');
+    scrollTo(0);
+    expect(overview()).toHaveAttribute('aria-valuetext', viewRange(FIRST_KEY, FIRST_KEY + 12));
+    expect(overview()).toHaveAttribute('aria-valuenow', '0');
+  });
+
+  it('says them in the language of the app', () => {
+    const { rerender } = renderPiano();
+    layOut();
+    rerender(<I18nProvider preference="de"><Piano settings={settings} active /></I18nProvider>);
+    expect(screen.getByRole('slider')).toHaveAttribute('aria-valuetext', createT('de')('piano.viewRange', {
+      low: format.spokenNoteName(MIDDLE_C, 'de'), high: format.spokenNoteName(MIDDLE_C + 12, 'de'),
+    }));
+  });
+
+  it('moves with the keys of a slider, which neither play nor bring the mark of the computer keyboard', () => {
+    renderPiano();
+    const { board } = layOut();
+    const outside = vi.fn();
+    window.addEventListener('keydown', outside);
+    try {
+      for (const [pressed, whites] of [
+        ['ArrowRight', 24], ['ArrowLeft', 23], ['PageUp', 30], ['PageDown', 23], ['Home', 0], ['End', 44],
+      ] as const) {
+        // `fireEvent` returns false when the page's own scroll is prevented.
+        expect(fireEvent.keyDown(overview(), { key: pressed, code: pressed }), pressed).toBe(false);
+        expect(board.scrollLeft, pressed).toBe(whites * WHITE_KEY);
+      }
+      expect(outside).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', outside);
+    }
+    expect(engine.startHeldNote).not.toHaveBeenCalled();
+  });
+
+  it('leaves the shortcuts of the piano working while it has the focus', () => {
+    renderPiano();
+    const { board } = layOut();
+    fireEvent.keyDown(overview(), { key: 'a', code: 'KeyA' });
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
+    expect(board.scrollLeft).toBe(MIDDLE_C_LEFT);
+  });
+
+  it('a drag of the marked window moves the keys with the finger', () => {
+    renderPiano();
+    const { board } = layOut();
+    // The window covers 330-410 px: ten px are one white key.
+    fireEvent.pointerDown(overview(), { pointerId: 1, pointerType: 'touch', button: 0, clientX: 335 });
+    expect(board.scrollLeft).toBe(MIDDLE_C_LEFT);
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 325 });
+    expect(board.scrollLeft).toBeCloseTo(22 * WHITE_KEY);
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 385 });
+    expect(board.scrollLeft).toBeCloseTo(28 * WHITE_KEY);
+    // Past the end and back: the window is under the finger again.
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 5_000 });
+    expect(board.scrollLeft).toBe(44 * WHITE_KEY);
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 335 });
+    expect(board.scrollLeft).toBeCloseTo(MIDDLE_C_LEFT);
+    fireEvent.pointerUp(overview(), { pointerId: 1, clientX: 335 });
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 200 });
+    expect(board.scrollLeft).toBeCloseTo(MIDDLE_C_LEFT);
+  });
+
+  it('a press outside the window centres the view there, and the same finger goes on dragging', () => {
+    renderPiano();
+    const { board } = layOut();
+    fireEvent.pointerDown(overview(), { pointerId: 1, pointerType: 'touch', button: 0, clientX: 200 });
+    expect(board.scrollLeft).toBeCloseTo(6 * WHITE_KEY);
+    // A second finger does not take the drag over.
+    fireEvent.pointerDown(overview(), { pointerId: 2, pointerType: 'touch', button: 0, clientX: 500 });
+    fireEvent.pointerMove(overview(), { pointerId: 2, clientX: 550 });
+    expect(board.scrollLeft).toBeCloseTo(6 * WHITE_KEY);
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 210 });
+    expect(board.scrollLeft).toBeCloseTo(7 * WHITE_KEY);
+    fireEvent.pointerCancel(overview(), { pointerId: 1 });
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 400 });
+    expect(board.scrollLeft).toBeCloseTo(7 * WHITE_KEY);
+  });
+
+  it('only the main mouse button drags', () => {
+    renderPiano();
+    const { board } = layOut();
+    fireEvent.pointerDown(overview(), { pointerId: 1, pointerType: 'mouse', button: 2, clientX: 200 });
+    fireEvent.pointerMove(overview(), { pointerId: 1, clientX: 210 });
+    expect(board.scrollLeft).toBe(MIDDLE_C_LEFT);
+  });
+
+  it('moves the view without a new reference C, tab stop or name on the 88 keys', () => {
+    const names = vi.spyOn(format, 'spokenNoteName');
+    renderPiano();
+    layOut();
+    const keys = () => within(screen.getByRole('group', { name: en['piano.keyboard'] })).getAllByRole('button');
+    names.mockClear();
+    fireEvent.keyDown(overview(), { key: 'PageUp', code: 'PageUp' });
+    fireEvent.scroll(screen.getByRole('group', { name: en['piano.keyboard'] }));
+    // Only the two ends of the new range are named.
+    expect(names).toHaveBeenCalledTimes(2);
+    expect(markedKeys(keys())).toEqual([spokenNoteName(MIDDLE_C)]);
+    expect(keys().filter((k) => k.tabIndex === 0)).toEqual([screen.getByRole('button', { name: spokenNoteName(MIDDLE_C) })]);
+    fireEvent.keyDown(window, { key: 'a', code: 'KeyA' });
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
+  });
+
+  it('left with the keyboard, it hands the focus to the first key it shows, and to the last key used while that is in view', async () => {
+    renderPiano();
+    const user = userEvent.setup();
+    const pianoKey = (midi: number) => screen.getByRole('button', { name: spokenNoteName(midi) });
+    layOut();
+    const intoKeys = async () => {
+      await user.tab();
+      expect(screen.getByRole('button', { name: en['piano.octaveUp'] })).toHaveFocus();
+      await user.tab();
+    };
+    act(() => overview().focus());
+    fireEvent.keyDown(overview(), { key: 'ArrowLeft', code: 'ArrowLeft' });
+    await intoKeys();
+    expect(pianoKey(MIDDLE_C)).toHaveFocus();
+    act(() => overview().focus());
+    fireEvent.keyDown(overview(), { key: 'End', code: 'End' });
+    await intoKeys();
+    // Seven more white keys fit after the first one: C7 to C8.
+    expect(pianoKey(LAST_KEY - 12)).toHaveFocus();
+    // The reference C is where it was.
+    await user.keyboard('[KeyA]');
+    expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
   });
 });
