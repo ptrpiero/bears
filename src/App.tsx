@@ -44,7 +44,7 @@ export default function App({ entryLanguage }: { entryLanguage?: Language }) {
   const functional = useFunctionalStore(saveNotice.checkSaved);
   const voice = useVoiceStore(saveNotice.checkSaved);
   return (
-    <I18nProvider preference={preference === 'system' && hint ? hint : preference} accidentals={store.settings.accidentals}>
+    <I18nProvider preference={preference === 'system' && hint ? hint : preference}>
       <AppContent store={store} saveNotice={saveNotice} functional={functional} voice={voice} />
     </I18nProvider>
   );

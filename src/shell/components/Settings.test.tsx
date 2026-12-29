@@ -6,11 +6,11 @@ import { DICTIONARIES } from '../../test/dictionaries';
 import { MODES, SING_MODES } from '../../core/intervals/logic/modes';
 import { effectiveTolerance, TOLERANCE_DEFAULT, TOLERANCE_MAX, TOLERANCE_MIN } from '../../core/singing/logic/singing';
 import { MAX_POINTS } from '../../core/singing/logic/points';
-import { loadSettings } from '../../core/storage/storage';
+import { loadSettings, saveSettings, STORAGE_KEY } from '../../core/storage/storage';
 import { SOURCE_URL } from './Privacy';
-import { answerButton, dialog, headerButton, renderApp, trainingStart } from '../../test/app';
+import { answerButton, dialog, headerButton, homePage, renderApp, swipeTo, trainingStart } from '../../test/app';
 import { engine } from '../../test/audio';
-import { en, t } from '../../test/i18n';
+import { en, spokenNoteName, t } from '../../test/i18n';
 import { question, questions } from '../../test/questions';
 import { seedSettings } from '../../test/seed';
 
@@ -23,7 +23,7 @@ describe('settings', () => {
     await user.click(headerButton(en['app.settings']));
     const sheet = within(dialog(en['settings.title']));
     const groups = sheet.getAllByRole('group').map((group) => within(group).getByRole('heading').textContent);
-    expect(groups).toEqual([en['settings.look'], en['settings.sound'], en['settings.practice'], en['settings.singing'], en['settings.language']]);
+    expect(groups).toEqual([en['settings.look'], en['settings.sound'], en['settings.practice'], en['settings.singing']]);
     expect(sheet.getAllByRole('button').slice(-2).map((button) => button.textContent)).toEqual([en['settings.setup'], en['privacy.open']]);
   });
 
@@ -42,25 +42,18 @@ describe('settings', () => {
     expect(select).toHaveDisplayValue(LANGUAGE_NAMES.en);
   });
 
-  it('offers and persists all three note spellings inside Language', async () => {
-    seedSettings();
+  it.each(['sharp', 'flat'])('a former choice of %s notes is not used, and goes away with the next change', async (accidentals) => {
+    const former = { ...seedSettings({ volume: 0.3 }), accidentals };
+    saveSettings(former);
     const { user } = renderApp();
+    await user.click(screen.getByRole('tab', { name: en['pager.piano'] }));
+    swipeTo(2);
+    // One black key that is a sharp and one that is a flat: a former choice would change one of them.
+    for (const midi of [61, 63]) expect(await within(homePage(en['pager.piano'])).findByRole('button', { name: spokenNoteName(midi) })).toBeInTheDocument();
     await user.click(headerButton(en['app.settings']));
-    const language = within(dialog(en['settings.title'])).getByRole('group', { name: en['settings.language'] });
-    const group = within(language).getByRole('radiogroup', { name: en['settings.noteNames'] });
-    expect(group).toHaveAccessibleDescription(en['settings.noteNamesHelp']);
-    const choices = within(group);
-    expect(choices.getAllByRole('radio')).toHaveLength(3);
-    expect(choices.getByRole('radio', { name: en['settings.accidentalsAuto'] })).toBeChecked();
-    await user.click(choices.getByRole('radio', { name: en['settings.flats'] }));
-    expect(loadSettings().accidentals).toBe('flat');
-    await user.click(choices.getByRole('radio', { name: en['settings.sharps'] }));
-    expect(loadSettings().accidentals).toBe('sharp');
-    await user.keyboard('{ArrowLeft}');
-    const standard = choices.getByRole('radio', { name: en['settings.accidentalsAuto'] });
-    expect(standard).toHaveFocus();
-    expect(standard).toBeChecked();
-    expect(loadSettings().accidentals).toBe('auto');
+    await user.selectOptions(within(dialog(en['settings.title'])).getByRole('combobox', { name: en['settings.language'] }), LANGUAGE_NAMES.it);
+    expect(localStorage.getItem(STORAGE_KEY)).not.toContain('accidentals');
+    expect(loadSettings()).toMatchObject({ language: 'it', volume: 0.3 });
   });
 
   it('numbers follow the language: the note length with a decimal comma in Italian', async () => {

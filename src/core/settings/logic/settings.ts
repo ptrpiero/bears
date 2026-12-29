@@ -3,7 +3,6 @@
  * stored (or seeded) field by field. Pure: `core/storage/storage.ts` only adds the `localStorage` key, the version
  * and the migrations around it.
  */
-import { DEFAULT_ACCIDENTALS, isAccidentalPreference, type AccidentalPreference } from '../../i18n/format';
 import { isLanguagePreference, type LanguagePreference } from '../../i18n/translations';
 import { isChooseIntervalId, isSingIntervalId, sortIntervalIds, type IntervalId } from '../../intervals/logic/intervals';
 import { playableLevel, MIN_CUSTOM_INTERVALS, type LevelSetting } from '../../intervals/logic/levels';
@@ -40,8 +39,6 @@ export interface Settings {
   /** Colour palette ("theme" in the UI), independent of light/dark. */
   palette: Palette;
   language: LanguagePreference;
-  /** Enharmonic spelling of note names, independent of the language. */
-  accidentals: AccidentalPreference;
   trainingDomain: 'intervals' | 'degrees';
   practice: Practice;
   /** Vocal range used to generate the questions. */
@@ -78,7 +75,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   theme: 'system',
   palette: DEFAULT_PALETTE,
   language: 'system',
-  accidentals: DEFAULT_ACCIDENTALS,
   trainingDomain: 'degrees',
   practice: 'choose',
   voices: [...DEFAULT_VOICES],
@@ -141,7 +137,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     theme: isTheme(r.theme) ? r.theme : d.theme,
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
-    accidentals: isAccidentalPreference(r.accidentals) ? r.accidentals : d.accidentals,
     trainingDomain: r.trainingDomain === 'intervals' ? 'intervals' : d.trainingDomain,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     // `voice` (single) is the previous format

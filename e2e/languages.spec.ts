@@ -127,11 +127,11 @@ test.describe('listening levels at 320 px @layout', () => {
   }
 });
 
-test.describe('note spelling and singing tolerance in Settings at 320 px', () => {
+test.describe('singing tolerance in Settings at 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
 
   for (const language of LANGUAGES) {
-    test(`${language}: spelling and singing controls fit and work by keyboard`, async ({ page, seed }) => {
+    test(`${language}: the singing controls fit and work by keyboard`, async ({ page, seed }) => {
       const t = createT(language);
       const singLevel = language === 'it' ? 'custom' : 1;
       await seed({ settings: { language, practice: 'sing', singLevel } });
@@ -139,23 +139,6 @@ test.describe('note spelling and singing tolerance in Settings at 320 px', () =>
       await waitForAppFont(page);
       await page.getByRole('button', { name: t('app.settings'), exact: true }).click();
       const sheet = page.getByRole('dialog', { name: t('settings.title') });
-      const group = sheet.getByRole('radiogroup', { name: t('settings.noteNames') });
-      const standard = group.getByRole('radio', { name: t('settings.accidentalsAuto') });
-      const sharp = group.getByRole('radio', { name: t('settings.sharps') });
-      const flat = group.getByRole('radio', { name: t('settings.flats') });
-      await expect(group.getByRole('radio')).toHaveCount(3);
-      await expect(group).toHaveAccessibleDescription(t('settings.noteNamesHelp'));
-      await expect(standard).toBeChecked();
-      await standard.focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(sharp).toBeFocused();
-      await expect(sharp).toBeChecked();
-      await page.keyboard.press('ArrowRight');
-      await expect(flat).toBeFocused();
-      await expect(flat).toBeChecked();
-      await group.getByText(t('settings.accidentalsAuto'), { exact: true }).click();
-      await expect(standard).toBeChecked();
-
       const modes = sheet.getByRole('radiogroup', { name: t('settings.tolerance') });
       const automatic = modes.getByRole('radio', { name: t('settings.toleranceAuto') });
       const manual = modes.getByRole('radio', { name: t('settings.toleranceManual') });
@@ -181,10 +164,8 @@ test.describe('note spelling and singing tolerance in Settings at 320 px', () =>
       await expect(slider).toBeDisabled();
       await expect(slider).toHaveValue(String(autoValue));
 
-      for (const control of [group, modes]) {
-        const overflow = await control.evaluate(el => [...el.querySelectorAll('label')].map(label => label.scrollWidth - label.clientWidth));
-        expect(overflow).toEqual(control === group ? [0, 0, 0] : [0, 0]);
-      }
+      const overflow = await modes.evaluate(el => [...el.querySelectorAll('label')].map(label => label.scrollWidth - label.clientWidth));
+      expect(overflow).toEqual([0, 0]);
       expect(await sheet.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
     });
   }

@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { createT, type Language, type TranslationKey } from '../src/core/i18n/translations';
 import { DICTIONARIES } from '../src/test/dictionaries';
 import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../src/core/singing/logic/attempt';
-import { spokenNoteName, type AccidentalPreference } from '../src/core/i18n/format';
+import { spokenNoteName } from '../src/core/i18n/format';
 import { midiToFrequency } from '../src/shared/audio/midi';
 import { HOLD_RING_LENGTH } from '../src/core/singing/components/holdRing';
 import type { FakeVoice } from './fixtures';
@@ -65,17 +65,17 @@ export function templatePattern(key: TranslationKey, anchored = false, language:
 }
 
 /** MIDI number of a spoken note name such as `C sharp 4`. */
-function midiFromName(name: string, language: Language, accidentals?: AccidentalPreference): number {
-  for (let midi = 0; midi <= 127; midi++) if (spokenNoteName(midi, language, accidentals) === name) return midi;
+function midiFromName(name: string, language: Language): number {
+  for (let midi = 0; midi <= 127; midi++) if (spokenNoteName(midi, language) === name) return midi;
   throw new Error(`Unknown note name: ${name}`);
 }
 
 /** The notes named by the result strip label (`sing.keys`). */
-export function parseKeyStrip(label: string, language: Language = 'en', accidentals?: AccidentalPreference): { start: number; target: number; sung: number } {
+export function parseKeyStrip(label: string, language: Language = 'en'): { start: number; target: number; sung: number } {
   const match = templatePattern('sing.keys', true, language).exec(label);
   if (!match) throw new Error(`Unexpected key strip label: ${label}`);
   const [, start, target, sung] = match as unknown as [string, string, string, string];
-  return { start: midiFromName(start, language, accidentals), target: midiFromName(target, language, accidentals), sung: midiFromName(sung, language, accidentals) };
+  return { start: midiFromName(start, language), target: midiFromName(target, language), sung: midiFromName(sung, language) };
 }
 
 /**
