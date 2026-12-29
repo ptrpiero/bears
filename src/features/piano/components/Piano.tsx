@@ -10,6 +10,7 @@ import {
 import type { Settings } from '../../../core/settings/logic/settings';
 import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
+import { keysInView, WHITE_KEYS } from '../logic/view';
 import KeysInView from './KeysInView';
 import PianoKey from './PianoKey';
 
@@ -44,15 +45,13 @@ function scrollToKey(board: HTMLDivElement | null, center: number, anchor: numbe
   });
 }
 
-const WHITE_KEYS = PIANO_KEYS.filter(({ black }) => !black).length;
-
 /**
  * Where a C goes in the view, as a fraction of its width: at the left edge when less than two octaves fit (a phone), so
  * that its whole octave shows; else at `wide`.
  */
 function cAnchor(board: HTMLDivElement | null, wide: number): number {
   if (!board) return wide;
-  const key = board.scrollWidth / WHITE_KEYS;
+  const key = board.scrollWidth / WHITE_KEYS.length;
   return board.clientWidth < 14 * key ? key / 2 / board.clientWidth : wide;
 }
 
@@ -188,6 +187,12 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     keyRefs.current.get(midi)?.focus();
   }, []);
 
+  /** Tab goes from the overview to the keys it shows: the last key used while it is in view, else the first one there. */
+  const keepTabStopInView = useCallback(() => {
+    const view = boardRef.current && keysInView(boardRef.current);
+    if (view) setFocusKey((midi) => (midi >= view.low && midi <= view.high ? midi : view.low));
+  }, []);
+
   const moveOctave = useCallback((direction: -1 | 1) => {
     const next = shiftBaseC(baseC, direction);
     if (next === baseC) return;
@@ -306,7 +311,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
           >
             <ArrowLeftIcon />
           </button>
-          <KeysInView boardRef={boardRef} />
+          <KeysInView boardRef={boardRef} onLeave={keepTabStopInView} />
           <button
             type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveUp')} aria-keyshortcuts="X"
             aria-disabled={baseC === HIGHEST_BASE_C} onClick={() => moveOctave(1)}
