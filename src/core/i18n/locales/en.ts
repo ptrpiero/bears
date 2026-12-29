@@ -136,7 +136,7 @@ export const dictionary = {
   'piano.plusOctaves': '+ {n} oct.',
   'piano.replayLast': 'Replay the last question: {name}',
   'piano.lastQuestion': 'Last question',
-  'piano.more': 'Drag the mini keyboard for more keys',
+  'piano.more': 'Drag the mini keyboard',
   'piano.view': 'Keys in view',
   'piano.viewRange': '{low} to {high}',
   'piano.empty': 'Play a key, or two for an interval',

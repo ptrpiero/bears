@@ -480,7 +480,7 @@ for (const language of LANGUAGES) {
 
     // Beside the chip of the last question the hint takes two lines at most: no taller than the chip.
     await page.getByRole('tab', { name: tl('pager.train') }).click();
-    await page.getByRole('button', { name: tl('start.begin') }).click();
+    await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin') }).click();
     await page.getByRole('group', { name: tl('answers.group') }).getByRole('button').first().click();
     await page.getByRole('button', { name: tl('app.homeLabel'), exact: true }).click();
     await page.getByRole('tab', { name: tl('pager.piano') }).click();

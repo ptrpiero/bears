@@ -136,7 +136,7 @@ const dictionary: Dictionary = {
   'piano.plusOctaves': '+ {n} oct.',
   'piano.replayLast': 'Volver a escuchar la última pregunta: {name}',
   'piano.lastQuestion': 'Última pregunta',
-  'piano.more': 'Arrastra el miniteclado para ver más',
+  'piano.more': 'Arrastra el miniteclado',
   'piano.view': 'Teclas a la vista',
   'piano.viewRange': '{low} a {high}',
   'piano.empty': 'Toca una tecla, o dos para un intervalo',
