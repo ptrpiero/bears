@@ -18,7 +18,7 @@ interface PianoKeyProps {
 
 function keyFill(black: boolean, held: boolean, mark: PianoKeyProps['mark']): string {
   const neutral = black ? 'bg-zinc-900' : 'bg-white';
-  if (held) return 'bg-accent';
+  if (held) return 'bg-accent forced-colors:bg-[Highlight]';
   if (mark === 'end') return 'bg-accent-key';
   if (mark === 'start') return `${black ? neutral : 'bg-[color-mix(in_srgb,var(--accent)_25%,white)]'} ring-4 ring-inset ring-accent-key`;
   return neutral;
@@ -85,7 +85,8 @@ const PianoKey = memo(function PianoKey({
       className={`absolute top-0 touch-pan-x transition-colors focus-visible:-outline-offset-4 ${
         black
           ? 'z-10 h-[57%] rounded-b-[0.625rem] border border-t-0 border-black/60 shadow-md focus-visible:outline-white'
-          : 'h-full focus-visible:outline-zinc-900'
+          // Forced colours paint the keys like the gaps between them: a border tells them apart.
+          : 'h-full focus-visible:outline-zinc-900 forced-colors:border'
       } ${keyFill(black, held, mark)}`}
     >
       {/* Like the bump on a computer key. Its white edge keeps `accent-key` readable on any fill of the key. */}

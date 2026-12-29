@@ -261,6 +261,20 @@ test('piano: the keys show no names and touch targets respect instrument geometr
   await expect(key(page, LOWEST_BASE_C)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
 
+test('piano: with forced colours the white keys stay apart and a held key stands out', async ({ page, seed }) => {
+  await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' });
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const key = page.getByRole('button', { name: spokenNoteName(MIDDLE_C, 'en'), exact: true });
+  await expect(key).not.toHaveCSS('border-right-width', '0px');
+  const fill = await key.evaluate((element) => getComputedStyle(element).backgroundColor);
+  await page.keyboard.down('a');
+  await expect(key).not.toHaveCSS('background-color', fill);
+  await page.keyboard.up('a');
+  await expect(key).toHaveCSS('background-color', fill);
+});
+
 test('piano: sequential taps announce one interval and clear after release', async ({ page, seed }) => {
   await seed();
   await page.goto('/');
