@@ -99,6 +99,9 @@ never between features, and from outside a feature only through its `index.ts`. 
 - **Browsers.** Install Chromium once with `npx playwright install chromium` (`PW_CHROMIUM_PATH` can point to a
   matching build). WebKit and Firefox are opt-in: `PW_WEBKIT=1 npx playwright test --project webkit` and
   `PW_FIREFOX=1 npx playwright test --project firefox`, after `npx playwright install webkit firefox`.
+- **Chromium in CI.** Four jobs take every fourth test from the same Playwright list, spreading long Voice
+  exercises across runners. To reproduce the first job locally, run `node scripts/e2e-shard.mjs 1 4 > /tmp/bears-tests.txt`
+  and `npm run test:e2e -- --workers=2 --test-list=/tmp/bears-tests.txt`. The usual local command runs all tests.
 - **A single test.** `npx vitest run path/to/file.test.ts`, `npx vitest run -t "name"`,
   `npx playwright test e2e/singing.spec.ts --project phone`.
 - **Debugging.** `npm run test:e2e:ui`, `npx playwright test --debug`, or `--trace on` to record a trace.
