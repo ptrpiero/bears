@@ -1,7 +1,7 @@
 /**
  * A pattern of notes heard and then sung in one breath: what every exercise made of one shares. A `Pattern` is data (its
- * degrees, its pace, how far off is still in tune); here are its notes on a start note, their time, the turns that climb, the verdict and the picture of the
- * voice. Which note of the voice is which of the pattern is in `match.ts`; a note is judged on its median pitch, however long
+ * degrees with their octave, its pace, how far off is still in tune); here are its notes on a start note, whether they fit a
+ * range, their time, the turns that climb, the verdict and the picture of the voice. Which note of the voice is which of the pattern is in `match.ts`; a note is judged on its median pitch, however long
  * it is. With notes missing nothing can be said about one of them ("most"). `PatternExercise` is the screen.
  */
 import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
@@ -16,6 +16,8 @@ import { startNote, type TimedNote } from './notes';
 export const TUNE_CENTS = 35;
 /** With more of its notes off than this, less than half, no single one is named. */
 const mostOff = (notes: readonly number[]): number => Math.floor((notes.length - 1) / 2);
+/** A note this near (cents) to its pitch in another octave was sung in that octave. */
+const OCTAVE_CENTS = 100;
 /** A whole pattern is compared at this many times the pace. */
 const COMPARE_PACE = 2;
 /** The outline moves to another note once the voice has been on it for this long (ms): a slide or a vibrato only touches it. */
@@ -24,8 +26,10 @@ const OUTLINE_MS = 100;
 const GAP_S = 0.08;
 
 export interface Pattern {
-  /** From the 1, one a beat, and two beats for the last. */
+  /** Counted from the 1 of the turn, one a beat, and two beats for the last. */
   degrees: readonly DegreeId[];
+  /** For each degree, the octaves above the one that begins on the 1: `[0, 0, 1, 0, 0]` puts the third note over it. None when left out. */
+  octaves?: readonly (0 | 1)[];
   /** The guide's beats in a minute. */
   tempo: number;
   /** Neighbours are a semitone or two apart: the voice is matched reading by reading, and the note it is on is outlined. */
@@ -38,8 +42,8 @@ export const toleranceOf = ({ tolerance = TUNE_CENTS }: Pattern): number => tole
 
 const beatMs = ({ tempo }: Pattern): number => 60_000 / tempo;
 
-export function patternNotes(root: number, { degrees }: Pattern): number[] {
-  return degrees.map((degree) => root + DEGREE_SEMITONES[degree]);
+export function patternNotes(root: number, { degrees, octaves }: Pattern): number[] {
+  return degrees.map((degree, i) => root + DEGREE_SEMITONES[degree] + 12 * (octaves?.[i] ?? 0));
 }
 
 /** Semitones from the lowest note of the pattern to its highest. */
@@ -48,7 +52,13 @@ export function spanOf(pattern: Pattern): number {
   return Math.max(...notes) - Math.min(...notes);
 }
 
-/** The 1 of a pattern that has climbed `up` semitones from the start note, inside the safe range (`startNote`). */
+/** Whether a pattern can be sung in a range. In one narrower than it, `patternRoot` would leave the range. */
+export const fits = ({ low, high }: NoteRange, pattern: Pattern): boolean => high - low >= spanOf(pattern);
+
+/**
+ * The 1 that the degrees of a pattern count from once it has climbed `up` semitones: its lowest note, whichever degree it is,
+ * goes from the start note up, inside the safe range (`startNote`). In an inversion this 1 is not sung itself, only the one above.
+ */
 export function patternRoot(range: NoteRange, pattern: Pattern, up: number): number {
   return startNote(range, up, spanOf(pattern)) - Math.min(...patternNotes(0, pattern));
 }
@@ -91,6 +101,8 @@ export interface PatternVerdict {
   kind: 'landed' | 'low' | 'high' | 'most';
   /** The note to say something about, from 0; null when there is none. */
   worst: number | null;
+  /** It was sung in the wrong octave: not a little off. */
+  octaveOff: boolean;
   /** The pitches Compare plays, in the octave of the notes (fractional MIDI). Empty with notes missing. */
   sung: readonly number[];
   /** Octaves from the notes to the voice: -1 is an octave lower. */
@@ -104,13 +116,15 @@ export function patternRules(pattern: Pattern, notesOf: (flow: Flow<PatternVerdi
     judge(samples, flow) {
       const notes = notesOf(flow);
       const heard = heardWhole(samples, notes, hearing(pattern));
-      if (!heard) return { landed: false, verdict: { kind: 'most', worst: null, sung: [], octave: 0 } };
+      if (!heard) return { landed: false, verdict: { kind: 'most', worst: null, octaveOff: false, sung: [], octave: 0 } };
       const { sung, octave } = heard;
       const off = sung.map((midi, i) => (midi - notes[i]!) * 100);
       const wrong = off.filter((cents) => !within(cents, toleranceOf(pattern))).length;
       const furthest = off.reduce((worst, cents, i) => (Math.abs(cents) > Math.abs(off[worst]!) ? i : worst), 0);
       const kind = wrong === 0 ? 'landed' : wrong > mostOff(notes) ? 'most' : off[furthest]! < 0 ? 'low' : 'high';
-      return { landed: wrong === 0, verdict: { kind, worst: kind === 'low' || kind === 'high' ? furthest : null, sung, octave } };
+      const worst = kind === 'low' || kind === 'high' ? furthest : null;
+      const octaveOff = worst !== null && Math.abs(Math.abs(off[worst]!) - 1200) <= OCTAVE_CENTS;
+      return { landed: wrong === 0, verdict: { kind, worst, octaveOff, sung, octave } };
     },
   } satisfies TurnRules<PatternVerdict>;
 }

@@ -2,7 +2,8 @@
  * How an exercise of Voice grows with the player: after `OFFER_DAYS` successful days at one rung of its ladder, not
  * necessarily in a row, the next one is offered; the player takes it (`moveTo`) or stays (`stay`), and either way the count
  * starts again. Never an offer to go down. Pure, and tied to no exercise: a ladder is Hold's goals or the levels of
- * Arpeggios, in order. Every change returns the same object when there is nothing to save.
+ * Arpeggios that fit the player's range (`levels.ts`), in order. While `current` is not on it, another one is being sung:
+ * nothing is counted or offered. Every change returns the same object when there is nothing to save.
  */
 import type { Growth, VoiceData } from './data';
 import { TURNS } from './flow';
@@ -16,7 +17,8 @@ const SUCCESS_TURNS = 2;
 /** Successful days before an offer. */
 const OFFER_DAYS = 2;
 
-const following = <L>({ current }: Growth<L>, ladder: readonly L[]): L | null => ladder[ladder.indexOf(current) + 1] ?? null;
+const following = <L>({ current }: Growth<L>, ladder: readonly L[]): L | null =>
+  (ladder.includes(current) ? ladder[ladder.indexOf(current) + 1] ?? null : null);
 
 /** The goal or level to offer now, or null. */
 export function offered<L>(growth: Growth<L>, ladder: readonly L[]): L | null {

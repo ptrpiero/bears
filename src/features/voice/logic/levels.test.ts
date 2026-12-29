@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { MIN_MEASURED_SPAN, VOICE_RANGES, VOICES, type NoteRange } from '../../../core/music/logic/voices';
+import { ARPEGGIOS } from './arpeggio';
+import { ARPEGGIO_LEVELS, firstGrowth, type Growth } from './data';
+import { afterRun, offered } from './growth';
+import { fitting, levelInUse, type LevelPatterns } from './levels';
+import { safeRange } from './notes';
+import { patternNotes, patternRoot, spanOf } from './pattern';
+
+/** Not only those of Arpeggios: the rules know no exercise. */
+const LADDER = ['fifth', 'ninth', 'octave'] as const;
+type Level = (typeof LADDER)[number];
+const PATTERNS: LevelPatterns<Level> = {
+  fifth: { tempo: 60, degrees: ['1', '5', '1'] },
+  ninth: { tempo: 60, degrees: ['1', '2', '1'], octaves: [0, 1, 0] },
+  octave: { tempo: 60, degrees: ['1', '1', '1'], octaves: [0, 1, 0] },
+};
+const wide = (semitones: number): NoteRange => ({ low: 50, high: 50 + semitones });
+
+describe('the levels that fit a range', () => {
+  it('are those no wider than it, each on its own', () => {
+    expect(fitting(LADDER, PATTERNS, wide(6))).toEqual([]);
+    expect(fitting(LADDER, PATTERNS, wide(7))).toEqual(['fifth']);
+    expect(fitting(LADDER, PATTERNS, wide(12))).toEqual(['fifth', 'octave']);
+    expect(fitting(LADDER, PATTERNS, wide(14))).toEqual(LADDER);
+  });
+
+  it('gives the saved level, or the highest lower one that fits, never a higher one', () => {
+    expect(levelInUse(LADDER, PATTERNS, wide(14), 'ninth')).toBe('ninth');
+    expect(levelInUse(LADDER, PATTERNS, wide(12), 'ninth')).toBe('fifth');
+    expect(levelInUse(LADDER, PATTERNS, wide(12), 'octave')).toBe('octave');
+    expect(levelInUse(LADDER, PATTERNS, wide(7), 'octave')).toBe('fifth');
+  });
+
+  it('gives the first level in a range narrower than all, and the saved one while the range is not known', () => {
+    expect(levelInUse(LADDER, PATTERNS, wide(5), 'octave')).toBe('fifth');
+    expect(levelInUse(LADDER, PATTERNS, null, 'octave')).toBe('octave');
+  });
+
+  it('is what growth climbs: a level that does not fit is passed over, and nothing is offered after the last that does', () => {
+    const at = (current: Level): Growth<Level> => ({ current, successDays: ['2026-06-14', '2026-06-15'], stayedOn: null });
+    expect(offered(at('fifth'), fitting(LADDER, PATTERNS, wide(14)))).toBe('ninth');
+    expect(offered(at('fifth'), fitting(LADDER, PATTERNS, wide(12)))).toBe('octave');
+    expect(offered(at('fifth'), fitting(LADDER, PATTERNS, wide(7)))).toBeNull();
+    const last = { ...firstGrowth(LADDER), current: 'fifth' as const };
+    expect(afterRun(last, fitting(LADDER, PATTERNS, wide(7)), [true, true, true], '2026-06-15')).toBe(last);
+  });
+
+  it('neither offers nor counts anything while the saved level does not fit: what is sung is another one', () => {
+    const saved: Growth<Level> = { current: 'ninth', successDays: ['2026-06-14', '2026-06-15'], stayedOn: null };
+    const ladder = fitting(LADDER, PATTERNS, wide(12));
+    expect(offered(saved, ladder)).toBeNull();
+    expect(afterRun(saved, ladder, [true, true, true], '2026-06-16')).toBe(saved);
+  });
+});
+
+describe('the levels of Arpeggios', () => {
+  it('all fit every voice type, and the first two the narrowest range that can be measured', () => {
+    for (const voice of VOICES) expect(fitting(ARPEGGIO_LEVELS, ARPEGGIOS, VOICE_RANGES[voice])).toEqual(ARPEGGIO_LEVELS);
+    expect(fitting(ARPEGGIO_LEVELS, ARPEGGIOS, wide(MIN_MEASURED_SPAN))).toEqual(['major', 'minor']);
+    expect(fitting(ARPEGGIO_LEVELS, ARPEGGIOS, wide(8))).toEqual(['major', 'minor', 'majorFirst', 'minorSecond']);
+    expect(fitting(ARPEGGIO_LEVELS, ARPEGGIOS, wide(9))).toEqual(ARPEGGIO_LEVELS);
+  });
+
+  it('stay inside the safe range in every range they fit, from the first turn to the highest', () => {
+    for (let width = MIN_MEASURED_SPAN; width <= 40; width++) {
+      const range = wide(width);
+      for (const level of fitting(ARPEGGIO_LEVELS, ARPEGGIOS, range)) {
+        const pattern = ARPEGGIOS[level];
+        const safe = safeRange(range, spanOf(pattern));
+        for (let up = 0; up <= 40; up++) {
+          const notes = patternNotes(patternRoot(range, pattern, up), pattern);
+          expect(Math.min(...notes), `${level} in ${width}`).toBeGreaterThanOrEqual(safe.low);
+          expect(Math.max(...notes), `${level} in ${width}`).toBeLessThanOrEqual(safe.high);
+        }
+      }
+    }
+  });
+});

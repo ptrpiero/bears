@@ -8,7 +8,8 @@ import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../cor
 import { CheckIcon, HoldIcon, LeapsIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import { shownSteps } from '../app/shownSteps';
 import { ARPEGGIOS } from '../logic/arpeggio';
-import type { ArpeggioLevel, DoneDays, VoicePart } from '../logic/data';
+import { ARPEGGIO_LEVELS, type ArpeggioLevel, type DoneDays, type VoicePart } from '../logic/data';
+import { levelInUse } from '../logic/levels';
 import { EXERCISES, nextPart, type ExerciseId } from '../logic/today';
 import { warmUpMinutes } from '../logic/warmUp';
 import { STEP_ICONS } from './stepIcons';
@@ -28,7 +29,7 @@ const badgeClass = (done: boolean): string => `grid shrink-0 place-items-center 
 export default function VoiceHome({ range, arpeggio, done, today, onRange, chipRef, onOpen, openers }: {
   /** The player's range, or null while it is not known. */
   range: NoteRange | null;
-  /** The level of Arpeggios in use, named by its tile. */
+  /** The saved level of Arpeggios: its tile names the one in use in this range. */
   arpeggio: ArpeggioLevel;
   /** The last day each part was done. */
   done: DoneDays;
@@ -47,12 +48,13 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   const next = nextPart(done, today);
   const allDone = next === null;
   const steps = shownSteps();
+  const level = levelInUse(ARPEGGIO_LEVELS, ARPEGGIOS, range, arpeggio);
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
     scale: { icon: <StepsIcon />, name: t('voice.scale.title'), about: t('voice.scale.tile'), task: t('voice.pattern.task') },
     arpeggio: {
       icon: <LeapsIcon />, name: t('voice.arpeggio.title'), task: t('voice.pattern.task'),
-      about: t('voice.arpeggio.tile', { mode: t(`functional.mode.${arpeggio}`), n: ARPEGGIOS[arpeggio].level }),
+      about: t('voice.level.tile', { name: t(`functional.mode.${ARPEGGIOS[level].mode}`), n: ARPEGGIO_LEVELS.indexOf(level) + 1 }),
     },
   };
   /** The button that opens `id`: each part has one, wherever it is shown. */

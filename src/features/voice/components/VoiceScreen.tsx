@@ -4,8 +4,10 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { dayKey } from '../../../shared/logic/days';
 import type { VoiceMic } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
+import { ARPEGGIOS } from '../logic/arpeggio';
 import { ARPEGGIO_LEVELS, HOLD_GOALS, practisedOn, type VoiceData, type VoicePart } from '../logic/data';
 import { afterRun, changeGrowth } from '../logic/growth';
+import { fitting } from '../logic/levels';
 import { doneOn } from '../logic/today';
 import ArpeggioExercise from './ArpeggioExercise';
 import HoldExercise from './HoldExercise';
@@ -49,7 +51,7 @@ export default function VoiceScreen({ screen, mic, settings, range, store, daySt
     scale: () => <ScaleExercise mic={mic} settings={settings} range={range} dayStreak={dayStreak} onHome={onHome} onEnding={(heard) => ended(heard)} />,
     arpeggio: () => (
       <ArpeggioExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
-        onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('arpeggio', (growth) => afterRun(growth, ARPEGGIO_LEVELS, landed, day))(data))} />
+        onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('arpeggio', (growth) => afterRun(growth, fitting(ARPEGGIO_LEVELS, ARPEGGIOS, range), landed, day))(data))} />
     ),
   };
   return screens[screen]();

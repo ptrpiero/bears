@@ -24,8 +24,8 @@ export type DoneDays = Readonly<Partial<Record<VoicePart, string>>>;
 export const HOLD_GOALS = [4, 7, 10] as const;
 export type HoldGoal = (typeof HOLD_GOALS)[number];
 
-/** The levels of Arpeggios, in order. */
-export const ARPEGGIO_LEVELS = ['major', 'minor'] as const;
+/** The levels of Arpeggios, in order: the last four are the first and the second inversion. */
+export const ARPEGGIO_LEVELS = ['major', 'minor', 'majorFirst', 'minorFirst', 'majorSecond', 'minorSecond'] as const;
 export type ArpeggioLevel = (typeof ARPEGGIO_LEVELS)[number];
 
 /** Where the player is in an exercise that grows, and what counts towards the next offer. The rule is in `growth.ts`. */
