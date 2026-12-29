@@ -24,7 +24,7 @@ Start in Sing.
 
 ## The exercise screen
 
-Every exercise has one top row: the logo (back home), the score or the marks of a set, and *Skip*. Statistics and
+Every exercise has one top row: the logo (back home), the score or, in a session with an end, how far it is, and *Skip*. Statistics and
 Settings are on the home screen only. Below it the question has a big play button; the answer turns it into an outcome
 card ("Correct!" or "Almost!") with what to do next and a wide *Next*. In short landscape and on large screens the answers
 or the keyboard take a second column
@@ -39,7 +39,9 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
   above that a setting picks which. Next to the setup chip, *Hear examples* plays the intervals of the level from one note.
   - *After a miss*: the card says "Almost!" and names both intervals, a keyboard shows the notes; *Compare* plays the two from the same note and *Try again*
     asks one of them on another note. Neither is scored.
-  - *A set*: "5-question set" ends with what was right, attempted and skipped, and offers the pair mixed up most
+  - *Length*: a session asks 5, 10 or 20 questions or is endless (the default); the choice sits under Start and is
+    remembered. One with an end shows how far it is (marks, or "7 of 20"), then what was right, attempted and skipped, and
+    offers the pair mixed up most (five questions, not scored) or another set as long
     ([`features/intervals/logic/set.ts`](../src/features/intervals/logic/set.ts)).
 - **Sing.** The app plays the starting note and names the interval (an arrow for the direction, "=" for unison).
   You sing only the target note, in any octave. Recording starts when you tap the microphone and ends after a moment

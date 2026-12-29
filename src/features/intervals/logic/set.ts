@@ -1,11 +1,12 @@
 /**
- * A short listening set: `SET_SIZE` questions, then a recap (correct, attempted, skipped) with the pair worth another
- * go. In memory only: what is stored is the rounds themselves.
+ * The count of a listening session with an end: so many questions, then a recap (correct, attempted, skipped) with the
+ * pair worth another go. In memory only: what is stored is the rounds themselves.
  */
 import { CONFUSED_MIN } from '../../../core/intervals/logic/stats';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
 
-export const SET_SIZE = 5;
+/** Questions of the unscored set on a pair mixed up, whatever length the player chose for a session. */
+export const PAIR_SET_SIZE = 5;
 
 export type IntervalPair = readonly [IntervalId, IntervalId];
 
@@ -28,8 +29,8 @@ export function doneIn(set: PracticeSet): number {
   return attemptedIn(set) + set.skipped;
 }
 
-export function isSetDone(set: PracticeSet): boolean {
-  return doneIn(set) >= SET_SIZE;
+export function isSetDone(set: PracticeSet, length: number): boolean {
+  return doneIn(set) >= length;
 }
 
 export function addAnswer(set: PracticeSet, asked: IntervalId, chosen: IntervalId): PracticeSet {
