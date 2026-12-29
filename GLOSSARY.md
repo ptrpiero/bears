@@ -32,12 +32,12 @@ The response to one thing asked: the degree named for a degree round, one note o
 _Avoid_: attempt (for listening), response
 
 **Session**:
-The rounds played between pressing Start and leaving the exercise. Its totals live in memory and are never stored; what is stored is the history.
-_Avoid_: run
+The rounds played from pressing Start to leaving the exercise or, with an end, to its recap (correct, attempted, skipped). In Intervals, Listen, the player chooses its length: 5, 10 or 20 questions, or Endless; every other session is endless. Its totals live in memory and are never stored; what is stored is the history.
+_Avoid_: run, lesson
 
 **Set**:
-Five listening questions with a recap at the end (correct, attempted, skipped). It lives in memory; its scored rounds are stored like any other.
-_Avoid_: session, lesson
+What the recap, and the code behind it, call the questions of a session with an end ("Another set"). Not a mode of its own: Start is the only way in. The one set not started there is the unscored one on a pair mixed up, always five questions.
+_Avoid_: set for an endless session
 
 **Unscored round**:
 A round for practice only: another go at the two intervals or degrees after a miss, or a set on the pair mixed up. It is not stored and moves no score, level or streak.
