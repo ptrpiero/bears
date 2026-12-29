@@ -291,6 +291,13 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     if (card) card.style.minHeight = shown ? `${card.getBoundingClientRect().height}px` : '';
   }, [shown]);
 
+  // The height of one orientation means nothing in the other.
+  useEffect(() => {
+    const forget = () => cardRef.current?.style.removeProperty('min-height');
+    window.addEventListener('resize', forget);
+    return () => window.removeEventListener('resize', forget);
+  }, []);
+
   const interval = shown?.length === 2 ? intervalBetween(...shown) : null;
   const intervalLabel = interval ? pianoIntervalName(t, interval) : null;
   const semitones = shown?.length === 2 ? semitoneLabel(t, Math.abs(shown[1] - shown[0])) : null;
