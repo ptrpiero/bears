@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n';
@@ -13,7 +13,7 @@ import { en, spokenNoteName, t } from '../../../test/i18n';
 import { question, questions } from '../../../test/questions';
 import { seedSettings } from '../../../test/seed';
 import { sanitizeSettings } from '../../../core/settings/logic/settings';
-import { SLIDE_SETTLE_MS } from '../app/useKeySlide';
+import { CLICK_AFTER_TAP_MS, SLIDE_SETTLE_MS } from '../app/useKeySlide';
 import Piano, { type PianoReplay } from './Piano';
 
 const keyboard = () => within(within(homePage(en['pager.piano'])).getByRole('group', { name: en['piano.keyboard'] }));
@@ -21,13 +21,14 @@ const key = (midi: number) => keyboard().getByRole('button', { name: spokenNoteN
 
 const KEYS_WIDTH = 52 * 44;
 const KEYS_HEIGHT = 100;
+const KEYS_TOP = 50;
 
-/** happy-dom has no layout: all the keys in view, 44 px each white one, from the corner of the screen. */
+/** happy-dom has no layout: all the keys in view, 44 px each white one, below the top of the screen. */
 function layOutKeys(): HTMLElement {
   const board = screen.getByRole('group', { name: en['piano.keyboard'], hidden: true });
   const keys = within(board).getAllByRole('button', { hidden: true })[0]!.parentElement!;
   for (const element of [board, keys]) {
-    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, KEYS_WIDTH, KEYS_HEIGHT));
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, KEYS_TOP, KEYS_WIDTH, KEYS_HEIGHT));
   }
   return board;
 }
@@ -35,10 +36,10 @@ function layOutKeys(): HTMLElement {
 /** The middle of the part of a key that shows. */
 function pointOn(midi: number): { clientX: number; clientY: number } {
   const { center, black } = PIANO_KEYS[midi - FIRST_KEY]!;
-  return { clientX: center * KEYS_WIDTH, clientY: black ? 20 : 80 };
+  return { clientX: center * KEYS_WIDTH, clientY: KEYS_TOP + (black ? 20 : 80) };
 }
 /** Above the keyboard. */
-const OFF = { clientX: 1_000, clientY: -10 };
+const OFF = { clientX: 1_000, clientY: KEYS_TOP - 10 };
 
 /** A finger, or a mouse. As in a browser, every event of a touch goes to the key where it began. */
 function finger(pointerId = 1, pointerType: 'touch' | 'mouse' = 'touch') {
@@ -520,6 +521,46 @@ describe('sliding over the keys', () => {
     mouse.up();
     mouse.move(E);
     expect(played()).toEqual([C, D]);
+  });
+
+  /** What a browser sends for a tap that a program makes: the pointer is not a real one, so it cannot be captured. */
+  function synthesizedTap(midi: number, where: { clientX: number; clientY: number }): void {
+    const target = pianoKey(midi);
+    vi.spyOn(target.parentElement!, 'setPointerCapture').mockImplementation(() => {
+      throw new DOMException('No active pointer with the given id is found.', 'NotFoundError');
+    });
+    fireEvent.pointerDown(target, { pointerId: 9, pointerType: 'mouse', button: 0, ...where });
+    fireEvent.pointerUp(target, { pointerId: 9, pointerType: 'mouse', button: 0, ...where });
+    fireEvent.click(target, { detail: 1, ...where });
+  }
+
+  it.each([
+    ['in the middle of the key', pointOn(D)],
+    ['without coordinates', { clientX: 0, clientY: 0 }],
+  ])('plays once, and lets go, for a click made by a program %s', (_, where) => {
+    render(piano());
+    layOutKeys();
+    synthesizedTap(D, where);
+    expect(played()).toEqual([D]);
+    expect(sounding()).toEqual([]);
+  });
+
+  it('plays for a click that no pointer came with, whatever its detail', () => {
+    render(piano());
+    fireEvent.click(pianoKey(D), { detail: 1 });
+    expect(played()).toEqual([D]);
+    expect(sounding()).toEqual([]);
+  });
+
+  it('plays a real tap once, though a click follows it, and a later click again', () => {
+    render(piano());
+    finger().down(D).up();
+    fireEvent.click(pianoKey(D), { detail: 1 });
+    expect(played()).toEqual([D]);
+    const later = createEvent.click(pianoKey(D), { detail: 1 });
+    Object.defineProperty(later, 'timeStamp', { value: later.timeStamp + CLICK_AFTER_TAP_MS + 1 });
+    fireEvent(pianoKey(D), later);
+    expect(played()).toEqual([D, D]);
   });
 
   it('reads like separate taps: pairs of notes, a third one starts again', () => {

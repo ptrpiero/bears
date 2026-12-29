@@ -395,6 +395,18 @@ test('piano: a finger slides over the keys and plays them, without a scroll or a
   await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
 });
 
+test('piano: a click made by a program plays its key', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  // As voice control does: a pointer that the browser does not know, without coordinates.
+  const pressed = key(page, MIDDLE_C + 2);
+  for (const type of ['pointerdown', 'pointerup']) await pressed.dispatchEvent(type, { pointerId: 99, pointerType: 'mouse', button: 0 });
+  await pressed.dispatchEvent('click', { detail: 1 });
+  await expect(badge(page, MIDDLE_C + 2)).toBeVisible();
+  await expect(pressed).not.toHaveClass(heldWhite);
+});
+
 test('piano: a slide off the end of the keyboard stays on Piano', async ({ page, seed }) => {
   await seed();
   await page.goto('/');

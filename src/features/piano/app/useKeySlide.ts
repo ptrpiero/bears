@@ -3,12 +3,16 @@
  * whole keyboard, entering the keys it meets and leaving them behind. Off the keyboard it holds none; still down, it
  * plays again when it comes back. The keyboard captures it, so a finger lifted elsewhere never leaves a note on.
  */
-import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type PointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type MouseEvent, type PointerEvent, type RefObject } from 'react';
 import { MAX_KEY_VOICES } from '../../../core/audio/envelope';
+import { PIANO_KEYS } from '../../../core/music/logic/piano';
 import { keyAt, keysBetween, type KeysArea, type Point } from '../logic/slide';
 
 /** A finger that stays on a key for this long (ms) has ended its slide, for what is said about it. */
 export const SLIDE_SETTLE_MS = 400;
+
+/** The click a browser sends after a tap comes within this time (ms) of the lift: the tap has already played. */
+export const CLICK_AFTER_TAP_MS = 500;
 
 interface Finger {
   at: Point;
@@ -33,17 +37,24 @@ interface KeySlideOptions {
 const holder = (pointer: number): string => `pointer ${pointer}`;
 const pointOf = ({ clientX, clientY }: PointerEvent): Point => ({ x: clientX, y: clientY });
 
+/** The key that got an event, for a tap made by a program that says nothing of where it is. The keys are in pitch order. */
+function keyOf({ currentTarget, target }: PointerEvent<HTMLElement>): number | undefined {
+  return PIANO_KEYS[Array.from(currentTarget.children).findIndex((key) => key.contains(target as Node))]?.midi;
+}
+
 export function useKeySlide({ boardRef, onEnter, onLeave, onDown, onSlid }: KeySlideOptions): {
   /** A finger is moving from key to key. */
   sliding: boolean;
   /** Stops following the fingers still down. The caller releases their keys. */
   forgetFingers: () => void;
-  /** For the element that holds the keys, as wide as all of them. */
+  /** For the element that holds the keys, as wide as all of them, with the 88 keys as its children. */
   handlers: HTMLAttributes<HTMLElement>;
 } {
   const fingers = useRef(new Map<number, Finger>());
   const [sliding, setSliding] = useState(false);
   const settle = useRef<number | undefined>(undefined);
+  /** When a finger was last lifted, on the clock of the events. */
+  const lifted = useRef(-Infinity);
 
   const settled = useCallback(() => {
     window.clearTimeout(settle.current);
@@ -66,13 +77,17 @@ export function useKeySlide({ boardRef, onEnter, onLeave, onDown, onSlid }: KeyS
   function onPointerDown(event: PointerEvent<HTMLElement>): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const at = pointOf(event);
-    const key = keyAt(at, areaOf(event.currentTarget));
+    const key = keyAt(at, areaOf(event.currentTarget)) ?? keyOf(event);
     if (key === undefined) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
     fingers.current.set(event.pointerId, { at, key, first: key, last: key });
     onDown(key);
     onEnter(key, holder(event.pointerId));
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Voice control and the like send pointers that the browser does not know: they do not slide.
+    }
   }
 
   function onPointerMove(event: PointerEvent<HTMLElement>): void {
@@ -104,13 +119,24 @@ export function useKeySlide({ boardRef, onEnter, onLeave, onDown, onSlid }: KeyS
     if (fingers.current.size === 0) settled();
   }
 
+  function onPointerUp(event: PointerEvent<HTMLElement>): void {
+    lifted.current = event.timeStamp;
+    end(event);
+  }
+
+  /** Any other click reaches its key, which plays: assistive technology may send one without a pointer. */
+  function onClickCapture(event: MouseEvent<HTMLElement>): void {
+    if (event.timeStamp - lifted.current <= CLICK_AFTER_TAP_MS) event.stopPropagation();
+  }
+
   return {
     sliding,
     forgetFingers,
     handlers: {
       onPointerDown,
       onPointerMove,
-      onPointerUp: end,
+      onPointerUp,
+      onClickCapture,
       onPointerCancel: end,
       // Not the capture a touched key loses as the keyboard takes it.
       onLostPointerCapture: (event) => {

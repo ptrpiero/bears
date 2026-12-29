@@ -59,9 +59,9 @@ const PianoKey = memo(function PianoKey({
       aria-label={spokenNoteName(midi)}
       onKeyDown={keyDown}
       onKeyUp={event => { if (event.key === ' ' || event.key === 'Enter') release(); }}
-      onClick={event => {
-        // Assistive technology can activate the button without sending key or pointer events.
-        if (event.detail !== 0) return;
+      onClick={() => {
+        // Assistive technology can activate the button without key or pointer events. The click of a tap that has
+        // already played does not get here (`useKeySlide`).
         onFocus(midi);
         onPress(midi, 'button');
         release();

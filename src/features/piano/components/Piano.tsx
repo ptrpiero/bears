@@ -64,6 +64,7 @@ function acceptsShortcut(event: KeyboardEvent): boolean {
 export default function Piano({ settings, active, replay }: PianoProps) {
   const { t, noteName, spokenNoteName } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [baseC, setBaseC] = useState(MIDDLE_C);
   /** A computer keyboard is there, also on a phone or tablet: its first key shows the mark of the reference C. */
   const [keyboardUsed, setKeyboardUsed] = useState(false);
@@ -284,6 +285,12 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     );
   }
 
+  // The card grows for a longer reading but shrinks only once it expires: the keys must not move under a finger that slides.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (card) card.style.minHeight = shown ? `${card.getBoundingClientRect().height}px` : '';
+  }, [shown]);
+
   const interval = shown?.length === 2 ? intervalBetween(...shown) : null;
   const intervalLabel = interval ? pianoIntervalName(t, interval) : null;
   const semitones = shown?.length === 2 ? semitoneLabel(t, Math.abs(shown[1] - shown[0])) : null;
@@ -296,7 +303,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3.5 py-2 short-portrait:gap-2.5 short-landscape:max-w-none short-landscape:gap-1.5 short-landscape:py-1 lg:justify-center">
       <div className="flex flex-col gap-3.5 short-portrait:gap-2.5 short-landscape:flex-row short-landscape:items-center short-landscape:gap-3">
-        <div className={`${cardClass} flex min-h-22 min-w-0 items-center px-4 py-2.5 short-portrait:min-h-17.5 short-portrait:px-3 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:max-md:min-h-16.5 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
+        <div ref={cardRef} className={`${cardClass} flex min-h-22 min-w-0 items-center px-4 py-2.5 short-portrait:min-h-17.5 short-portrait:px-3 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:max-md:min-h-16.5 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
           {!shown && <p className="text-sm text-muted">{t('piano.empty')}</p>}
           <div role={active ? 'status' : undefined} aria-live={active ? 'polite' : undefined} aria-atomic={active ? true : undefined} className="min-w-0">
             {shown && (
@@ -318,7 +325,8 @@ export default function Piano({ settings, active, replay }: PianoProps) {
         <div className="flex items-center justify-between gap-3 short-landscape:contents">
           {replay && (
             <button type="button" onClick={playReplay} aria-label={t('piano.replayLast', { name: replay.label })} className={`${chipClass} shrink-0`}>
-              <ReplayIcon /> <span className="short-landscape:max-md:hidden">{t('piano.lastQuestion')}</span>
+              <ReplayIcon /> {/* The query in px leaves out a wide screen with large text, where the ones in rem match too. */}
+              <span className="short-landscape:max-md:[@media(max-width:1023px)]:hidden">{t('piano.lastQuestion')}</span>
             </button>
           )}
           <span className="ml-auto text-right text-xs text-muted short-landscape:hidden">{t('piano.more')}</span>
