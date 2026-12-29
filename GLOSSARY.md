@@ -98,7 +98,7 @@ The notes a turn asks for one after the other in one breath, written as degrees 
 _Avoid_: melody (that is for Degrees), phrase
 
 **Inversion**:
-An arpeggio whose lowest note is not its 1: the first inversion starts on the 3 (3 5 1 5 3), the second on the 5 (5 1 3 1 5), with the notes after the turn of the octave sung above.
+An arpeggio whose lowest note is not its 1: the first inversion starts on the 3 (3 5 1 5 3), the second on the 5 (5 1 3 1 5). The 1, and in the second the 3 too, is sung an octave above.
 _Avoid_: position
 
 **Turn**:

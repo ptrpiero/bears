@@ -97,11 +97,11 @@ export function byEar({ phase, turn, tries }: Flow<PatternVerdict>): boolean {
 }
 
 export interface PatternVerdict {
-  /** `landed`: all in tune. `low`/`high`: less than half off, `worst` the furthest. `most`: more than that, or notes missing. */
+  /** `landed`: all in tune. `low`/`high`: less than half off, `worst` the furthest. `most`: more than that, notes missing, or the octave in doubt. */
   kind: 'landed' | 'low' | 'high' | 'most';
   /** The note to say something about, from 0; null when there is none. */
   worst: number | null;
-  /** It was sung in the wrong octave: not a little off. */
+  /** It was sung an octave from the others: not a little off. */
   octaveOff: boolean;
   /** The pitches Compare plays, in the octave of the notes (fractional MIDI). Empty with notes missing. */
   sung: readonly number[];
@@ -121,10 +121,12 @@ export function patternRules(pattern: Pattern, notesOf: (flow: Flow<PatternVerdi
       const off = sung.map((midi, i) => (midi - notes[i]!) * 100);
       const wrong = off.filter((cents) => !within(cents, toleranceOf(pattern))).length;
       const furthest = off.reduce((worst, cents, i) => (Math.abs(cents) > Math.abs(off[worst]!) ? i : worst), 0);
-      const kind = wrong === 0 ? 'landed' : wrong > mostOff(notes) ? 'most' : off[furthest]! < 0 ? 'low' : 'high';
+      const apart = Math.abs(Math.abs(off[furthest]!) - 1200) <= OCTAVE_CENTS;
+      // A voice that starts right and sings the rest an octave low is matched there: its right notes would then be the wrong ones.
+      const unsure = apart && octave !== 0;
+      const kind = wrong === 0 ? 'landed' : unsure || wrong > mostOff(notes) ? 'most' : off[furthest]! < 0 ? 'low' : 'high';
       const worst = kind === 'low' || kind === 'high' ? furthest : null;
-      const octaveOff = worst !== null && Math.abs(Math.abs(off[worst]!) - 1200) <= OCTAVE_CENTS;
-      return { landed: wrong === 0, verdict: { kind, worst, octaveOff, sung, octave } };
+      return { landed: wrong === 0, verdict: { kind, worst, octaveOff: worst !== null && apart, sung, octave } };
     },
   } satisfies TurnRules<PatternVerdict>;
 }

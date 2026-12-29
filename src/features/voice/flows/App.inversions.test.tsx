@@ -145,12 +145,20 @@ describe('a range too narrow for some levels', () => {
     expect(loadVoice().arpeggio.current).toBe('major');
   });
 
-  it('passes over them in an offer, and sings the next that fits inside the range', async () => {
-    const user = await openArpeggios(at('majorFirst', ...READY), wide(8));
+  it('offers the next one with room around it, passing over the others, and sings it inside the range', async () => {
+    const user = await openArpeggios(at('majorFirst', ...READY), wide(10));
     await user.click(button(t('voice.level.accept', { n: number('minorSecond') })));
     await user.click(button(en['start.begin']));
-    expect(played()).toEqual(notesOf('minorSecond', 0, wide(8)));
-    expect([Math.min(...played()), Math.max(...played())]).toEqual([50, 58]);
+    expect(played()).toEqual(notesOf('minorSecond', 0, wide(10)));
+    expect([Math.min(...played()), Math.max(...played())]).toEqual([51, 59]);
+  });
+
+  it('does not offer one that would reach the end of the range, though it can be chosen', async () => {
+    const user = await openArpeggios(at('majorFirst', ...READY), wide(8));
+    expect(button(en['start.begin'])).toBeInTheDocument();
+    await user.click(button(levelName('majorFirst')));
+    await user.click(option('minorSecond'));
+    expect(loadVoice().arpeggio.current).toBe('minorSecond');
   });
 
   it('offers nothing after the last that fits, and counts nothing there', async () => {

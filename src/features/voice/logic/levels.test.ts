@@ -3,7 +3,7 @@ import { MIN_MEASURED_SPAN, VOICE_RANGES, VOICES, type NoteRange } from '../../.
 import { ARPEGGIOS } from './arpeggio';
 import { ARPEGGIO_LEVELS, firstGrowth, type Growth } from './data';
 import { afterRun, offered } from './growth';
-import { fitting, levelInUse, type LevelPatterns } from './levels';
+import { climbable, fitting, levelInUse, type LevelPatterns } from './levels';
 import { safeRange } from './notes';
 import { patternNotes, patternRoot, spanOf } from './pattern';
 
@@ -37,18 +37,28 @@ describe('the levels that fit a range', () => {
     expect(levelInUse(LADDER, PATTERNS, null, 'octave')).toBe('octave');
   });
 
-  it('is what growth climbs: a level that does not fit is passed over, and nothing is offered after the last that does', () => {
+  it('are offered only with room above and below them, unless they are no wider than the narrowest range', () => {
+    expect(climbable(LADDER, PATTERNS, wide(7), 'fifth')).toEqual(['fifth']);
+    expect(climbable(LADDER, PATTERNS, wide(13), 'fifth')).toEqual(['fifth']);
+    expect(climbable(LADDER, PATTERNS, wide(14), 'fifth')).toEqual(['fifth', 'octave']);
+    expect(climbable(LADDER, PATTERNS, wide(16), 'fifth')).toEqual(LADDER);
+    // Chosen by hand without that room, it still leads on; not when it does not fit at all.
+    expect(climbable(LADDER, PATTERNS, wide(14), 'ninth')).toEqual(LADDER);
+    expect(climbable(LADDER, PATTERNS, wide(13), 'ninth')).toEqual(['fifth']);
+  });
+
+  it('are what growth climbs: a level without room is passed over, and nothing is offered after the last that has it', () => {
     const at = (current: Level): Growth<Level> => ({ current, successDays: ['2026-06-14', '2026-06-15'], stayedOn: null });
-    expect(offered(at('fifth'), fitting(LADDER, PATTERNS, wide(14)))).toBe('ninth');
-    expect(offered(at('fifth'), fitting(LADDER, PATTERNS, wide(12)))).toBe('octave');
-    expect(offered(at('fifth'), fitting(LADDER, PATTERNS, wide(7)))).toBeNull();
+    expect(offered(at('fifth'), climbable(LADDER, PATTERNS, wide(16), 'fifth'))).toBe('ninth');
+    expect(offered(at('fifth'), climbable(LADDER, PATTERNS, wide(14), 'fifth'))).toBe('octave');
+    expect(offered(at('fifth'), climbable(LADDER, PATTERNS, wide(12), 'fifth'))).toBeNull();
     const last = { ...firstGrowth(LADDER), current: 'fifth' as const };
-    expect(afterRun(last, fitting(LADDER, PATTERNS, wide(7)), [true, true, true], '2026-06-15')).toBe(last);
+    expect(afterRun(last, climbable(LADDER, PATTERNS, wide(12), 'fifth'), [true, true, true], '2026-06-15')).toBe(last);
   });
 
   it('neither offers nor counts anything while the saved level does not fit: what is sung is another one', () => {
     const saved: Growth<Level> = { current: 'ninth', successDays: ['2026-06-14', '2026-06-15'], stayedOn: null };
-    const ladder = fitting(LADDER, PATTERNS, wide(12));
+    const ladder = climbable(LADDER, PATTERNS, wide(13), 'ninth');
     expect(offered(saved, ladder)).toBeNull();
     expect(afterRun(saved, ladder, [true, true, true], '2026-06-16')).toBe(saved);
   });

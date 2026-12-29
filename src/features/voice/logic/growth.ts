@@ -2,7 +2,7 @@
  * How an exercise of Voice grows with the player: after `OFFER_DAYS` successful days at one rung of its ladder, not
  * necessarily in a row, the next one is offered; the player takes it (`moveTo`) or stays (`stay`), and either way the count
  * starts again. Never an offer to go down. Pure, and tied to no exercise: a ladder is Hold's goals or the levels of
- * Arpeggios that fit the player's range (`levels.ts`), in order. While `current` is not on it, another one is being sung:
+ * Arpeggios that suit the player's range (`climbable` in `levels.ts`), in order. While `current` is not on it, another one is being sung:
  * nothing is counted or offered. Every change returns the same object when there is nothing to save.
  */
 import type { Growth, VoiceData } from './data';

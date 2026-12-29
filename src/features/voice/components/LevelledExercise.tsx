@@ -4,7 +4,7 @@ import { ChevronDownIcon } from '../../../core/ui/components/icons';
 import { chipClass } from '../../../core/ui/components/styles';
 import type { Growth } from '../logic/data';
 import { moveTo, offered, stay } from '../logic/growth';
-import { fitting, levelInUse, type LevelPatterns } from '../logic/levels';
+import { climbable, levelInUse, type LevelPatterns } from '../logic/levels';
 import LevelsSheet, { type LevelName } from './LevelsSheet';
 import PatternExercise, { type PatternExerciseProps } from './PatternExercise';
 
@@ -28,7 +28,7 @@ export default function LevelledExercise<L extends string>({ title, ladder, patt
   const { t } = useI18n();
   const [choosing, setChoosing] = useState(false);
   const level = levelInUse(ladder, patterns, range, growth.current);
-  const next = offered(growth, fitting(ladder, patterns, range));
+  const next = offered(growth, climbable(ladder, patterns, range, growth.current));
   const numberOf = (id: L) => ladder.indexOf(id) + 1;
   return (
     <>

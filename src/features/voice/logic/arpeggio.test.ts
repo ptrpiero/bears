@@ -324,10 +324,16 @@ describe('the inversions', () => {
     });
   });
 
-  it('do not land in root position over the same notes: the 1 and the 3 of the second inversion sung under the 5', () => {
-    for (const level of ['majorSecond', 'minorSecond'] as const) {
-      const under = FROM_C[level].map((midi, i) => (i > 0 && i < 4 ? midi - 12 : midi));
-      for (const said of judged(level, REAL, under)) expect(said).not.toMatch(/^landed/);
+  it.each([
+    ['only its inner notes', [1, 2, 3]],
+    ['all but the first', [1, 2, 3, 4]],
+    ['from the third on', [2, 3, 4]],
+  ])('is heard again when a voice that starts right sings %s an octave too low, however short the last', (_, under) => {
+    for (const level of NEW) {
+      const slipped = FROM_C[level].map((midi, i) => (under.includes(i) ? midi - 12 : midi));
+      for (const lastMs of [1800, 1500, 900]) {
+        for (const said of judged(level, { ...REAL, noteMs: [900, 900, 900, 900, lastMs] }, slipped)) expect(said, `${level}, ${lastMs}`).toMatch(/^most/);
+      }
     }
   });
 });

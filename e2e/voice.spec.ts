@@ -561,33 +561,46 @@ for (const { width, height } of VOICE_SIZES) {
     }
 
     for (const language of LANGUAGES) {
-      test(`${language}: the longest offer moves nothing, and the sheet shows every level and which are outside the range`, async ({ page, seed }) => {
+      test(`${language}: the longest offer moves nothing`, async ({ page, seed }) => {
+        // In French "1er" is longer than "2e".
+        const [from, offer] = language === 'fr' ? ['majorFirst', 'minorFirst'] as const : ['majorSecond', 'minorSecond'] as const;
         const tl = createT(language);
         await seed({
-          settings: { measuredRange: { low: 50, high: 58 }, language },
-          voice: { ...TENOR.voice, arpeggio: { current: 'majorFirst', successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
+          ...TENOR,
+          settings: { ...TENOR.settings, language },
+          voice: { ...TENOR.voice, arpeggio: { current: from, successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
         });
         await page.goto('/');
         await waitForAppFont(page);
         await openVoice(page, language);
         await exerciseTile(page, tl('voice.arpeggio.title')).click();
         const button = (name: string) => page.getByRole('button', { name, exact: true });
-        const level = (id: ArpeggioLevel) => tl('voice.level.name', { n: ARPEGGIO_LEVELS.indexOf(id) + 1, name: tl(`functional.mode.${ARPEGGIOS[id].mode}`) });
         const picture = page.getByRole('img', { name: templatePattern('voice.arpeggio.notes', false, language) });
-        await expectFits(page, page.getByText(tl('voice.arpeggio.offer.minorSecond')), page.getByRole('group').getByRole('button').first(), button(tl('exercise.suggestionDismiss')));
+        await expectFits(page, page.getByText(tl(`voice.arpeggio.offer.${offer}`)), page.getByRole('group').getByRole('button').first(), button(tl('exercise.suggestionDismiss')));
         const place = await picture.boundingBox();
+        await button(tl('exercise.suggestionDismiss')).click();
+        await expect(button(tl('start.begin'))).toBeInViewport({ ratio: 1 });
+        expect(await picture.boundingBox()).toEqual(place);
+      });
 
-        await button(level('majorFirst')).click();
+      test(`${language}: the sheet shows every level and which are outside the range`, async ({ page, seed }) => {
+        const tl = createT(language);
+        await seed({
+          settings: { measuredRange: { low: 50, high: 58 }, language },
+          voice: { ...TENOR.voice, arpeggio: { current: 'majorFirst', successDays: [], stayedOn: null } },
+        });
+        await page.goto('/');
+        await waitForAppFont(page);
+        await openVoice(page, language);
+        await exerciseTile(page, tl('voice.arpeggio.title')).click();
+        const level = (id: ArpeggioLevel) => tl('voice.level.name', { n: ARPEGGIO_LEVELS.indexOf(id) + 1, name: tl(`functional.mode.${ARPEGGIOS[id].mode}`) });
+        await page.getByRole('button', { name: level('majorFirst'), exact: true }).click();
         const sheet = page.getByRole('dialog', { name: tl('voice.arpeggio.title') });
         for (const id of ARPEGGIO_LEVELS) {
           const option = sheet.getByRole('button', { name: level(id) });
           await expect(option).toBeEnabled({ enabled: id !== 'minorFirst' && id !== 'majorSecond' });
           await expectFits(page, option);
         }
-        await sheet.getByRole('button', { name: tl('common.close') }).click();
-        await button(tl('exercise.suggestionDismiss')).click();
-        await expect(button(tl('start.begin'))).toBeInViewport({ ratio: 1 });
-        expect(await picture.boundingBox()).toEqual(place);
       });
     }
 
