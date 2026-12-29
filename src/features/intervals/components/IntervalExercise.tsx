@@ -18,6 +18,7 @@ export default function IntervalExercise({ training, settings }: {
         palette={settings.palette}
         set={set.tally}
         length={set.length}
+        level={settings.level}
         unscored={set.pair !== null}
         onPair={training.startPair}
         onAgain={training.again}

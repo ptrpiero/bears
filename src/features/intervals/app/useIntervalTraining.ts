@@ -101,14 +101,15 @@ export function useIntervalTraining({
     else if (round) playback.stop();
   }
 
-  function begin(s: Settings, next: SetState | null): void {
+  /** `previousStart`: the start note of the question before, when the practice goes on and its pending reviews stay. */
+  function begin(s: Settings, next: SetState | null, previousStart: number | null = null): void {
     void unlockAudio();
     // Mic permission is asked here (user gesture); recording starts from the mic button.
     if (s.practice === 'sing') void mic.start();
     setStats(EMPTY_SESSION);
     setSet(next);
     if (next?.pair) open(pairQuestion(s, next.pair), s, 'pair');
-    else open(newQuestion(s, null), s, 'scored');
+    else open(newQuestion(s, previousStart), s, 'scored');
   }
 
   /** A session as long as the player chose; Sing goes on until they leave. */
@@ -126,11 +127,14 @@ export function useIntervalTraining({
     begin(listening, { length: PAIR_SET_SIZE, tally: EMPTY_SET, pair, recap: false });
   }
 
-  /** From the recap: a scored session of the chosen length or, with none chosen (a pair opened from Stats), as long as the set just played. */
+  /**
+   * From the recap: a scored session of the chosen length or, with none chosen (a pair opened from Stats), as long as
+   * the set just played. An interval missed near the end of the last set still comes back.
+   */
   function again(): void {
     if (!set) return;
     const length = settings.sessionLength === 'endless' ? set.length : settings.sessionLength;
-    begin(settings, { length, tally: EMPTY_SET, pair: null, recap: false });
+    begin(settings, { length, tally: EMPTY_SET, pair: null, recap: false }, round?.question.startMidi ?? null);
   }
 
   /** Without a usable microphone: the same session goes on by ear. */
@@ -173,11 +177,12 @@ export function useIntervalTraining({
     playback.playCompare(sungMidi, round.question, settings);
   }
 
-  function next(s: Settings = settings): void {
+  /** `skipping`: false when a level offer puts another question in place of the one on screen, answered or not. */
+  function next(s: Settings = settings, skipping = true): void {
     sing.leave();
     if (set && round) {
       // A question left unanswered is a skip; a retry is an extra and never moves the set on.
-      const tally = round.purpose !== 'retry' && !answered.current ? addSkip(set.tally) : set.tally;
+      const tally = skipping && round.purpose !== 'retry' && !answered.current ? addSkip(set.tally) : set.tally;
       const recap = isSetDone(tally, set.length);
       setSet({ ...set, tally, recap });
       if (recap) {
@@ -229,7 +234,7 @@ export function useIntervalTraining({
     if (suggestion === null) return;
     const nextSettings = singing ? { ...settings, singLevel: suggestion.level } : { ...settings, level: suggestion.level };
     setSettings(nextSettings);
-    next(nextSettings);
+    next(nextSettings, false);
   }
 
   function home(): void {

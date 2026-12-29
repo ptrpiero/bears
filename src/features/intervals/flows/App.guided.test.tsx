@@ -6,8 +6,9 @@ import { CONFUSED_MIN, practiceTotals, type Attempt } from '../../../core/interv
 import type { SessionLength } from '../../../core/settings/logic/settings';
 import { ADAPTIVE_KEY, loadSettings, loadStats, STATS_KEY } from '../../../core/storage/storage';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
-import { intervalsForLevel } from '../../../core/intervals/logic/levels';
-import { masteryWindow } from '../../../core/intervals/logic/mastery';
+import { levelLabel } from '../../../core/i18n/labels';
+import { intervalsForLevel, type LevelSetting } from '../../../core/intervals/logic/levels';
+import { levelDownWindow, masteryWindow } from '../../../core/intervals/logic/mastery';
 import { answerButton, dialog, headerButton, homePage, renderApp, selectDegrees, trainingStart } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, escapeRegExp, t } from '../../../test/i18n';
@@ -25,6 +26,7 @@ const lengthRadio = (length: SessionLength) =>
 const position = (n: number, total: number) => screen.queryByRole('img', { name: t('placement.ear.progress', { n, total }) });
 const compare = (a: IntervalId, b: IntervalId) => button(t('exercise.comparePair', { a: t(`interval.${a}.name`), b: t(`interval.${b}.name`) }));
 const retry = () => button(new RegExp(`^${en['sing.retry']}`));
+const another = (level: LevelSetting) => button(`${en['set.again']} · ${levelLabel(t, level)}`);
 const listened = () => practiceTotals(loadStats(), 'choose').attempts;
 const count = (key: 'set.correct' | 'set.attempted' | 'set.skipped') => screen.getByText(en[key]).parentElement;
 
@@ -156,7 +158,7 @@ describe('the length of a session', () => {
       }
       expect(screen.getByRole('heading', { name: en['set.title'] })).toHaveFocus();
       expect(count('set.skipped')).toHaveTextContent(String(length));
-      await user.click(button(en['set.again']));
+      await user.click(another(1));
     }
     expect(position(1, length)).toBeInTheDocument();
   });
@@ -188,7 +190,7 @@ describe('the length of a session', () => {
     expect(listened()).toBe(4);
     await user.click(next());
     for (let n = 2; n <= PAIR_SET_SIZE; n++) await user.click(button(en['exercise.skip']));
-    await user.click(button(en['set.again']));
+    await user.click(another(1));
     expect(position(1, 10)).toBeInTheDocument();
     expect(screen.queryByText(en['exercise.unscored'])).not.toBeInTheDocument();
   });
@@ -211,6 +213,38 @@ describe('the length of a session', () => {
       await user.click(button(en['exercise.skip']));
     }
     expect(count('set.attempted')).toHaveTextContent('1');
+    expect(another(2)).toBeInTheDocument();
+  });
+
+  it('puts a question of the new level in place of one not answered yet, which is not a skip', async () => {
+    seedSettings({ level: 2, sessionLength: 5 });
+    seedStats(Array.from({ length: levelDownWindow(intervalsForLevel(2).length) }, (): Attempt => ({
+      practice: 'choose', intervalId: 'm3', correct: false, chosen: 'P4', direction: 'ascending', level: 2, date: TEST_NOW,
+    })));
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    for (let n = 1; n <= 4; n++) await user.click(button(en['exercise.skip']));
+    await user.click(button(t('exercise.suggestionAccept', { n: 1 })));
+    expect(position(5, 5)).toBeInTheDocument();
+    expect(questions.lastCall().intervals).toEqual(intervalsForLevel(1));
+    await user.click(button(en['exercise.skip']));
+    expect(count('set.skipped')).toHaveTextContent('5');
+  });
+
+  it('brings an interval missed in one set back in the next', async () => {
+    seedSettings({ level: 1, sessionLength: 5 });
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    for (let n = 1; n <= 3; n++) await user.click(button(en['exercise.skip']));
+    questions.push(question('M3', 60));
+    await user.click(button(en['exercise.skip']));
+    await user.click(answerButton('P8'));
+    await user.click(next());
+    questions.push(...[61, 62, 63, 64].map((start) => question('P5', start)));
+    await user.click(another(1));
+    expect(questions.lastCall()).toMatchObject({ previousStart: 60, due: [] });
+    for (let n = 2; n <= 5; n++) await user.click(button(en['exercise.skip']));
+    expect(questions.lastCall().due?.map((item) => item.intervalId)).toContain('M3');
   });
 });
 
@@ -229,7 +263,7 @@ describe('a set on a pair mixed up', () => {
     expect([...questions.lastCall().intervals].sort()).toEqual(['M3', 'P8']);
     // With endless chosen, another set after it is as long as this one.
     for (let n = 1; n <= PAIR_SET_SIZE; n++) await user.click(button(en['exercise.skip']));
-    await user.click(button(en['set.again']));
+    await user.click(another(1));
     expect(position(1, PAIR_SET_SIZE)).toBeInTheDocument();
     expect(screen.queryByText(en['exercise.unscored'])).not.toBeInTheDocument();
   });

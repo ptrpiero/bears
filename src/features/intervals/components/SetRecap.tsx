@@ -1,17 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { useI18n } from '../../../core/i18n';
-import { intervalShort } from '../../../core/i18n/labels';
+import { intervalShort, levelLabel } from '../../../core/i18n/labels';
+import type { LevelSetting } from '../../../core/intervals/logic/levels';
 import type { Palette } from '../../../core/theme/logic/palettes';
 import ExerciseTopRow from '../../../core/ui/components/ExerciseTopRow';
 import { buttonClass, cardClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { attemptedIn, pairToReview, type IntervalPair, type PracticeSet } from '../logic/set';
 
 /** The end of a session of a chosen length: its counts, the pair worth another go (one tap) and another set as long. */
-export default function SetRecap({ palette, set, length, unscored, onPair, onAgain, onHome }: {
+export default function SetRecap({ palette, set, length, level, unscored, onPair, onAgain, onHome }: {
   palette: Palette;
   set: PracticeSet;
   /** How many questions there were. */
   length: number;
+  /** The level another set plays. */
+  level: LevelSetting;
   unscored: boolean;
   onPair: (pair: IntervalPair) => void;
   onAgain: () => void;
@@ -48,7 +51,7 @@ export default function SetRecap({ palette, set, length, unscored, onPair, onAga
             </button>
           )}
           <button type="button" onClick={onAgain} className={review ? `${buttonClass} min-h-14! text-[1.0625rem]! font-extrabold! short-landscape:min-h-12!` : mainButtonClass}>
-            {t('set.again')}
+            {`${t('set.again')} · ${levelLabel(t, level)}`}
           </button>
         </div>
       </div>
