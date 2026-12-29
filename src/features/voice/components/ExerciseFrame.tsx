@@ -45,7 +45,7 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
   /** From `useExerciseFlow`. */
   run: ExerciseFlow<unknown>;
   /** What the marks of the turns are called: "Note 1 of 3". */
-  marks?: 'placement.voice.progress' | 'voice.arpeggio.progress';
+  marks?: 'placement.voice.progress' | `voice.${'scale' | 'arpeggio'}.progress`;
   /** The quiet way on in the top row during a turn and on its result (Skip, Next). */
   action: { label: string; onClick: () => void } | null;
   onHome: () => void;

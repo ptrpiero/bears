@@ -8,6 +8,9 @@ import type { Growth, VoiceData } from './data';
 import { TURNS } from './flow';
 import type { ExerciseId } from './today';
 
+/** The exercises that grow. */
+type GrowingId = Extract<ExerciseId, keyof VoiceData>;
+
 /** Turns landed in one run, out of its `TURNS`, that make the day successful. */
 const SUCCESS_TURNS = 2;
 /** Successful days before an offer. */
@@ -42,7 +45,7 @@ export function stay<L>(growth: Growth<L>): Growth<L> {
 }
 
 /** A change of the growth of one exercise as a change of Voice's data, for `store.update`. */
-export function changeGrowth<K extends ExerciseId>(exercise: K, change: (growth: VoiceData[K]) => VoiceData[K]): (data: VoiceData) => VoiceData {
+export function changeGrowth<K extends GrowingId>(exercise: K, change: (growth: VoiceData[K]) => VoiceData[K]): (data: VoiceData) => VoiceData {
   return (data) => {
     const growth = change(data[exercise]);
     return growth === data[exercise] ? data : { ...data, [exercise]: growth };

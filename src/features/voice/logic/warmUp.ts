@@ -8,12 +8,14 @@
  * themselves, on time whether or not a voice is heard. A pause stops the clock, and Resume starts the cycle again: nobody can
  * go on from the middle of a sound or of a breath.
  */
-import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
+import { DEGREE_SEMITONES } from '../../../core/music/logic/degrees';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
 import { QUIET_AFTER_SOUND_MS, voiceHeard } from './flow';
 import type { Glide } from './glide';
-import { arpeggioRoot, PATTERN_SPAN, safeRange, type TimedNote } from './notes';
+import { PATTERN_SPAN, safeRange, startNote, type TimedNote } from './notes';
+import type { Pattern } from './pattern';
+import { SCALE } from './scale';
 
 const BREATHS = 3;
 const IN_MS = 4000;
@@ -38,14 +40,13 @@ const SIREN_MS = 8000;
 const SIREN_LISTEN_MS = 9000;
 const SIREN_REST_MS = 3000;
 
-/** The five notes of the scale, up and down. */
-export const SCALE: readonly DegreeId[] = ['1', '2', '3', '4', '5', '4', '3', '2', '1'];
 /** Semitones above the start note, one per scale. */
 const SCALE_CLIMB = [0, 1, 2, 1, 0];
 /** The scale's beats in a minute, so that five scales, heard and sung, leave time to breathe. */
 const SCALE_TEMPO = 88;
-/** One note of the scale: two for each beat. */
-export const SCALE_NOTE_MS = 60_000 / SCALE_TEMPO / 2;
+/** The scale with two notes for each beat, twice as fast as in the exercise. It is only drawn, with the usual bands. */
+export const QUICK_SCALE: Pattern = { ...SCALE, tempo: 2 * SCALE_TEMPO, tolerance: undefined };
+export const SCALE_NOTE_MS = 60_000 / QUICK_SCALE.tempo;
 const SCALE_LISTEN_MS = 4500;
 const SCALE_SING_MS = 7500;
 /** Silence between two notes of the scale (s). */
@@ -91,7 +92,7 @@ const heardThenSung = (asked: Asked, listenMs: number, singMs: number): Cue[] =>
 
 /** Up a fifth and back, from the start note or `up` semitones above it. */
 function fifth(range: NoteRange, up: number, ms: number): Glide {
-  const low = arpeggioRoot(range, up);
+  const low = startNote(range, up);
   return { low, high: low + PATTERN_SPAN, ms };
 }
 
@@ -107,7 +108,7 @@ const STEPS: readonly StepRules[] = [
     ms: 45_000,
     cycles: (range) => [
       [{ kind: 'sing', ms: FREE_HUM_MS, notes: [] }],
-      ...Array.from({ length: GUIDES }, (_, up) => heardThenSung({ notes: [{ midi: arpeggioRoot(range, 0) + up, at: 0, duration: HUM_S }] }, HUM_LISTEN_MS, HUM_SING_MS)),
+      ...Array.from({ length: GUIDES }, (_, up) => heardThenSung({ notes: [{ midi: startNote(range, 0) + up, at: 0, duration: HUM_S }] }, HUM_LISTEN_MS, HUM_SING_MS)),
     ],
   },
   {
@@ -129,17 +130,17 @@ const STEPS: readonly StepRules[] = [
   {
     id: 'scale',
     ms: 60_000,
-    cycles: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(arpeggioRoot(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
+    cycles: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(startNote(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
   },
 ];
 
 /** The scale in time: one length each, and two for the last. */
 function scaleNotes(root: number): TimedNote[] {
   const length = SCALE_NOTE_MS / 1000;
-  return SCALE.map((degree, i) => ({
+  return SCALE.degrees.map((degree, i) => ({
     midi: root + DEGREE_SEMITONES[degree],
     at: i * length,
-    duration: (i === SCALE.length - 1 ? 2 : 1) * length - SCALE_GAP_S,
+    duration: (i === SCALE.degrees.length - 1 ? 2 : 1) * length - SCALE_GAP_S,
   }));
 }
 

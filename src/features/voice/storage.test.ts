@@ -41,6 +41,15 @@ describe('the Voice key', () => {
     expect(loadVoice(storage).done).toEqual({ hold: '2026-06-16' });
   });
 
+  it('keeps what was done before there was a Scale, and the day of Scale since', () => {
+    const before = { warmUp: '2026-06-15', hold: '2026-06-15', arpeggio: '2026-06-14' };
+    const old = loadVoice(memory(stored({ rangeAnswered: true, done: before })));
+    expect(old.done).toEqual(before);
+    const storage = memory();
+    saveVoice(doneOn(old, 'scale', '2026-06-15'), storage);
+    expect(loadVoice(storage).done).toEqual({ ...before, scale: '2026-06-15' });
+  });
+
   it.each([
     ['nothing', undefined],
     ['no object', '2026-06-15'],
@@ -109,7 +118,7 @@ describe('the reset of the statistics', () => {
   const used: VoiceData = {
     rangeAnswered: true,
     practiceDays: ['2026-06-14', '2026-06-15'],
-    done: { warmUp: '2026-06-15', hold: '2026-06-14' },
+    done: { warmUp: '2026-06-15', hold: '2026-06-14', scale: '2026-06-15' },
     easyNote: 57,
     hold: { current: 7, successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
     arpeggio: { current: 'minor', successDays: ['2026-06-14'], stayedOn: null },

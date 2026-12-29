@@ -5,7 +5,7 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 import { firstClick } from '../../../core/ui/components/firstClick';
 import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
-import { CheckIcon, HoldIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
+import { CheckIcon, HoldIcon, LeapsIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import { shownSteps } from '../app/shownSteps';
 import { ARPEGGIOS } from '../logic/arpeggio';
 import type { ArpeggioLevel, DoneDays, VoicePart } from '../logic/data';
@@ -49,8 +49,9 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   const steps = shownSteps();
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
+    scale: { icon: <StepsIcon />, name: t('voice.scale.title'), about: t('voice.scale.tile'), task: t('voice.pattern.task') },
     arpeggio: {
-      icon: <StepsIcon />, name: t('voice.arpeggio.title'), task: t('voice.arpeggio.task'),
+      icon: <LeapsIcon />, name: t('voice.arpeggio.title'), task: t('voice.pattern.task'),
       about: t('voice.arpeggio.tile', { mode: t(`functional.mode.${arpeggio}`), n: ARPEGGIOS[arpeggio].level }),
     },
   };
@@ -68,21 +69,21 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   );
   const rest = (moved = '') => <p className={`text-center text-[0.9375rem] leading-tight text-balance short-portrait:text-[0.8125rem] short-landscape:max-[40rem]:text-[0.8125rem] ${moved}`}>{t('voice.rest')}</p>;
 
-  /** Alone in its row, a tile lies down. */
+  /** Alone in its row, a tile lies down. On the lowest screens the others have room for the words, with a small icon beside them. */
   function tile(id: ExerciseId, alone: boolean): ReactNode {
     const { icon, name, about } = exercises[id];
     return (
       <button
         key={id}
         {...opens(id)}
-        className={`${cardClass} flex text-left transition-colors hover:bg-surface-2 active:bg-surface-2 ${alone
-          ? 'col-span-2 min-h-18 items-center gap-3 px-3.5 py-2 short-portrait:min-h-15 short-landscape:min-h-15'
-          : 'min-h-28 flex-col items-start gap-2 p-3.5 short-portrait:min-h-23 short-portrait:gap-1.5 short-portrait:p-2.5 short-landscape:min-h-23 short-landscape:p-3'}`}
+        className={`${cardClass} text-left transition-colors hover:bg-surface-2 active:bg-surface-2 ${alone
+          ? 'col-span-2 flex min-h-18 items-center gap-3 px-3.5 py-2 short-portrait:min-h-15 short-landscape:min-h-15 tiny:min-h-13 tiny:py-1.5'
+          : 'flex min-h-28 flex-col items-start gap-2 p-3.5 short-portrait:min-h-23 short-portrait:gap-1.5 short-portrait:p-2.5 short-landscape:min-h-23 short-landscape:gap-1.5 short-landscape:p-2.5 tiny:block tiny:min-h-14 tiny:py-2'}`}
       >
-        <span className={`${badgeClass(isDone(id))} size-10 rounded-chip text-[1.375rem] short-portrait:size-9`}>{isDone(id) ? <CheckIcon /> : icon}</span>
-        <span className="flex flex-col gap-0.5">
-          <span className="text-[1.0625rem] leading-tight font-extrabold short-portrait:text-base">{name}</span>{' '}
-          <span className="text-sm leading-tight text-muted short-portrait:text-[0.8125rem] short-landscape:text-[0.8125rem]">{isDone(id) ? t('voice.today.done') : about}</span>
+        <span className={`${badgeClass(isDone(id))} size-10 rounded-chip text-[1.375rem] short-portrait:size-9 short-landscape:size-9 ${alone ? '' : 'tiny:float-right tiny:size-auto tiny:bg-transparent tiny:text-xl'}`}>{isDone(id) ? <CheckIcon /> : icon}</span>
+        <span className={`flex flex-col gap-0.5 ${alone ? '' : 'tiny:block tiny:space-y-0.5'}`}>
+          <span className="block text-[1.0625rem] leading-tight font-extrabold short-portrait:text-base tiny:text-[0.9375rem]">{name}</span>{' '}
+          <span className="block text-sm leading-tight text-muted short-portrait:text-[0.8125rem] short-landscape:text-[0.8125rem]">{isDone(id) ? t('voice.today.done') : about}</span>
         </span>
       </button>
     );
@@ -144,8 +145,8 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
           </div>
         </div>
         {start(id, 'voice-next')}
-        {/* The lowest screens have no room for it under two cards: there it goes under the tile, in the other column. */}
-        {rest('short-landscape:[@media(height<24rem)]:absolute short-landscape:[@media(height<24rem)]:top-31 short-landscape:[@media(height<24rem)]:right-0 short-landscape:[@media(height<24rem)]:w-[calc(50%-0.625rem)]')}
+        {/* The lowest screens have no room for it under two cards: there it goes under the tiles, in the other column, which leaves it the room. */}
+        {rest('tiny:landscape:absolute tiny:landscape:right-0 tiny:landscape:bottom-1 tiny:landscape:w-[calc(50%-0.625rem)]')}
       </section>
     </>
   );
@@ -156,7 +157,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
       <div className="flex flex-col gap-3.5 short-portrait:gap-2 short-landscape:gap-2 short-landscape:max-[40rem]:gap-1.5">
         {next && next !== 'warmUp' ? nextCards(next) : warmUpCard}
       </div>
-      <div className="flex flex-col gap-2 short-portrait:gap-1 short-landscape:gap-1.5">
+      <div className={`flex flex-col gap-2 short-portrait:gap-1 short-landscape:gap-1.5 ${next && next !== 'warmUp' ? 'tiny:landscape:pb-6' : ''}`}>
         <div className="flex min-h-11 items-center justify-between gap-2 pl-1">
           <h2 className="text-base font-extrabold">{t('voice.exercises')}</h2>
           <button type="button" ref={chipRef} onClick={onRange} className={chipClass}>
@@ -165,7 +166,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
           </button>
         </div>
         <div className="grid grid-cols-2 gap-3 short-portrait:gap-2 short-landscape:gap-2">
-          {tiles.map((id) => tile(id, tiles.length === 1))}
+          {tiles.map((id, i) => tile(id, i === tiles.length - 1 && i % 2 === 0))}
         </div>
       </div>
     </section>

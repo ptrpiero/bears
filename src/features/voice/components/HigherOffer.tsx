@@ -17,12 +17,12 @@ export default function HigherOffer({ onStay, onHigher }: { onStay: () => void; 
   return (
     <>
       <div className="text-center">
-        <p ref={questionRef} id={id} tabIndex={-1} className="text-xl leading-tight font-extrabold outline-none short-portrait:text-base short-landscape:text-lg">{t('voice.arpeggio.ask')}</p>
-        <p id={`${id}-easy`} className="text-[0.9375rem] leading-tight text-muted short-portrait:text-sm">{t('voice.arpeggio.easy')}</p>
+        <p ref={questionRef} id={id} tabIndex={-1} className="text-xl leading-tight font-extrabold outline-none short-portrait:text-base short-landscape:text-lg">{t('voice.pattern.ask')}</p>
+        <p id={`${id}-easy`} className="text-[0.9375rem] leading-tight text-muted short-portrait:text-sm">{t('voice.pattern.easy')}</p>
       </div>
       <div role="group" aria-labelledby={id} aria-describedby={`${id}-easy`} className="flex w-full gap-3 short-landscape:max-[48rem]:flex-col-reverse short-landscape:max-[48rem]:gap-2">
         <button type="button" onClick={firstClick(onStay)} className={choice}>{t('exercise.suggestionDismiss')}</button>
-        <button type="button" onClick={firstClick(onHigher)} className={choice}><ArrowUpIcon className="shrink-0 text-[1.375rem] short-portrait:hidden short-landscape:hidden" /> {t('voice.arpeggio.higher')}</button>
+        <button type="button" onClick={firstClick(onHigher)} className={choice}><ArrowUpIcon className="shrink-0 text-[1.375rem] short-portrait:hidden short-landscape:hidden" /> {t('voice.pattern.higher')}</button>
       </div>
     </>
   );

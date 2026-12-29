@@ -88,9 +88,9 @@ Degrees has its own statistics section and shares the day streak. Details and de
 
 ## Voice
 
-A section for the singing voice ([`src/features/voice/`](../src/features/voice/)): a warm-up that grades nothing and two
-short exercises, with no stars, points or statistics. Its home suggests one thing at a time: the warm-up, then *Hold a
-note*, then *Arpeggios*, then "All done for today". Nothing is locked, and what was done today can be done again.
+A section for the singing voice ([`src/features/voice/`](../src/features/voice/)): a warm-up that grades nothing and a few
+short exercises, with no stars, points or statistics. Its home suggests one thing at a time: the warm-up, then each
+exercise in order (*Hold a note*, *Scale*, *Arpeggios*), then "All done for today". Nothing is locked, and what was done today can be done again.
 
 - **Range.** The first Start asks which range feels comfortable, unless a measured range is active: one voice type, or a
   range measured there. It is the range of the whole app, and the chip on the Voice home changes it. Every note stays inside
@@ -100,17 +100,20 @@ note*, then *Arpeggios*, then "All done for today". Nothing is locked, and what 
   ([`logic/warmUp.ts`](../src/features/voice/logic/warmUp.ts)). The voice is drawn as a line. Steps can be skipped, and it
   also runs without the microphone. A build with [`VITE_VOICE_GLIDES=on`](../README.md#environment-variables) adds Lip trill
   and Siren between Hum and Scale, and takes four minutes. The lip trill never depends on being heard.
-- **One flow for both exercises.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
+- **One flow for every exercise.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
   ([`logic/flow.ts`](../src/features/voice/logic/flow.ts)). The notes are blue, the voice amber, and an arrow marks a miss.
   The result is one sentence, without cents. A miss offers *Try again* and *Compare*, which plays the pitches sung and then
-  the right ones with the app's own sound. Any octave counts. A call or another app pauses the exercise, and *Resume*
+  the right ones with the app's own sound (in the scale, the missed note between its neighbours). Any octave counts. A call or another app pauses the exercise, and *Resume*
   starts the turn again. The screen stays awake while it runs, where the browser allows it.
 - **Hold a note.** One easy note, which the player can move, held steady for 4 seconds, then 7, then 10. The seconds count
   while the voice stays within 50 cents of the note it is singing
   ([`logic/hold.ts`](../src/features/voice/logic/hold.ts)).
-- **Arpeggios.** 1‑3‑5‑3‑1 in one breath, major and then minor, each note judged within 35 cents
-  ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)). A landed turn moves the next one up a semitone. The third
+- **Scale and Arpeggios.** A pattern of notes sung in one breath, each judged within 35 cents (45 in the longer scale), in its own time
+  ([`logic/pattern.ts`](../src/features/voice/logic/pattern.ts)). A landed turn moves the next one up a semitone. The third
   is sung without seeing the voice; once it lands, *Higher* gives three more turns.
+  - *Scale* is 1‑2‑3‑4‑5‑4‑3‑2‑1, major, one note a beat ([`logic/scale.ts`](../src/features/voice/logic/scale.ts)). It has no
+    levels.
+  - *Arpeggios* is 1‑3‑5‑3‑1, major and then minor ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)).
 - **Growing.** After two *successful days* (two of three turns landed in a run) the next goal or level is offered, and *Stay
   here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)). The level of Arpeggios can also be chosen.
 - **Day.** Reaching an ending with the voice heard counts for the shared day streak.

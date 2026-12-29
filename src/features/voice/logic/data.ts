@@ -15,7 +15,7 @@
 import { isValidDayKey } from '../../../shared/logic/days';
 
 /** What there is to do in Voice, in the order the home suggests it. */
-export const VOICE_PARTS = ['warmUp', 'hold', 'arpeggio'] as const;
+export const VOICE_PARTS = ['warmUp', 'hold', 'scale', 'arpeggio'] as const;
 export type VoicePart = (typeof VOICE_PARTS)[number];
 /** The last day (`YYYY-MM-DD`) each part was done; a part never done is left out. */
 export type DoneDays = Readonly<Partial<Record<VoicePart, string>>>;

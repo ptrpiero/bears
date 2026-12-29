@@ -235,9 +235,16 @@ export const GlideIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Steps going up: the arpeggios, and the scale of the warm-up. */
+/** Steps going up: the scale, as an exercise and in the warm-up. */
 export const StepsIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 19h4v-4h4v-4h4V7h4" />
+  </Base>
+);
+
+/** Notes that leap up and back: the arpeggios. */
+export const LeapsIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M2.5 18.5h2.5M6.75 12h2.5M10.75 5.5h2.5M14.75 12h2.5M19 18.5h2.5" />
   </Base>
 );

@@ -3,7 +3,7 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 
 /** Semitones kept free at each end of the range. */
 const SAFE_MARGIN = 2;
-/** The widest pattern, an arpeggio or a scale (semitones): a narrow range gives up its margin before this. */
+/** From the lowest note of an arpeggio or a scale to its highest (semitones): a narrow range gives up its margin before this. */
 export const PATTERN_SPAN = 7;
 /** The start note, in semitones above the lowest: low, and not the lowest. */
 const START_ABOVE_LOWEST = 4;
@@ -22,8 +22,9 @@ export interface TimedNote {
   duration: number;
 }
 
-export function safeRange({ low, high }: NoteRange): NoteRange {
-  const margin = Math.max(0, Math.min(SAFE_MARGIN, Math.floor((high - low - PATTERN_SPAN) / 2)));
+/** `span`: how wide the pattern to sing in it is. */
+export function safeRange({ low, high }: NoteRange, span = PATTERN_SPAN): NoteRange {
+  const margin = Math.max(0, Math.min(SAFE_MARGIN, Math.floor((high - low - span) / 2)));
   return { low: low + margin, high: high - margin };
 }
 
@@ -40,9 +41,9 @@ export function easyNote(range: NoteRange, chosen: number | null): number {
 }
 
 /**
- * The 1 of an arpeggio that has climbed `climbed` semitones from the start note. It stops where the pattern reaches the top
- * of the safe range; a narrow range lowers the start note until the pattern fits.
+ * The lowest note of a pattern as wide as `span` that has climbed `climbed` semitones from the start note. It stops where the
+ * pattern reaches the top of the safe range; a narrow range lowers the start note until the pattern fits.
  */
-export function arpeggioRoot(range: NoteRange, climbed: number): number {
-  return Math.min(range.low + START_ABOVE_LOWEST + climbed, safeRange(range).high - PATTERN_SPAN);
+export function startNote(range: NoteRange, climbed: number, span = PATTERN_SPAN): number {
+  return Math.min(range.low + START_ABOVE_LOWEST + climbed, safeRange(range, span).high - span);
 }
