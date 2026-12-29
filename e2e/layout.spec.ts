@@ -3,7 +3,7 @@ import { noteName } from '../src/core/i18n/format';
 import { createT, loadLocale } from '../src/core/i18n/translations';
 import { EXPERIENCES } from '../src/core/intervals/logic/levels';
 import { test, expect } from './fixtures';
-import { en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, setUpSinging, templatePattern } from './helpers';
+import { en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, openVoiceStep, templatePattern } from './helpers';
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
@@ -130,7 +130,7 @@ test.describe('short landscape after an answer @landscape', () => {
   test('range check: the hold ring is in view and covers neither the title nor the note', async ({ page, seed, voice }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
-    await setUpSinging(page);
+    await openVoiceStep(page);
     await page.getByRole('button', { name: en['onboarding.measure'] }).click();
     const title = page.getByRole('heading', { name: en['onboarding.low'] });
     const ring = page.getByRole('progressbar', { name: en['sing.noteHeld'] });
@@ -157,16 +157,22 @@ test.describe('short landscape after an answer @landscape', () => {
     await round.stop.click();
   });
 
-  test('onboarding: the two ways in and the level answers are visible without scrolling', async ({ page, seed }) => {
-    await seed({ settings: { onboarded: false } });
+  test('onboarding: every step shows how to go on, and Skip, without scrolling', async ({ page, seed }) => {
+    await seed({ settings: { onboarded: false, measuredRange: { low: 52, high: 70 } } });
     await page.goto('/');
-    for (const path of ['onboarding.listen', 'onboarding.sing'] as const) {
-      await expect(page.getByRole('button', { name: en[path] })).toBeInViewport({ ratio: 1 });
+    const next = page.getByRole('button', { name: en['onboarding.next'] });
+    const skip = page.getByRole('button', { name: en['onboarding.skip'] });
+    for (const key of ['onboarding.welcome', 'onboarding.voice'] as const) {
+      await expect(page.getByRole('heading', { name: en[key] })).toBeInViewport({ ratio: 1 });
+      await expect(skip).toBeInViewport({ ratio: 1 });
+      await expect(next).toBeInViewport({ ratio: 1 });
+      await next.click();
     }
-    await page.getByRole('button', { name: en['onboarding.listen'] }).click();
+    await expect(skip).toBeInViewport({ ratio: 1 });
     for (const key of EXPERIENCES) {
-      await expect(page.getByRole('button', { name: en[`experience.${key}`] })).toBeInViewport();
+      await expect(page.getByRole('button', { name: en[`experience.${key}`] })).toBeInViewport({ ratio: 1 });
     }
+    await expect(page.getByRole('button', { name: en['placement.start'] })).toBeInViewport({ ratio: 1 });
   });
 
   test('piano: the whole keyboard is visible without scrolling', async ({ page, seed }) => {

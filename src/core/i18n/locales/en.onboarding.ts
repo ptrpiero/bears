@@ -1,0 +1,43 @@
+import { registerEnglish } from '../translations';
+
+/** English strings that only the setup and the range check show (Voice's range question too), out of the startup bundle (see `../CLAUDE.md`). */
+export const dictionary = {
+  'onboarding.voice': 'Which range feels comfortable?',
+  'onboarding.why': 'For singing. You can change it any time.',
+  'onboarding.welcome': 'Welcome to Bears',
+  'onboarding.about': 'Train your ear by listening and singing.',
+  'onboarding.preview': 'Hear this range',
+  'onboarding.level': 'Can you recognise intervals by ear?',
+  'onboarding.progress': 'Step {n} of {total}',
+  'experience.beginner': 'Not yet',
+  'experience.intermediate': 'A few',
+  'experience.advanced': 'Most of them',
+  'onboarding.measure': 'Measure my voice',
+  'onboarding.low': 'Your lowest note',
+  'onboarding.high': 'Your highest note',
+  'onboarding.skip': 'Skip',
+  'onboarding.back': 'Back',
+  'onboarding.next': 'Next',
+  'onboarding.chooseVoice': 'Choose a voice',
+  'onboarding.captured.low': 'Lowest note: {note}.',
+  'onboarding.captured.high': 'Highest note: {note}.',
+  'onboarding.rangeInverted': 'Your highest note is below your lowest. Try the high note again.',
+  'onboarding.rangeNarrow': 'That stretch is very short. Try a lower or higher note.',
+  'onboarding.rangeWide': 'Hold the high note once more to confirm it.',
+  'onboarding.rangeOutside': 'Try holding the note again.',
+  'onboarding.setRange': 'Set by hand',
+  'onboarding.low.lower': 'Lower the lowest note',
+  'onboarding.low.raise': 'Raise the lowest note',
+  'onboarding.high.lower': 'Lower the highest note',
+  'onboarding.high.raise': 'Raise the highest note',
+  'placement.noted': 'Noted',
+  'placement.skipVoice': 'Skip singing',
+  'placement.result': 'Where to start',
+  'placement.unsure': 'Not sure',
+  'placement.reason': 'You recognised {n} of {total}.',
+  'placement.provisional': 'Just a starting point: change it any time.',
+  'placement.use': 'Start here',
+  'placement.pick': 'I’ll choose myself',
+};
+
+registerEnglish(dictionary);

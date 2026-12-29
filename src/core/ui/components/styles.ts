@@ -26,7 +26,7 @@ const button = 'inline-flex items-center justify-center gap-2 rounded-button px-
 export const buttonClass = `${button} min-h-13 border border-line bg-surface text-base font-bold text-ink shadow-card hover:bg-surface-2 disabled:opacity-40`;
 
 /** The one main action of a screen (Next, Try again without a microphone…): the only button with the gradient. */
-export const mainButtonClass = `${button} min-h-15 bg-brand text-[1.1875rem] font-extrabold text-accent-ink shadow-main hover:brightness-105 short-landscape:min-h-13`;
+export const mainButtonClass = `${button} min-h-15 bg-brand text-[1.1875rem] font-extrabold text-accent-ink shadow-main hover:brightness-105 short-landscape:min-h-13 forced-colors:border`;
 
 /** A text-only action, for shortcuts and ways out. */
 export const quietButtonClass = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[0.9375rem] font-bold text-accent-text transition-colors hover:bg-accent-soft';

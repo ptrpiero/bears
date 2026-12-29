@@ -50,6 +50,10 @@ _Avoid_: attempt
 **Melody notes**:
 The individual notes of the melodies answered, shown apart from the round count so a melody missed on one note still shows the notes that were right.
 
+**Setup**:
+What a first visit opens and Settings can run again: three steps, welcome, voice and level. Measuring the range and the placement (the short test) are branches of a step, not steps. Code calls it onboarding.
+_Avoid_: onboarding (on screen), tutorial
+
 ## The app and its Voice section
 
 **Section**:
@@ -79,7 +83,7 @@ The guided few minutes that prepare the voice, made of steps. It grades nothing.
 _Avoid_: exercise, lesson
 
 **Step**:
-One part of the warm-up: Breathe, Hum or Scale, and the two glides, Lip trill and Siren, in a build that shows them.
+In Voice, one part of the warm-up (the setup has steps of its own): Breathe, Hum or Scale, and the two glides, Lip trill and Siren, in a build that shows them.
 
 **Cycle**:
 One go through what a step asks: a breath in and out, or a Listen and the singing after it. A step is made of several.
