@@ -132,13 +132,13 @@ describe('onboarding', () => {
     expect(onboardingTitle('onboarding.voice')).toBeInTheDocument();
   }
 
-  it('shows an altered capture with the selected spelling and exposes its spoken form', async () => {
-    seedSettings({ onboarded: false, accidentals: 'flat' });
+  it('shows an altered capture and exposes its spoken form', async () => {
+    seedSettings({ onboarded: false });
     const { user } = renderAtVoice();
     await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
     mic.hold(midiToFrequency(61), HOLD_MS + FRAME_MS);
-    expect(screen.getByText(noteName(61, 'en', 'flat'))).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByText(spokenNoteName(61, 'en', 'flat'))).toHaveClass('sr-only');
+    expect(screen.getByText(noteName(61, 'en'))).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(spokenNoteName(61, 'en'))).toHaveClass('sr-only');
   });
 
   it('the range check maps a held low and high note to the voice that contains them', async () => {

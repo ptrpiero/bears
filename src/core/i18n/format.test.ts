@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent, formatSignedCents, keyNote, noteName, spokenNoteName } from './format';
+import { formatDecimal, formatPercent, formatSignedCents, keyNote, noteName, spokenNoteName } from './format';
 import { LANGUAGES, localeOf } from './translations';
 
 describe('noteName', () => {
@@ -12,13 +12,14 @@ describe('noteName', () => {
     expect(noteName(71, 'en')).toBe('B4');
   });
 
-  it('every language names 12 distinct pitch classes, with ♯ for the sharps and no digits', () => {
+  it('every language names 12 distinct pitch classes, C♯, E♭, F♯, A♭ and B♭ on the black keys (B in German) and no digits', () => {
     for (const language of LANGUAGES) {
       const names = localeOf(language).noteNames;
       expect(new Set(names).size, language).toBe(12);
       for (const [i, name] of names.entries()) {
         expect(name, `${language} ${i}`).not.toMatch(/[\d#]/);
-        expect(name.endsWith('♯'), `${language} ${name}`).toBe([1, 3, 6, 8, 10].includes(i));
+        const symbol = [1, 6].includes(i) ? '♯' : [3, 8].includes(i) || (i === 10 && language !== 'de') ? '♭' : '';
+        expect(/[♯♭]?$/.exec(name)?.[0], `${language} ${name}`).toBe(symbol);
       }
     }
   });
@@ -31,9 +32,11 @@ describe('keyNote', () => {
     expect(names('minor')).toEqual(['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B']);
   });
 
-  it('follows an explicit choice of sharps or flats, has no octave and is said in words', () => {
-    expect(keyNote(61, 'major', 'en', 'sharp')).toEqual({ name: 'C♯', spoken: 'C sharp' });
-    expect(keyNote(54, 'major', 'it', 'flat')).toEqual({ name: 'Sol♭', spoken: 'Sol bemolle' });
+  it('has no octave and is said in words, also where a key is not spelled like its note', () => {
+    expect(keyNote(54, 'major', 'it')).toEqual({ name: 'Fa♯', spoken: 'Fa diesis' });
+    expect(keyNote(61, 'major', 'it')).toEqual({ name: 'Re♭', spoken: 'Re bemolle' });
+    expect(keyNote(61, 'major', 'de')).toEqual({ name: 'D♭', spoken: 'Des' });
+    expect(keyNote(68, 'minor', 'de')).toEqual({ name: 'g♯', spoken: 'Gis' });
   });
 
   it('writes the minor keys of German in lower case', () => {
@@ -60,28 +63,22 @@ describe('number formatting', () => {
   });
 });
 
-it.each(LANGUAGES)('matches the selected spelling and scientific octave throughout the piano in %s', language => {
+it.each(LANGUAGES)('uses one spelling and the scientific octave throughout the piano in %s', language => {
   const locale = localeOf(language);
   for (let midi = 21; midi <= 108; midi++) {
     const pc = midi % 12;
     const octave = Math.floor(midi / 12) - 1;
-    for (const spelling of ACCIDENTAL_PREFERENCES) {
-      const flat = spelling === 'flat' || (spelling === 'auto' && [3, 8, 10].includes(pc));
-      expect(noteName(midi, language, spelling)).toBe(`${(flat ? locale.noteNamesFlat : locale.noteNames)[pc]}${octave}`);
-      const spoken = spokenNoteName(midi, language, spelling);
-      expect(spoken).toBe(`${(flat ? locale.spokenNoteNamesFlat : locale.spokenNoteNames)[pc]} ${octave}`);
-      expect(spoken).not.toMatch(/[♯♭#]/);
-    }
+    expect(noteName(midi, language)).toBe(`${locale.noteNames[pc]}${octave}`);
+    expect(spokenNoteName(midi, language)).toBe(`${locale.spokenNoteNames[pc]} ${octave}`);
   }
 });
 
-it('uses the agreed automatic spellings, including B and H in German', () => {
+it('uses the agreed spellings, including B and H in German', () => {
   expect([61, 63, 66, 68, 70].map(midi => noteName(midi, 'en'))).toEqual(['C♯4', 'E♭4', 'F♯4', 'A♭4', 'B♭4']);
   expect(spokenNoteName(61, 'it')).toBe('Do diesis 4');
-  expect(spokenNoteName(61, 'it', 'flat')).toBe('Re bemolle 4');
+  expect(spokenNoteName(63, 'it')).toBe('Mi bemolle 4');
   expect(spokenNoteName(70, 'de')).toBe('B 4');
-  expect(spokenNoteName(70, 'de', 'sharp')).toBe('Ais 4');
-  expect(spokenNoteName(71, 'de', 'flat')).toBe('H 4');
+  expect(spokenNoteName(71, 'de')).toBe('H 4');
 });
 
 it.each(LANGUAGES)('formats signed whole cents using the numbering locale in %s', language => {

@@ -82,8 +82,8 @@ describe('tuner', () => {
     expect(tunerPage().getByRole('button', { name: en['tuner.startLabel'] })).toHaveFocus();
   });
 
-  it('speaks the selected spelling and keeps the stale note visible at full opacity', async () => {
-    seedSettings({ accidentals: 'flat' });
+  it('says the note in words and keeps the stale note visible at full opacity', async () => {
+    seedSettings();
     const { user } = renderApp();
     await openTuner(user);
     const start = tunerPage().getByRole('button', { name: en['tuner.startLabel'] });
@@ -92,10 +92,10 @@ describe('tuner', () => {
     const midi = 70;
     const offset = TUNER_IN_TUNE_CENTS - 2;
     mic.hold(midiToFrequency(midi + offset / 100), 10 * FRAME_MS);
-    const visual = tunerPage().getByText(noteName(midi, 'en', 'flat').slice(0, -1), { exact: true });
+    const visual = tunerPage().getByText(noteName(midi, 'en').slice(0, -1), { exact: true });
 
     expect(visual.closest('[aria-hidden]')).toHaveAttribute('aria-hidden', 'true');
-    expect(live()).toHaveTextContent(`${spokenNoteName(midi, 'en', 'flat')}, ${en['tuner.in']}`);
+    expect(live()).toHaveTextContent(`${spokenNoteName(midi, 'en')}, ${en['tuner.in']}`);
     expect(live()).not.toHaveTextContent(/[♯♭]/);
     expect(tunerPage().getByText(t('sing.cents', { value: formatSignedCents('en', offset) }))).toBeInTheDocument();
     mic.hold(null, TUNER_HOLD_MS - FRAME_MS);
