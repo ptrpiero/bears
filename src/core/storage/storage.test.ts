@@ -14,11 +14,20 @@ function memoryStorage(initial: Record<string, string> = {}) {
 }
 
 describe('storage', () => {
-  it('defaults to automatic spelling for unknown or absent preferences', () => {
-    for (const value of ['none', null, undefined, true]) {
-      expect(sanitizeSettings({ accidentals: value }).accidentals).toBe('auto');
-    }
-    expect(sanitizeSettings({ accidentals: 'sharp' }).accidentals).toBe('sharp');
+  it.each(['sharp', 'flat'])('ignores a stored choice of %s, keeps every other setting and drops the choice at the next save', (accidentals) => {
+    const settings = sanitizeSettings({
+      mode: 'harmonic', level: 'custom', customIntervals: ['m2', 'TT', 'M7'], volume: 0.3, theme: 'dark', palette: 'lime',
+      language: 'it', trainingDomain: 'intervals', practice: 'sing', voices: ['A', 'T'], tolerance: 35, onboarded: true,
+    });
+    const former = { ...settings, accidentals };
+    const s = memoryStorage();
+    saveSettings(former, s);
+    expect(s.data.get(STORAGE_KEY)).toContain('accidentals');
+
+    const loaded = loadSettings(s);
+    expect(loaded).toEqual(settings);
+    saveSettings(loaded, s);
+    expect(JSON.parse(s.data.get(STORAGE_KEY) ?? '{}')).toEqual({ version: SCHEMA_VERSION, settings });
   });
 
   it('reads levels above the listening scale at its maximum and keeps compounds only in listening custom sets', () => {
@@ -50,7 +59,6 @@ describe('storage', () => {
       voices: ['A', 'T'],
       tolerance: 35,
       measuredRange: { low: 52, high: 70 },
-      accidentals: 'flat',
       singLevel: 'custom',
       singCustomIntervals: ['P1', 'm3', 'P5'],
       singGuide: false,

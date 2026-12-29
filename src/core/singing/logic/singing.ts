@@ -35,10 +35,7 @@ export function foldCents(cents: number): number {
   return folded === -600 ? 600 : folded;
 }
 
-/**
- * The 12 pitch-class names of a language, from C. Each locale supplies visible and spoken
- * spellings for sharps and flats.
- */
+/** The 12 pitch-class names of a language, from C. Each locale supplies a written and a spoken set. */
 export type NoteNames = readonly [string, string, string, string, string, string, string, string, string, string, string, string];
 
 /** Pitch class of the nearest MIDI note, from C. */

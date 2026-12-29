@@ -347,11 +347,11 @@ describe('singing flow', () => {
     expect(engine.playSequence).toHaveBeenLastCalledWith([sung, q.endMidi], expect.anything());
   });
 
-  it('speaks all three note names in the result using the selected spelling', async () => {
-    const { user } = await startSinging({ accidentals: 'flat' }, question('M2', 61));
+  it('speaks all three note names in the result, in words', async () => {
+    const { user } = await startSinging({}, question('M2', 61));
     await attempt(user, 66);
     const name = t('sing.keys', {
-      start: spokenNoteName(61, 'en', 'flat'), target: spokenNoteName(63, 'en', 'flat'), sung: spokenNoteName(66, 'en', 'flat'),
+      start: spokenNoteName(61, 'en'), target: spokenNoteName(63, 'en'), sung: spokenNoteName(66, 'en'),
     });
     expect(screen.getByRole('img', { name })).toBeInTheDocument();
     expect(name).not.toMatch(/[♯♭]/);

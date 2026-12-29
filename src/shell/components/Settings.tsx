@@ -3,7 +3,7 @@ import { playOptions } from '../../core/settings/logic/settings';
 import { playNote } from '../../core/audio/engine';
 import { useI18n } from '../../core/i18n';
 import '../../core/i18n/locales/en.settings';
-import { ACCIDENTAL_PREFERENCES, formatDecimal, formatPercent } from '../../core/i18n/format';
+import { formatDecimal, formatPercent } from '../../core/i18n/format';
 import { modeLabel } from '../../core/i18n/labels';
 import { LANGUAGE_CHOICES, LANGUAGE_NAMES, localeOf } from '../../core/i18n/translations';
 import { MODES, modeForPractice, SING_MODES } from '../../core/intervals/logic/modes';
@@ -45,7 +45,6 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
   const durationId = useId();
   const toleranceId = useId();
   const nameBase = useId();
-  const spellingHelpId = `${nameBase}-spelling-help`;
   const toleranceHelpId = `${nameBase}-tolerance-help`;
   const { canInstall, install } = installation;
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -200,7 +199,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
           </SettingGroup>
         )}
 
-        <SettingGroup title={t('settings.language')}>
+        <div className={cardClass}>
           <SettingRow label={t('settings.language')}>
             {/* Auto first, then each language by its own name, in its own language (lang). */}
             <ChipSelect
@@ -213,20 +212,7 @@ export default function Settings({ open, settings, onChange, onClose, onMeasureA
               onChange={(next) => onChange({ language: next })}
             />
           </SettingRow>
-          <SettingRow label={t('settings.noteNames')} help={<p id={spellingHelpId} className={helpClass}>{t('settings.noteNamesHelp')}</p>} wide>
-            <Segmented
-              name={`${nameBase}-accidentals`}
-              label={t('settings.noteNames')}
-              describedBy={spellingHelpId}
-              value={settings.accidentals}
-              options={ACCIDENTAL_PREFERENCES.map((id) => ({
-                id,
-                label: t(id === 'auto' ? 'settings.accidentalsAuto' : id === 'sharp' ? 'settings.sharps' : 'settings.flats'),
-              }))}
-              onChange={(next) => onChange({ accidentals: next })}
-            />
-          </SettingRow>
-        </SettingGroup>
+        </div>
 
         <div className="flex gap-2.5">
           <button

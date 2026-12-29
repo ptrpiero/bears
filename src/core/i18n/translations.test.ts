@@ -48,21 +48,11 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
 const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe('dictionaries', () => {
-  it.each(LOCALES)('has distinct visible and spoken note names for both spellings in $id', locale => {
-    const tuples = [locale.noteNames, locale.noteNamesFlat, locale.spokenNoteNames, locale.spokenNoteNamesFlat];
-    for (const tuple of tuples) expect(new Set(tuple).size).toBe(12);
-    for (const pc of [0, 2, 4, 5, 7, 9, 11]) {
-      for (const tuple of tuples) expect(tuple[pc]).toBe(locale.noteNames[pc]);
-    }
-    for (const pc of [1, 3, 6, 8, 10]) {
-      expect(locale.spokenNoteNames[pc]).not.toBe(locale.spokenNoteNamesFlat[pc]);
-      expect(locale.spokenNoteNames[pc]).not.toMatch(/[♯♭#]/);
-      expect(locale.spokenNoteNamesFlat[pc]).not.toMatch(/[♯♭#]/);
-    }
+  it.each(LOCALES)('has distinct written and spoken note names, the same on the white keys, in $id', locale => {
+    for (const names of [locale.noteNames, locale.spokenNoteNames]) expect(new Set(names).size).toBe(12);
+    for (const pc of [0, 2, 4, 5, 7, 9, 11]) expect(locale.spokenNoteNames[pc]).toBe(locale.noteNames[pc]);
+    for (const spoken of [...locale.spokenNoteNames, locale.dFlat[1], locale.gSharp[1]]) expect(spoken).not.toMatch(/[♯♭#]/);
     expect(DICTIONARIES[locale.id]['tuner.startLabel'].toLowerCase()).toContain(DICTIONARIES[locale.id]['tuner.start'].toLowerCase());
-    const spelling = DICTIONARIES[locale.id]['settings.noteNamesHelp'];
-    expect(spelling).toContain(locale.noteNames[1]);
-    expect(spelling).toContain(locale.noteNamesFlat[1]);
   });
 
   it.each(LANGUAGES)('has the Piano-specific compound names in %s', language => {

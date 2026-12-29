@@ -147,24 +147,6 @@ test('piano: the keyboard is one tab stop and the arrows scroll to the key they 
   await expect(key(page, FIRST_KEY + 1)).toBeFocused();
 });
 
-test('piano: choosing flats in Settings relabels the same keys and their readout', async ({ page, seed }) => {
-  await seed();
-  await page.goto('/');
-  const h = home(page);
-  await h.headerButton(en['app.settings']).click();
-  const settings = page.getByRole('dialog', { name: en['settings.title'] });
-  await settings.getByRole('radiogroup', { name: en['settings.noteNames'] }).getByText(en['settings.flats'], { exact: true }).click();
-  await settings.getByRole('button', { name: en['settings.close'] }).click();
-
-  await openPiano(page);
-  const sounded = h.piano.getByRole('button', { name: spokenNoteName(61, 'en', 'flat'), exact: true });
-  await sounded.focus();
-  await page.keyboard.press('Enter');
-  await expect(h.piano.getByText(noteName(61, 'en', 'flat'), { exact: true })).toBeVisible();
-  await expect(h.piano.getByText(spokenNoteName(61, 'en', 'flat'), { exact: true })).toHaveClass('sr-only');
-  await expect(h.piano.getByRole('button', { name: spokenNoteName(61, 'en', 'sharp'), exact: true })).toHaveCount(0);
-});
-
 test('piano: an octave command moves the reference and keeps the new C in view @engines', async ({ page, seed }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
