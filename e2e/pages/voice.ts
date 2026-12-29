@@ -5,7 +5,7 @@ import { MIN_NOTE_MS } from '../../src/core/singing/logic/attempt';
 import { arpeggioNotes, ARPEGGIOS, guide } from '../../src/features/voice/logic/arpeggio';
 import { HOLD_GOALS } from '../../src/features/voice/logic/data';
 import { BREATHE_MS } from '../../src/features/voice/logic/flow';
-import { warmUpPlan, type StepId } from '../../src/features/voice/logic/warmUp';
+import { warmUpPlan, warmUpSteps, type StepId } from '../../src/features/voice/logic/warmUp';
 import { midiToFrequency } from '../../src/shared/audio/midi';
 import { expect, type FakeVoice } from '../fixtures';
 import { escapeRegExp } from '../helpers';
@@ -21,8 +21,9 @@ const ARPEGGIO_TIMEOUT = { timeout: (GUIDE_END.at + GUIDE_END.duration) * 1000 +
 /** How long each note of an arpeggio is sung here: a rushed one, that still counts. */
 const SUNG_MS = 2 * MIN_NOTE_MS;
 
-/** The warm-up of the seeded tenor, by step. */
-export const warmUpStep = (id: StepId) => warmUpPlan(VOICE_RANGES.T).find((step) => step.id === id)!;
+/** The steps of the warm-up in the default build, for the seeded tenor. */
+export const WARM_UP = warmUpPlan(warmUpSteps(false), VOICE_RANGES.T);
+export const warmUpStep = (id: StepId) => WARM_UP.find((step) => step.id === id)!;
 /** The next cue of a step comes after the one on screen. */
 export const cueTimeout = (id: StepId) => ({ timeout: Math.max(...warmUpStep(id).cycles.flat().map(({ ms }) => ms)) + MARGIN_MS });
 /** The next step comes after the whole of this one. */

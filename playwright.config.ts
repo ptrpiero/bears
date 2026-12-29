@@ -74,6 +74,8 @@ export default defineConfig({
   ],
   webServer: {
     command: prebuilt ? preview : `npm run build && ${preview}`,
+    // The default build, whatever a local `.env` file says.
+    env: { VITE_VOICE_GLIDES: '' },
     url: baseURL,
     reuseExistingServer: !CI,
     timeout: 180_000,
