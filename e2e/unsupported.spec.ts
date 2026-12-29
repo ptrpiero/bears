@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { en, setUpSinging } from './helpers';
+import { en, openVoiceStep } from './helpers';
 import { home } from './pages/home';
 
 /** A browser without microphone input (no navigator.mediaDevices). */
@@ -29,7 +29,7 @@ test('without microphone support singing and the tuner say so and the rest works
 test('without microphone support the onboarding does not offer the range check', async ({ page, seed }) => {
   await seed({ settings: { onboarded: false } });
   await page.goto('/');
-  await setUpSinging(page);
+  await openVoiceStep(page);
   await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
   await expect(page.getByRole('button', { name: en['onboarding.measure'] })).toHaveCount(0);
 });

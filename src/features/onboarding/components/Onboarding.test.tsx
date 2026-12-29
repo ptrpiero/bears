@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { MIN_NOTE_MS, NOTE_HOLD_MS, QUIET_AFTER_START_MS } from '../../../core/singing/logic/attempt';
 import { midiToFrequency } from '../../../shared/audio/midi';
@@ -6,7 +6,7 @@ import { levelsForExperience, EXPERIENCES } from '../../../core/intervals/logic/
 import { HOLD_GAP_MS, HOLD_MS } from '../../../shared/logic/hold';
 import { noteName, spokenNoteName } from '../../../core/i18n/format';
 import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../../../core/music/logic/voices';
-import { DEFAULT_SETTINGS } from '../../../core/settings/logic/settings';
+import { DEFAULT_SETTINGS, type Settings } from '../../../core/settings/logic/settings';
 import { ADAPTIVE_KEY, loadSettings, STATS_KEY } from '../../../core/storage/storage';
 import { dialog, headerButton, homePage, renderApp } from '../../../test/app';
 import { engine } from '../../../test/audio';
@@ -15,7 +15,7 @@ import { FRAME_MS, mic } from '../../../test/mic';
 import { FUNCTIONAL_KEY } from '../../../test/functional';
 import { question, questions } from '../../../test/questions';
 import { PLACEMENT_PAUSE_MS } from '../logic/placement';
-import { seedSettings } from '../../../test/seed';
+import { seedSettings, TEST_NOW } from '../../../test/seed';
 
 const voiceCard = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
 /** The voices whose card is checked, in S-A-T-B order. */
@@ -27,18 +27,30 @@ const holdPercent = (ms: number) => String(Math.round((Math.min(ms, HOLD_MS) / H
 const onboardingTitle = (key: 'onboarding.welcome' | 'onboarding.voice' | 'onboarding.level' | 'onboarding.low' | 'onboarding.high') =>
   screen.getByRole('heading', { name: en[key] });
 
-const path = (key: 'onboarding.listen' | 'onboarding.sing') => screen.getByRole('button', { name: new RegExp(`^${en[key]}`) });
+const button = (key: 'onboarding.next' | 'onboarding.back' | 'onboarding.skip' | 'placement.start') => screen.getByRole('button', { name: en[key] });
+const step = (n: number) => screen.queryByText(t('onboarding.progress', { n, total: 3 }));
 
-/** The app at the voice step of a first run: the welcome answered with "Set up singing". */
+/** The app at the voice step of the setup, past the welcome. */
 function renderAtVoice() {
   const view = renderApp();
-  fireEvent.click(path('onboarding.sing'));
+  fireEvent.click(button('onboarding.next'));
   return view;
 }
 
+/**
+ * The placement moves on by itself after a pause. From here on no time passes but by the function returned, one pause a
+ * call, so only `fireEvent` and `getBy…` work: Testing Library's own waits, and `user`, would hang.
+ */
+function holdPauses() {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: TEST_NOW });
+  return () => act(() => { vi.advanceTimersByTime(PLACEMENT_PAUSE_MS); });
+}
+/** Taps Record and lets the microphone's answer arrive. */
+const tapRecord = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: en['sing.record'] })); });
+
 /** A first run: no onboarding yet (the language is fixed so the strings are known). */
 function firstRun() {
-  seedSettings({ onboarded: false });
+  seedSettings({ onboarded: false, voiceSet: false });
   return renderAtVoice();
 }
 
@@ -52,18 +64,111 @@ describe('onboarding', () => {
     expect(headerButton(en['stats.open']).parentElement).toHaveClass('invisible');
   });
 
-  it('"Listen first" goes to the experience, with no voice and no microphone, and opens Listen', async () => {
-    seedSettings({ onboarded: false, practice: 'sing', voiceSet: false });
+  it('takes three steps, says which one, and focuses the title of each', async () => {
+    seedSettings({ onboarded: false });
     const { user } = renderApp();
-    await user.click(path('onboarding.listen'));
+    expect(step(1)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
+    await user.click(button('onboarding.next'));
+    expect(onboardingTitle('onboarding.voice')).toHaveFocus();
+    expect(onboardingTitle('onboarding.voice')).toHaveAccessibleDescription(`${t('onboarding.progress', { n: 2, total: 3 })} ${en['onboarding.why']}`);
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    expect(onboardingTitle('onboarding.low')).toHaveFocus();
+    expect(step(2)).toBeInTheDocument();
+    await user.click(button('onboarding.back'));
+    await user.click(button('onboarding.next'));
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
-    await user.click(screen.getByRole('button', { name: en['experience.beginner'] }));
-    expect(loadSettings()).toMatchObject({ onboarded: true, practice: 'choose', voiceSet: false });
+    expect(step(3)).toBeInTheDocument();
+    await user.click(button('placement.start'));
+    expect(step(3)).toBeInTheDocument();
+  });
+
+  it('a new player starts in Listen, with both levels and the voice set and no microphone', async () => {
+    localStorage.clear();
+    const { user } = renderApp();
+    await user.click(button('onboarding.next'));
+    await user.click(voiceCard(en['voice.T.name']));
+    await user.click(button('onboarding.next'));
+    await user.click(screen.getByRole('button', { name: en['experience.advanced'] }));
+    expect(loadSettings()).toMatchObject({ onboarded: true, practice: 'choose', voices: ['T'], voiceSet: true, ...levelsForExperience('advanced') });
     expect(mic.starts).toBe(0);
+  });
+
+  it('run again, it keeps Sing and everything not answered', async () => {
+    const before = seedSettings({ practice: 'sing', singLevel: 'custom', level: 3, tolerance: 15, voices: ['T'], measuredRange: { low: 48, high: 65 }, trainingDomain: 'degrees' });
+    seedSettings({ ...before, onboarded: false });
+    const { user, unmount } = renderAtVoice();
+    await user.click(button('onboarding.next'));
+    await user.click(button('onboarding.skip'));
+    expect(loadSettings()).toEqual(before);
+    unmount();
+
+    seedSettings({ ...before, onboarded: false });
+    const again = renderAtVoice();
+    await again.user.click(button('onboarding.next'));
+    await again.user.click(screen.getByRole('button', { name: en['experience.beginner'] }));
+    expect(loadSettings()).toEqual({ ...before, ...levelsForExperience('beginner') });
+  });
+
+  it.each<[string, () => void, Partial<Settings>]>([
+    ['the welcome', () => {}, { voices: ['S'], voiceSet: false }],
+    ['an untouched voice step', () => fireEvent.click(button('onboarding.next')), { voices: ['S'], voiceSet: false }],
+    ['the welcome, back from a chosen voice', () => {
+      fireEvent.click(button('onboarding.next'));
+      fireEvent.click(voiceCard(en['voice.A.name']));
+      fireEvent.click(button('onboarding.back'));
+    }, { voices: ['A'], voiceSet: true }],
+    ['the level step', () => {
+      fireEvent.click(button('onboarding.next'));
+      fireEvent.click(voiceCard(en['voice.S.name']));
+      fireEvent.click(button('onboarding.next'));
+    }, { voices: ['S'], voiceSet: true }],
+  ])('after Skip at %s the first Start in Sing asks for a voice only if none was answered', async (_, answer, saved) => {
+    seedSettings({ onboarded: false, voiceSet: false, practice: 'sing', level: 2, singLevel: 3 });
+    const { user } = renderApp();
+    answer();
+    await user.click(button('onboarding.skip'));
+    expect(loadSettings()).toMatchObject({ onboarded: true, practice: 'sing', level: 2, singLevel: 3, ...saved });
+    await user.click(within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] }));
+    if (saved.voiceSet) expect(mic.starts).toBe(1);
+    else expect(onboardingTitle('onboarding.voice')).toHaveFocus();
+  });
+
+  it('proposes no voice: hearing and going on wait for a choice, and a first tap on Bass saves only Bass', async () => {
+    const { user } = firstRun();
+    const hear = () => screen.getByRole('button', { name: en['onboarding.preview'] });
+    expect(checkedVoices()).toEqual([]);
+    expect(hear()).toBeDisabled();
+    expect(button('onboarding.next')).toBeDisabled();
+    expect(screen.getByRole('button', { name: en['onboarding.measure'] })).toBeEnabled();
+    await user.click(voiceCard(en['voice.B.name']));
+    expect(checkedVoices()).toEqual(['B']);
+    expect(hear()).toBeEnabled();
+    await user.click(button('onboarding.next'));
+    await user.click(screen.getByRole('button', { name: en['experience.beginner'] }));
+    expect(loadSettings()).toMatchObject({ voices: ['B'], voiceSet: true });
+  });
+
+  it('shows a saved voice chosen when it runs again', () => {
+    seedSettings({ onboarded: false, voices: ['S'], voiceSet: true });
+    renderAtVoice();
+    expect(checkedVoices()).toEqual(['S']);
+    expect(button('onboarding.next')).toBeEnabled();
+  });
+
+  it('"Measure" silences a range still playing, so the microphone does not hear it', async () => {
+    const { user } = firstRun();
+    await user.click(voiceCard(en['voice.A.name']));
+    await user.click(screen.getByRole('button', { name: en['onboarding.preview'] }));
+    engine.stopAll.mockClear();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    expect(engine.stopAll).toHaveBeenCalled();
+    expect(mic.starts).toBe(1);
   });
 
   it('"Hear this range" plays the ends of the chosen voices', async () => {
     const { user } = firstRun();
+    await user.click(voiceCard(en['voice.S.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.preview'] }));
     const { low, high } = VOICE_RANGES.S;
     expect(engine.playSequence).toHaveBeenLastCalledWith([low, high], expect.anything());
@@ -71,10 +176,7 @@ describe('onboarding', () => {
 
   it.each(EXPERIENCES)('voice, then experience "%s", set voices and both levels', async (experience) => {
     const { user } = firstRun();
-    expect(checkedVoices()).toEqual(DEFAULT_SETTINGS.voices);
     await user.click(voiceCard(en['voice.A.name']));
-    await user.click(voiceCard(en['voice.S.name']));
-    expect(checkedVoices()).toEqual(['A']);
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en[`experience.${experience}`] }));
@@ -85,14 +187,14 @@ describe('onboarding', () => {
     expect(headerButton(en['stats.open']).parentElement).not.toHaveClass('invisible');
   });
 
-  it('skipping at the first step keeps the voices already picked and the default levels', async () => {
+  it('skipping at the voice step keeps the voices already picked and the default levels', async () => {
     const { user } = firstRun();
     await user.click(voiceCard(en['voice.B.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
     const settings = loadSettings();
     expect(settings).toMatchObject({
       onboarded: true,
-      voices: ['S', 'B'],
+      voices: ['B'],
       level: DEFAULT_SETTINGS.level,
       singLevel: DEFAULT_SETTINGS.singLevel,
     });
@@ -104,12 +206,13 @@ describe('onboarding', () => {
     await user.click(voiceCard(en['voice.T.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
-    expect(loadSettings()).toMatchObject({ onboarded: true, voices: ['S', 'T'], level: DEFAULT_SETTINGS.level });
+    expect(loadSettings()).toMatchObject({ onboarded: true, voices: ['T'], level: DEFAULT_SETTINGS.level });
   });
 
   it('the voice cards toggle, and the last chosen one cannot be removed', async () => {
     const { user } = firstRun();
     await user.click(voiceCard(en['voice.B.name']));
+    await user.click(voiceCard(en['voice.S.name']));
     expect(checkedVoices()).toEqual(['S', 'B']);
     await user.click(voiceCard(en['voice.S.name']));
     await user.click(voiceCard(en['voice.B.name']));
@@ -219,8 +322,16 @@ describe('onboarding', () => {
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     await user.click(headerButton(en['app.settings']));
     await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.setup'] }));
-    expect(onboardingTitle('onboarding.welcome')).toBeInTheDocument();
+    expect(onboardingTitle('onboarding.welcome')).toHaveFocus();
     expect(loadSettings().onboarded).toBe(false);
+  });
+
+  it.each([['intervals', 'pager.intervals'], ['degrees', 'pager.degrees']] as const)('ends with the focus on Start (%s)', async (trainingDomain, domain) => {
+    seedSettings({ onboarded: false, trainingDomain });
+    const { user } = renderApp();
+    await user.click(button('onboarding.skip'));
+    expect(screen.getByRole('radio', { name: en[domain] })).toBeChecked();
+    expect(within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] })).toHaveFocus();
   });
 
   it('"Back" returns to the voice step with the voices still chosen', async () => {
@@ -229,7 +340,7 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
     expect(onboardingTitle('onboarding.voice')).toHaveFocus();
-    expect(checkedVoices()).toEqual(['S', 'A']);
+    expect(checkedVoices()).toEqual(['A']);
     await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
     expect(onboardingTitle('onboarding.welcome')).toHaveFocus();
     expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
@@ -384,21 +495,23 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['placement.start'] }));
 
+    const pause = holdPauses();
     for (const [index, item] of asked.entries()) {
       const progress = t('placement.ear.progress', { n: index + 1, total: asked.length });
-      expect(await screen.findByRole('img', { name: progress }, { timeout: PLACEMENT_PAUSE_MS * 3 })).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: progress })).toBeInTheDocument();
       const play = screen.getByRole('button', { name: en['exercise.play'] });
-      await waitFor(() => expect(play).toHaveFocus());
+      expect(play).toHaveFocus();
       const answer = within(screen.getByRole('group', { name: en['answers.group'] }))
         .getByRole('button', { name: new RegExp(en[`interval.${item.intervalId}.name`]) });
       expect(answer).toBeDisabled();
-      await user.click(play);
-      await user.click(answer);
+      fireEvent.click(play);
+      fireEvent.click(answer);
       expect(answer).toHaveAttribute('aria-current', 'true');
+      pause();
     }
-    expect(await screen.findByRole('heading', { name: en['placement.result'] })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: en['placement.result'] })).toHaveFocus();
     expect(screen.queryByText(new RegExp(en['practice.sing'] + ' ·'))).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: en['placement.use'] }));
+    fireEvent.click(screen.getByRole('button', { name: en['placement.use'] }));
     expect(loadSettings()).toMatchObject({ level: 4, singLevel: 2, tolerance: 15, onboarded: true });
     expect(localStorage.getItem(STATS_KEY)).toBeNull();
     expect(localStorage.getItem(ADAPTIVE_KEY)).toBeNull();
@@ -415,10 +528,10 @@ describe('onboarding', () => {
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
     expect(loadSettings()).toMatchObject({ onboarded: false, ...levelsForExperience('beginner') });
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
-    expect(loadSettings()).toMatchObject({ voices: ['S', 'A'], ...levelsForExperience('beginner') });
+    expect(loadSettings()).toMatchObject({ voices: ['A'], ...levelsForExperience('beginner') });
   });
 
-  it('scores the placement notes with their individual octave rules', { timeout: 10_000 }, async () => {
+  it('scores the placement notes with their individual octave rules', async () => {
     seedSettings({ onboarded: false, measuredRange: { low: 48, high: 76 }, autoPlay: false });
     const { user } = renderAtVoice();
     const ear = [question('M3', 60), question('P4', 59), question('M6', 58), question('m7', 57), question('TT', 56)];
@@ -426,15 +539,18 @@ describe('onboarding', () => {
     questions.push(...ear, ...vocal);
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['placement.start'] }));
+    const pause = holdPauses();
     for (const [i, item] of ear.entries()) {
-      await screen.findByRole('img', { name: t('placement.ear.progress', { n: i + 1, total: ear.length }) });
-      await user.click(screen.getByRole('button', { name: en['exercise.play'] }));
-      await user.click(within(screen.getByRole('group', { name: en['answers.group'] }))
+      expect(screen.getByRole('img', { name: t('placement.ear.progress', { n: i + 1, total: ear.length }) })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: en['exercise.play'] }));
+      fireEvent.click(within(screen.getByRole('group', { name: en['answers.group'] }))
         .getByRole('button', { name: new RegExp(en[`interval.${item.intervalId}.name`]) }));
+      pause();
     }
+    expect(mic.starts).toBe(0);
     for (const [i, item] of vocal.entries()) {
-      await screen.findByRole('img', { name: t('placement.voice.progress', { n: i + 1, total: vocal.length }) });
-      await user.click(screen.getByRole('button', { name: en['sing.record'] }));
+      expect(screen.getByRole('img', { name: t('placement.voice.progress', { n: i + 1, total: vocal.length }) })).toBeInTheDocument();
+      await tapRecord();
       mic.advance(QUIET_AFTER_START_MS);
       // Both octave errors are in tune by pitch class. Only the first item allows the fold.
       const frequency = midiToFrequency(item.endMidi + (i === 1 ? 0 : -12));
@@ -442,16 +558,38 @@ describe('onboarding', () => {
         mic.hold(frequency, NOTE_HOLD_MS);
       } else {
         mic.hold(frequency, MIN_NOTE_MS + 2 * FRAME_MS);
-        await user.click(screen.getByRole('button', { name: en['sing.stop'] }));
+        fireEvent.click(screen.getByRole('button', { name: en['sing.stop'] }));
       }
       expect(screen.getByText(en['placement.noted'])).toBeInTheDocument();
+      pause();
     }
-    await screen.findByRole('heading', { name: en['placement.result'] });
-    // The result can render before the voice step's effect releases the microphone.
-    await waitFor(() => expect(mic.listening.size).toBe(0));
-    await user.click(screen.getByRole('button', { name: en['placement.use'] }));
+    expect(screen.getByRole('heading', { name: en['placement.result'] })).toBeInTheDocument();
+    expect(mic.listening.size).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: en['placement.use'] }));
     expect(loadSettings()).toMatchObject({ level: 4, singLevel: 2, tolerance: 'auto' });
     expect(localStorage.getItem(STATS_KEY)).toBeNull();
+  });
+
+  /** Answers the listening part with the first choice each time. */
+  function answerByEar(pause: () => void): void {
+    for (let n = 1; n <= 5; n++) {
+      expect(screen.getByRole('img', { name: t('placement.ear.progress', { n, total: 5 }) })).toBeInTheDocument();
+      fireEvent.click(within(screen.getByRole('group', { name: en['answers.group'] })).getAllByRole('button')[0]!);
+      pause();
+    }
+  }
+
+  it.each(['onboarding.back', 'onboarding.skip'] as const)('the sung part opens the microphone only on Record, and %s stops it', async (leave) => {
+    seedSettings({ onboarded: false, measuredRange: { low: 52, high: 70 } });
+    renderAtVoice();
+    fireEvent.click(button('onboarding.next'));
+    fireEvent.click(button('placement.start'));
+    answerByEar(holdPauses());
+    expect(mic.starts).toBe(0);
+    await tapRecord();
+    expect(mic.listening.size).toBe(1);
+    fireEvent.click(button(leave));
+    expect(mic.listening.size).toBe(0);
   });
 
   it('skips singing when permission is denied and can discard the result', async () => {
@@ -460,14 +598,11 @@ describe('onboarding', () => {
     const { user } = renderAtVoice();
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['placement.start'] }));
-    for (let n = 1; n <= 5; n++) {
-      await screen.findByRole('img', { name: t('placement.ear.progress', { n, total: 5 }) });
-      await user.click(within(screen.getByRole('group', { name: en['answers.group'] })).getAllByRole('button')[0]!);
-    }
-    await user.click(await screen.findByRole('button', { name: en['sing.record'] }));
-    expect(await screen.findByRole('heading', { name: en['placement.result'] })).toHaveFocus();
+    answerByEar(holdPauses());
+    await tapRecord();
+    expect(screen.getByRole('heading', { name: en['placement.result'] })).toHaveFocus();
     expect(screen.queryByText(new RegExp(en['practice.sing'] + ' ·'))).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: en['placement.pick'] }));
+    fireEvent.click(screen.getByRole('button', { name: en['placement.pick'] }));
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
     expect(loadSettings()).toMatchObject({ level: 2, singLevel: 3, onboarded: false });
   });

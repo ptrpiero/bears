@@ -4,7 +4,7 @@ import { noteName, spokenNoteName } from '../src/core/i18n/format';
 import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
-import { en, t, templatePattern, waitForAppFont } from './helpers';
+import { expectAtRest, en, t, templatePattern, waitForAppFont } from './helpers';
 import { home } from './pages/home';
 
 const board = (page: Page) => home(page).piano.getByRole('group', { name: en['piano.keyboard'] });
@@ -50,6 +50,7 @@ async function openPiano(page: Page): Promise<void> {
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   await expect(key(page, MIDDLE_C)).toBeVisible();
+  await expectAtRest(home(page).piano);
 }
 
 /** The middle of the part of a key that shows: low on a white key, high on a black one. */

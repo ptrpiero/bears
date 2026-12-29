@@ -3,10 +3,13 @@ import type { ReactNode, RefObject } from 'react';
 export default function OnboardingPanel({
   title,
   titleRef,
+  describedBy,
   children,
 }: {
   title: ReactNode;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** The element that says which step this is: read with the title, which takes the focus. */
+  describedBy?: string;
   children: ReactNode;
 }) {
   return (
@@ -15,7 +18,8 @@ export default function OnboardingPanel({
         id="onboarding-title"
         ref={titleRef}
         tabIndex={-1}
-        className="text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl lg:text-4xl short-landscape:text-2xl focus:outline-none">
+        aria-describedby={describedBy}
+        className="text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl lg:text-4xl short-landscape:text-2xl short-landscape:[@media(height<21rem)]:text-xl focus:outline-none">
         {title}
       </h2>
       {children}

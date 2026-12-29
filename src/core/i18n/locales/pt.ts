@@ -83,9 +83,9 @@ const dictionary: Dictionary = {
   'tuner.lane': 'Altura da sua voz',
 
   'onboarding.voice': 'Qual extensão é confortável para você?',
-  'onboarding.welcome': 'Como você quer começar?',
-  'onboarding.listen': 'Primeiro ouvir',
-  'onboarding.sing': 'Preparar o canto',
+  'onboarding.why': 'Para cantar. Mude quando quiser.',
+  'onboarding.welcome': 'Boas-vindas ao Bears',
+  'onboarding.about': 'Treine o ouvido escutando e cantando.',
   'onboarding.preview': 'Ouvir esta extensão',
   'onboarding.level': 'Você reconhece intervalos de ouvido?',
   'onboarding.progress': 'Passo {n} de {total}',

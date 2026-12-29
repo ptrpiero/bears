@@ -1,4 +1,4 @@
-import { useId, useState, type RefObject } from 'react';
+import { useId, useState, type Ref } from 'react';
 import { useI18n } from '../../../core/i18n';
 import { levelLabel, modeLabel } from '../../../core/i18n/labels';
 import { resolveIntervals } from '../../../core/intervals/logic/levels';
@@ -23,7 +23,7 @@ interface StartProps {
   settings: Settings;
   /** Says how close the next level is. */
   history: StatsHistory;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
+  buttonRef?: Ref<HTMLButtonElement>;
   onStart: () => void;
   onPrepare?: () => void;
   onChange: (patch: Partial<Settings>) => void;
