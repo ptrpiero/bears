@@ -1,13 +1,13 @@
 import { memo, type KeyboardEvent, type PointerEvent } from 'react';
 import { useI18n } from '../../../core/i18n';
-import { splitNoteName } from '../../../core/singing/logic/singing';
 import { navigateKey, WHITE_KEY_REM, type PIANO_KEYS } from '../../../core/music/logic/piano';
 
 interface PianoKeyProps {
   note: (typeof PIANO_KEYS)[number];
   focused: boolean;
   held: boolean;
-  reference: boolean;
+  /** Marks the C the computer keyboard starts from: always, or only where a mouse or trackpad suggests that there is one. */
+  reference?: 'always' | 'pointer';
   mark?: 'start' | 'end';
   onPress: (midi: number) => void;
   onRelease: (midi: number) => void;
@@ -18,24 +18,24 @@ interface PianoKeyProps {
 
 function keyFill(black: boolean, held: boolean, mark: PianoKeyProps['mark']): string {
   const neutral = black ? 'bg-zinc-900' : 'bg-white';
-  if (held) return 'bg-accent';
+  if (held) return 'bg-accent forced-colors:bg-[Highlight]';
   if (mark === 'end') return 'bg-accent-key';
   if (mark === 'start') return `${black ? neutral : 'bg-[color-mix(in_srgb,var(--accent)_25%,white)]'} ring-4 ring-inset ring-accent-key`;
   return neutral;
 }
 
 /**
- * Momentary key. Each key keeps its own event bindings, and reads its name only when its props or the
- * language change. Black keys are about 26 px wide and at least 85 px tall, above the WCAG 2.5.8 minimum. The narrower
- * width preserves the geometry of a real instrument, with no extra hit area overlapping the whites.
+ * Momentary key. Its name is only spoken: the reading card shows what is played. Each key keeps its own event bindings,
+ * and reads its name only when its props or the language change. Black keys are about 26 px wide and at least 85 px tall,
+ * above the WCAG 2.5.8 minimum. The narrower width preserves the geometry of a real instrument, with no extra hit area
+ * overlapping the whites.
  */
 const PianoKey = memo(function PianoKey({
   note: { midi, black, center, width }, focused, held, reference, mark,
   onPress, onRelease, onFocus, onNavigate, register,
 }: PianoKeyProps) {
-  const { noteName, spokenNoteName } = useI18n();
+  const { spokenNoteName } = useI18n();
   const release = () => onRelease(midi);
-  const labelStyle = reference ? `underline decoration-2 underline-offset-2 ${held ? 'decoration-current' : 'decoration-accent-key'}` : '';
 
   function pointerDown(event: PointerEvent<HTMLButtonElement>): void {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -85,17 +85,18 @@ const PianoKey = memo(function PianoKey({
       className={`absolute top-0 touch-pan-x transition-colors focus-visible:-outline-offset-4 ${
         black
           ? 'z-10 h-[57%] rounded-b-[0.625rem] border border-t-0 border-black/60 shadow-md focus-visible:outline-white'
-          : 'h-full focus-visible:outline-zinc-900'
+          // Forced colours paint the keys like the gaps between them: a border tells them apart.
+          : 'h-full focus-visible:outline-zinc-900 forced-colors:border'
       } ${keyFill(black, held, mark)}`}
     >
-      {/* The white keys are named; each C carries its octave. */}
-      {!black && (
+      {/* Like the bump on a computer key. Its white edge keeps `accent-key` readable on any fill of the key. */}
+      {reference && (
         <span
           aria-hidden="true"
-          className={`absolute inset-x-0 bottom-3 text-center text-sm leading-none font-extrabold text-[#18181b] short-landscape:bottom-2 ${labelStyle}`}
-        >
-          {midi % 12 === 0 ? noteName(midi) : splitNoteName(noteName(midi))[0]}
-        </span>
+          className={`absolute bottom-3 left-1/2 h-2.5 w-6 -translate-x-1/2 rounded-full border-2 border-white bg-accent-key forced-color-adjust-none short-landscape:bottom-2 ${
+            reference === 'pointer' ? 'hidden [@media(hover:hover)_and_(pointer:fine)]:block' : ''
+          }`}
+        />
       )}
     </button>
   );

@@ -28,6 +28,10 @@ function readout(a: number, b: number): string {
   return pianoIntervalName(t, held);
 }
 
+/** The names of the keys that carry the mark of the computer keyboard's reference C. */
+const markedKeys = (keys: readonly HTMLElement[]) =>
+  keys.filter((button) => button.querySelector('[aria-hidden="true"]')).map((button) => button.getAttribute('aria-label'));
+
 /** The badges of the notes played, in the reading card. */
 const badges = (...notes: number[]) =>
   notes.flatMap((midi) => screen.getAllByText(format.noteName(midi, 'en')).filter((el) => !el.closest('button')));
@@ -177,20 +181,16 @@ describe('piano keyboard navigation', () => {
     expect(key(MIDDLE_C)).toHaveFocus();
   });
 
-  it('exposes a single named keyboard and names every white key, each C with its octave', () => {
-    const { key } = renderPiano();
+  it('exposes a single named keyboard whose keys show no name, on screen only a mark on the reference C', () => {
+    const { keys } = renderPiano();
     expect(screen.getAllByRole('group', { name: en['piano.keyboard'] })).toHaveLength(1);
     expect(screen.queryByRole('region', { name: en['piano.keyboard'] })).toBeNull();
-    for (let midi = LOWEST_BASE_C; midi <= LAST_KEY; midi += 12) {
-      const button = key(midi);
-      const label = within(button).getByText(format.noteName(midi, 'en'));
-      expect(label).toHaveAttribute('aria-hidden', 'true');
-      if (midi === MIDDLE_C) expect(label).toHaveClass('underline', 'decoration-accent-key');
-      else expect(label).not.toHaveClass('underline');
+    for (const button of keys()) {
+      expect(button).toHaveTextContent(/^$/);
+      expect(button).toHaveAccessibleName();
       expect(button).not.toHaveAttribute('aria-pressed');
     }
-    expect(key(62)).toHaveTextContent(/^D$/);
-    expect(key(61)).toBeEmptyDOMElement();
+    expect(markedKeys(keys())).toEqual([spokenNoteName(MIDDLE_C)]);
   });
 
   it('plays physical positions on AZERTY and ignores modified keys and inputs', () => {
@@ -215,7 +215,7 @@ describe('piano keyboard navigation', () => {
   });
 
   it('moves the reference, announces it and keeps the old pitch until its key is released', async () => {
-    const { user, key } = renderPiano();
+    const { user, keys } = renderPiano();
     const up = screen.getByRole('button', { name: en['piano.octaveUp'] });
     const down = screen.getByRole('button', { name: en['piano.octaveDown'] });
     expect(up).toHaveAttribute('aria-keyshortcuts', 'X');
@@ -223,21 +223,20 @@ describe('piano keyboard navigation', () => {
     fireEvent.keyDown(window, { key: 'q', code: 'KeyA' });
     const old = engine.startHeldNote.mock.results[0]?.value;
     await user.click(up);
-    expect(within(key(MIDDLE_C + 12)).getByText(format.noteName(MIDDLE_C + 12, 'en'))).toHaveClass('underline');
-    expect(within(key(MIDDLE_C)).getByText(format.noteName(MIDDLE_C, 'en'))).not.toHaveClass('underline');
+    expect(markedKeys(keys())).toEqual([spokenNoteName(MIDDLE_C + 12)]);
     expect(screen.getByRole('status')).toHaveTextContent(t('piano.base', { note: spokenNoteName(MIDDLE_C + 12) }));
     fireEvent.keyUp(window, { key: 'q', code: 'KeyA', shiftKey: true });
     expect(old?.release).toHaveBeenCalledTimes(1);
     await user.keyboard('[KeyA]');
     expect(engine.startHeldNote).toHaveBeenLastCalledWith(MIDDLE_C + 12, expect.anything());
     fireEvent.keyDown(window, { key: 'w', code: 'KeyZ' });
-    expect(within(key(MIDDLE_C)).getByText(format.noteName(MIDDLE_C, 'en'))).toHaveClass('underline');
+    expect(markedKeys(keys())).toEqual([spokenNoteName(MIDDLE_C)]);
     for (let i = MIDDLE_C; i <= HIGHEST_BASE_C; i += 12) await user.click(up);
     expect(up).toHaveAttribute('aria-disabled', 'true');
-    expect(within(key(HIGHEST_BASE_C)).getByText(format.noteName(HIGHEST_BASE_C, 'en'))).toHaveClass('underline');
+    expect(markedKeys(keys())).toEqual([spokenNoteName(HIGHEST_BASE_C)]);
     for (let i = HIGHEST_BASE_C; i >= LOWEST_BASE_C; i -= 12) await user.click(down);
     expect(down).toHaveAttribute('aria-disabled', 'true');
-    expect(within(key(LOWEST_BASE_C)).getByText(format.noteName(LOWEST_BASE_C, 'en'))).toHaveClass('underline');
+    expect(markedKeys(keys())).toEqual([spokenNoteName(LOWEST_BASE_C)]);
   });
 
   it('announces one sentence for two sequential taps and replaces it on the third', () => {
@@ -284,13 +283,15 @@ describe('piano keyboard navigation', () => {
     await user.click(screen.getByRole('button', { name: t('piano.replayLast', { name: replay.label }) }));
     expect(start).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: spokenNoteName(MIDDLE_C) })).toHaveClass('ring-accent-key');
+    // The highlighted keys keep the mark of the reference C.
+    expect(markedKeys(screen.getAllByRole('button'))).toContain(spokenNoteName(MIDDLE_C));
     rerender(piano({ ...replay, onStop: nextStop }));
     unmount();
     expect(stop).toHaveBeenCalledTimes(1);
     expect(nextStop).not.toHaveBeenCalled();
   });
 
-  it('recomputes only the affected key labels when a note is pressed', () => {
+  it('recomputes only the name of the key pressed', () => {
     const names = vi.spyOn(format, 'spokenNoteName');
     const visibleNames = vi.spyOn(format, 'noteName');
     const { key } = renderPiano();
@@ -301,7 +302,8 @@ describe('piano keyboard navigation', () => {
     expect(engine.startHeldNote).toHaveBeenCalledExactlyOnceWith(MIDDLE_C, expect.anything());
     expect(names).toHaveBeenCalled();
     expect(names.mock.calls.map(([midi]) => midi)).toEqual([MIDDLE_C, MIDDLE_C]);
-    expect(visibleNames.mock.calls.map(([midi]) => midi)).toEqual([MIDDLE_C, MIDDLE_C]);
+    // Only the badge of the reading card shows a name.
+    expect(visibleNames.mock.calls.map(([midi]) => midi)).toEqual([MIDDLE_C]);
   });
 
   it('arrows move by semitone, Page Up/Down by octave, Home/End to the ends', async () => {
