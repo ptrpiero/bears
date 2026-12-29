@@ -43,6 +43,11 @@ export async function expectNotCovered(locator: Locator): Promise<void> {
   expect(onTop, 'covered by another element').toBe(true);
 }
 
+/** A tab is selected halfway through the slide to its page: wait for the end before measuring anything on it. */
+export async function expectAtRest(panel: Locator): Promise<void> {
+  await expect.poll(() => panel.evaluate((el: HTMLElement) => Math.abs(el.offsetLeft - el.parentElement!.scrollLeft))).toBeLessThan(1);
+}
+
 /** Answers the first step of a first run with "Set up singing": the voice step opens. */
 export async function setUpSinging(page: Page): Promise<void> {
   await page.getByRole('button', { name: en['onboarding.sing'] }).click();

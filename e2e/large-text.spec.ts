@@ -3,7 +3,7 @@ import { MIDDLE_C } from '../src/core/music/logic/piano';
 import { spokenNoteName } from '../src/core/i18n/format';
 import { SESSION_LENGTHS } from '../src/core/settings/logic/settings';
 import { test, expect } from './fixtures';
-import { en, expectNoHorizontalOverflow, waitForAppFont } from './helpers';
+import { expectAtRest, en, expectNoHorizontalOverflow, waitForAppFont } from './helpers';
 import { home } from './pages/home';
 
 /** The browser's own text size at 150%, a launch option of Chromium: these tests need a browser, and so a file, of their own. */
@@ -46,6 +46,7 @@ test('with larger text the keys stay under a finger that slides over them', asyn
   await home(page).tab(en['pager.piano']).click();
   const key = (midi: number) => piano.getByRole('button', { name: spokenNoteName(midi, 'en'), exact: true });
   await expect(key(MIDDLE_C)).toBeInViewport({ ratio: 0.99 });
+  await expectAtRest(piano);
   const top = async () => (await key(MIDDLE_C).boundingBox())?.y ?? NaN;
   const atRest = await top();
   const enter = async (midi: number) => {
