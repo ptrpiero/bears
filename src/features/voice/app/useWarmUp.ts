@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { ScheduleResult } from '../../../core/audio/engine';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import { cueOf, initialWarmUp, stepWarmUp, warmUpPlan, type Asked, type Cue, type Step, type WarmUp } from '../logic/warmUp';
+import { shownSteps } from './shownSteps';
 import type { VoiceMic } from './useVoiceScreen';
 import { useVoiceDriver, type Problem, type Stage } from './useVoiceDriver';
 
@@ -39,7 +40,7 @@ const STAGES: Readonly<Record<WarmUp['phase'], Stage>> = { waiting: 'ready', run
 
 export function useWarmUp(mic: VoiceMic, range: NoteRange, { play, onStep, onEnd }: WarmUpHandlers): WarmUpRun {
   const { low, high } = range;
-  const plan = useMemo(() => warmUpPlan({ low, high }), [low, high]);
+  const plan = useMemo(() => warmUpPlan(shownSteps(), { low, high }), [low, high]);
   const { state, problem, send, ask, goWithoutMic, pause } = useVoiceDriver<WarmUp, Tap>(mic, () => initialWarmUp(plan), {
     step: (now, event) => stepWarmUp(plan, now, event),
     stage: ({ phase }) => STAGES[phase],

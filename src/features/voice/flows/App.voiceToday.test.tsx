@@ -9,7 +9,7 @@ import { VOICE_RANGES } from '../../../core/music/logic/voices';
 import { button, openVoicePage, type User } from '../../../test/voice';
 import { VOICE_PARTS, type DoneDays, type VoicePart } from '../logic/data';
 import { TURNS } from '../logic/flow';
-import { WARM_UP_STEPS, warmUpPlan } from '../logic/warmUp';
+import { warmUpPlan, warmUpSteps } from '../logic/warmUp';
 import { loadVoice } from '../storage';
 
 const TODAY = dayKey(TEST_NOW);
@@ -17,6 +17,7 @@ const YESTERDAY = '2026-06-14';
 const HOLD = en['voice.hold.title'];
 const ARPEGGIOS = en['voice.arpeggio.title'];
 const WARM_UP = en['voice.warmUp'];
+const STEPS = warmUpSteps(false);
 const DONE = en['voice.today.done'];
 const HOLD_TILE = `${HOLD} ${en['voice.hold.tile']}`;
 const ARPEGGIO_TILE = `${ARPEGGIOS} ${t('voice.arpeggio.tile', { mode: en['functional.mode.major'], n: 1 })}`;
@@ -38,7 +39,7 @@ const on = (day: string, ...parts: VoicePart[]): DoneDays => Object.fromEntries(
 function everyday(): void {
   const card = within(region(WARM_UP)!);
   expect(card.getByRole('button', { name: en['start.begin'] })).toHaveAccessibleDescription(WARM_UP);
-  expect(card.getAllByRole('listitem')).toHaveLength(WARM_UP_STEPS.length);
+  expect(card.getAllByRole('listitem')).toHaveLength(STEPS.length);
   expect(card.queryByText(DONE)).not.toBeInTheDocument();
 }
 /** The warm-up is done and `name` is next, with the only Start. */
@@ -92,7 +93,7 @@ describe('what the Voice home says was done today', () => {
   it('says when all is done, and everything can be done again', async () => {
     const user = openVoicePage({ done: on(TODAY, ...VOICE_PARTS) });
     const card = within(region(en['voice.today.all'])!);
-    expect(card.getAllByRole('listitem')).toHaveLength(WARM_UP_STEPS.length);
+    expect(card.getAllByRole('listitem')).toHaveLength(STEPS.length);
     expect(card.getByRole('button', { name: en['voice.again'] })).toHaveAccessibleDescription(WARM_UP);
     expect(ways()).toEqual([en['voice.again'], `${HOLD} ${DONE}`, `${ARPEGGIOS} ${DONE}`]);
 
@@ -116,7 +117,7 @@ describe('what the Voice home says was done today', () => {
 });
 
 describe('a part is done once its ending is reached', () => {
-  const plan = warmUpPlan(VOICE_RANGES.T);
+  const plan = warmUpPlan(STEPS, VOICE_RANGES.T);
   /** Lets the first step go by in silence, then skips the others. */
   async function finishWarmUp(user: User): Promise<void> {
     const breaths = plan[0]!.cycles.flat();

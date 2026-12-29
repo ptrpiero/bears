@@ -6,10 +6,11 @@ import { firstClick } from '../../../core/ui/components/firstClick';
 import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { CheckIcon, HoldIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
+import { shownSteps } from '../app/shownSteps';
 import { ARPEGGIOS } from '../logic/arpeggio';
 import type { ArpeggioLevel, DoneDays, VoicePart } from '../logic/data';
 import { EXERCISES, nextPart, type ExerciseId } from '../logic/today';
-import { WARM_UP_MINUTES, WARM_UP_STEPS } from '../logic/warmUp';
+import { warmUpMinutes } from '../logic/warmUp';
 import { STEP_ICONS } from './stepIcons';
 
 const mainCardClass = `${cardClass} flex flex-col gap-3.5 p-4 short-portrait:gap-1.5 short-portrait:px-3.5 short-portrait:py-2.5 short-landscape:gap-2 short-landscape:px-3.5 short-landscape:py-3 short-landscape:max-[40rem]:gap-1.5 short-landscape:max-[40rem]:py-2`;
@@ -45,6 +46,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   const isDone = (part: VoicePart): boolean => done[part] === today;
   const next = nextPart(done, today);
   const allDone = next === null;
+  const steps = shownSteps();
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
     arpeggio: {
@@ -91,16 +93,16 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
     <section aria-labelledby="warm-up" className={mainCardClass}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="warm-up" className="text-[1.625rem] leading-[1.1] font-extrabold short-portrait:text-[1.375rem] short-landscape:text-[1.375rem]">{t(allDone ? 'voice.today.all' : 'voice.warmUp')}</h2>
-        {!allDone && <span className="shrink-0 text-[0.9375rem] font-extrabold text-muted">{t('voice.warmUp.minutes', { n: WARM_UP_MINUTES })}</span>}
+        {!allDone && <span className="shrink-0 text-[0.9375rem] font-extrabold text-muted">{t('voice.warmUp.minutes', { n: warmUpMinutes(steps) })}</span>}
       </div>
       {allDone && <p id="warm-up-name" className="sr-only">{t('voice.warmUp')}</p>}
       <ol className="isolate flex short-landscape:max-[40rem]:-mx-1.5">
-        {WARM_UP_STEPS.map(({ id }, i) => {
+        {steps.map(({ id }, i) => {
           const Icon = STEP_ICONS[id];
           return (
             <li key={id} className="relative flex min-w-0 flex-1 flex-col items-center gap-1.25 short-landscape:max-[40rem]:flex-auto">
               {/* The way from the step before, and on to the next: in the narrowest card a step is as wide as its name. */}
-              <span className={`absolute top-6 -z-10 h-0.75 short-portrait:top-5 short-landscape:top-5 short-landscape:max-[40rem]:top-4 ${allDone ? 'bg-secondary' : 'bg-line'} ${i > 0 ? 'left-0' : 'left-1/2'} ${i < WARM_UP_STEPS.length - 1 ? 'right-0' : 'right-1/2'}`} />
+              <span className={`absolute top-6 -z-10 h-0.75 short-portrait:top-5 short-landscape:top-5 short-landscape:max-[40rem]:top-4 ${allDone ? 'bg-secondary' : 'bg-line'} ${i > 0 ? 'left-0' : 'left-1/2'} ${i < steps.length - 1 ? 'right-0' : 'right-1/2'}`} />
               <span className={`relative grid size-13 place-items-center rounded-full text-2xl short-portrait:size-10.5 short-portrait:text-xl short-landscape:size-10.5 short-landscape:text-xl short-landscape:max-[40rem]:size-9 ${allDone ? 'bg-secondary-soft text-secondary-text' : 'bg-surface-2'}`}><Icon /></span>
               <span className="text-xs whitespace-nowrap text-muted">{t(`voice.warmUp.${id}`)}</span>
             </li>
