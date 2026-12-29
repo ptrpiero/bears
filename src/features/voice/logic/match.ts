@@ -6,7 +6,7 @@
  *   joins the note it is nearest to, and weighs by its length;
  * - `stepwise`, reading by reading, when they are a semitone or two apart: a note a little sharp under a flat one, a wide
  *   vibrato or a hurried pace join two notes, or break one, and the scale would not be heard whole
- *   (`scale.test.ts` sings it both ways).
+ *   (`scale.test.ts` sings it both ways). The stable notes only help to say which note was off (`heardWhole`).
  */
 import { MAX_GAP_MS, median, segmentNotes, type Sample, type SungNote } from '../../../core/singing/logic/attempt';
 
@@ -18,8 +18,9 @@ const GLIDE = 0.25;
 const SLIDE_MS = 200;
 /** Octaves tried in each direction. */
 const OCTAVES = [0, -1, 1, -2, 2, -3, 3];
-/** Reading by reading, less than this (ms) of a note is the way over it: it was not sung. */
-const PASSING_MS = 200;
+/** Reading by reading, less than this (ms) of a note, or this share of the others, is the way over it: it was not sung. */
+const PASSING_MS = 150;
+const PASSING = 0.4;
 /** So is a slow slide: a note shorter than this share of the others, with this share of its second half further on than its first. */
 const SHORT = 0.6;
 const SLIDING = 0.8;
@@ -85,11 +86,11 @@ function settling(samples: readonly Sample[], sung: readonly SungNote[]): SungNo
 }
 
 /** The voice by its stable notes, and in the picture without the ways between them. While it is `live`, as far as it has come. */
-function notesOver(samples: readonly Sample[], notes: readonly number[], live: boolean): Match | null {
+function notesOver(samples: readonly Sample[], notes: readonly number[], live = false): Match | null {
   const segments = segmentNotes(samples);
   const now = live ? settling(samples, segments) : null;
   const sung = now ? [...segments, now] : segments;
-  const found = (!live && match(sung, notes, true)) || match(sung, notes, false);
+  const found = match(sung, notes, false);
   return found && { ...found, groups: found.groups.map((group) => group.map((note) => withoutSlides(samples, note, live && note === sung.at(-1)))) };
 }
 
@@ -129,21 +130,50 @@ function wholeByReadings(samples: readonly Sample[], notes: readonly number[]): 
   const { groups, octave } = found;
   // Sung fast, every note is short and has little more than the ways in and out of it.
   const usual = median(groups.map(lengthOf));
-  const passed = groups.some((group) => lengthOf(group) < PASSING_MS || (lengthOf(group) < SHORT * usual && slides(group)));
+  const least = Math.max(PASSING_MS, PASSING * usual);
+  const passed = groups.some((group) => lengthOf(group) < least || (lengthOf(group) < SHORT * usual && slides(group)));
   return passed ? null : { groups: groups.map((group) => withoutGlides(group, false)), octave };
 }
 
-/**
- * What the verdict hears: every note of the pattern, or null with notes missing. A note sung so far off that its neighbour
- * took its readings is still one of nine by the stable notes, which can then say which one it was.
- */
-export function heardWhole(samples: readonly Sample[], notes: readonly number[], stepwise = false): Match | null {
-  return (stepwise && wholeByReadings(samples, notes)) || match(segmentNotes(samples), notes, true);
+/** How a pattern is heard: matched reading by reading or not, and how far (cents) from its pitch a note is still in tune. */
+export interface Hearing {
+  stepwise: boolean;
+  tolerance: number;
+}
+/** A pattern heard whole, with the pitch of each of its notes, in their octave (fractional MIDI). */
+export interface Heard extends Match {
+  sung: number[];
 }
 
-/** What the picture shows: the voice over the notes it has reached, sung now (`live`) or over. */
-export function heardOver(samples: readonly Sample[], notes: readonly number[], stepwise = false, live = false): Match | null {
-  if (!stepwise) return notesOver(samples, notes, live);
-  if (live) return readingsOver(samples, notes, live);
-  return wholeByReadings(samples, notes) ?? (match(segmentNotes(samples), notes, true) ? notesOver : readingsOver)(samples, notes, live);
+/** Floating point must not decide at exactly the tolerance. */
+export const within = (cents: number, tolerance: number): boolean => Math.abs(cents) <= tolerance + 1e-6;
+
+const withPitches = (samples: readonly Sample[], found: Match | null): Heard | null =>
+  found && { ...found, sung: found.groups.map((group) => median(samplesOf(samples, group).map(({ midi }) => midi!)) - 12 * found.octave) };
+
+/**
+ * What the verdict hears: every note of the pattern, or null with notes missing. A `stepwise` pattern is in tune only when its
+ * readings are. When they are not, a note far off may have lent its readings to its neighbour, which then sounds wrong in its
+ * place: a voice with just as many stable notes as the pattern says better which one it was.
+ */
+export function heardWhole(samples: readonly Sample[], notes: readonly number[], { stepwise, tolerance }: Hearing): Heard | null {
+  const stable = segmentNotes(samples);
+  const byNotes = withPitches(samples, match(stable, notes, true));
+  if (!stepwise) return byNotes;
+  const inTune = ({ sung }: Heard) => sung.every((midi, i) => within((midi - notes[i]!) * 100, tolerance));
+  const byReadings = withPitches(samples, wholeByReadings(samples, notes));
+  if (byReadings && inTune(byReadings)) return byReadings;
+  return byNotes && stable.length === notes.length && !inTune(byNotes) ? byNotes : byReadings;
+}
+
+/** What the picture shows of a voice that is over: what the verdict heard, or as far as the voice came. */
+export function heardOver(samples: readonly Sample[], notes: readonly number[], hearing: Hearing): Match | null {
+  const whole = heardWhole(samples, notes, hearing);
+  if (whole) return { ...whole, groups: whole.groups.map((group) => group.map((note) => withoutSlides(samples, note, false))) };
+  return hearing.stepwise ? readingsOver(samples, notes, false) : notesOver(samples, notes);
+}
+
+/** What the picture shows while the voice sings: the notes it has reached. */
+export function heardLive(samples: readonly Sample[], notes: readonly number[], { stepwise }: Hearing): Match | null {
+  return stepwise ? readingsOver(samples, notes, true) : notesOver(samples, notes, true);
 }

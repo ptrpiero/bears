@@ -44,8 +44,8 @@ const SIREN_REST_MS = 3000;
 const SCALE_CLIMB = [0, 1, 2, 1, 0];
 /** The scale's beats in a minute, so that five scales, heard and sung, leave time to breathe. */
 const SCALE_TEMPO = 88;
-/** The scale with two notes for each beat, twice as fast as in the exercise. */
-export const QUICK_SCALE: Pattern = { ...SCALE, tempo: 2 * SCALE_TEMPO };
+/** The scale with two notes for each beat, twice as fast as in the exercise. It is only drawn, with the usual bands. */
+export const QUICK_SCALE: Pattern = { ...SCALE, tempo: 2 * SCALE_TEMPO, tolerance: undefined };
 export const SCALE_NOTE_MS = 60_000 / QUICK_SCALE.tempo;
 const SCALE_LISTEN_MS = 4500;
 const SCALE_SING_MS = 7500;

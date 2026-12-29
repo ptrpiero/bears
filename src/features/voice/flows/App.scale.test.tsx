@@ -89,7 +89,28 @@ describe('Scale', () => {
     expect(outlined()).toBe(0);
   });
 
-  it('names a low 3, plays it beside the right one, and lets the turn be tried again', async () => {
+  it('keeps the outline on its note while the voice only touches the next, and clears it with the turn', async () => {
+    const user = await openScale();
+    await user.click(button(en['start.begin']));
+    await toMyTurn();
+    const [first, second] = patternNotes(START, SCALE).map(midiToFrequency);
+    const at = () => [...picture().querySelectorAll('span')].filter((el) => el.style.height !== '').findIndex((el) => el.hasAttribute('data-current'));
+    mic.hold(first!, NOTE_MS);
+    expect(at()).toBe(0);
+    mic.hold(second!, 50);
+    expect(at()).toBe(0);
+    mic.hold(first!, 100);
+    mic.hold(second!, NOTE_MS);
+    expect(at()).toBe(1);
+    await user.click(button(en['sing.skip']));
+    expect(outlined()).toBe(0);
+    await toMyTurn();
+    expect(outlined()).toBe(0);
+    mic.hold(first!, 50);
+    expect(at()).toBe(0);
+  });
+
+  it('names a low 3, plays it between its neighbours and then the right one, and lets the turn be tried again', async () => {
     const user = await openScale();
     await user.click(button(en['start.begin']));
     await toMyTurn();
@@ -97,8 +118,8 @@ describe('Scale', () => {
     said(t('voice.pattern.lowAt', { n: 3, total: SCALE.degrees.length }));
     await user.click(button(en['sing.compareLabel']));
     const notes = patternNotes(START, SCALE);
-    expect(played().slice(notes.length)).toEqual(notes);
-    expect(Math.round((played()[2]! - notes[2]!) * 100)).toBe(-60);
+    expect(played().slice(3)).toEqual(notes.slice(1, 4));
+    expect(played().slice(0, 3).map((midi, i) => Math.round((midi - notes[i + 1]!) * 100))).toEqual([0, -60, 0]);
     await landOn(user, en['sing.retry'], START);
     turnShown(1);
   });

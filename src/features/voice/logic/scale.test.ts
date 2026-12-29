@@ -5,7 +5,7 @@ import { seededRng } from '../../../test/rng';
 import { sing, type Singer } from '../../../test/singer';
 import type { Scale } from './display';
 import { initialFlow } from './flow';
-import { guide, patternLines, patternNotes, patternRoot, patternRules, type PatternVerdict } from './pattern';
+import { comparison, follow, guide, patternLines, patternNotes, patternRoot, patternRules, toleranceOf, type Outline, type PatternVerdict } from './pattern';
 import { SCALE } from './scale';
 import { QUICK_SCALE, SCALE_NOTE_MS } from './warmUp';
 
@@ -75,6 +75,8 @@ describe('the voice over the scale of the warm-up', () => {
 
 /** A voice with a little of everything: what a player who sings well sounds like. */
 const REAL: Partial<Singer> = { vibrato: 40, scoop: 50, slideMs: 100, wobble: 10, breathy: 0.05, dropped: 0.05 };
+/** One who sings it plainly, from note to note. */
+const LEGATO: Partial<Singer> = { vibrato: 30, scoop: 40, slideMs: 100 };
 const SEEDS = Array.from({ length: 25 }, (_, i) => i + 1);
 
 /** What is said of the scale sung `how`, once for each seed. */
@@ -91,6 +93,29 @@ describe('the scale as an exercise', () => {
     const { at, duration } = guide(NOTES, SCALE).at(-1)!;
     expect(guide(NOTES, SCALE)[1]!.at).toBeCloseTo(0.68, 2);
     expect(at + duration).toBeLessThan(7);
+  });
+
+  it('gives each of its nine notes more room than an arpeggio, and still a gap between the 3 and the 4', () => {
+    expect(toleranceOf(SCALE)).toBe(45);
+    expect(2 * toleranceOf(SCALE)).toBeLessThan(100 * (NOTES[3]! - NOTES[2]!));
+    // The warm-up sings the same notes, and keeps its picture.
+    expect(toleranceOf(QUICK_SCALE)).toBe(35);
+    const all = (cents: number) => said(judged({ cents: NOTES.map((_, i) => (i === 4 ? cents : 0)) }));
+    expect(all(44)).toEqual(['landed']);
+    expect(all(47)).toEqual(['high 5']);
+  });
+
+  it('compares the missed note between its neighbours, at the pace of the guide, theirs and then the right ones', () => {
+    const sung = NOTES.map((midi) => midi - 0.6);
+    const [beat] = guide(NOTES, SCALE).slice(1).map(({ at }) => at);
+    const heard = (worst: number) => comparison(sung, NOTES, SCALE, worst);
+    expect(heard(2).map(({ midi }) => midi)).toEqual([...sung.slice(1, 4), ...NOTES.slice(1, 4)]);
+    // Three beats, a rest of one, three beats.
+    heard(2).forEach(({ at }, i) => expect(at).toBeCloseTo([0, 1, 2, 4, 5, 6][i]! * beat!));
+    expect(heard(0).map(({ midi }) => midi)).toEqual([...sung.slice(0, 2), ...NOTES.slice(0, 2)]);
+    expect(heard(8).map(({ midi }) => midi)).toEqual([...sung.slice(7), ...NOTES.slice(7)]);
+    // The last note is two beats long, as in the guide.
+    heard(8).forEach(({ at }, i) => expect(at).toBeCloseTo([0, 1, 4, 5][i]! * beat!));
   });
 });
 
@@ -111,6 +136,8 @@ describe('judging a scale', () => {
     // Only 55 cents between the 3 and the 4.
     ['with the semitone narrow', { cents: [0, 20, 25, -20, 20, -20, 25, 0, 0] }],
     ['twice as fast as the guide', { noteMs: 300, vibrato: 30, scoop: 40, slideMs: 80 }],
+    ['fast, with everything a real voice does', { ...REAL, noteMs: 400 }],
+    ['three times as fast as the guide', { ...LEGATO, noteMs: 250, vibrato: 20 }],
     ['twice as slow', { ...REAL, noteMs: 1300 }],
     ['unevenly', { noteMs: [900, 500, 450, 800, 1000, 500, 400, 600, 900] }],
     ['an octave lower', { ...REAL, cents: -1200 }],
@@ -127,7 +154,6 @@ describe('judging a scale', () => {
     expect(landed(judged(how, NOTES, { ...SCALE, stepwise: false }))).toBeLessThan(most);
   });
 
-  const LEGATO: Partial<Singer> = { vibrato: 30, scoop: 40, slideMs: 100 };
   const without = (i: number) => NOTES.filter((_, at) => at !== i);
   it.each([
     ['without the 2', without(1), LEGATO],
@@ -137,6 +163,11 @@ describe('judging a scale', () => {
     ['without the last 1', without(8), LEGATO],
     ['sliding slowly over the 3', without(2), { slideMs: 600 }],
     ['sliding more slowly still', without(2), { noteMs: 1200, slideMs: 800 }],
+    ['fast, without the 3', without(2), { ...LEGATO, noteMs: 300 }],
+    ['fast, without the 4', without(3), { ...REAL, noteMs: 300 }],
+    ['faster, without the 4', without(3), { ...LEGATO, noteMs: 250 }],
+    ['fast, sliding over the 3', without(2), { ...REAL, noteMs: 300, slideMs: 250 }],
+    ['fast, sliding over the 4', without(3), { ...LEGATO, noteMs: 300, slideMs: 250 }],
     ['only up', NOTES.slice(0, 5), LEGATO],
     ['a fourth too low', NOTES.map((midi) => midi - 5), LEGATO],
     ['a fourth too high', NOTES.map((midi) => midi + 5), LEGATO],
@@ -149,6 +180,14 @@ describe('judging a scale', () => {
     expect(said(judged(how, sung))).toEqual(['most']);
   });
 
+  /** The note passed over lasts as long as a quick one: only next to the others is it short. */
+  it.each([
+    ['up', 3, { ...LEGATO, slideMs: 400 }], ['up, more slowly', 3, { ...REAL, slideMs: 500 }], ['down', 5, { ...REAL, slideMs: 500 }],
+    ['up, in a slow scale', 3, { ...LEGATO, noteMs: 1000, slideMs: 600 }],
+  ] as [string, number, Partial<Singer>][])('never lands with a slide over the 4 on the way %s', (_, i, how) => {
+    expect(landed(judged(how, without(i)))).toBe(0);
+  });
+
   it('names the low 3 of a minor scale', () => {
     const minor = [52, 54, 55, 57, 59, 57, 55, 54, 52];
     for (const verdict of said(judged(LEGATO, minor))) expect(['low 3', 'low 7']).toContain(verdict);
@@ -157,10 +196,29 @@ describe('judging a scale', () => {
 
   it.each([
     [2, -60, 'low 3'], [3, 60, 'high 4'], [4, -60, 'low 5'], [4, 60, 'high 5'],
-    // Towards the neighbour a semitone away.
-    [2, 48, 'high 3'], [3, -48, 'low 4'],
   ] as const)('names the note off: %i by %i cents', (off, cents, sentence) => {
     expect(said(judged(LEGATO, NOTES.map((midi, i) => (i === off ? midi + cents / 100 : midi))))).toEqual([sentence]);
+  });
+
+  // Nearer to the neighbour a semitone away than to its own note: often heard as one note with it, never as another one off.
+  it.each([[2, 60, 'high 3'], [3, -60, 'low 4']] as const)('names %i, off by %i cents, or hears it again', (off, cents, sentence) => {
+    for (const verdict of said(judged(LEGATO, NOTES.map((midi, i) => (i === off ? midi + cents / 100 : midi))))) expect([sentence, 'most']).toContain(verdict);
+  });
+
+  it.each([
+    ['three', [0, 0, 0, 0, -10, -25, -50, -60, -75]],
+    ['four', [0, 0, 0, 0, -50, -30, -50, -60, -75]],
+  ])('names the worst note of a scale that sinks on the way down, %s of them off', (_, cents) => {
+    expect(said(judged({ cents }))).toEqual(['low 9']);
+  });
+
+  it('hears it again with more than half of the notes off', () => {
+    expect(said(judged({ cents: [0, 0, 0, 0, 60, 60, 60, 60, 60] }))).toEqual(['most']);
+  });
+
+  it('blames the last note when it is a semitone sharp, not the one before it', () => {
+    const sharp = NOTES.map((midi, i) => (i === 8 ? midi + 1 : midi));
+    for (const verdict of said(judged(REAL, sharp))) expect(['high 9', 'most']).toContain(verdict);
   });
 
   it('shows what it heard: the voice over all nine, and a low 3 at its height', () => {
@@ -169,5 +227,25 @@ describe('judging a scale', () => {
     expect(lines.every(({ path, dot }) => path !== '' && dot === null)).toBe(true);
     // Seven semitones under the top, of ten.
     expect(lines[2]!.path).toContain('L50 70L');
+  });
+});
+
+describe('the note outlined while the scale is sung', () => {
+  /** What is outlined after each frame, for these answers. */
+  const outlined = (answers: readonly (number | null)[]) => {
+    let outline: Outline | null = null;
+    return answers.map((current, i) => (outline = follow(outline, current, i * FRAME)).shown);
+  };
+
+  it('moves once the next note has been the answer for a tenth of a second', () => {
+    expect(outlined([0, 0, 1, 1, 1, 1])).toEqual([0, 0, 0, 0, 1, 1]);
+  });
+
+  it('stays through a slide or a vibrato that touches the next note and comes back', () => {
+    expect(outlined([2, 3, 2, 3, 3, 2, 3, 2])).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
+  });
+
+  it('shows the first note at once, and nothing without a voice', () => {
+    expect(outlined([null, 0])).toEqual([null, 0]);
   });
 });

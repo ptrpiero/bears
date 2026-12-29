@@ -8,7 +8,7 @@ import { useExerciseFlow } from '../app/useExerciseFlow';
 import { useSoundingNote } from '../app/useSoundingNote';
 import { heightOf, patternScale } from '../logic/display';
 import { isLastTurn, type Flow } from '../logic/flow';
-import { byEar, climbed, comparison, guide, inTime, patternLines, patternNotes, patternRoot, patternRules, spanOf, TUNE_CENTS, type Pattern, type PatternVerdict } from '../logic/pattern';
+import { byEar, climbed, comparison, follow, guide, inTime, patternLines, patternNotes, patternRoot, patternRules, spanOf, toleranceOf, type Outline, type Pattern, type PatternVerdict } from '../logic/pattern';
 import type { ExerciseId } from '../logic/today';
 import { degreeNames } from './degreeNames';
 import ExerciseEnding from './ExerciseEnding';
@@ -46,6 +46,8 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
   const sound = (root: number) => ({ volume: settings.volume, timbre: audibleTimbre(settings.timbre, root) });
 
   const drawing = useRef<VoiceDrawing>(null);
+  /** Only while a `stepwise` pattern is sung. */
+  const outline = useRef<Outline | null>(null);
   const mainRef = useRef<HTMLButtonElement>(null);
   const { sounding, play, forget } = useSoundingNote();
 
@@ -57,7 +59,9 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
       const singing = now.phase === 'sing';
       const { lines, current } = patternLines(now.samples, notes, pattern, scaleOf(notes), singing);
       const hidden = byEar(now);
-      drawing.current?.draw(hidden ? [] : lines, singing, hidden || (singing && pattern.stepwise) ? current : null);
+      const last = now.samples.at(-1);
+      outline.current = singing && pattern.stepwise && last ? follow(outline.current, current, last.time) : null;
+      drawing.current?.draw(hidden ? [] : lines, singing, outline.current ? outline.current.shown : hidden ? current : null);
     },
     onEnding: ({ heard, landed }) => onEnding(heard, landed),
   });
@@ -104,7 +108,7 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
   }
 
   function compare(): void {
-    if (verdict) void playSchedule(comparison(verdict.sung, notes, pattern), sound(root)).catch(() => undefined);
+    if (verdict && worst !== null) void playSchedule(comparison(verdict.sung, notes, pattern, worst), sound(root)).catch(() => undefined);
   }
 
   return (
@@ -135,7 +139,7 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
         ref={drawing}
         label={[picture, verdict && t('voice.hold.drawn'), said].filter(Boolean).join(' ')}
         scale={scale}
-        noteCents={2 * TUNE_CENTS}
+        noteCents={2 * toleranceOf(pattern)}
         notes={timed.map(({ midi, at, beats: length }) => ({ midi, from: at / beats, to: (at + length) / beats }))}
         names={degreeNames(degrees, notes, symbol, noteName)}
         sounding={phase === 'listen' ? sounding : null}

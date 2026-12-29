@@ -103,12 +103,12 @@ exercise in order (*Hold a note*, *Scale*, *Arpeggios*), then "All done for toda
 - **One flow for every exercise.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
   ([`logic/flow.ts`](../src/features/voice/logic/flow.ts)). The notes are blue, the voice amber, and an arrow marks a miss.
   The result is one sentence, without cents. A miss offers *Try again* and *Compare*, which plays the pitches sung and then
-  the right ones with the app's own sound. Any octave counts. A call or another app pauses the exercise, and *Resume*
+  the right ones with the app's own sound (in the scale, the missed note between its neighbours). Any octave counts. A call or another app pauses the exercise, and *Resume*
   starts the turn again. The screen stays awake while it runs, where the browser allows it.
 - **Hold a note.** One easy note, which the player can move, held steady for 4 seconds, then 7, then 10. The seconds count
   while the voice stays within 50 cents of the note it is singing
   ([`logic/hold.ts`](../src/features/voice/logic/hold.ts)).
-- **Scale and Arpeggios.** A pattern of notes sung in one breath, each judged within 35 cents, in its own time
+- **Scale and Arpeggios.** A pattern of notes sung in one breath, each judged within 35 cents (45 in the longer scale), in its own time
   ([`logic/pattern.ts`](../src/features/voice/logic/pattern.ts)). A landed turn moves the next one up a semitone. The third
   is sung without seeing the voice; once it lands, *Higher* gives three more turns.
   - *Scale* is 1‑2‑3‑4‑5‑4‑3‑2‑1, major, one note a beat ([`logic/scale.ts`](../src/features/voice/logic/scale.ts)). It has no

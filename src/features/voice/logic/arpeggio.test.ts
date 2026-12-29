@@ -222,7 +222,7 @@ describe('the turns of an arpeggio', () => {
     expect(pace(guide(NOTES, MAJOR))).toEqual([0, 1, 2, 3, 4]);
     expect(guide(NOTES, MAJOR).map(({ duration }) => duration.toFixed(2))).toEqual(['0.92', '0.92', '0.92', '0.92', '1.92']);
     const sung = NOTES.map((midi) => midi + 0.4);
-    expect(comparison(sung, NOTES, MAJOR).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
-    expect(pace(comparison(sung, NOTES, MAJOR))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
+    expect(comparison(sung, NOTES, MAJOR, 1).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
+    expect(pace(comparison(sung, NOTES, MAJOR, 1))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
   });
 });
