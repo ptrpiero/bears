@@ -10,6 +10,7 @@ import type { ExerciseFlow } from '../app/useExerciseFlow';
 import type { VoiceMic } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
 import { isRunning, TURNS } from '../logic/flow';
+import type { ExerciseId } from '../logic/today';
 import { BANDS } from './bands';
 import LevelOffer, { type Offer } from './LevelOffer';
 import VoiceFrame, { MainAction, PauseButton, QuietAction } from './VoiceFrame';
@@ -45,7 +46,7 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
   /** From `useExerciseFlow`. */
   run: ExerciseFlow<unknown>;
   /** What the marks of the turns are called: "Note 1 of 3". */
-  marks?: 'placement.voice.progress' | `voice.${'scale' | 'arpeggio'}.progress`;
+  marks?: 'placement.voice.progress' | `voice.${Exclude<ExerciseId, 'hold'>}.progress`;
   /** The quiet way on in the top row during a turn and on its result (Skip, Next). */
   action: { label: string; onClick: () => void } | null;
   onHome: () => void;

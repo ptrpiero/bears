@@ -25,7 +25,7 @@ export default {
     ],
     voice: [
       "Stimme aufwärmen und trainieren",
-      "Das angeleitete Aufwärmen dauert nur wenige Minuten und führt vom Atmen bis zu einer Tonleiter aus fünf Tönen. Danach folgen kurze Übungen wie „Ton halten“, „Tonleiter“ und „Arpeggien“. Dabei siehst du deine Stimme über den Tönen. Alles bleibt in deinem Stimmumfang.",
+      "Das angeleitete Aufwärmen dauert nur wenige Minuten und führt vom Atmen bis zu einer Tonleiter aus fünf Tönen. Danach folgen kurze Übungen wie „Ton halten“, „Tonleiter“, „Arpeggien“ und „Sprünge“. Dabei siehst du deine Stimme über den Tönen. Alles bleibt in deinem Stimmumfang.",
     ],
     progress: [
       "Gezielt weiterüben",

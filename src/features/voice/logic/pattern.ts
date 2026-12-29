@@ -32,7 +32,10 @@ export interface Pattern {
   octaves?: readonly (0 | 1)[];
   /** The guide's beats in a minute. */
   tempo: number;
-  /** Neighbours are a semitone or two apart: the voice is matched reading by reading, and the note it is on is outlined. */
+  /**
+   * The voice is matched reading by reading, the note it is on is outlined, and only a missed note is compared: for neighbours a
+   * semitone or two apart, and wherever stable notes lose too many voices (`leaps.ts`).
+   */
   stepwise?: boolean;
   /** How far (cents) a note may be from its pitch: `TUNE_CENTS` when left out. */
   tolerance?: number;
@@ -76,8 +79,8 @@ const heard = (notes: readonly number[], ms: number, from = 0): TimedNote[] =>
 export const guide = (notes: readonly number[], pattern: Pattern): TimedNote[] => heard(notes, beatMs(pattern));
 
 /**
- * What Compare plays: the pitches sung, a rest of a beat, then the right notes. The notes of a `stepwise` pattern are many and
- * close: only the `worst` is heard, between its neighbours and as slowly as in the guide. The others are heard whole and faster.
+ * What Compare plays: the pitches sung, a rest of a beat, then the right notes. Of a `stepwise` pattern, whose notes are many
+ * or far apart, only the `worst` is heard, between its neighbours and as slowly as in the guide. The others are heard whole and faster.
  */
 export function comparison(sung: readonly number[], notes: readonly number[], pattern: Pattern, worst: number): TimedNote[] {
   const [from, to] = pattern.stepwise ? [Math.max(0, worst - 1), worst + 2] : [0, notes.length];

@@ -2,9 +2,10 @@ import { createT, LANGUAGES } from '../src/core/i18n/translations';
 import { noteName } from '../src/core/i18n/format';
 import { writeDegree } from '../src/core/music/logic/notation';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
-import { ARPEGGIO_LEVELS, emptyVoiceData, HOLD_GOALS, VOICE_PARTS, type ArpeggioLevel, type VoiceData, type VoicePart } from '../src/features/voice/logic/data';
+import { ARPEGGIO_LEVELS, emptyVoiceData, HOLD_GOALS, LEAP_LEVELS, VOICE_PARTS, type ArpeggioLevel, type LeapLevel, type VoiceData, type VoicePart } from '../src/features/voice/logic/data';
 import { ARPEGGIOS } from '../src/features/voice/logic/arpeggio';
 import { TURNS } from '../src/features/voice/logic/flow';
+import { LEAPS } from '../src/features/voice/logic/leaps';
 import { patternRoot } from '../src/features/voice/logic/pattern';
 import { SCALE } from '../src/features/voice/logic/scale';
 import { startNote, holdNote } from '../src/features/voice/logic/notes';
@@ -315,6 +316,24 @@ test('the second inversion, in the narrowest range it fits, is heard over the oc
   await expect(announced(page)).toContainText(en['voice.octaveBelow']);
 });
 
+test('leaps of a fifth land through the real pitch detection, and fourths in their place are heard again', async ({ page, seed, voice }) => {
+  test.slow();
+  await seed({ ...TENOR, voice: { ...TENOR.voice, leaps: { current: 'fifths', successDays: [], stayedOn: null } } });
+  await page.goto('/');
+  await openVoice(page);
+  await exerciseTile(page, en['voice.leaps.title']).click();
+  await page.getByRole('button', { name: en['start.begin'] }).click();
+  // Both leaps a tone short, and the 5 on the way down in tune.
+  await singPattern(page, voice, ROOT, en['voice.turn'], [0, -200, 0, -200], LEAPS.fifths);
+  await expect(announced(page)).toHaveText(en['voice.pattern.most']);
+  await page.getByRole('button', { name: en['voice.pattern.listenAgain'] }).click();
+  await singPattern(page, voice, ROOT, en['voice.turn'], [], LEAPS.fifths);
+  await expect(announced(page)).toHaveText(en['voice.pattern.landed']);
+  await page.getByRole('button', { name: en['exercise.next'] }).click();
+  await singPattern(page, voice, ROOT + 1, en['voice.turn'], [0, 0, 0, -60], LEAPS.fifths);
+  await expect(announced(page)).toContainText(t('voice.pattern.lowAt', { n: 4, total: LEAPS.fifths.degrees.length }));
+});
+
 test('a warm-up runs by itself, hears a real voice and counts for the day, with the steps done so far', async ({ page, seed, voice }) => {
   // The clock is the app's own: Breathe takes its half minute.
   test.setTimeout(90_000);
@@ -605,6 +624,35 @@ for (const { width, height } of VOICE_SIZES) {
     }
 
     for (const language of LANGUAGES) {
+      test(`${language}: Leaps, its offer and its levels show whole`, async ({ page, seed }) => {
+        const tl = createT(language);
+        await seed({
+          ...TENOR,
+          settings: { ...TENOR.settings, language },
+          voice: { ...TENOR.voice, leaps: { current: 'fourths', successDays: ['2026-06-10', '2026-06-12'], stayedOn: null } },
+        });
+        await page.goto('/');
+        await waitForAppFont(page);
+        await openVoice(page, language);
+        await exerciseTile(page, tl('voice.leaps.title')).click();
+        const button = (name: string) => page.getByRole('button', { name, exact: true });
+        const level = (id: LeapLevel) => tl('voice.level.name', { n: LEAP_LEVELS.indexOf(id) + 1, name: tl(`voice.leaps.${id}`) });
+        const picture = page.getByRole('img', { name: templatePattern('voice.leaps.notes', false, language) });
+        await expectFits(page, button(level('fourths')), page.getByText(tl('voice.leaps.offer')), button(tl('voice.level.accept', { n: 2 })), button(tl('exercise.suggestionDismiss')));
+        const place = await picture.boundingBox();
+        await button(level('fourths')).click();
+        const sheet = page.getByRole('dialog', { name: tl('voice.leaps.title') });
+        const fifths = sheet.getByRole('button', { name: level('fifths') });
+        // The dialog slides in.
+        await expect(fifths).toBeInViewport({ ratio: 1 });
+        await expectFits(page, sheet.getByRole('button', { name: level('fourths') }), fifths);
+        await fifths.click();
+        await expectFits(page, button(level('fifths')), button(tl('start.begin')), page.getByText(tl('voice.pattern.task')));
+        expect(await picture.boundingBox()).toEqual(place);
+      });
+    }
+
+    for (const language of LANGUAGES) {
       test(`${language}: the home shows whole whatever was done today, with its main action in view`, async ({ page, seed }) => {
         const tl = createT(language);
         const done = tl('voice.today.done');
@@ -612,15 +660,18 @@ for (const { width, height } of VOICE_SIZES) {
         const button = (name: string) => panel.getByRole('button', { name, exact: true });
         const title = (name: string) => panel.getByRole('heading', { name, exact: true });
         const [warmUp, hold, scale, arpeggios, start, again] = [tl('voice.warmUp'), tl('voice.hold.title'), tl('voice.scale.title'), tl('voice.arpeggio.title'), tl('start.begin'), tl('voice.again')];
+        const leaps = tl('voice.leaps.title');
         const scaleTile = `${scale} ${tl('voice.scale.tile')}`;
         const arpeggioTile = `${arpeggios} ${tl('voice.level.tile', { name: tl('functional.mode.major'), n: 1 })}`;
+        const leapsTile = `${leaps} ${tl('voice.level.tile', { name: tl('voice.leaps.fourths'), n: 1 })}`;
         const states: [VoicePart[], Locator[]][] = [
-          [[], [title(warmUp), button(start), button(`${hold} ${tl('voice.hold.tile')}`), button(scaleTile), button(arpeggioTile)]],
-          [['hold', 'scale', 'arpeggio'], [title(warmUp), button(start), button(`${hold} ${done}`), button(`${scale} ${done}`), button(`${arpeggios} ${done}`)]],
-          [['warmUp'], [title(warmUp), button(again), title(hold), panel.getByText(tl('voice.hold.task')), button(start), button(scaleTile), button(arpeggioTile)]],
-          [['warmUp', 'hold'], [title(warmUp), button(again), title(scale), panel.getByText(tl('voice.pattern.task')), button(start), button(`${hold} ${done}`), button(arpeggioTile)]],
-          [['warmUp', 'hold', 'scale'], [title(warmUp), button(again), title(arpeggios), panel.getByText(tl('voice.pattern.task')), button(start), button(`${hold} ${done}`), button(`${scale} ${done}`)]],
-          [[...VOICE_PARTS], [title(tl('voice.today.all')), button(again), button(`${hold} ${done}`), button(`${scale} ${done}`), button(`${arpeggios} ${done}`)]],
+          [[], [title(warmUp), button(start), button(`${hold} ${tl('voice.hold.tile')}`), button(scaleTile), button(arpeggioTile), button(leapsTile)]],
+          [['hold', 'scale', 'arpeggio', 'leaps'], [title(warmUp), button(start), button(`${hold} ${done}`), button(`${scale} ${done}`), button(`${arpeggios} ${done}`), button(`${leaps} ${done}`)]],
+          [['warmUp'], [title(warmUp), button(again), title(hold), panel.getByText(tl('voice.hold.task')), button(start), button(scaleTile), button(arpeggioTile), button(leapsTile)]],
+          [['warmUp', 'hold'], [title(warmUp), button(again), title(scale), panel.getByText(tl('voice.pattern.task')), button(start), button(`${hold} ${done}`), button(arpeggioTile), button(leapsTile)]],
+          [['warmUp', 'hold', 'scale'], [title(warmUp), button(again), title(arpeggios), panel.getByText(tl('voice.pattern.task')), button(start), button(`${hold} ${done}`), button(`${scale} ${done}`), button(leapsTile)]],
+          [['warmUp', 'hold', 'scale', 'arpeggio'], [title(warmUp), button(again), title(leaps), panel.getByText(tl('voice.pattern.task')), button(start), button(`${hold} ${done}`), button(`${scale} ${done}`), button(`${arpeggios} ${done}`)]],
+          [[...VOICE_PARTS], [title(tl('voice.today.all')), button(again), button(`${hold} ${done}`), button(`${scale} ${done}`), button(`${arpeggios} ${done}`), button(`${leaps} ${done}`)]],
         ];
         await seed({ settings: { ...TENOR.settings, language }, voice: TENOR.voice });
         await page.goto('/');
@@ -767,11 +818,11 @@ for (const { width, height } of VOICE_SIZES) {
 
 // Keep fresh loads at each size above. The three sung attempts take real time, so check each
 // result at every size before continuing the same exercise in the languages with the widest buttons.
-// The scale shares every word with Arpeggios but its names, so one language is enough.
-test.describe('Arpeggios and Scale across screen sizes', () => {
+// The scale and the leaps share every word with Arpeggios but their names, so one language is enough.
+test.describe('Arpeggios, Scale and Leaps across screen sizes', () => {
   test.use({ viewport: VOICE_SIZES[0], reducedMotion: 'reduce' });
 
-  for (const [language, id, pattern] of [['de', 'arpeggio', MAJOR], ['it', 'arpeggio', MAJOR], ['pt', 'arpeggio', MAJOR], ['de', 'scale', SCALE]] as const) {
+  for (const [language, id, pattern] of [['de', 'arpeggio', MAJOR], ['it', 'arpeggio', MAJOR], ['pt', 'arpeggio', MAJOR], ['de', 'scale', SCALE], ['de', 'leaps', LEAPS.fourths]] as const) {
     test(`${language}: ${en[`voice.${id}.title`]} shows whole, with its longest results and the way higher`, async ({ page, seed, voice }) => {
       test.slow();
       const tl = createT(language);

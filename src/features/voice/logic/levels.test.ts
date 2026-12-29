@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MIN_MEASURED_SPAN, VOICE_RANGES, VOICES, type NoteRange } from '../../../core/music/logic/voices';
 import { ARPEGGIOS } from './arpeggio';
-import { ARPEGGIO_LEVELS, firstGrowth, type Growth } from './data';
+import { ARPEGGIO_LEVELS, firstGrowth, LEAP_LEVELS, type Growth } from './data';
 import { afterRun, offered } from './growth';
+import { LEAPS } from './leaps';
 import { climbable, fitting, levelInUse, type LevelPatterns } from './levels';
 import { safeRange } from './notes';
-import { patternNotes, patternRoot, spanOf } from './pattern';
+import { fits, patternNotes, patternRoot, spanOf, type Pattern } from './pattern';
 
 /** Not only those of Arpeggios: the rules know no exercise. */
 const LADDER = ['fifth', 'ninth', 'octave'] as const;
@@ -71,12 +72,27 @@ describe('the levels of Arpeggios', () => {
     expect(fitting(ARPEGGIO_LEVELS, ARPEGGIOS, wide(8))).toEqual(['major', 'minor', 'majorFirst', 'minorSecond']);
     expect(fitting(ARPEGGIO_LEVELS, ARPEGGIOS, wide(9))).toEqual(ARPEGGIO_LEVELS);
   });
+});
 
-  it('stay inside the safe range in every range they fit, from the first turn to the highest', () => {
+describe('the levels of Leaps', () => {
+  it('both fit every voice type, and fourths the narrowest range that can be measured', () => {
+    for (const voice of VOICES) expect(fitting(LEAP_LEVELS, LEAPS, VOICE_RANGES[voice])).toEqual(LEAP_LEVELS);
+    for (const [width, levels] of [[MIN_MEASURED_SPAN, ['fourths']], [8, ['fourths']], [9, LEAP_LEVELS]] as const) expect(fitting(LEAP_LEVELS, LEAPS, wide(width))).toEqual(levels);
+  });
+
+  it('fifths are offered with two semitones to spare', () => {
+    expect(climbable(LEAP_LEVELS, LEAPS, wide(10), 'fourths')).toEqual(['fourths']);
+    expect(climbable(LEAP_LEVELS, LEAPS, wide(11), 'fourths')).toEqual(LEAP_LEVELS);
+  });
+});
+
+describe('every level of every exercise', () => {
+  const PATTERNS_OF: Readonly<Record<string, Pattern>> = { ...ARPEGGIOS, ...LEAPS };
+
+  it('stays inside the safe range in every range it fits, from the first turn to the highest', () => {
     for (let width = MIN_MEASURED_SPAN; width <= 40; width++) {
       const range = wide(width);
-      for (const level of fitting(ARPEGGIO_LEVELS, ARPEGGIOS, range)) {
-        const pattern = ARPEGGIOS[level];
+      for (const [level, pattern] of Object.entries(PATTERNS_OF).filter(([, one]) => fits(range, one))) {
         const safe = safeRange(range, spanOf(pattern));
         for (let up = 0; up <= 40; up++) {
           const notes = patternNotes(patternRoot(range, pattern, up), pattern);

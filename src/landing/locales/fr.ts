@@ -25,7 +25,7 @@ export default {
     ],
     voice: [
       "Échauffe et travaille ta voix",
-      "Suis un échauffement guidé de quelques minutes, de la respiration à une gamme de cinq notes. Essaie ensuite des exercices courts comme Note tenue, Gamme et Arpèges, et vois ta voix se dessiner sur les notes. Tout reste dans ton étendue vocale.",
+      "Suis un échauffement guidé de quelques minutes, de la respiration à une gamme de cinq notes. Essaie ensuite des exercices courts comme Note tenue, Gamme, Arpèges et Sauts, et vois ta voix se dessiner sur les notes. Tout reste dans ton étendue vocale.",
     ],
     progress: [
       "Reviens sur tes difficultés",

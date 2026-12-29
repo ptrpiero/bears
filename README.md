@@ -12,7 +12,7 @@ The full tour is in [docs/features.md](docs/features.md).
 
 - **Intervals**: name an interval by ear, or sing its target note. [More](docs/features.md#training-intervals)
 - **Degrees**: name or sing a scale degree after a cadence. [More](docs/features.md#training-degrees), [decisions](docs/functional/README.md)
-- **Voice**: a guided warm-up of a few minutes and short exercises such as Hold a note, Scale and Arpeggios. [More](docs/features.md#voice)
+- **Voice**: a guided warm-up of a few minutes and short exercises such as Hold a note, Scale, Arpeggios and Leaps. [More](docs/features.md#voice)
 - **Piano**: an 88-key on-screen keyboard with a synthesized timbre. [More](docs/features.md#piano)
 - **Tuner**: the nearest note, the error in cents and a trail of the voice. [More](docs/features.md#tuner)
 - **Progress**: levels, adaptive questions, statistics and a day streak. [More](docs/features.md#statistics-streak-and-themes)

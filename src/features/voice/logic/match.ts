@@ -6,7 +6,7 @@
  *   joins the note it is nearest to, and weighs by its length;
  * - `stepwise`, reading by reading, when they are a semitone or two apart: a note a little sharp under a flat one, a wide
  *   vibrato or a hurried pace join two notes, or break one, and the scale would not be heard whole
- *   (`scale.test.ts` sings it both ways). The stable notes only help to say which note was off (`heardWhole`).
+ *   (`scale.test.ts` and `leaps.test.ts` sing both ways). The stable notes only help to say which note was off (`heardWhole`).
  */
 import { MAX_GAP_MS, median, segmentNotes, type Sample, type SungNote } from '../../../core/singing/logic/attempt';
 

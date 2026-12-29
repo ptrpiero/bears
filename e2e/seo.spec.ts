@@ -114,7 +114,7 @@ test.describe('search engines and link previews @engines', () => {
     for (const id of ids) {
       const words = DICTIONARIES[id];
       const [, about] = pages[id].sections.voice;
-      for (const key of ['voice.warmUp', 'voice.hold.title', 'voice.scale.title', 'voice.arpeggio.title'] as const) expect(about.toLowerCase(), id).toContain(words[key].toLowerCase());
+      for (const key of ['voice.warmUp', 'voice.hold.title', 'voice.scale.title', 'voice.arpeggio.title', 'voice.leaps.title'] as const) expect(about.toLowerCase(), id).toContain(words[key].toLowerCase());
       expect(pages[id].faq.microphone[1], id).toContain(words['pager.voice']);
     }
   });

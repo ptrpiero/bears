@@ -5,10 +5,11 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 import { firstClick } from '../../../core/ui/components/firstClick';
 import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
-import { CheckIcon, HoldIcon, LeapsIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
+import { ArpeggioIcon, CheckIcon, HoldIcon, LeapsIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import { shownSteps } from '../app/shownSteps';
 import { ARPEGGIOS } from '../logic/arpeggio';
-import { ARPEGGIO_LEVELS, type ArpeggioLevel, type DoneDays, type VoicePart } from '../logic/data';
+import { ARPEGGIO_LEVELS, LEAP_LEVELS, type VoiceData, type VoicePart } from '../logic/data';
+import { LEAPS } from '../logic/leaps';
 import { levelInUse } from '../logic/levels';
 import { EXERCISES, nextPart, type ExerciseId } from '../logic/today';
 import { warmUpMinutes } from '../logic/warmUp';
@@ -26,13 +27,11 @@ const badgeClass = (done: boolean): string => `grid shrink-0 place-items-center 
  * it in short landscape). Once the warm-up is done it shrinks to a row and the main card is the exercise that comes next;
  * with all done, the card says so. What is done today can always be done again.
  */
-export default function VoiceHome({ range, arpeggio, done, today, onRange, chipRef, onOpen, openers }: {
+export default function VoiceHome({ range, data: { done, arpeggio, leaps }, today, onRange, chipRef, onOpen, openers }: {
   /** The player's range, or null while it is not known. */
   range: NoteRange | null;
-  /** The saved level of Arpeggios: its tile names the one in use in this range. */
-  arpeggio: ArpeggioLevel;
-  /** The last day each part was done. */
-  done: DoneDays;
+  /** What was done, and the saved levels: a tile names the one in use in this range. */
+  data: Pick<VoiceData, 'done' | 'arpeggio' | 'leaps'>;
   /** The local day (`YYYY-MM-DD`). */
   today: string;
   /** Opens the range question. */
@@ -48,13 +47,18 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   const next = nextPart(done, today);
   const allDone = next === null;
   const steps = shownSteps();
-  const level = levelInUse(ARPEGGIO_LEVELS, ARPEGGIOS, range, arpeggio);
+  const arpeggioLevel = levelInUse(ARPEGGIO_LEVELS, ARPEGGIOS, range, arpeggio.current);
+  const leapLevel = levelInUse(LEAP_LEVELS, LEAPS, range, leaps.current);
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
     scale: { icon: <StepsIcon />, name: t('voice.scale.title'), about: t('voice.scale.tile'), task: t('voice.pattern.task') },
     arpeggio: {
-      icon: <LeapsIcon />, name: t('voice.arpeggio.title'), task: t('voice.pattern.task'),
-      about: t('voice.level.tile', { name: t(`functional.mode.${ARPEGGIOS[level].mode}`), n: ARPEGGIO_LEVELS.indexOf(level) + 1 }),
+      icon: <ArpeggioIcon />, name: t('voice.arpeggio.title'), task: t('voice.pattern.task'),
+      about: t('voice.level.tile', { name: t(`functional.mode.${ARPEGGIOS[arpeggioLevel].mode}`), n: ARPEGGIO_LEVELS.indexOf(arpeggioLevel) + 1 }),
+    },
+    leaps: {
+      icon: <LeapsIcon />, name: t('voice.leaps.title'), task: t('voice.pattern.task'),
+      about: t('voice.level.tile', { name: t(`voice.leaps.${leapLevel}`), n: LEAP_LEVELS.indexOf(leapLevel) + 1 }),
     },
   };
   /** The button that opens `id`: each part has one, wherever it is shown. */
@@ -71,19 +75,19 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   );
   const rest = (moved = '') => <p className={`text-center text-[0.9375rem] leading-tight text-balance short-portrait:text-[0.8125rem] short-landscape:max-[40rem]:text-[0.8125rem] ${moved}`}>{t('voice.rest')}</p>;
 
-  /** Alone in its row, a tile lies down. On the lowest screens the others have room for the words, with a small icon beside them. */
+  /** Alone in its row, a tile lies down. On the lowest screens each has room for the words, with a small icon beside them, and none lies down. */
   function tile(id: ExerciseId, alone: boolean): ReactNode {
     const { icon, name, about } = exercises[id];
     return (
       <button
         key={id}
         {...opens(id)}
-        className={`${cardClass} text-left transition-colors hover:bg-surface-2 active:bg-surface-2 ${alone
-          ? 'col-span-2 flex min-h-18 items-center gap-3 px-3.5 py-2 short-portrait:min-h-15 short-landscape:min-h-15 tiny:min-h-13 tiny:py-1.5'
-          : 'flex min-h-28 flex-col items-start gap-2 p-3.5 short-portrait:min-h-23 short-portrait:gap-1.5 short-portrait:p-2.5 short-landscape:min-h-23 short-landscape:gap-1.5 short-landscape:p-2.5 tiny:block tiny:min-h-14 tiny:py-2'}`}
+        className={`${cardClass} flex text-left transition-colors hover:bg-surface-2 active:bg-surface-2 tiny:block tiny:min-h-14 tiny:p-2 ${alone
+          ? 'col-span-2 min-h-18 items-center gap-3 px-3.5 py-2 short-portrait:min-h-15 short-landscape:min-h-15 tiny:col-span-1'
+          : 'min-h-28 flex-col items-start gap-2 p-3.5 short-portrait:min-h-23 short-portrait:gap-1.5 short-portrait:p-2.5 short-portrait:py-2 short-landscape:min-h-23 short-landscape:gap-1.5 short-landscape:p-2.5'}`}
       >
-        <span className={`${badgeClass(isDone(id))} size-10 rounded-chip text-[1.375rem] short-portrait:size-9 short-landscape:size-9 ${alone ? '' : 'tiny:float-right tiny:size-auto tiny:bg-transparent tiny:text-xl'}`}>{isDone(id) ? <CheckIcon /> : icon}</span>
-        <span className={`flex flex-col gap-0.5 ${alone ? '' : 'tiny:block tiny:space-y-0.5'}`}>
+        <span className={`${badgeClass(isDone(id))} size-10 rounded-chip text-[1.375rem] short-portrait:size-9 short-landscape:size-9 tiny:float-right tiny:size-auto tiny:bg-transparent tiny:text-xl`}>{isDone(id) ? <CheckIcon /> : icon}</span>
+        <span className="flex flex-col gap-0.5 tiny:block tiny:space-y-0.5">
           <span className="block text-[1.0625rem] leading-tight font-extrabold short-portrait:text-base tiny:text-[0.9375rem]">{name}</span>{' '}
           <span className="block text-sm leading-tight text-muted short-portrait:text-[0.8125rem] short-landscape:text-[0.8125rem]">{isDone(id) ? t('voice.today.done') : about}</span>
         </span>
@@ -147,19 +151,19 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
           </div>
         </div>
         {start(id, 'voice-next')}
-        {/* The lowest screens have no room for it under two cards: there it goes under the tiles, in the other column, which leaves it the room. */}
-        {rest('tiny:landscape:absolute tiny:landscape:right-0 tiny:landscape:bottom-1 tiny:landscape:w-[calc(50%-0.625rem)]')}
+        {/* The lowest screens have no room for it under two cards: there it takes the place beside the last tile, which an odd number leaves free. */}
+        {rest('tiny:absolute tiny:right-0 tiny:bottom-3 tiny:grid tiny:h-14 tiny:w-[calc(50%-0.25rem)] tiny:place-items-center tiny:landscape:bottom-1 tiny:landscape:w-[calc(25%-0.5625rem)]')}
       </section>
     </>
   );
 
   const tiles = EXERCISES.filter((id) => id !== next);
   return (
-    <section aria-label={t('pager.voice')} className="relative mx-auto flex w-full max-w-lg flex-1 flex-col gap-3.5 pt-2 pb-3 short-portrait:gap-1.5 short-portrait:pt-0 short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-x-5 short-landscape:pt-0 short-landscape:pb-1">
+    <section aria-label={t('pager.voice')} className="relative mx-auto flex w-full max-w-lg flex-1 flex-col gap-3.5 pt-2 pb-3 tiny:flex-none short-portrait:gap-1.5 short-portrait:pt-0 short-landscape:grid short-landscape:max-w-none short-landscape:grid-cols-2 short-landscape:items-start short-landscape:gap-x-5 short-landscape:pt-0 short-landscape:pb-1">
       <div className="flex flex-col gap-3.5 short-portrait:gap-2 short-landscape:gap-2 short-landscape:max-[40rem]:gap-1.5">
         {next && next !== 'warmUp' ? nextCards(next) : warmUpCard}
       </div>
-      <div className={`flex flex-col gap-2 short-portrait:gap-1 short-landscape:gap-1.5 ${next && next !== 'warmUp' ? 'tiny:landscape:pb-6' : ''}`}>
+      <div className="flex flex-col gap-2 short-portrait:gap-1 short-landscape:gap-1.5 tiny:landscape:self-stretch">
         <div className="flex min-h-11 items-center justify-between gap-2 pl-1">
           <h2 className="text-base font-extrabold">{t('voice.exercises')}</h2>
           <button type="button" ref={chipRef} onClick={onRange} className={chipClass}>
@@ -167,7 +171,7 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
             {range ? <RangeText {...range} /> : t('voice.set')}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3 short-portrait:gap-2 short-landscape:gap-2">
+        <div className="grid grid-cols-2 gap-3 short-portrait:gap-2 short-landscape:gap-2 tiny:landscape:flex-1">
           {tiles.map((id, i) => tile(id, i === tiles.length - 1 && i % 2 === 0))}
         </div>
       </div>

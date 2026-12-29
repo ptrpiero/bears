@@ -90,7 +90,7 @@ One go through what a step asks: a breath in and out, or a Listen and the singin
 _Avoid_: round, turn (that is for the exercises)
 
 **Exercise**:
-In Voice, one thing to sing, such as Hold a note, Scale or Arpeggios: three turns and an ending. All but Hold a note sing a pattern, and can go on for three more turns, a little higher.
+In Voice, one thing to sing, such as Hold a note, Scale, Arpeggios or Leaps: three turns and an ending. All but Hold a note sing a pattern, and can go on for three more turns, a little higher.
 _Avoid_: technique, round (Voice has none)
 
 **Pattern**:
@@ -100,6 +100,10 @@ _Avoid_: melody (that is for Degrees), phrase
 **Inversion**:
 An arpeggio whose lowest note is not its 1: the first inversion starts on the 3 (3 5 1 5 3), the second on the 5 (5 1 3 1 5). The 1, and in the second the 3 too, is sung an octave above.
 _Avoid_: position
+
+**Leap**:
+The move between two notes further apart than a step. Voice's exercise Leaps is named after it: fourths (1 4 2 5 1), then fifths (1 5 2 6 5 1).
+_Avoid_: jump, skip
 
 **Turn**:
 One note or one pattern of an exercise, first heard and then sung ("Arpeggio 1 of 3").
@@ -115,7 +119,7 @@ _Avoid_: correct, passed
 
 **Goal**:
 The seconds to hold in Hold a note: 4, then 7, then 10.
-_Avoid_: level (that is for Arpeggios), target (that is the note)
+_Avoid_: level (that is for Arpeggios and Leaps), target (that is the note)
 
 **Easy note**:
 The note Hold a note asks for: near the middle of the range, or the one the player chose inside the safe range.

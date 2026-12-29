@@ -25,7 +25,7 @@ export default {
     ],
     voice: [
       "Scalda e allena la voce",
-      "Segui un riscaldamento guidato di pochi minuti, dal respiro a una scala di cinque note. Poi prova esercizi brevi come Nota tenuta, Scala e Arpeggi, e guarda la tua voce disegnata sulle note. Tutto resta nella tua estensione.",
+      "Segui un riscaldamento guidato di pochi minuti, dal respiro a una scala di cinque note. Poi prova esercizi brevi come Nota tenuta, Scala, Arpeggi e Salti, e guarda la tua voce disegnata sulle note. Tutto resta nella tua estensione.",
     ],
     progress: [
       "Riparti dagli errori",
