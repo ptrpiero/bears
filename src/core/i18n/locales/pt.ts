@@ -19,7 +19,9 @@ const dictionary: Dictionary = {
   'start.goal.choose': 'Ouça duas notas e reconheça a distância entre elas.',
   'start.goal.sing': 'Ouça a primeira nota e cante a segunda do intervalo indicado.',
   'start.examples': 'Ouvir exemplos',
-  'start.set': 'Série de {n} perguntas',
+  'start.length': 'Perguntas',
+  'start.length.questions': '{n} perguntas',
+  'start.length.endless': 'Sem fim',
   'start.begin': 'Começar',
   'start.unsupported':
     'Este navegador não suporta a Web Audio API: tente uma versão recente do Chrome, Safari ou Firefox.',
@@ -142,6 +144,7 @@ const dictionary: Dictionary = {
   'piano.empty': 'Toque uma tecla, ou duas para um intervalo',
 
   'exercise.stats': 'Estatísticas da sessão',
+  'exercise.position': '{n} de {total}',
   'exercise.suggestion': 'Que tal voltar um pouco ao nível {n}?',
   'exercise.levelUp': 'Nível dominado: que tal o nível {n}?',
   'exercise.levelUpMode': 'Nível dominado: que tal o nível {n} ({mode})?',
