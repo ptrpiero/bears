@@ -447,7 +447,8 @@ describe('onboarding', () => {
       expect(screen.getByText(en['placement.noted'])).toBeInTheDocument();
     }
     await screen.findByRole('heading', { name: en['placement.result'] });
-    expect(mic.listening.size).toBe(0);
+    // The result can render before the voice step's effect releases the microphone.
+    await waitFor(() => expect(mic.listening.size).toBe(0));
     await user.click(screen.getByRole('button', { name: en['placement.use'] }));
     expect(loadSettings()).toMatchObject({ level: 4, singLevel: 2, tolerance: 'auto' });
     expect(localStorage.getItem(STATS_KEY)).toBeNull();
