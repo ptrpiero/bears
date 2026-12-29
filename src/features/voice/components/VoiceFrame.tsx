@@ -21,10 +21,12 @@ export interface Band {
  * the actions. The card has the same size in every phase, so the room for the actions is always kept. In short landscape the
  * card takes the right side.
  */
-export default function VoiceFrame({ palette, onHome, title, titleRef, task, help, set, marks, action, band, chip, result, problem, stopped, children, actions }: {
+export default function VoiceFrame({ palette, onHome, title, titleRef, announced = false, task, help, set, marks, action, band, chip, result, problem, stopped, children, actions }: {
   palette: Palette;
   title: string;
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** The title changes by itself, without taking the focus: it is announced. */
+  announced?: boolean;
   /** What to do, in one line under the title. */
   task: string;
   /** Behind the "?": one or two sentences. */
@@ -55,8 +57,7 @@ export default function VoiceFrame({ palette, onHome, title, titleRef, task, hel
           action={action}
         />
         <div className="flex items-center gap-2">
-          {/* The steps of the warm-up change by themselves. */}
-          <div aria-live="polite" className="min-w-0 flex-1">
+          <div aria-live={announced ? 'polite' : undefined} className="min-w-0 flex-1">
             <h2 ref={titleRef} tabIndex={-1} className="text-[1.75rem] leading-[1.1] font-extrabold tracking-tight outline-none short-portrait:text-[1.375rem] short-landscape:text-[1.375rem]">{title}</h2>
             <p className="text-[0.9375rem] leading-snug text-muted short-portrait:text-sm short-landscape:text-sm">{task}</p>
           </div>

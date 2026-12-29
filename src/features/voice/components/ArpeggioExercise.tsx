@@ -23,6 +23,7 @@ export default function ArpeggioExercise({ store: { data, update }, ...exercise 
         const { mode, inversion } = ARPEGGIOS[level];
         return { name: t(`functional.mode.${mode}`), detail: inversion && t(`voice.arpeggio.${inversion}`) };
       }}
+      aboutOf={() => ({ help: t('voice.arpeggio.help') })}
       // The first level is never offered.
       offerOf={(level) => (level === 'major' ? '' : t(`voice.arpeggio.offer.${level}`))}
       growth={data.arpeggio}
