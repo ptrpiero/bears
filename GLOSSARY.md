@@ -56,6 +56,10 @@ The individual notes of the melodies answered, shown apart from the round count 
 One of the four tabs of the home: Training, Voice, Tuner, Piano. Each stands alone and never sends the player to another.
 _Avoid_: domain (that is what Training asks about), page, module
 
+**Keyboard overview**:
+In Piano, the small drawing of all 88 keys with a marked window on the part in view. Dragging it moves the view, never the C the computer keyboard starts from. The hint calls it "the mini keyboard".
+_Avoid_: scrollbar, minimap
+
 **Voice**:
 The section that trains the singing voice: the warm-up and the exercises.
 _Avoid_: Voice for soprano, alto, tenor or bass (that is the voice type)

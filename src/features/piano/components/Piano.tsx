@@ -10,6 +10,7 @@ import {
 import type { Settings } from '../../../core/settings/logic/settings';
 import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
+import { WHITE_KEYS } from '../logic/view';
 import KeysInView from './KeysInView';
 import PianoKey from './PianoKey';
 
@@ -44,15 +45,13 @@ function scrollToKey(board: HTMLDivElement | null, center: number, anchor: numbe
   });
 }
 
-const WHITE_KEYS = PIANO_KEYS.filter(({ black }) => !black).length;
-
 /**
  * Where a C goes in the view, as a fraction of its width: at the left edge when less than two octaves fit (a phone), so
  * that its whole octave shows; else at `wide`.
  */
 function cAnchor(board: HTMLDivElement | null, wide: number): number {
   if (!board) return wide;
-  const key = board.scrollWidth / WHITE_KEYS;
+  const key = board.scrollWidth / WHITE_KEYS.length;
   return board.clientWidth < 14 * key ? key / 2 / board.clientWidth : wide;
 }
 
