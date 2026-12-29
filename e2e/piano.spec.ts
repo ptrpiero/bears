@@ -1,8 +1,10 @@
 import { buildLayout, COMPUTER_CODES, FIRST_KEY, intervalBetween, LAST_KEY, LOWEST_BASE_C, MIDDLE_C } from '../src/core/music/logic/piano';
 import { pianoIntervalName } from '../src/core/i18n/labels';
 import { noteName, spokenNoteName } from '../src/core/i18n/format';
+import { createT, LANGUAGES } from '../src/core/i18n/translations';
+import type { Locator } from '@playwright/test';
 import { test, expect, type Page } from './fixtures';
-import { en, t, templatePattern } from './helpers';
+import { en, t, templatePattern, waitForAppFont } from './helpers';
 import { home } from './pages/home';
 
 const board = (page: Page) => home(page).piano.getByRole('group', { name: en['piano.keyboard'] });
@@ -13,6 +15,34 @@ const referenceMark = (page: Page, midi: number) => key(page, midi).locator('spa
 const heldWhite = /(^|\s)bg-accent(\s|$)/;
 /** A note's badge in the reading card. */
 const badge = (page: Page, midi: number) => home(page).piano.getByRole('status').getByText(noteName(midi, 'en'), { exact: true });
+
+/** The small drawing of the whole keyboard, whose marked window is the part in view. */
+const overview = (page: Page) => home(page).piano.getByRole('slider', { name: en['piano.view'] });
+const scrolled = (page: Page) => board(page).evaluate((el) => el.scrollLeft);
+/** What the overview says is in view. */
+const viewRange = (low: number, high: number) =>
+  t('piano.viewRange', { low: spokenNoteName(low, 'en'), high: spokenNoteName(high, 'en') });
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('Not on screen');
+  return box;
+}
+
+/** One real finger, through the browser's own touch handling: it can pan a page or be stopped from it. */
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = async (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => {
+    await cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    // Across frames, so that the browser recognizes a pan and the page paints each step.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
+  return {
+    down: (x: number, y: number) => send('touchStart', [{ x, y }]),
+    move: (x: number, y: number) => send('touchMove', [{ x, y }]),
+    up: () => send('touchEnd', []),
+  };
+}
 
 /** The page is a deferred view: its tab can be selected before the keys, and what listens to them, are there. */
 async function openPiano(page: Page): Promise<void> {
@@ -324,6 +354,173 @@ test('piano: a touch drag scrolls the keyboard and stays on Piano at its edge', 
   await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
   await expect.poll(scrollLeft).toBe(edge);
   await expect(home(page).piano).toBeInViewport({ ratio: 0.99 });
+});
+
+test('piano: a finger drags the overview and the keys follow it, without a change of page @layout', async ({ page, seed, hasTouch }) => {
+  test.skip(!hasTouch, 'touch only');
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const pager = home(page).piano.locator('..');
+  await expect(home(page).piano).toBeInViewport({ ratio: 0.99 });
+  const pagerAt = await pager.evaluate((el) => el.scrollLeft);
+  const track = await boxOf(overview(page));
+  expect(track.height).toBeGreaterThanOrEqual(44);
+  const mark = overview(page).locator('span');
+  const start = await boxOf(mark);
+  const width = await board(page).evaluate((el) => el.scrollWidth);
+  const from = await scrolled(page);
+  const x = start.x + start.width / 2;
+  const y = track.y + 4;
+
+  const touch = await finger(page);
+  await touch.down(x, y);
+  expect(await scrolled(page)).toBeCloseTo(from, 0);
+  // Both ways, further than a swipe between pages needs. At every step the keys are already where the finger is.
+  const room = Math.min(start.x - track.x, track.x + track.width - start.x - start.width) - 2;
+  for (const part of [-0.2, -0.6, -1, -0.4, 0.3, 0.7, 1, 0.5]) {
+    const by = room * part;
+    await touch.move(x + by, y);
+    expect(Math.abs((await scrolled(page)) - (from + (by / track.width) * width))).toBeLessThan(2);
+    expect(Math.abs((await boxOf(mark)).x - (start.x + by))).toBeLessThan(1);
+  }
+  // Past the end, where a swipe would go to another page.
+  for (const beyond of [30, 90, 200]) await touch.move(track.x - beyond, y);
+  await touch.up();
+  expect(await scrolled(page)).toBe(0);
+  await expect(key(page, FIRST_KEY)).toBeInViewport({ ratio: 1 });
+  expect(await pager.evaluate((el) => el.scrollLeft)).toBe(pagerAt);
+  await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+});
+
+test('piano: a press outside the marked window brings those keys, and the finger goes on from there', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const track = await boxOf(overview(page));
+  const mark = overview(page).locator('span');
+  const y = track.y + track.height / 2;
+  const touch = await finger(page);
+  const centre = async () => {
+    const { x, width } = await boxOf(mark);
+    return x + width / 2;
+  };
+  const x = track.x + track.width * 0.25;
+  await touch.down(x, y);
+  expect(Math.abs((await centre()) - x)).toBeLessThan(1);
+  await touch.move(x + 30, y);
+  expect(Math.abs((await centre()) - x - 30)).toBeLessThan(1);
+  await touch.up();
+  // An octave button still goes from the reference C, which the overview left where it was.
+  await home(page).piano.getByRole('button', { name: en['piano.octaveUp'] }).click();
+  await expect(key(page, MIDDLE_C + 12)).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('KeyA');
+  await expect(badge(page, MIDDLE_C + 12)).toBeVisible();
+});
+
+test('piano: the overview moves the view with a mouse and with the keyboard @layout @engines', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const slider = overview(page);
+  const now = async () => Number(await slider.getAttribute('aria-valuenow'));
+  const track = await boxOf(slider);
+  const y = track.y + track.height / 2;
+  await page.mouse.move(track.x + track.width * 0.5, y);
+  await page.mouse.down();
+  await page.mouse.move(track.x + track.width * 0.3, y);
+  await page.mouse.move(track.x - 20, y);
+  await page.mouse.up();
+  await expect(key(page, FIRST_KEY)).toBeInViewport({ ratio: 1 });
+  await expect(slider).toHaveAttribute('aria-valuenow', '0');
+
+  await slider.focus();
+  await page.keyboard.press('End');
+  await expect(key(page, LAST_KEY)).toBeInViewport({ ratio: 0.9 });
+  await expect.poll(now).toBe(Number(await slider.getAttribute('aria-valuemax')));
+  await page.keyboard.press('Home');
+  await expect.poll(now).toBe(0);
+  await page.keyboard.press('PageUp');
+  await expect.poll(now).toBe(7);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(now).toBe(8);
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('PageDown');
+  await expect.poll(now).toBe(0);
+  await expect(slider).toBeFocused();
+  await expect(home(page).piano.getByRole('status')).toHaveText('');
+  await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+});
+
+test('piano: Tab goes from the overview into the keys it shows, without scrolling them away', async ({ page, seed }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const slider = overview(page);
+  await slider.focus();
+  await page.keyboard.press('End');
+  await expect.poll(async () => Number(await slider.getAttribute('aria-valuenow'))).toBe(Number(await slider.getAttribute('aria-valuemax')));
+  const shown = await slider.getAttribute('aria-valuetext');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const focused = page.locator(':focus');
+  // A key counts as in view from half of its width.
+  await expect(focused).toBeInViewport({ ratio: 0.5 });
+  expect(t('piano.viewRange', { low: await focused.getAttribute('aria-label') ?? '', high: spokenNoteName(LAST_KEY, 'en') })).toBe(shown);
+  await expect(slider).toHaveAttribute('aria-valuetext', shown ?? '');
+});
+
+test('piano: the overview says which keys are in view', async ({ page, seed }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  await expect(overview(page)).toHaveAttribute('aria-valuetext', viewRange(MIDDLE_C, MIDDLE_C + 12));
+});
+
+for (const language of LANGUAGES) {
+  const tl = createT(language);
+  test(`piano: the overview and its hint fit on a small phone, ${language}`, async ({ page, seed }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await seed({ settings: { language, practice: 'choose', level: 1 } });
+    await page.goto('/');
+    await waitForAppFont(page);
+    const piano = page.getByRole('tabpanel', { name: tl('pager.piano') });
+    const slider = piano.getByRole('slider', { name: tl('piano.view') });
+    const hint = piano.getByText(tl('piano.more'), { exact: true });
+    const lines = async () => Math.round((await boxOf(hint)).height / 16);
+
+    await page.getByRole('tab', { name: tl('pager.piano') }).click();
+    await expect(slider).toBeInViewport({ ratio: 1 });
+    expect((await boxOf(slider)).height).toBeGreaterThanOrEqual(44);
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    expect(await lines()).toBe(1);
+
+    // Beside the chip of the last question the hint takes two lines at most: no taller than the chip.
+    await page.getByRole('tab', { name: tl('pager.train') }).click();
+    await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin') }).click();
+    await page.getByRole('group', { name: tl('answers.group') }).getByRole('button').first().click();
+    await page.getByRole('button', { name: tl('app.homeLabel'), exact: true }).click();
+    await page.getByRole('tab', { name: tl('pager.piano') }).click();
+    await expect(piano.getByText(tl('piano.lastQuestion'), { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(slider).toBeInViewport({ ratio: 1 });
+    expect(await lines()).toBeLessThanOrEqual(2);
+  });
+}
+
+test('piano: with forced colours the window of the overview keeps its outline', async ({ page, seed }) => {
+  await page.emulateMedia({ forcedColors: 'active' });
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  const mark = overview(page).locator('span');
+  await expect(mark).toHaveCSS('border-top-width', '2px');
+  const colors = await mark.evaluate((el) => {
+    const { borderTopColor, backgroundColor } = getComputedStyle(el);
+    return [borderTopColor, backgroundColor];
+  });
+  expect(colors[0]).not.toBe(colors[1]);
 });
 
 test.describe('piano scroll containment with a trackpad', () => {
