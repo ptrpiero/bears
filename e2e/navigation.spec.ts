@@ -72,6 +72,71 @@ test.describe('home pager @layout', () => {
     await expect(h.training).toBeInViewport({ ratio: 0.9 });
   });
 
+  test('distant tabs slide in both directions without selecting the sections in between', async ({ page, seed }) => {
+    await seed();
+    await page.goto('/');
+    const h = home(page);
+    const tablist = page.getByRole('tablist');
+    const scroller = h.training.locator('..');
+    await expectShapeAt(tablist, 0);
+
+    for (const target of [3, 0]) {
+      const readMotion = await scroller.evaluateHandle((el) => {
+        const bar = document.querySelector('[role="tablist"]')!;
+        const shape = bar.querySelector(':scope > [aria-hidden]')!;
+        const tabs = bar.querySelectorAll('[role="tab"]');
+        const left = (tab: Element) => tab.getBoundingClientRect().left;
+        const result = { slid: false, selectedBetween: false };
+        const observe = () => {
+          const progress = el.scrollLeft / el.clientWidth;
+          if (progress > 0.5 && progress < 2.5 && left(shape) > left(tabs[0]!) && left(shape) < left(tabs[3]!)) {
+            result.slid = true;
+          }
+          result.selectedBetween ||= [tabs[1], tabs[2]].some(tab => tab?.getAttribute('aria-selected') === 'true');
+        };
+        el.addEventListener('scroll', observe);
+        return () => {
+          el.removeEventListener('scroll', observe);
+          return result;
+        };
+      });
+      if (target === 3) await h.tab(en['pager.piano']).click();
+      else {
+        // The previous slide's scrollend can arrive after Home has started the return trip.
+        await scroller.evaluate(el => {
+          document.addEventListener('keydown', () => el.dispatchEvent(new Event('scrollend')), { once: true });
+        });
+        await h.tab(en['pager.piano']).press('Home');
+      }
+      await expect(h.tab(PAGES[target]!)).toHaveAttribute('aria-selected', 'true');
+      await expectShapeAt(tablist, target);
+      expect(await readMotion.evaluate(read => read())).toEqual({ slid: true, selectedBetween: false });
+    }
+  });
+
+  test('a second key redirects a slide and a swipe can take over', async ({ page, seed }) => {
+    await seed();
+    await page.goto('/');
+    const h = home(page);
+    const tablist = page.getByRole('tablist');
+    await h.tab(en['pager.train']).press('End');
+    await page.keyboard.press('ArrowLeft');
+    await expect(h.tab(en['pager.tuner'])).toBeFocused();
+    await expect(h.tab(en['pager.tuner'])).toHaveAttribute('aria-selected', 'true');
+    await expectShapeAt(tablist, 2);
+
+    // Interrupt the return to Training on its first scroll event and snap to Voice.
+    await h.tuner.locator('..').evaluate(el => {
+      el.addEventListener('scroll', () => {
+        el.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+        el.scrollTo({ left: el.clientWidth, behavior: 'instant' });
+      }, { once: true });
+    });
+    await h.tab(en['pager.train']).click();
+    await expect(h.tab(en['pager.voice'])).toHaveAttribute('aria-selected', 'true');
+    await expectShapeAt(tablist, 1);
+  });
+
   test('tab tap and swipe select the page; pages out of view are inert; the shape follows the tab', async ({
     page,
     seed,

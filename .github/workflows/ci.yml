@@ -97,8 +97,12 @@ jobs:
       - run: npm run test:component
 
   e2e:
-    name: End-to-end tests
+    name: End-to-end tests (Chromium ${{ matrix.shard }})
     needs: [typecheck-build]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -120,12 +124,15 @@ jobs:
         with:
           name: dist
           path: dist/
-      # With CI set and dist/ present, playwright.config.ts serves the build without rebuilding.
-      - run: npm run test:e2e
+      # Spread repeated real-time Voice exercises across runners. Each uses the same prebuilt dist/.
+      - name: Run Chromium shard
+        run: |
+          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} > "$RUNNER_TEMP/tests.txt"
+          npm run test:e2e -- --workers=2 --test-list="$RUNNER_TEMP/tests.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-chromium-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
