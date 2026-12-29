@@ -86,12 +86,14 @@ export default function Start({ settings, history, onStart, onChange, buttonRef,
   );
 }
 
-/** How many questions Start asks, or endless. Its visible title is the group's name, so it is not read twice. On the narrowest phones it goes over the
- * chips, which take two rows there: the choice stays in view. */
+/**
+ * How many questions Start asks, or endless. Its visible title is the group's name, so it is not read twice. On the
+ * narrowest phones it goes over the chips, which take two rows there: the choice stays in view. It wraps with larger text.
+ */
 function SessionLengthChoice({ value, onChange }: { value: SessionLength; onChange: (value: SessionLength) => void }) {
   const { t } = useI18n();
   return (
-    <div className="flex max-w-full items-center gap-1 max-[21.75rem]:order-first lg:self-start">
+    <div className="flex max-w-full flex-wrap items-center justify-center gap-x-1 short-landscape:justify-start lg:justify-start max-[21.75rem]:order-first lg:self-start">
       <span aria-hidden="true" className="text-sm text-muted">{t('start.length')}</span>
       <Segmented
         name={useId()}

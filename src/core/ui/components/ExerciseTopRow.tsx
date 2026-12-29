@@ -37,23 +37,27 @@ export interface ExerciseTopRowProps {
   unscored?: boolean;
 }
 
-function Pill(props: ComponentProps<'span'>) {
-  return <span {...props} className="relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm text-ink tabular-nums" />;
+function Pill({ className = '', ...props }: ComponentProps<'span'>) {
+  return <span {...props} className={`${className} relative inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-sm text-ink tabular-nums`} />;
 }
 
 /** More questions than this are written ("7 of 20"): so many marks could not be counted, nor fit a small phone. */
 const MARKS_MAX = 10;
 
-/** One mark per question, filled up to the one on screen, or the count in words. Named "Question n of 5". */
+/**
+ * One mark per question, filled up to the one on screen, or the count in words. Named "Question n of 5". More than five
+ * marks turn into words where larger text leaves them no room (a 320 px phone at the normal size still has it).
+ */
 function SetMarks({ question, total, label }: { question: number; total: number; label?: string }) {
   const { t } = useI18n();
   const name = label ?? t('placement.ear.progress', { n: question, total });
-  if (total > MARKS_MAX) return <Pill role="img" aria-label={name}>{t('exercise.position', { n: question, total })}</Pill>;
+  const few = total <= 5;
   return (
-    <span role="img" aria-label={name} className={`flex max-w-full ${total > 5 ? 'gap-1' : 'gap-1.5'}`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={`h-3 w-7 rounded-full border max-[359px]:w-5 ${i < question ? 'border-accent-strong bg-accent-strong' : 'border-line bg-surface'}`} />
+    <span role="img" aria-label={name} className={`flex max-w-full ${few ? 'gap-1.5' : 'gap-1'}`}>
+      {total <= MARKS_MAX && Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`h-3 w-7 rounded-full border max-[359px]:w-5 ${few ? '' : 'max-[19.9rem]:hidden'} ${i < question ? 'border-accent-strong bg-accent-strong forced-colors:bg-[Highlight]' : 'border-line bg-surface'}`} />
       ))}
+      {!few && <Pill className={total <= MARKS_MAX ? 'min-[19.9rem]:hidden' : ''}>{t('exercise.position', { n: question, total })}</Pill>}
     </span>
   );
 }
