@@ -3,8 +3,9 @@ import { registerEnglish } from '../translations';
 /** English strings that only the setup and the range check show (Voice's range question too), out of the startup bundle (see `../CLAUDE.md`). */
 export const dictionary = {
   'onboarding.voice': 'Which range feels comfortable?',
+  'onboarding.why': 'For singing. You can change it any time.',
   'onboarding.welcome': 'Welcome to Bears',
-  'onboarding.about': 'Two quick questions to set up listening and singing.',
+  'onboarding.about': 'Train your ear by listening and singing.',
   'onboarding.preview': 'Hear this range',
   'onboarding.level': 'Can you recognise intervals by ear?',
   'onboarding.progress': 'Step {n} of {total}',

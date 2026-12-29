@@ -50,7 +50,7 @@ const tapRecord = () => act(async () => { fireEvent.click(screen.getByRole('butt
 
 /** A first run: no onboarding yet (the language is fixed so the strings are known). */
 function firstRun() {
-  seedSettings({ onboarded: false });
+  seedSettings({ onboarded: false, voiceSet: false });
   return renderAtVoice();
 }
 
@@ -71,7 +71,7 @@ describe('onboarding', () => {
     expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
     await user.click(button('onboarding.next'));
     expect(onboardingTitle('onboarding.voice')).toHaveFocus();
-    expect(onboardingTitle('onboarding.voice')).toHaveAccessibleDescription(t('onboarding.progress', { n: 2, total: 3 }));
+    expect(onboardingTitle('onboarding.voice')).toHaveAccessibleDescription(`${t('onboarding.progress', { n: 2, total: 3 })} ${en['onboarding.why']}`);
     await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
     expect(onboardingTitle('onboarding.low')).toHaveFocus();
     expect(step(2)).toBeInTheDocument();
@@ -87,9 +87,10 @@ describe('onboarding', () => {
     localStorage.clear();
     const { user } = renderApp();
     await user.click(button('onboarding.next'));
+    await user.click(voiceCard(en['voice.T.name']));
     await user.click(button('onboarding.next'));
     await user.click(screen.getByRole('button', { name: en['experience.advanced'] }));
-    expect(loadSettings()).toMatchObject({ onboarded: true, practice: 'choose', voiceSet: true, ...levelsForExperience('advanced') });
+    expect(loadSettings()).toMatchObject({ onboarded: true, practice: 'choose', voices: ['T'], voiceSet: true, ...levelsForExperience('advanced') });
     expect(mic.starts).toBe(0);
   });
 
@@ -116,9 +117,10 @@ describe('onboarding', () => {
       fireEvent.click(button('onboarding.next'));
       fireEvent.click(voiceCard(en['voice.A.name']));
       fireEvent.click(button('onboarding.back'));
-    }, { voices: ['S', 'A'], voiceSet: true }],
+    }, { voices: ['A'], voiceSet: true }],
     ['the level step', () => {
       fireEvent.click(button('onboarding.next'));
+      fireEvent.click(voiceCard(en['voice.S.name']));
       fireEvent.click(button('onboarding.next'));
     }, { voices: ['S'], voiceSet: true }],
   ])('after Skip at %s the first Start in Sing asks for a voice only if none was answered', async (_, answer, saved) => {
@@ -132,8 +134,41 @@ describe('onboarding', () => {
     else expect(onboardingTitle('onboarding.voice')).toHaveFocus();
   });
 
+  it('proposes no voice: hearing and going on wait for a choice, and a first tap on Bass saves only Bass', async () => {
+    const { user } = firstRun();
+    const hear = () => screen.getByRole('button', { name: en['onboarding.preview'] });
+    expect(checkedVoices()).toEqual([]);
+    expect(hear()).toBeDisabled();
+    expect(button('onboarding.next')).toBeDisabled();
+    expect(screen.getByRole('button', { name: en['onboarding.measure'] })).toBeEnabled();
+    await user.click(voiceCard(en['voice.B.name']));
+    expect(checkedVoices()).toEqual(['B']);
+    expect(hear()).toBeEnabled();
+    await user.click(button('onboarding.next'));
+    await user.click(screen.getByRole('button', { name: en['experience.beginner'] }));
+    expect(loadSettings()).toMatchObject({ voices: ['B'], voiceSet: true });
+  });
+
+  it('shows a saved voice chosen when it runs again', () => {
+    seedSettings({ onboarded: false, voices: ['S'], voiceSet: true });
+    renderAtVoice();
+    expect(checkedVoices()).toEqual(['S']);
+    expect(button('onboarding.next')).toBeEnabled();
+  });
+
+  it('"Measure" silences a range still playing, so the microphone does not hear it', async () => {
+    const { user } = firstRun();
+    await user.click(voiceCard(en['voice.A.name']));
+    await user.click(screen.getByRole('button', { name: en['onboarding.preview'] }));
+    engine.stopAll.mockClear();
+    await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
+    expect(engine.stopAll).toHaveBeenCalled();
+    expect(mic.starts).toBe(1);
+  });
+
   it('"Hear this range" plays the ends of the chosen voices', async () => {
     const { user } = firstRun();
+    await user.click(voiceCard(en['voice.S.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.preview'] }));
     const { low, high } = VOICE_RANGES.S;
     expect(engine.playSequence).toHaveBeenLastCalledWith([low, high], expect.anything());
@@ -141,10 +176,7 @@ describe('onboarding', () => {
 
   it.each(EXPERIENCES)('voice, then experience "%s", set voices and both levels', async (experience) => {
     const { user } = firstRun();
-    expect(checkedVoices()).toEqual(DEFAULT_SETTINGS.voices);
     await user.click(voiceCard(en['voice.A.name']));
-    await user.click(voiceCard(en['voice.S.name']));
-    expect(checkedVoices()).toEqual(['A']);
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
     await user.click(screen.getByRole('button', { name: en[`experience.${experience}`] }));
@@ -162,7 +194,7 @@ describe('onboarding', () => {
     const settings = loadSettings();
     expect(settings).toMatchObject({
       onboarded: true,
-      voices: ['S', 'B'],
+      voices: ['B'],
       level: DEFAULT_SETTINGS.level,
       singLevel: DEFAULT_SETTINGS.singLevel,
     });
@@ -174,12 +206,13 @@ describe('onboarding', () => {
     await user.click(voiceCard(en['voice.T.name']));
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
-    expect(loadSettings()).toMatchObject({ onboarded: true, voices: ['S', 'T'], level: DEFAULT_SETTINGS.level });
+    expect(loadSettings()).toMatchObject({ onboarded: true, voices: ['T'], level: DEFAULT_SETTINGS.level });
   });
 
   it('the voice cards toggle, and the last chosen one cannot be removed', async () => {
     const { user } = firstRun();
     await user.click(voiceCard(en['voice.B.name']));
+    await user.click(voiceCard(en['voice.S.name']));
     expect(checkedVoices()).toEqual(['S', 'B']);
     await user.click(voiceCard(en['voice.S.name']));
     await user.click(voiceCard(en['voice.B.name']));
@@ -289,8 +322,16 @@ describe('onboarding', () => {
     expect(screen.getByRole('tablist')).toBeInTheDocument();
     await user.click(headerButton(en['app.settings']));
     await user.click(within(dialog(en['settings.title'])).getByRole('button', { name: en['settings.setup'] }));
-    expect(onboardingTitle('onboarding.welcome')).toBeInTheDocument();
+    expect(onboardingTitle('onboarding.welcome')).toHaveFocus();
     expect(loadSettings().onboarded).toBe(false);
+  });
+
+  it.each([['intervals', 'pager.intervals'], ['degrees', 'pager.degrees']] as const)('ends with the focus on Start (%s)', async (trainingDomain, domain) => {
+    seedSettings({ onboarded: false, trainingDomain });
+    const { user } = renderApp();
+    await user.click(button('onboarding.skip'));
+    expect(screen.getByRole('radio', { name: en[domain] })).toBeChecked();
+    expect(within(homePage(en['pager.train'])).getByRole('button', { name: en['start.begin'] })).toHaveFocus();
   });
 
   it('"Back" returns to the voice step with the voices still chosen', async () => {
@@ -299,7 +340,7 @@ describe('onboarding', () => {
     await user.click(screen.getByRole('button', { name: en['onboarding.next'] }));
     await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
     expect(onboardingTitle('onboarding.voice')).toHaveFocus();
-    expect(checkedVoices()).toEqual(['S', 'A']);
+    expect(checkedVoices()).toEqual(['A']);
     await user.click(screen.getByRole('button', { name: en['onboarding.back'] }));
     expect(onboardingTitle('onboarding.welcome')).toHaveFocus();
     expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
@@ -487,7 +528,7 @@ describe('onboarding', () => {
     expect(onboardingTitle('onboarding.level')).toHaveFocus();
     expect(loadSettings()).toMatchObject({ onboarded: false, ...levelsForExperience('beginner') });
     await user.click(screen.getByRole('button', { name: en['onboarding.skip'] }));
-    expect(loadSettings()).toMatchObject({ voices: ['S', 'A'], ...levelsForExperience('beginner') });
+    expect(loadSettings()).toMatchObject({ voices: ['A'], ...levelsForExperience('beginner') });
   });
 
   it('scores the placement notes with their individual octave rules', async () => {

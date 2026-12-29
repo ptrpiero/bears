@@ -83,8 +83,9 @@ const dictionary: Dictionary = {
   'tuner.lane': 'Afinación de tu voz',
 
   'onboarding.voice': '¿Qué tesitura te resulta cómoda?',
+  'onboarding.why': 'Para cantar. Puedes cambiarla cuando quieras.',
   'onboarding.welcome': 'Te damos la bienvenida a Bears',
-  'onboarding.about': 'Dos preguntas rápidas para preparar la escucha y el canto.',
+  'onboarding.about': 'Entrena el oído escuchando y cantando.',
   'onboarding.preview': 'Oír esta tesitura',
   'onboarding.level': '¿Reconoces los intervalos de oído?',
   'onboarding.progress': 'Paso {n} de {total}',

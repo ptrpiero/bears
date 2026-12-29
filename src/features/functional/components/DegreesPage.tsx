@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { useI18n } from '../../../core/i18n';
 import type { Practice, Settings } from '../../../core/settings/logic/settings';
 import { ChordIcon, MelodyIcon, NoteIcon } from '../../../core/ui/components/viewIcons';
@@ -56,6 +56,7 @@ interface DegreesPageProps {
   voices: Settings['voices'];
   onVoicesChange: (voices: Settings['voices']) => void;
   onStart: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -87,6 +88,7 @@ export default function DegreesPage({
   voices,
   onVoicesChange,
   onStart,
+  buttonRef,
 }: DegreesPageProps) {
   const { t } = useI18n();
   const spokenDegree = useSpokenDegree();
@@ -137,7 +139,7 @@ export default function DegreesPage({
         {t('functional.title')}
       </h2>
 
-      <StartButton onStart={onStart} />
+      <StartButton onStart={onStart} buttonRef={buttonRef} />
 
       <SetupDetails
         practice={<PracticeToggle value={practice} onChange={onPracticeChange} />}

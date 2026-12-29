@@ -30,12 +30,15 @@ test('forced colours show which option is chosen and how far the session is', as
 
 test('forced colours show how far the setup is and which voice is chosen', async ({ page, seed }) => {
   await page.emulateMedia({ forcedColors: 'active' });
-  await seed({ settings: { onboarded: false } });
+  await seed({ settings: { onboarded: false, voiceSet: true } });
   await page.goto('/');
   const marks = page.getByText(t('onboarding.progress', { n: 1, total: SETUP_STEPS }), { exact: true }).locator('+ *');
   await expect(marks).toBeVisible();
   const [first, second] = await marks.evaluate((el) => [...el.children].slice(0, 2).map((mark) => getComputedStyle(mark).backgroundColor));
   expect(first).not.toBe(second);
-  await page.getByRole('button', { name: en['onboarding.next'] }).click();
+  const next = page.getByRole('button', { name: en['onboarding.next'] });
+  // The gradient and the shadow are gone: only the edge says it is a button.
+  expect(await border(next)).toBeGreaterThan(0);
+  await next.click();
   await expect(page.getByRole('checkbox', { checked: true }).locator('svg')).toBeVisible();
 });

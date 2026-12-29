@@ -110,3 +110,22 @@ test('with larger text the last question chip keeps its words, except on a phone
   await page.setViewportSize({ width: 667, height: 375 });
   await expect(words).toBeHidden();
 });
+
+// Where larger text leaves little height the logo makes room for Next. On the smallest phone the voice step scrolls.
+for (const language of ['en', 'pt', 'de'] as Language[]) {
+  for (const [width, height, voice] of [[390, 844, true], [844, 390, true], [667, 375, true], [320, 568, false]] as const) {
+    test(`${language}: with larger text the setup shows Next without scrolling at ${width}x${height}`, async ({ page, seed }) => {
+      const tl = createT(language);
+      await page.setViewportSize({ width, height });
+      await seed({ settings: { language, onboarded: false } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const next = page.getByRole('button', { name: tl('onboarding.next'), exact: true });
+      await expect(next).toBeInViewport({ ratio: 1 });
+      await next.click();
+      await expect(page.getByRole('heading', { name: tl('onboarding.voice') })).toBeFocused();
+      if (voice) await expect(next).toBeInViewport({ ratio: 1 });
+      await expectNoHorizontalOverflow(page);
+    });
+  }
+}

@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { Ref } from 'react';
 import { isAudioSupported } from '../../audio/engine';
 import { useI18n } from '../../i18n';
 import { PlayIcon } from './icons';
@@ -6,7 +6,7 @@ import { PlayIcon } from './icons';
 interface StartButtonProps {
   onStart: () => void;
   onPrepare?: () => void;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
+  buttonRef?: Ref<HTMLButtonElement>;
 }
 
 /**

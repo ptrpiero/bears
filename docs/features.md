@@ -16,7 +16,7 @@ A short setup in three steps, welcome, voice and level ([`src/features/onboardin
 does not choose between them: a new player starts in Listen, and running the setup again keeps Listen or Sing as it was. When the
 voice step was not answered, the first Start in Sing asks for a voice.
 
-- **Voice.** Pick Soprano, Alto, Tenor or Bass (one or more), or measure your own range: hold your lowest, then your
+- **Voice.** For singing, and the step says so. Nothing is chosen until you pick Soprano, Alto, Tenor or Bass (one or more) or measure your own range: hold your lowest, then your
   highest comfortable note while a ring fills. The measured range is checked for plausible endpoints and span, and
   can be set by hand. Singing in Intervals and Degrees uses it, and so does Voice. The microphone is asked for only when you measure.
 - **Level.** Not yet, a few or most of them: one answer sets the listening and the singing level. An optional placement test asks five listening questions

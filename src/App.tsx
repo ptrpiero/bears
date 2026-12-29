@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { deferredView, useIdlePreload } from './shared/app/deferredViews';
 import { useTrainingBack } from './shell/app/useTrainingBack';
 import HomeScreen, { TRAINING_PAGE, VOICE_PAGE } from './shell/components/HomeScreen';
@@ -69,7 +69,6 @@ function AppContent({
   const [settingsOpen, setSettingsOpen] = useState<boolean | null>(null);
   /** A visit to one setup step: the range from Settings, the voice at the first Start in Sing. */
   const [visit, setVisit] = useState<'range' | 'voice' | null>(null);
-  const trainingStartRef = useRef<HTMLButtonElement>(null);
   const focusAfterOnboarding = useRef(false);
   const [statsOpenedAt, setStatsOpenedAt] = useState<Date | null>();
   const viewsReady = useIdlePreload();
@@ -158,12 +157,12 @@ function AppContent({
 
   // First run: a short setup before the home screen (also re-run from Settings).
   const onboarding = (visit !== null || !settings.onboarded) && !exerciseActive;
-  useEffect(() => {
-    if (!onboarding && focusAfterOnboarding.current) {
-      focusAfterOnboarding.current = false;
-      trainingStartRef.current?.focus();
-    }
-  }, [onboarding]);
+  /** The Start of either domain takes the focus after the setup, as soon as it is there (the page of Degrees loads on demand). */
+  function startRef(button: HTMLButtonElement | null): void {
+    if (!button || !focusAfterOnboarding.current) return;
+    focusAfterOnboarding.current = false;
+    button.focus();
+  }
 
   return (
     <div
@@ -259,6 +258,7 @@ function AppContent({
           <Onboarding
             settings={settings}
             only={visit}
+            again={settingsOpen !== null}
             onDone={(patch) => {
               if (visit !== 'range') {
                 setActivePage(TRAINING_PAGE);
@@ -286,7 +286,7 @@ function AppContent({
                     : degrees.melodyLevel !== null ? 'functional.goal.melody' : 'functional.goal.choose',
             )}
             viewsReady={viewsReady}
-            training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
+            training={<Start buttonRef={startRef} settings={settings} history={history} onStart={handleStart} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
             voice={<VoiceHome range={range} arpeggio={voice.data.arpeggio.current} done={voice.data.done} today={today} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} openers={voiceScreen.openers}
               onOpen={(screen) => rangeQuestion.withRange(() => voiceScreen.open(screen))} />}
             degrees={(
@@ -306,6 +306,7 @@ function AppContent({
                 voices={settings.voices}
                 onVoicesChange={(voices) => updateSettings({ voices, voiceSet: true })}
                 onStart={handleStartDegrees}
+                buttonRef={startRef}
               />
             )}
           />

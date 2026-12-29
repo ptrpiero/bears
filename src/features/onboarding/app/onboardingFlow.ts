@@ -4,11 +4,12 @@
  * Also its two single-step visits: the range (from Settings) and the voice (the first Start in Sing without one).
  *
  * The result holds only what the player settled: Skip keeps it, and the choice between Listen and Sing is never part of
- * it. `voiceSet` is true once the voice step was answered, with Next or by choosing a voice or a range.
+ * it. `voiceSet` is true once the voice step was answered, with Next or by choosing a voice or a range. The default Soprano is
+ * nobody's choice: the setup shows no voice chosen, and Next waits, until the player has one of their own.
  */
 import { levelsForExperience, type Experience } from '../../../core/intervals/logic/levels';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { voicesForRange, type NoteRange, type Voice } from '../../../core/music/logic/voices';
+import { DEFAULT_VOICES, rangeForVoices, voicesForRange, type NoteRange, type Voice } from '../../../core/music/logic/voices';
 
 /** The single step of a visit outside the setup. */
 export type SetupVisit = 'range' | 'voice';
@@ -26,6 +27,7 @@ export function stepNumber(step: Step): number {
 export interface Flow {
   step: Step;
   only: SetupVisit | null;
+  /** Empty while the player has chosen none. */
   voices: Voice[];
   range: NoteRange | null;
   useRange: boolean;
@@ -41,15 +43,29 @@ export type FlowAction =
   | { type: 'setLevel'; experience: Experience }
   | { type: 'usePlacement'; levels: Levels };
 
+/**
+ * Whether the saved voices are the player's. Other voices than the default are, whatever `voiceSet` says: setup once saved
+ * a voice chosen before going back to "Listen first" without setting it.
+ */
+function hasOwnVoice({ voiceSet, measuredRange, voices }: Settings): boolean {
+  return voiceSet || measuredRange !== null || voices.join() !== DEFAULT_VOICES.join();
+}
+
 export function initialFlow(settings: Settings, only: SetupVisit | null = null): Flow {
   return {
     step: only ?? 'welcome',
     only,
-    voices: settings.voices,
+    voices: only || hasOwnVoice(settings) ? settings.voices : [],
     range: settings.measuredRange,
     useRange: settings.measuredRange !== null,
     voiceAnswered: false,
   };
+}
+
+/** The range the voice step has chosen, measured or of the voice types, or null while nothing is. */
+export function chosenRange({ range, useRange, voices }: Flow): NoteRange | null {
+  if (useRange) return range;
+  return voices.length > 0 ? rangeForVoices(voices) : null;
 }
 
 function voicePatch(flow: Flow): Partial<Settings> {
@@ -66,7 +82,7 @@ export function onboardingFlow(flow: Flow, action: FlowAction): Flow {
   switch (action.type) {
     case 'next':
       if (flow.step === 'welcome') return { ...flow, step: 'voice' };
-      if (flow.step !== 'voice') return flow;
+      if (flow.step !== 'voice' || !chosenRange(flow)) return flow;
       return flow.only ? { ...flow, result: voicePatch(flow) } : { ...flow, step: 'level', voiceAnswered: true };
     case 'back':
       if (flow.step === flow.only) return { ...flow, result: {} };

@@ -19,7 +19,7 @@ export default function OnboardingPanel({
         ref={titleRef}
         tabIndex={-1}
         aria-describedby={describedBy}
-        className="text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl lg:text-4xl short-landscape:text-2xl focus:outline-none">
+        className="text-3xl leading-tight font-extrabold tracking-tight text-balance short-portrait:text-2xl lg:text-4xl short-landscape:text-2xl short-landscape:[@media(height<21rem)]:text-xl focus:outline-none">
         {title}
       </h2>
       {children}

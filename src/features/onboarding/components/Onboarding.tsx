@@ -1,11 +1,12 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { initialFlow, onboardingFlow, SETUP_STEPS, stepNumber, type FlowAction, type SetupVisit } from '../app/onboardingFlow';
+import { chosenRange, initialFlow, onboardingFlow, SETUP_STEPS, stepNumber, type FlowAction, type SetupVisit } from '../app/onboardingFlow';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
-import { playSequence, unlockAudio } from '../../../core/audio/engine';
+import { playSequence, stopAll, unlockAudio } from '../../../core/audio/engine';
 import { useI18n } from '../../../core/i18n';
 import '../../../core/i18n/locales/en.onboarding';
 import { EXPERIENCES } from '../../../core/intervals/logic/levels';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
+import { MIDDLE_C } from '../../../core/music/logic/piano';
 import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../../../core/music/logic/voices';
 import { logoSrc } from '../../../core/theme/logic/palettes';
 import { MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
@@ -37,10 +38,11 @@ function Stepper({ step }: { step: number }) {
   );
 }
 
-/** The setup: welcome, voice (or its measured range), level (or the placement). `only`: a visit to one step. */
-export default function Onboarding({ settings, only = null, onDone }: {
+/** The setup: welcome, voice (or its measured range), level (or the placement). `only`: a visit to one step. `again`: run once more from Settings. */
+export default function Onboarding({ settings, only = null, again = false, onDone }: {
   settings: Settings;
   only?: SetupVisit | null;
+  again?: boolean;
   onDone: (patch: Partial<Settings>) => void;
 }) {
   const { t } = useI18n();
@@ -54,12 +56,13 @@ export default function Onboarding({ settings, only = null, onDone }: {
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false;
-      if (only) titleRef.current?.focus();
+      // The button that opened it is gone. A first visit starts at the top of the page.
+      if (only || again) titleRef.current?.focus();
       return;
     }
     // Placement focuses its first replay button and the titles of subsequent parts.
     if (step !== 'placement') titleRef.current?.focus();
-  }, [only, step]);
+  }, [only, again, step]);
 
   function send(action: FlowAction): void {
     const next = onboardingFlow(flow, action);
@@ -72,8 +75,9 @@ export default function Onboarding({ settings, only = null, onDone }: {
     }
   }
 
-  const nominal = rangeForVoices(voices);
-  const middle = Math.round((nominal.low + nominal.high) / 2);
+  const chosen = chosenRange(flow);
+  const nominal = voices.length > 0 ? rangeForVoices(voices) : null;
+  const middle = nominal ? Math.round((nominal.low + nominal.high) / 2) : MIDDLE_C;
   const initialRange = range ?? { low: middle - 6, high: middle + 6 };
   function preview(midis: readonly number[]): void {
     void unlockAudio();
@@ -98,8 +102,8 @@ export default function Onboarding({ settings, only = null, onDone }: {
 
       {step === 'welcome' && (
         <OnboardingPanel title={t('onboarding.welcome')} titleRef={titleRef} describedBy="onboarding-step">
-          {/* On large screens the header keeps the logo. */}
-          <img src={logoSrc(settings.palette)} alt="" className="-order-1 size-24 rounded-card short-landscape:size-16 lg:hidden" />
+          {/* On large screens the header keeps the logo; where larger text leaves little height, Next needs the room. */}
+          <img src={logoSrc(settings.palette)} alt="" className="-order-1 size-24 rounded-card short-landscape:size-16 short-landscape:[@media(height<21rem)]:hidden [@media(orientation:portrait)_and_(height<30rem)]:hidden lg:hidden" />
           <p className="-mt-3 max-w-xs text-lg short-portrait:-mt-1 short-landscape:mt-0 leading-snug text-balance text-muted">{t('onboarding.about')}</p>
           <button type="button" onClick={() => send({ type: 'next' })} className={`${mainButtonClass} w-full max-w-xs short-landscape:w-56`}>
             {t('onboarding.next')}
@@ -108,7 +112,8 @@ export default function Onboarding({ settings, only = null, onDone }: {
       )}
 
       {step === 'voice' && (
-        <OnboardingPanel title={t('onboarding.voice')} titleRef={titleRef} describedBy={only ? undefined : 'onboarding-step'}>
+        <OnboardingPanel title={t('onboarding.voice')} titleRef={titleRef} describedBy={only ? undefined : 'onboarding-step onboarding-why'}>
+          {!only && <p id="onboarding-why" className="-mt-4 text-muted short-portrait:-mt-3 short-portrait:text-sm short-landscape:-mt-2 short-landscape:text-sm">{t('onboarding.why')}</p>}
           <div role="group" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4 short-landscape:grid-cols-4 short-landscape:gap-2">
             {VOICES.map((voice) => {
               const active = !useRange && voices.includes(voice);
@@ -132,20 +137,20 @@ export default function Onboarding({ settings, only = null, onDone }: {
             )}
           </div>
           <div className="flex w-full flex-col items-center gap-3 short-portrait:gap-2 lg:flex-row lg:flex-wrap lg:justify-center short-landscape:flex-row short-landscape:justify-center">
-            <button type="button" onClick={() => {
-              const { low, high } = useRange && range ? range : nominal;
-              preview([low, high]);
-            }} className={`${chipClass} text-accent-text`}>
+            <button type="button" disabled={!chosen} onClick={() => chosen && preview([chosen.low, chosen.high])}
+              className={`${chipClass} text-accent-text disabled:opacity-40`}>
               <SpeakerIcon /> {t('onboarding.preview')}
             </button>
             <button type="button" onClick={() => {
+              // The microphone would hear the range still playing.
+              stopAll();
               if (mic.status !== 'unsupported') void mic.start();
               send({ type: 'measure' });
             }} className={`${chipClass} text-accent-text`}>
               <MicIcon /> {t(mic.status === 'unsupported' ? 'onboarding.setRange' : 'onboarding.measure')}
             </button>
-            <button type="button" onClick={() => send({ type: 'next' })}
-              className={`${mainButtonClass} mt-2 w-full max-w-xs lg:mt-0 lg:w-65 short-landscape:mt-0 short-landscape:w-56`}>
+            <button type="button" disabled={!chosen} onClick={() => send({ type: 'next' })}
+              className={`${mainButtonClass} disabled:opacity-40 mt-2 w-full max-w-xs lg:mt-0 lg:w-65 short-landscape:mt-0 short-landscape:w-56`}>
               {t('onboarding.next')}
             </button>
           </div>
