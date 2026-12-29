@@ -2,7 +2,7 @@
  * Envelopes and timing of the synthesized notes, pure: the engine (`engine.ts`) turns them into
  * AudioParam automation, so the points and durations here are what is heard. Also the playback rules
  * that need no Web Audio: the piano's partial budget by polyphony (live, or per note of a schedule
- * planned up front), the notes a schedule can play, its total and the cadence timbre.
+ * planned up front), how many held keys sound at once, the notes a schedule can play, its total and the cadence timbre.
  */
 import type { Timbre } from '../settings/logic/settings';
 import { MAX_PIANO_PARTIALS, releaseTime } from '../../shared/audio/piano';
@@ -96,6 +96,12 @@ export function partialBudget(sounding: number): number {
   if (sounding >= 4) return 7;
   return MAX_PIANO_PARTIALS;
 }
+
+/**
+ * Held keys that sound together. A quick slide leaves many short notes behind it, each with its minimum duration and release:
+ * past this number the oldest key already released is cut off, never one that is still down.
+ */
+export const MAX_KEY_VOICES = 8;
 
 /**
  * A note placed in a schedule: onset `at` and held time `duration` (s from the schedule's start; the

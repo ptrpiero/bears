@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudioContext } from '../../test/audioContext';
 import { PLAYBACK_START_TIMEOUT_MS, RESUME_TIMEOUT_MS } from '../../shared/audio/context';
 import type * as Engine from './engine';
-import { intervalNotes, noteRelease, noteSchedule, overlapBudget, scheduleTotal, sequenceNotes } from './envelope';
+import { intervalNotes, MAX_KEY_VOICES, noteRelease, noteSchedule, overlapBudget, scheduleTotal, sequenceNotes } from './envelope';
 import { midiToFrequency } from '../../shared/audio/midi';
 import { pianoVoice } from '../../shared/audio/piano';
 
@@ -224,6 +224,67 @@ describe('timed held note', () => {
     expect(onScheduled).toHaveBeenCalledWith(null);
     audio.setState('running');
     expect(audio.oscillators).toHaveLength(0);
+  });
+});
+
+describe('keys played in a quick slide', () => {
+  const PIANO = { volume: 0.8, timbre: 'sine' } as const;
+  /** Frequencies of the notes that go on after the short fade of the ones cut off. */
+  const ringing = () => {
+    const now = context().currentTime;
+    return context().oscillators
+      .filter(({ stop }) => stop.mock.calls.length === 0 || stop.mock.calls.at(-1)![0] > now + 0.05)
+      .map(({ frequency }) => frequency.value);
+  };
+  /** A key every `every` seconds, each released as the next one starts. */
+  const slide = async (keys: number, every: number, first = 40) => {
+    let last: ReturnType<typeof engine.startHeldNote> = null;
+    for (let i = 0; i < keys; i++) {
+      last?.release();
+      last = engine.startHeldNote(first + i, PIANO);
+      context().advance(every);
+      await vi.advanceTimersByTimeAsync(every * 1000);
+    }
+    return last;
+  };
+
+  it('never leaves more than a handful of notes sounding, the last ones', async () => {
+    await engine.unlockAudio();
+    await slide(40, 0.02);
+    expect(ringing()).toEqual(Array.from({ length: MAX_KEY_VOICES }, (_, i) => midiToFrequency(80 - MAX_KEY_VOICES + i)));
+  });
+
+  it('keeps every key that is still down, and lets the older tails go first', async () => {
+    await engine.unlockAudio();
+    const chord = [30, 33, 36].map((midi) => engine.startHeldNote(midi, PIANO));
+    await slide(20, 0.02);
+    expect(ringing()).toHaveLength(MAX_KEY_VOICES);
+    expect(ringing().slice(0, 3)).toEqual([30, 33, 36].map(midiToFrequency));
+    for (const note of chord) note?.release();
+  });
+
+  it('keeps ten keys held at once', async () => {
+    await engine.unlockAudio();
+    for (let midi = 50; midi < 60; midi++) engine.startHeldNote(midi, PIANO);
+    expect(ringing()).toHaveLength(10);
+  });
+
+  it('gives separate notes their whole length', async () => {
+    await engine.unlockAudio();
+    const last = await slide(3, 0.3);
+    last?.release();
+    expect(ringing()).toHaveLength(3);
+  });
+
+  it('drops in silence a note cut off before it starts', async () => {
+    await engine.unlockAudio();
+    await slide(MAX_KEY_VOICES + 1, 0);
+    const [first] = context().oscillators;
+    expect(first?.stop).toHaveBeenLastCalledWith(context().currentTime);
+    expect(first?.disconnect).toHaveBeenCalledTimes(1);
+    // Its release, still due, has nothing left to do.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(first?.stop).toHaveBeenCalledTimes(1);
   });
 });
 
