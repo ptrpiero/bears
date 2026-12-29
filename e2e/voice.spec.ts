@@ -397,7 +397,12 @@ test('leaving the app while the warm-up asks for the microphone drops the questi
   expect(await voice.liveTracks()).toBe(1);
 });
 
-for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [568, 320]] as const) {
+const VOICE_SIZES = [
+  { width: 320, height: 568 }, { width: 390, height: 844 },
+  { width: 844, height: 390 }, { width: 667, height: 375 }, { width: 568, height: 320 },
+] as const;
+
+for (const { width, height } of VOICE_SIZES) {
   test.describe(`Voice at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, reducedMotion: 'reduce' });
 
@@ -511,6 +516,8 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await waitForAppFont(page);
         await openVoice(page, language);
         const tile = exerciseTile(page, tl('voice.arpeggio.title'));
+        await expect(tile).toBeInViewport({ ratio: 1 });
+        await expectNotCovered(tile);
         await tile.click();
         const button = (name: string) => page.getByRole('button', { name, exact: true });
         const level = ({ level: n, mode }: (typeof ARPEGGIOS)['major']) => tl('voice.arpeggio.level', { n, mode: tl(`functional.mode.${mode}`) });
@@ -527,7 +534,7 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
         await expectFits(page, major!, minor!, sheet.getByRole('button', { name: tl('common.close') }));
         await minor!.click();
 
-        await expectFits(page, button(level(ARPEGGIOS.minor)), button(tl('start.begin')));
+        await expectFits(page, button(level(ARPEGGIOS.minor)), button(tl('start.begin')), page.getByText(tl('voice.arpeggio.task')));
         expect(await picture.boundingBox()).toEqual(place);
         // The degree of the middle line stays clear of the notes and of the name under the lowest.
         const degree = (await picture.getByText(writeDegree(language, ARPEGGIOS.minor.degrees[1]!), { exact: true }).boundingBox())!;
@@ -706,61 +713,91 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [667, 375], [
       await button(tl('exercise.next')).click();
       await fits(button(tl('common.done')), button(tl('voice.again')), page.getByText(tl.plural('app.dayStreak', 1)), page.getByRole('heading', { name: tl('voice.finished') }));
     });
+  });
+}
 
-    // The languages with the widest buttons; a whole run in all of them takes minutes.
-    for (const language of ['de', 'it', 'pt'] as const) {
-      test(`${language}: Arpeggios shows whole, with its longest results and the way higher`, async ({ page, seed, voice }) => {
-        test.slow();
-        const tl = createT(language);
-        await seed({ ...TENOR, settings: { ...TENOR.settings, language } });
-        await page.goto('/');
-        await waitForAppFont(page);
-        await openVoice(page, language);
-        const tile = exerciseTile(page, tl('voice.arpeggio.title'));
+// Keep fresh loads at each size above. The three sung attempts take real time, so check each
+// result at every size before continuing the same exercise in the languages with the widest buttons.
+test.describe('Arpeggios across screen sizes', () => {
+  test.use({ viewport: VOICE_SIZES[0], reducedMotion: 'reduce' });
+
+  for (const language of ['de', 'it', 'pt'] as const) {
+    test(`${language}: Arpeggios shows whole, with its longest results and the way higher`, async ({ page, seed, voice }) => {
+      test.slow();
+      const tl = createT(language);
+      await seed({ ...TENOR, settings: { ...TENOR.settings, language } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      await openVoice(page, language);
+      const tile = exerciseTile(page, tl('voice.arpeggio.title'));
+      const button = (name: string) => page.getByRole('button', { name, exact: true });
+      const picture = page.getByRole('img', { name: templatePattern('voice.arpeggio.notes', false, language) });
+      const turn = tl('voice.turn');
+      const landed = tl('voice.arpeggio.landed');
+      const places = new Map<number, Awaited<ReturnType<Locator['boundingBox']>>>();
+
+      async function atEachSize(phase: string, check: (width: number) => Promise<void>) {
+        for (const size of VOICE_SIZES) {
+          await test.step(`${phase} at ${size.width}×${size.height}`, async () => {
+            await page.setViewportSize(size);
+            await check(size.width);
+          });
+        }
+      }
+      const inPlace = async (width: number) => expect(await picture.boundingBox()).toEqual(places.get(width));
+
+      await atEachSize('Home', async () => {
         await expect(tile).toBeInViewport({ ratio: 1 });
         await expectNotCovered(tile);
-        await tile.click();
-        const button = (name: string) => page.getByRole('button', { name, exact: true });
-        const picture = page.getByRole('img', { name: templatePattern('voice.arpeggio.notes', false, language) });
-        const place = await picture.boundingBox();
-        const inPlace = async () => expect(await picture.boundingBox()).toEqual(place);
-        const turn = tl('voice.turn');
-        const landed = tl('voice.arpeggio.landed');
+      });
+      await tile.click();
+      await atEachSize('Ready', async width => {
         await expectFits(page, button(tl('start.begin')), page.getByText(tl('voice.arpeggio.task')));
-        await button(tl('start.begin')).click();
-        await expect(announced(page)).toHaveText(tl('voice.listen'));
+        places.set(width, await picture.boundingBox());
+      });
+      await button(tl('start.begin')).click();
+      await expect(announced(page)).toHaveText(tl('voice.listen'));
+      await atEachSize('Listen', async () => {
         await expectFits(page, page.getByRole('img', { name: tl('voice.arpeggio.progress', { n: 1, total: TURNS }) }), button(tl('sing.skip')), button(tl('voice.pause')));
+      });
 
-        // The lowest note a little low: the arrow has the least room.
-        await singArpeggio(page, voice, ROOT, turn, [-70]);
-        await expect(announced(page)).toContainText(tl('voice.arpeggio.lowAt', { n: 1, total: MAJOR.degrees.length }));
+      // The lowest note a little low: the arrow has the least room.
+      await singArpeggio(page, voice, ROOT, turn, [-70]);
+      await expect(announced(page)).toContainText(tl('voice.arpeggio.lowAt', { n: 1, total: MAJOR.degrees.length }));
+      await atEachSize('Low note', async width => {
         await expectFits(page, button(tl('sing.retry')), button(tl('sing.compareLabel')), button(tl('exercise.next')), announced(page));
-        await inPlace();
-        await button(tl('sing.retry')).click();
+        await inPlace(width);
+      });
+      await button(tl('sing.retry')).click();
 
-        // An octave lower: the sentence is one line, clear of the notes and their names.
-        await singArpeggio(page, voice, ROOT - 12, turn);
-        await expect(announced(page)).toContainText(landed);
-        const octave = picture.getByText(tl('voice.octaveBelow'));
+      // An octave lower: the sentence is one line, clear of the notes and their names.
+      await singArpeggio(page, voice, ROOT - 12, turn);
+      await expect(announced(page)).toContainText(landed);
+      const octave = picture.getByText(tl('voice.octaveBelow'));
+      await atEachSize('Octave below', async width => {
         await expect(octave).toBeInViewport({ ratio: 1 });
         const box = (await octave.boundingBox())!;
         expect(box.height).toBeLessThan(24);
         const name = (await picture.getByText(noteName(ROOT, language), { exact: true }).boundingBox())!;
         expect(box.x).toBeGreaterThanOrEqual(name.x + name.width);
         await expectFits(page, button(tl('exercise.next')), button(tl('voice.again')), announced(page));
-        await inPlace();
+        await inPlace(width);
+      });
 
-        await button(tl('exercise.next')).click();
-        await button(tl('sing.skip')).click();
-        await singArpeggio(page, voice, ROOT + 1, turn);
-        await expect(announced(page)).toHaveText(landed);
+      await button(tl('exercise.next')).click();
+      await button(tl('sing.skip')).click();
+      await singArpeggio(page, voice, ROOT + 1, turn);
+      await expect(announced(page)).toHaveText(landed);
+      await atEachSize('Higher offer', async width => {
         await expectFits(page, page.getByText(tl('voice.arpeggio.ask')), page.getByText(tl('voice.arpeggio.easy')), button(tl('exercise.suggestionDismiss')), button(tl('voice.arpeggio.higher')), button(tl('common.done')));
         await expectOneLine(button(tl('exercise.suggestionDismiss')));
         await expectOneLine(button(tl('voice.arpeggio.higher')));
-        await inPlace();
-        await button(tl('exercise.suggestionDismiss')).click();
+        await inPlace(width);
+      });
+      await button(tl('exercise.suggestionDismiss')).click();
+      await atEachSize('Ending', async () => {
         await expectFits(page, button(tl('common.done')), button(tl('voice.again')), page.getByText(tl.plural('voice.arpeggio.done', 2)));
       });
-    }
-  });
-}
+    });
+  }
+});
