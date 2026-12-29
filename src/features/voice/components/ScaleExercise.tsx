@@ -1,3 +1,4 @@
+import { useI18n } from '../../../core/i18n';
 import { SCALE } from '../logic/scale';
 import type { ExerciseProps } from './ExerciseFrame';
 import PatternExercise from './PatternExercise';
@@ -7,5 +8,6 @@ const TUNE = 'M150 150C155 150 154 168 159 168H172C177 168 176 146 181 146H194C1
 
 /** The scale: five notes up and back, in major. It has no levels, so there is nothing to choose and nothing to remember. */
 export default function ScaleExercise(props: Omit<ExerciseProps, 'store'>) {
-  return <PatternExercise {...props} id="scale" pattern={SCALE} tune={TUNE} />;
+  const { t } = useI18n();
+  return <PatternExercise {...props} id="scale" help={t('voice.scale.help')} pattern={SCALE} tune={TUNE} />;
 }

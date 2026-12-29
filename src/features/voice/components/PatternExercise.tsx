@@ -25,19 +25,29 @@ export interface PatternExerciseProps extends Omit<ExerciseProps, 'store'> {
   pattern: Pattern;
   /** The voice at the ending, a path for `ExerciseEnding`. */
   tune: string;
+  /** From Start on, in place of the exercise's name: what a level trains. */
+  running?: string;
+  /** Behind the "?". */
+  help: string;
   /** On Ready, in place of the band: the level. */
   chip?: ReactNode;
   /** On Ready, in place of Start: the next level. */
   offer?: Offer | null;
 }
 
+/** The words for a miss, on the screen beside its arrow; with `At`, which note it was. Only a little off is "low" or "high". */
+const MISSES = {
+  low: { little: 'low', another: 'up', octave: 'octaveUp' },
+  high: { little: 'high', another: 'down', octave: 'octaveDown' },
+} as const;
+
 /**
  * An exercise made of a pattern of notes: heard, then sung in one breath, three turns. Each landed turn moves the next one up
  * a semitone; the third is sung without the voice line. After it, three more can follow, a little higher. An exercise gives
- * its `pattern` and its words (`voice.<id>.*`: `title`, `help`, `progress`, `notes`, `done`); the ones about the notes sung are
+ * its `pattern` and its words (`help`, and `voice.<id>.*`: `title`, `progress`, `notes`, `done`); the ones about the notes sung are
  * the same for all (`voice.pattern.*`).
  */
-export default function PatternExercise({ id, pattern, tune, chip, offer = null, mic, settings, range, dayStreak, onEnding, onHome }: PatternExerciseProps) {
+export default function PatternExercise({ id, pattern, tune, running, help, chip, offer = null, mic, settings, range, dayStreak, onEnding, onHome }: PatternExerciseProps) {
   const { t, noteName, spokenNoteName } = useI18n();
   const symbol = useDegreeSymbol();
   const spokenNotes = useSpokenNotes();
@@ -92,12 +102,11 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
   const timed = inTime(notes);
   const beats = timed.reduce((sum, note) => sum + note.beats, 0);
   const verdict = result?.heard ? result.verdict : null;
-  const { kind, worst, octaveOff } = verdict ?? { kind: null, worst: null, octaveOff: false };
+  const { kind, worst } = verdict ?? { kind: null, worst: null };
   /** Three more turns can follow: this one landed, and there is a semitone more in the safe range. */
   const higher = !!result?.landed && isLastTurn(flow) && patternRoot(range, pattern, climbed(flow) + 1) > root;
-  /** A miss, on the screen beside its arrow; `At` also says which note it was. An octave off, where the note goes. */
-  const miss = kind === 'low' ? (octaveOff ? 'octaveUp' : 'low') : octaveOff ? 'octaveDown' : 'high';
-  const said = worst === null ? '' : t(`voice.pattern.${miss}At`, { n: worst + 1, total: notes.length });
+  const miss = verdict?.miss && (kind === 'low' || kind === 'high') ? MISSES[kind][verdict.miss] : null;
+  const said = worst === null || !miss ? '' : t(`voice.pattern.${miss}At`, { n: worst + 1, total: notes.length });
   const octaveKey = verdict && result?.landed ? octaveWord(verdict.octave) : null;
   const octave = octaveKey && t(octaveKey);
   const picture = t(`voice.${id}.notes`, { degrees: spokenNotes(pattern).join(', '), note: spokenNoteName(notes[0]!) });
@@ -128,9 +137,9 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
   return (
     <ExerciseFrame
       palette={settings.palette}
-      title={t(`voice.${id}.title`)}
+      title={(phase !== 'ready' && running) || t(`voice.${id}.title`)}
       task={t('voice.pattern.task')}
-      help={t(`voice.${id}.help`)}
+      help={help}
       run={run}
       mainRef={mainRef}
       offer={offer}
@@ -139,7 +148,7 @@ export default function PatternExercise({ id, pattern, tune, chip, offer = null,
       action={phase === 'ready' || (result?.landed && !higher) ? null : { label: t(higher ? 'common.done' : result ? 'exercise.next' : 'sing.skip'), onClick: next }}
       chip={phase === 'ready' && chip}
       result={!result ? null : !kind ? t('sing.noVoice')
-        : worst !== null ? <span><Spoken visible={t(`voice.pattern.${miss}`)} spoken={said} /></span>
+        : miss ? <span><Spoken visible={t(`voice.pattern.${miss}`)} spoken={said} /></span>
           : <span>{t(`voice.pattern.${kind}`)}{octave && <span className="sr-only"> {octave}</span>}</span>}
       actions={higher ? (
         <HigherOffer onStay={next} onHigher={more} />

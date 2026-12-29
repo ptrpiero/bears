@@ -143,10 +143,10 @@ describe('minor, the second level of Arpeggios', () => {
     expect(offer()).not.toBeInTheDocument();
   });
 
-  it('is judged on its own 3: landed, and high with the major one', async () => {
+  it('is judged on its own 3: landed, and the major one is another note', async () => {
     const user = await openArpeggios(arpeggio('minor'));
     await sing(user, en['start.begin'], START, [0, 4, 7, 3, 0]);
-    said(t('voice.pattern.highAt', { n: 2, total: 5 }));
+    said(t('voice.pattern.downAt', { n: 2, total: 5 }));
     await landOn(user, en['sing.retry'], START, MINOR);
     await landOn(user, en['exercise.next'], START + 1, MINOR);
     await user.click(button(en['exercise.next']));

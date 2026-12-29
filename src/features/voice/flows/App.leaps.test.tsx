@@ -80,13 +80,26 @@ describe('Leaps', () => {
     expect(tile()).toHaveFocus();
   });
 
+  it.each(LEAP_LEVELS)('%s are the title from Start on, and the "?" says which notes they are', async (level) => {
+    const user = await openLeaps(at(level));
+    await user.click(button(en['help.open']));
+    expect(screen.getByText(en[`voice.leaps.help.${level}`])).toBeInTheDocument();
+    await user.click(button(en['start.begin']));
+    expect(screen.getByRole('heading', { name: en[`voice.leaps.${level}`] })).toHaveFocus();
+    await toMyTurn();
+    sing([START]);
+    expect(screen.getByRole('heading', { name: en[`voice.leaps.${level}`] })).toBeInTheDocument();
+  });
+
   it('names a leap that falls short, and compares it between its neighbours', async () => {
     const user = await openLeaps();
     await user.click(button(en['start.begin']));
     await toMyTurn();
     const notes = on(START, 'fourths');
     sing(notes.map((midi, i) => (i === 3 ? midi - 2 : midi)));
-    said(t('voice.pattern.lowAt', { n: 4, total: notes.length }));
+    // A tone short is another leap, not a little low.
+    said(t('voice.pattern.upAt', { n: 4, total: notes.length }));
+    expect(screen.getByText(en['voice.pattern.up'])).toBeInTheDocument();
     await user.click(button(en['sing.compareLabel']));
     expect(played().map(Math.round)).toEqual([notes[2], notes[3]! - 2, notes[4], ...notes.slice(2)]);
   });

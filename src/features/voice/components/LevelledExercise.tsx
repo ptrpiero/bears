@@ -12,13 +12,15 @@ import PatternExercise, { type PatternExerciseProps } from './PatternExercise';
  * An exercise of patterns with levels, at the one of the player (`levelInUse`): the next is offered on Ready (`growth.ts`), or
  * any that fits the range is chosen in the sheet behind the chip. An exercise gives its ladder, its patterns and their words.
  */
-export default function LevelledExercise<L extends string>({ title, ladder, patterns, nameOf, offerOf, growth, onGrowth, range, ...exercise }: Omit<PatternExerciseProps, 'pattern' | 'chip' | 'offer'> & {
+export default function LevelledExercise<L extends string>({ title, ladder, patterns, nameOf, aboutOf, offerOf, growth, onGrowth, range, ...exercise }: Omit<PatternExerciseProps, 'pattern' | 'running' | 'help' | 'chip' | 'offer'> & {
   /** Of the sheet. */
   title: string;
   /** The levels, in order. */
   ladder: readonly L[];
   patterns: LevelPatterns<L>;
   nameOf: (level: L) => LevelName;
+  /** What is said of a level in its exercise. */
+  aboutOf: (level: L) => Pick<PatternExerciseProps, 'running' | 'help'>;
   /** The question that offers a level. */
   offerOf: (level: L) => string;
   growth: Growth<L>;
@@ -34,6 +36,7 @@ export default function LevelledExercise<L extends string>({ title, ladder, patt
     <>
       <PatternExercise
         {...exercise}
+        {...aboutOf(level)}
         range={range}
         pattern={patterns[level]}
         offer={next === null ? null : {

@@ -21,9 +21,9 @@ const SEEDS = Array.from({ length: 25 }, (_, i) => i + 1);
 function verdicts(level: LeapLevel, how: Partial<Singer>, notes: readonly number[] = FROM_C[level], pattern: Pattern = LEAPS[level]): string[] {
   const rules = patternRules(pattern, () => FROM_C[level]);
   return SEEDS.map((seed) => {
-    const { landed, verdict: { kind, worst, octave, octaveOff } } = rules.judge(sing(notes, how, seededRng(seed)), initialFlow());
+    const { landed, verdict: { kind, worst, octave, miss } } = rules.judge(sing(notes, how, seededRng(seed)), initialFlow());
     expect(landed).toBe(kind === 'landed');
-    return [kind, worst !== null && worst + 1, octave !== 0 && `octave ${octave}`, octaveOff && 'by an octave'].filter(Boolean).join(' ');
+    return [kind, worst !== null && worst + 1, octave !== 0 && `octave ${octave}`, miss === 'octave' && 'by an octave'].filter(Boolean).join(' ');
   });
 }
 const judged = (...args: Parameters<typeof verdicts>): string[] => [...new Set(verdicts(...args))];
@@ -88,6 +88,11 @@ describe.each(LEAP_LEVELS)('judging %s', (level) => {
     ['with the tone between the two highest narrow', { ...LEGATO, cents: [0, 25, 0, -25, 25, 0] }],
   ] as [string, Partial<Singer>][])('lands in tune, sung %s', (_, how) => {
     expect(judged(level, how)).toEqual(['landed']);
+  });
+
+  it('lands when the breath ends early: the last note leads nowhere, so a short one was sung all the same', () => {
+    const noteMs = notes.map((_, i) => (i === notes.length - 1 ? 400 : 1000));
+    expect(judged(level, { ...LEGATO, noteMs })).toEqual(['landed']);
   });
 
   it('lands an octave lower or higher, with a wide vibrato too', () => {

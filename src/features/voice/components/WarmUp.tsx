@@ -200,6 +200,7 @@ export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHo
       onHome={onHome}
       title={t(`voice.warmUp.${id}`)}
       titleRef={titleRef}
+      announced
       task={task}
       help={t(`voice.warmUp.${id}.help`)}
       marks={phase === 'waiting' ? null : <StepMarks step={step} total={plan.length} progress={progress(plan, state)} />}

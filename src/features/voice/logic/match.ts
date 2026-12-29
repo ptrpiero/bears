@@ -18,7 +18,10 @@ const GLIDE = 0.25;
 const SLIDE_MS = 200;
 /** Octaves tried in each direction. */
 const OCTAVES = [0, -1, 1, -2, 2, -3, 3];
-/** Reading by reading, less than this (ms) of a note, or this share of the others, is the way over it: it was not sung. */
+/**
+ * Reading by reading, less than this (ms) of a note, or this share of the others, is the way over it: it was not sung. The last
+ * note leads nowhere, so only the time counts for it: a breath that ends early must not cost a pattern sung in tune.
+ */
 const PASSING_MS = 150;
 const PASSING = 0.4;
 /** So is a slow slide: a note shorter than this share of the others, with this share of its second half further on than its first. */
@@ -131,7 +134,7 @@ function wholeByReadings(samples: readonly Sample[], notes: readonly number[]): 
   // Sung fast, every note is short and has little more than the ways in and out of it.
   const usual = median(groups.map(lengthOf));
   const least = Math.max(PASSING_MS, PASSING * usual);
-  const passed = groups.some((group) => lengthOf(group) < least || (lengthOf(group) < SHORT * usual && slides(group)));
+  const passed = groups.some((group, i) => lengthOf(group) < (i === groups.length - 1 ? PASSING_MS : least) || (lengthOf(group) < SHORT * usual && slides(group)));
   return passed ? null : { groups: groups.map((group) => withoutGlides(group, false)), octave };
 }
 

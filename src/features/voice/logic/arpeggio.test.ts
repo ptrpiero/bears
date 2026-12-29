@@ -69,10 +69,10 @@ describe('judging an arpeggio', () => {
 
   it('does not forgive an octave to one note alone, and tells it from a note only far off', () => {
     const verdictOf = (cents: number) => judge(sung([0, 0, cents, 0, 0]));
-    expect(verdictOf(-1200)).toMatchObject({ landed: false, verdict: { kind: 'low', worst: 2, octave: 0, octaveOff: true } });
-    expect(verdictOf(-1120).verdict.octaveOff).toBe(true);
-    expect(verdictOf(1200)).toMatchObject({ verdict: { kind: 'high', octaveOff: true } });
-    for (const cents of [0, -60, -700]) expect(verdictOf(cents).verdict.octaveOff).toBe(false);
+    expect(verdictOf(-1200)).toMatchObject({ landed: false, verdict: { kind: 'low', worst: 2, octave: 0, miss: 'octave' } });
+    expect(verdictOf(-1120).verdict.miss).toBe('octave');
+    expect(verdictOf(1200)).toMatchObject({ verdict: { kind: 'high', miss: 'octave' } });
+    expect([0, -60, -75, 100, -700].map((cents) => verdictOf(cents).verdict.miss)).toEqual([null, 'little', 'another', 'another', 'another']);
   });
 
   it.each([
@@ -264,9 +264,9 @@ describe('the inversions', () => {
   function judged(level: (typeof NEW)[number], how: Partial<Singer>, notes: readonly number[] = FROM_C[level]): string[] {
     const rules = patternRules(ARPEGGIOS[level], () => FROM_C[level]);
     return [...new Set(SEEDS.map((seed) => {
-      const { landed, verdict: { kind, worst, octave, octaveOff } } = rules.judge(sing(notes, how, seededRng(seed)), initialFlow());
+      const { landed, verdict: { kind, worst, octave, miss } } = rules.judge(sing(notes, how, seededRng(seed)), initialFlow());
       expect(landed).toBe(kind === 'landed');
-      return [kind, worst !== null && worst + 1, octave !== 0 && `octave ${octave}`, octaveOff && 'by an octave'].filter(Boolean).join(' ');
+      return [kind, worst !== null && worst + 1, octave !== 0 && `octave ${octave}`, miss === 'octave' && 'by an octave'].filter(Boolean).join(' ');
     }))];
   }
 

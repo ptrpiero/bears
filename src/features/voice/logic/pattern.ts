@@ -16,6 +16,8 @@ import { startNote, type TimedNote } from './notes';
 export const TUNE_CENTS = 35;
 /** With more of its notes off than this, less than half, no single one is named. */
 const mostOff = (notes: readonly number[]): number => Math.floor((notes.length - 1) / 2);
+/** A note this far (cents) from its pitch is another note, not a little off: nearer the next semitone than its own. */
+const ANOTHER_CENTS = 75;
 /** A note this near (cents) to its pitch in another octave was sung in that octave. */
 const OCTAVE_CENTS = 100;
 /** A whole pattern is compared at this many times the pace. */
@@ -104,8 +106,8 @@ export interface PatternVerdict {
   kind: 'landed' | 'low' | 'high' | 'most';
   /** The note to say something about, from 0; null when there is none. */
   worst: number | null;
-  /** It was sung an octave from the others: not a little off. */
-  octaveOff: boolean;
+  /** How `worst` missed: `little` off, on `another` note (a leap too short), or an `octave` from the others. Null with no `worst`. */
+  miss: 'little' | 'another' | 'octave' | null;
   /** The pitches Compare plays, in the octave of the notes (fractional MIDI). Empty with notes missing. */
   sung: readonly number[];
   /** Octaves from the notes to the voice: -1 is an octave lower. */
@@ -119,7 +121,7 @@ export function patternRules(pattern: Pattern, notesOf: (flow: Flow<PatternVerdi
     judge(samples, flow) {
       const notes = notesOf(flow);
       const heard = heardWhole(samples, notes, hearing(pattern));
-      if (!heard) return { landed: false, verdict: { kind: 'most', worst: null, octaveOff: false, sung: [], octave: 0 } };
+      if (!heard) return { landed: false, verdict: { kind: 'most', worst: null, miss: null, sung: [], octave: 0 } };
       const { sung, octave } = heard;
       const off = sung.map((midi, i) => (midi - notes[i]!) * 100);
       const wrong = off.filter((cents) => !within(cents, toleranceOf(pattern))).length;
@@ -129,7 +131,8 @@ export function patternRules(pattern: Pattern, notesOf: (flow: Flow<PatternVerdi
       const unsure = apart && octave !== 0;
       const kind = wrong === 0 ? 'landed' : unsure || wrong > mostOff(notes) ? 'most' : off[furthest]! < 0 ? 'low' : 'high';
       const worst = kind === 'low' || kind === 'high' ? furthest : null;
-      return { landed: wrong === 0, verdict: { kind, worst, octaveOff: worst !== null && apart, sung, octave } };
+      const miss = worst === null ? null : apart ? 'octave' : Math.abs(off[worst]!) >= ANOTHER_CENTS ? 'another' : 'little';
+      return { landed: wrong === 0, verdict: { kind, worst, miss, sung, octave } };
     },
   } satisfies TurnRules<PatternVerdict>;
 }
