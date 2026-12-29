@@ -9,6 +9,7 @@ import { afterRun, changeGrowth } from '../logic/growth';
 import { doneOn } from '../logic/today';
 import ArpeggioExercise from './ArpeggioExercise';
 import HoldExercise from './HoldExercise';
+import ScaleExercise from './ScaleExercise';
 import WarmUp from './WarmUp';
 
 /** The screens that take the place of the Voice home, the warm-up and one per tile: App knows only this one. */
@@ -45,6 +46,7 @@ export default function VoiceScreen({ screen, mic, settings, range, store, daySt
       <HoldExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
         onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('hold', (hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
     ),
+    scale: () => <ScaleExercise mic={mic} settings={settings} range={range} dayStreak={dayStreak} onHome={onHome} onEnding={(heard) => ended(heard)} />,
     arpeggio: () => (
       <ArpeggioExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
         onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('arpeggio', (growth) => afterRun(growth, ARPEGGIO_LEVELS, landed, day))(data))} />

@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { VOICE_RANGES } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
-import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, ARPEGGIOS, climbed, comparison, guide, inTime, type ArpeggioVerdict } from './arpeggio';
+import { ARPEGGIOS } from './arpeggio';
 import { initialFlow, type Flow } from './flow';
-import type { TimedNote } from './notes';
+import { safeRange, type TimedNote } from './notes';
+import { byEar, climbed, comparison, guide, inTime, patternLines, patternNotes, patternRoot, patternRules, spanOf, type Pattern, type PatternVerdict } from './pattern';
 
 const ROOT = 52;
 const MAJOR = ARPEGGIOS.major;
-const NOTES = arpeggioNotes(ROOT, MAJOR.degrees);
+const NOTES = patternNotes(ROOT, MAJOR);
 const FRAME = 50;
 
 /** A voice, one frame every 50 ms: each part lasts `ms` on a pitch (a pair glides, null is silence). */
@@ -24,8 +26,8 @@ function voice(...parts: Part[]): Sample[] {
 /** The five notes, each `cents` away from where it should be and `ms` long, legato. */
 const sung = (cents: readonly number[], ms: readonly number[] = [1000, 1000, 1000, 1000, 2000]): Part[] =>
   NOTES.map((midi, i): Part => [midi + (cents[i] ?? 0) / 100, ms[i]!]);
-const judgeOn = (notes: readonly number[], parts: Part[]): { landed: boolean; verdict: ArpeggioVerdict } =>
-  arpeggioRules(() => notes).judge(voice(...parts), initialFlow());
+const judgeOn = (notes: readonly number[], parts: Part[]): { landed: boolean; verdict: PatternVerdict } =>
+  patternRules(MAJOR, () => notes).judge(voice(...parts), initialFlow());
 const judge = (parts: Part[]) => judgeOn(NOTES, parts);
 
 describe('judging an arpeggio', () => {
@@ -93,7 +95,7 @@ describe('judging an arpeggio', () => {
   });
 
   it('judges minor on its flat 3', () => {
-    const minor = arpeggioNotes(ROOT, ARPEGGIOS.minor.degrees);
+    const minor = patternNotes(ROOT, ARPEGGIOS.minor);
     expect(minor).toEqual([52, 55, 59, 55, 52]);
     expect(judgeOn(minor, minor.map((midi): Part => [midi, 600])).landed).toBe(true);
     expect(judgeOn(minor, sung([0, 0, 0, 0, 0])).verdict).toMatchObject({ kind: 'high' });
@@ -102,7 +104,7 @@ describe('judging an arpeggio', () => {
 
 describe('the voice over the notes', () => {
   const scale = { top: 60, semitones: 10 };
-  const lines = (samples: Sample[], live: boolean) => arpeggioLines(samples, NOTES, scale, live);
+  const lines = (samples: Sample[], live: boolean) => patternLines(samples, NOTES, MAJOR, scale, live);
   const drawn = (samples: Sample[], live: boolean) => lines(samples, live).lines.map(({ path }) => path !== '');
 
   it('draws each note over its own, whatever its length', () => {
@@ -178,8 +180,21 @@ describe('the voice over the notes', () => {
   });
 });
 
+describe('the notes of a pattern', () => {
+  it('are placed by the lowest and the span of each, not by its 1', () => {
+    const { low } = VOICE_RANGES.T;
+    const over: Pattern = { degrees: ['3', '5', '6', '5', '3'], tempo: 60 };
+    expect(spanOf(over)).toBe(5);
+    expect(patternNotes(patternRoot(VOICE_RANGES.T, over, 0), over)[0]).toBe(low + 4);
+    const wide: Pattern = { degrees: ['1', '5', '2', '6', '1'], tempo: 60 };
+    expect(spanOf(wide)).toBe(9);
+    const { high } = safeRange(VOICE_RANGES.T, 9);
+    expect(Math.max(...patternNotes(patternRoot(VOICE_RANGES.T, wide, 40), wide))).toBe(high);
+  });
+});
+
 describe('the turns of an arpeggio', () => {
-  const at = (turn: number, landed: boolean[], tries = 0): Flow<ArpeggioVerdict> => ({ ...initialFlow(), phase: 'sing', turn, landed, tries });
+  const at = (turn: number, landed: boolean[], tries = 0): Flow<PatternVerdict> => ({ ...initialFlow(), phase: 'sing', turn, landed, tries });
 
   it('climbs a semitone after each landed turn, and only from the next one', () => {
     expect(climbed(at(0, [false, false, false]))).toBe(0);
@@ -203,11 +218,11 @@ describe('the turns of an arpeggio', () => {
 
   it('is heard at ♩ = 60 with a little silence between two notes, and compared twice as fast after a rest of one beat', () => {
     const pace = (notes: readonly TimedNote[]) => notes.map(({ at }) => at);
-    expect(guide(NOTES).map(({ midi }) => midi)).toEqual(NOTES);
-    expect(pace(guide(NOTES))).toEqual([0, 1, 2, 3, 4]);
-    expect(guide(NOTES).map(({ duration }) => duration.toFixed(2))).toEqual(['0.92', '0.92', '0.92', '0.92', '1.92']);
+    expect(guide(NOTES, MAJOR).map(({ midi }) => midi)).toEqual(NOTES);
+    expect(pace(guide(NOTES, MAJOR))).toEqual([0, 1, 2, 3, 4]);
+    expect(guide(NOTES, MAJOR).map(({ duration }) => duration.toFixed(2))).toEqual(['0.92', '0.92', '0.92', '0.92', '1.92']);
     const sung = NOTES.map((midi) => midi + 0.4);
-    expect(comparison(sung, NOTES).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
-    expect(pace(comparison(sung, NOTES))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
+    expect(comparison(sung, NOTES, MAJOR).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
+    expect(pace(comparison(sung, NOTES, MAJOR))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
   });
 });

@@ -17,11 +17,11 @@ import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
 import { button, said, toMyTurn, type User } from '../../../test/voice';
 import { emptyVoiceData, type ArpeggioLevel, type VoiceData } from '../logic/data';
 import { BREATHE_MS } from '../logic/flow';
-import { arpeggioRoot } from '../logic/notes';
+import { startNote } from '../logic/notes';
 import { loadVoice } from '../storage';
 
 const TODAY = dayKey(TEST_NOW);
-const START = arpeggioRoot(VOICE_RANGES.T, 0);
+const START = startNote(VOICE_RANGES.T, 0);
 const NOTE_MS = 400;
 /** Semitones over the 1, as a musician counts them. */
 const MAJOR = [0, 4, 7, 4, 0];
@@ -57,7 +57,7 @@ async function sing(user: User, name: string, root: number, pattern: readonly nu
 }
 async function landOn(user: User, name: string, root: number, pattern: readonly number[]): Promise<void> {
   await sing(user, name, root, pattern);
-  said(en['voice.arpeggio.landed']);
+  said(en['voice.pattern.landed']);
 }
 const finished = () => expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
 /** Two turns landed and one skipped, up to the ending. */
@@ -108,8 +108,8 @@ describe('minor, the second level of Arpeggios', () => {
     mic.hold(null, 2 * FRAME_MS + BREATHE_MS);
     for (const midi of on(START, MAJOR)) mic.hold(midiToFrequency(midi), NOTE_MS);
     mic.hold(null, END_SILENCE_MS);
-    said(en['voice.arpeggio.landed']);
-    await landOn(user, en['voice.arpeggio.higher'], START + 1, MAJOR);
+    said(en['voice.pattern.landed']);
+    await landOn(user, en['voice.pattern.higher'], START + 1, MAJOR);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await user.click(button(en['sing.skip']));
@@ -146,7 +146,7 @@ describe('minor, the second level of Arpeggios', () => {
   it('is judged on its own 3: landed, and high with the major one; nothing is offered after it', async () => {
     const user = await openArpeggios(arpeggio('minor'));
     await sing(user, en['start.begin'], START, [0, 4, 7, 3, 0]);
-    said(t('voice.arpeggio.highAt', { n: 2, total: 5 }));
+    said(t('voice.pattern.highAt', { n: 2, total: 5 }));
     await landOn(user, en['sing.retry'], START, MINOR);
     await landOn(user, en['exercise.next'], START + 1, MINOR);
     await user.click(button(en['exercise.next']));

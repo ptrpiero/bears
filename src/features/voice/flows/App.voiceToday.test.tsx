@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { dayKey } from '../../../shared/logic/days';
 import { dialog, headerButton, homePage, swipeTo } from '../../../test/app';
@@ -15,11 +15,13 @@ import { loadVoice } from '../storage';
 const TODAY = dayKey(TEST_NOW);
 const YESTERDAY = '2026-06-14';
 const HOLD = en['voice.hold.title'];
+const SCALE = en['voice.scale.title'];
 const ARPEGGIOS = en['voice.arpeggio.title'];
 const WARM_UP = en['voice.warmUp'];
 const STEPS = warmUpSteps(false);
 const DONE = en['voice.today.done'];
 const HOLD_TILE = `${HOLD} ${en['voice.hold.tile']}`;
+const SCALE_TILE = `${SCALE} ${en['voice.scale.tile']}`;
 const ARPEGGIO_TILE = `${ARPEGGIOS} ${t('voice.arpeggio.tile', { mode: en['functional.mode.major'], n: 1 })}`;
 
 /** What the range chip says. */
@@ -57,37 +59,41 @@ describe('what the Voice home says was done today', () => {
   it('starts every day from the warm-up, with the exercises open', () => {
     openVoicePage({ done: on(YESTERDAY, ...VOICE_PARTS) });
     everyday();
-    expect(ways()).toEqual([en['start.begin'], HOLD_TILE, ARPEGGIO_TILE]);
+    expect(ways()).toEqual([en['start.begin'], HOLD_TILE, SCALE_TILE, ARPEGGIO_TILE]);
   });
 
-  it('after the warm-up suggests Hold a note, and keeps Arpeggios as a tile', () => {
+  it('after the warm-up suggests Hold a note, and keeps the others as tiles', () => {
     openVoicePage({ done: on(TODAY, 'warmUp') });
     suggests(HOLD, en['voice.hold.task']);
-    expect(ways()).toEqual([en['voice.again'], en['start.begin'], ARPEGGIO_TILE]);
+    expect(ways()).toEqual([en['voice.again'], en['start.begin'], SCALE_TILE, ARPEGGIO_TILE]);
   });
 
-  it('then suggests Arpeggios', () => {
+  it('then suggests Scale, and then Arpeggios', () => {
     openVoicePage({ done: on(TODAY, 'warmUp', 'hold') });
-    suggests(ARPEGGIOS, en['voice.arpeggio.task']);
-    expect(ways()).toEqual([en['voice.again'], en['start.begin'], `${HOLD} ${DONE}`]);
+    suggests(SCALE, en['voice.pattern.task']);
+    expect(ways()).toEqual([en['voice.again'], en['start.begin'], `${HOLD} ${DONE}`, ARPEGGIO_TILE]);
+    cleanup();
+    openVoicePage({ done: on(TODAY, 'warmUp', 'hold', 'scale') });
+    suggests(ARPEGGIOS, en['voice.pattern.task']);
+    expect(ways()).toEqual([en['voice.again'], en['start.begin'], `${HOLD} ${DONE}`, `${SCALE} ${DONE}`]);
   });
 
-  it('skips Arpeggios already done when it suggests Hold a note', () => {
+  it('skips what is already done when it suggests the next', () => {
     openVoicePage({ done: on(TODAY, 'warmUp', 'arpeggio') });
     suggests(HOLD, en['voice.hold.task']);
-    expect(ways()).toEqual([en['voice.again'], en['start.begin'], `${ARPEGGIOS} ${DONE}`]);
+    expect(ways()).toEqual([en['voice.again'], en['start.begin'], SCALE_TILE, `${ARPEGGIOS} ${DONE}`]);
   });
 
   it('an exercise done before the warm-up is ticked, and the warm-up stays the main card', () => {
     openVoicePage({ done: on(TODAY, 'hold') });
     everyday();
-    expect(ways()).toEqual([en['start.begin'], `${HOLD} ${DONE}`, ARPEGGIO_TILE]);
+    expect(ways()).toEqual([en['start.begin'], `${HOLD} ${DONE}`, SCALE_TILE, ARPEGGIO_TILE]);
   });
 
-  it('so are both', () => {
-    openVoicePage({ done: on(TODAY, 'hold', 'arpeggio') });
+  it('so are all of them', () => {
+    openVoicePage({ done: on(TODAY, 'hold', 'scale', 'arpeggio') });
     everyday();
-    expect(ways()).toEqual([en['start.begin'], `${HOLD} ${DONE}`, `${ARPEGGIOS} ${DONE}`]);
+    expect(ways()).toEqual([en['start.begin'], `${HOLD} ${DONE}`, `${SCALE} ${DONE}`, `${ARPEGGIOS} ${DONE}`]);
   });
 
   it('says when all is done, and everything can be done again', async () => {
@@ -95,9 +101,9 @@ describe('what the Voice home says was done today', () => {
     const card = within(region(en['voice.today.all'])!);
     expect(card.getAllByRole('listitem')).toHaveLength(STEPS.length);
     expect(card.getByRole('button', { name: en['voice.again'] })).toHaveAccessibleDescription(WARM_UP);
-    expect(ways()).toEqual([en['voice.again'], `${HOLD} ${DONE}`, `${ARPEGGIOS} ${DONE}`]);
+    expect(ways()).toEqual([en['voice.again'], `${HOLD} ${DONE}`, `${SCALE} ${DONE}`, `${ARPEGGIOS} ${DONE}`]);
 
-    for (const [name, title] of [[`${HOLD} ${DONE}`, HOLD], [`${ARPEGGIOS} ${DONE}`, ARPEGGIOS], [en['voice.again'], en['voice.warmUp.breathe']]] as const) {
+    for (const [name, title] of [[`${HOLD} ${DONE}`, HOLD], [`${SCALE} ${DONE}`, SCALE], [`${ARPEGGIOS} ${DONE}`, ARPEGGIOS], [en['voice.again'], en['voice.warmUp.breathe']]] as const) {
       await user.click(button(name));
       expect(screen.getByRole('heading', { name: title })).toHaveFocus();
       await user.click(button(en['app.homeLabel']));
@@ -108,7 +114,7 @@ describe('what the Voice home says was done today', () => {
   it.each([
     ['any day', []],
     ['the warm-up done', ['warmUp']],
-    ['the exercises done', ['hold', 'arpeggio']],
+    ['the exercises done', ['hold', 'scale', 'arpeggio']],
     ['all done', VOICE_PARTS],
   ] as [string, VoicePart[]][])('reminds to rest a sore voice, once: %s', (_, parts) => {
     openVoicePage({ done: on(TODAY, ...parts) });
@@ -155,7 +161,7 @@ describe('a part is done once its ending is reached', () => {
     await user.click(button(en['app.homeLabel']));
     suggests(HOLD, en['voice.hold.task']);
 
-    for (const name of [HOLD, ARPEGGIOS]) {
+    for (const name of [HOLD, SCALE, ARPEGGIOS]) {
       await user.click(start());
       expect(screen.getByRole('heading', { name })).toHaveFocus();
       await user.click(button(en['start.begin']));
@@ -178,7 +184,7 @@ describe('a new day', () => {
     expect(region(en['voice.today.all'])).toBeInTheDocument();
     vi.setSystemTime(new Date(night.getTime() + 2000));
     await waitFor(everyday, { timeout: 3000 });
-    expect(ways()).toEqual([en['start.begin'], HOLD_TILE, ARPEGGIO_TILE]);
+    expect(ways()).toEqual([en['start.begin'], HOLD_TILE, SCALE_TILE, ARPEGGIO_TILE]);
   });
 
   it('and when the app comes back to the front', () => {
@@ -199,7 +205,7 @@ describe('the reset in Statistics', () => {
 
   it('is there with Voice’s days alone, clears them and keeps the choices', async () => {
     const user = openVoicePage({
-      practiceDays: [YESTERDAY, TODAY], done: on(TODAY, 'warmUp', 'hold'), easyNote: 57,
+      practiceDays: [YESTERDAY, TODAY], done: on(TODAY, 'warmUp', 'hold', 'scale'), easyNote: 57,
       hold: { current: 7, successDays: [TODAY], stayedOn: YESTERDAY }, arpeggio: { current: 'minor', successDays: [TODAY], stayedOn: null },
     });
     expect(flame(2)).toBeInTheDocument();

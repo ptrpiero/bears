@@ -15,7 +15,7 @@ export default function ResultActions({ landed, heard, again = 'sing.retry', mai
   /** Without a voice, a tip comes with Try again. */
   heard: boolean;
   /** What the new try is called after a miss: Listen again when the notes have to be heard first. */
-  again?: 'sing.retry' | 'voice.arpeggio.listenAgain';
+  again?: 'sing.retry' | 'voice.pattern.listenAgain';
   /** The way on: the focus goes to it. */
   mainRef: Ref<HTMLButtonElement>;
   onRetry: () => void;

@@ -12,11 +12,11 @@ import { FRAME_MS, mic } from '../../../test/mic';
 import { TEST_NOW } from '../../../test/seed';
 import { button, loseFrames, noButton, openVoicePage, settle, type User } from '../../../test/voice';
 import { glideNote, type Glide } from '../logic/glide';
-import { arpeggioRoot, safeRange } from '../logic/notes';
+import { startNote, safeRange } from '../logic/notes';
 import { QUIET_HINT_MS, warmUpPlan, warmUpSteps, type Cue, type Step, type StepId } from '../logic/warmUp';
 import { loadVoice } from '../storage';
 
-const START_NOTE = arpeggioRoot(VOICE_RANGES.T, 0);
+const START_NOTE = startNote(VOICE_RANGES.T, 0);
 const [BREATHE, HUM, LIPS, SIREN, SCALE] = warmUpPlan(warmUpSteps(true), VOICE_RANGES.T);
 const cuesOf = (step: Step | undefined): Cue[] => step!.cycles.flat();
 

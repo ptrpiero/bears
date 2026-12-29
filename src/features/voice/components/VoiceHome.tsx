@@ -5,7 +5,7 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 import { firstClick } from '../../../core/ui/components/firstClick';
 import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/components/icons';
 import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
-import { CheckIcon, HoldIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
+import { CheckIcon, HoldIcon, LeapsIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import { shownSteps } from '../app/shownSteps';
 import { ARPEGGIOS } from '../logic/arpeggio';
 import type { ArpeggioLevel, DoneDays, VoicePart } from '../logic/data';
@@ -49,8 +49,9 @@ export default function VoiceHome({ range, arpeggio, done, today, onRange, chipR
   const steps = shownSteps();
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
+    scale: { icon: <StepsIcon />, name: t('voice.scale.title'), about: t('voice.scale.tile'), task: t('voice.pattern.task') },
     arpeggio: {
-      icon: <StepsIcon />, name: t('voice.arpeggio.title'), task: t('voice.arpeggio.task'),
+      icon: <LeapsIcon />, name: t('voice.arpeggio.title'), task: t('voice.pattern.task'),
       about: t('voice.arpeggio.tile', { mode: t(`functional.mode.${arpeggio}`), n: ARPEGGIOS[arpeggio].level }),
     },
   };
