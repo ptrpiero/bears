@@ -39,6 +39,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const count = pages.length;
   const pageRef = useRef(page);
+  const destination = useRef<number | null>(null);
   /** Width of the pages when they were last aligned; 0 without a layout. */
   const alignedWidth = useRef(0);
 
@@ -70,6 +71,9 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
     if (progress === null) return;
     placeIndicator();
     const next = Math.round(progress);
+    // Follow the animation without activating sections we only pass through.
+    if (destination.current !== null && next !== destination.current) return;
+    destination.current = null;
     if (next !== pageRef.current) {
       pageRef.current = next;
       onPageChangeRef.current?.(next);
@@ -81,6 +85,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || pageRef.current === page) return;
+    destination.current = null;
     pageRef.current = page;
     el.scrollTo({ left: page * el.clientWidth, behavior: 'instant' });
     placeIndicator();
@@ -94,7 +99,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
     if (!el) return;
     const align = () => {
       alignedWidth.current = el.clientWidth;
-      el.scrollTo({ left: pageRef.current * el.clientWidth, behavior: 'instant' });
+      el.scrollTo({ left: (destination.current ?? pageRef.current) * el.clientWidth, behavior: 'instant' });
     };
     align();
     placeIndicator();
@@ -112,12 +117,22 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
     const el = scroller.current;
     if (!el) return;
     const target = Math.min(count - 1, Math.max(0, next));
-    el.scrollTo({ left: target * el.clientWidth, behavior: Math.abs(target - page) > 1 || prefersReducedMotion() ? 'instant' : 'smooth' });
+    const left = target * el.clientWidth;
+    destination.current = target;
+    el.scrollTo({ left, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+    // Retargeting a slide to the current position may produce no further scroll event.
+    if (el.scrollLeft === left) onScroll();
     if (focus) tabs.current[target]?.focus();
   }
 
+  // Hand control back to a gesture at its start. A late scrollend can belong to a previous tab change.
+  function resumeSwiping(): void {
+    destination.current = null;
+  }
+
   function onTabKeyDown(e: KeyboardEvent): void {
-    const keys: Record<string, number> = { ArrowRight: page + 1, ArrowLeft: page - 1, Home: 0, End: count - 1 };
+    const current = destination.current ?? page;
+    const keys: Record<string, number> = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: count - 1 };
     if (!(e.key in keys)) return;
     e.preventDefault();
     goTo(keys[e.key] as number, true);
@@ -129,6 +144,8 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       <div
         ref={scroller}
         onScroll={onScroll}
+        onPointerDown={resumeSwiping}
+        onWheel={resumeSwiping}
         className="relative -mx-4 flex min-h-min flex-1 short-landscape:max-h-[calc(100dvh-7.375rem)] short-landscape:min-h-0 short-portrait:max-h-[calc(100dvh-10.125rem)] short-portrait:min-h-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pages.map((item, i) => (
