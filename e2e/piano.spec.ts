@@ -13,10 +13,12 @@ const heldWhite = /(^|\s)bg-accent(\s|$)/;
 /** A note's badge in the reading card. */
 const badge = (page: Page, midi: number) => home(page).piano.getByRole('status').getByText(noteName(midi, 'en'), { exact: true });
 
+/** The page is a deferred view: its tab can be selected before the keys, and what listens to them, are there. */
 async function openPiano(page: Page): Promise<void> {
   const tab = home(page).tab(en['pager.piano']);
   await tab.click();
   await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(key(page, MIDDLE_C)).toBeVisible();
 }
 
 /** Two fingers down at once (Playwright's touchscreen taps one point at a time). */
@@ -53,7 +55,7 @@ test('piano: a phone opens on the whole octave of middle C', async ({ page, seed
 test('piano: two keys name both notes and the interval', async ({ page, seed }) => {
   await seed();
   await page.goto('/');
-  await home(page).tab(en['pager.piano']).click();
+  await openPiano(page);
   await holdTogether(page, 60, 67);
   const held = intervalBetween(60, 67);
   for (const midi of [60, 67]) await expect(badge(page, midi)).toBeVisible();
@@ -68,7 +70,7 @@ test('piano: the last question chip replays it after a listening round', async (
   await h.start();
   await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
   await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
-  await h.tab(en['pager.piano']).click();
+  await openPiano(page);
 
   const chip = h.piano.getByRole('button', { name: templatePattern('piano.replayLast') });
   await expect(chip).toBeVisible();
@@ -97,9 +99,7 @@ test('piano: the computer keyboard plays the keys while the page is in view @lay
   await seed();
   await page.goto('/');
   const h = home(page);
-  await h.tab(en['pager.piano']).click();
-  // The keys play only once the page is in view (the tab follows the scroll).
-  await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+  await openPiano(page);
   const [low, high] = [MIDDLE_C, MIDDLE_C + 4];
   await page.keyboard.down(computerKey(low));
   await page.keyboard.down(computerKey(high));
@@ -130,8 +130,7 @@ test('piano: the keyboard is one tab stop and the arrows scroll to the key they 
   await seed();
   await page.goto('/');
   const h = home(page);
-  await h.tab(en['pager.piano']).click();
-  await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+  await openPiano(page);
   const board = h.piano.getByRole('group', { name: en['piano.keyboard'] });
 
   await key(page, MIDDLE_C).focus();
@@ -159,8 +158,7 @@ test('piano: choosing flats in Settings relabels the same keys and their readout
   await settings.getByRole('radiogroup', { name: en['settings.noteNames'] }).getByText(en['settings.flats'], { exact: true }).click();
   await settings.getByRole('button', { name: en['settings.close'] }).click();
 
-  await h.tab(en['pager.piano']).click();
-  await expect(h.tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+  await openPiano(page);
   const sounded = h.piano.getByRole('button', { name: spokenNoteName(61, 'en', 'flat'), exact: true });
   await sounded.focus();
   await page.keyboard.press('Enter');
