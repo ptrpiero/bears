@@ -45,7 +45,7 @@ export default function HomeScreen({ page, onDomainChange, onPageChange, help, t
         render: () => (
           // Phones: switch, Start in the free space, then the setup. Short landscape and large screens: Start fills the
           // first column, the rest the second (the Start screens place their own parts on this grid).
-          <div className="flex flex-1 flex-col items-center gap-3 pt-2 short-landscape:grid short-landscape:grid-cols-[auto_minmax(0,26rem)] short-landscape:content-center short-landscape:justify-center short-landscape:gap-x-9 short-landscape:gap-y-2 short-landscape:pt-0 short-landscape:max-[40rem]:gap-x-5 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:gap-y-5 lg:pt-0">
+          <div className="flex flex-1 flex-col items-center gap-3 pt-2 short-landscape:grid short-landscape:grid-cols-[auto_minmax(0,26rem)] short-landscape:content-center short-landscape:justify-center short-landscape:gap-x-9 short-landscape:gap-y-2 short-landscape:[@media(height<23.5rem)]:gap-y-1 short-landscape:pt-0 short-landscape:max-[40rem]:gap-x-5 lg:grid lg:grid-cols-[5fr_6fr] lg:content-center lg:gap-x-10 lg:gap-y-5 lg:pt-0">
             <div className="flex w-full max-w-83.5 items-center justify-center gap-1 short-landscape:col-start-2 short-landscape:self-end short-landscape:justify-start lg:col-start-2 lg:max-w-91.5 lg:justify-start lg:self-end">
               <Segmented
                 name="training-domain"

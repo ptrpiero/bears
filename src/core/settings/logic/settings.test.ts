@@ -15,3 +15,13 @@ describe('sanitizeSettings: names, melody check and voice', () => {
     expect(sanitizeSettings({ voices: ['A'] }).voiceSet).toBe(true);
   });
 });
+
+describe('sanitizeSettings: session length', () => {
+  it.each([5, 10, 20, 'endless'])('keeps %s', (sessionLength) => {
+    expect(sanitizeSettings({ sessionLength }).sessionLength).toBe(sessionLength);
+  });
+
+  it.each([undefined, null, 0, 7, '10', Infinity])('is endless when the stored value is %s', (sessionLength) => {
+    expect(sanitizeSettings({ sessionLength }).sessionLength).toBe('endless');
+  });
+});

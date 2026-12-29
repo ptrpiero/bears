@@ -1,11 +1,11 @@
 import type { useIntervalTraining } from '../app/useIntervalTraining';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { doneIn, SET_SIZE } from '../logic/set';
+import { doneIn } from '../logic/set';
 import Exercise from './Exercise';
 import SetRecap from './SetRecap';
 import SingExercise from './SingExercise';
 
-/** Routes the same Intervals session to its listening or singing view, or to the recap of a finished set. */
+/** Routes the same Intervals session to its listening or singing view, or to the recap of a session that has ended. */
 export default function IntervalExercise({ training, settings }: {
   training: ReturnType<typeof useIntervalTraining>;
   settings: Settings;
@@ -17,15 +17,17 @@ export default function IntervalExercise({ training, settings }: {
       <SetRecap
         palette={settings.palette}
         set={set.tally}
+        length={set.length}
+        level={settings.level}
         unscored={set.pair !== null}
-        onPair={training.startSet}
-        onAgain={() => training.startSet()}
+        onPair={training.startPair}
+        onAgain={training.again}
         onHome={training.home}
       />
     );
   }
-  // Try again leaves the set where it is; a pair chosen from the recap is a set, but not scored.
-  const position = set && round.purpose !== 'retry' ? { question: Math.min(doneIn(set.tally) + (round.answer ? 0 : 1), SET_SIZE), total: SET_SIZE } : null;
+  // Try again leaves the count where it is; a pair chosen from the recap is counted, but not scored.
+  const position = set && round.purpose !== 'retry' ? { question: Math.min(doneIn(set.tally) + (round.answer ? 0 : 1), set.length), total: set.length } : null;
   const unscored = round.purpose !== 'scored';
   return training.singing ? (
     <SingExercise
