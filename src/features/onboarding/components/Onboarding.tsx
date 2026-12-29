@@ -1,12 +1,14 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { initialFlow, onboardingFlow, type FlowAction, type SetupVisit } from '../app/onboardingFlow';
+import { initialFlow, onboardingFlow, SETUP_STEPS, stepNumber, type FlowAction, type SetupVisit } from '../app/onboardingFlow';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
 import { playSequence, unlockAudio } from '../../../core/audio/engine';
 import { useI18n } from '../../../core/i18n';
+import '../../../core/i18n/locales/en.onboarding';
 import { EXPERIENCES } from '../../../core/intervals/logic/levels';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
 import { rangeForVoices, toggleVoice, VOICE_RANGES, VOICES } from '../../../core/music/logic/voices';
-import { HeadphonesIcon, MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { logoSrc } from '../../../core/theme/logic/palettes';
+import { MicIcon, SpeakerIcon } from '../../../core/ui/components/icons';
 import { ArrowLeftIcon, CheckIcon, MelodyIcon } from '../../../core/ui/components/viewIcons';
 import { chipClass, mainButtonClass, quietButtonClass, voiceCardClass } from '../../../core/ui/components/styles';
 import OnboardingPanel from '../../../core/ui/components/OnboardingPanel';
@@ -17,7 +19,25 @@ import RangeLabel from '../../../core/music/components/RangeLabel';
 /** A choice that moves on when tapped. */
 const goCard = 'border border-line bg-surface text-ink shadow-card transition-colors hover:bg-surface-2';
 
-/** Listen first or set up singing (voice and range), then self-assessment or placement. `only`: a visit to one step. */
+/**
+ * Which of the three steps this is, in words and in marks. The title of the step carries the words as its description.
+ * Larger text leaves no room between Back and Skip: it takes a line of its own (a 320 px phone at the normal size has it).
+ */
+function Stepper({ step }: { step: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-col items-center gap-1.5 text-center max-[19.9rem]:order-last max-[19.9rem]:col-span-3">
+      <span id="onboarding-step" className="text-sm leading-tight font-bold text-muted">{t('onboarding.progress', { n: step, total: SETUP_STEPS })}</span>
+      <span aria-hidden="true" className="flex gap-1.5">
+        {Array.from({ length: SETUP_STEPS }, (_, i) => (
+          <span key={i} className={`h-1.5 w-6 rounded-full border ${i < step ? 'border-accent-strong bg-accent-strong forced-colors:bg-[Highlight]' : 'border-line bg-surface-2'}`} />
+        ))}
+      </span>
+    </div>
+  );
+}
+
+/** The setup: welcome, voice (or its measured range), level (or the placement). `only`: a visit to one step. */
 export default function Onboarding({ settings, only = null, onDone }: {
   settings: Settings;
   only?: SetupVisit | null;
@@ -52,8 +72,6 @@ export default function Onboarding({ settings, only = null, onDone }: {
     }
   }
 
-  const total = flow.path === 'sing' ? 3 : 2;
-  const progress = step === 'welcome' ? 1 : step === 'level' || step === 'placement' ? total : 2;
   const nominal = rangeForVoices(voices);
   const middle = Math.round((nominal.low + nominal.high) / 2);
   const initialRange = range ?? { low: middle - 6, high: middle + 6 };
@@ -71,13 +89,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
             <ArrowLeftIcon />
           </button>
         ) : <span />}
-        {!only && (
-          <span className="flex items-center gap-2" role="img" aria-label={t('onboarding.progress', { n: progress, total })}>
-            {Array.from({ length: total }, (_, i) => i + 1).map((i) => (
-              <span key={i} className={'h-2 rounded-full transition-all ' + (i === progress ? 'w-6 bg-accent-strong' : 'w-2 ' + (i < progress ? 'bg-accent/60' : 'bg-line'))} />
-            ))}
-          </span>
-        )}
+        {!only && <Stepper step={stepNumber(step)} />}
         <button type="button" onClick={() => send({ type: 'skip' })}
           className="col-start-3 min-h-11 justify-self-end rounded-full px-3 text-[0.9375rem] font-bold text-muted hover:bg-surface-2 hover:text-ink">
           {t('onboarding.skip')}
@@ -85,24 +97,18 @@ export default function Onboarding({ settings, only = null, onDone }: {
       </div>
 
       {step === 'welcome' && (
-        <OnboardingPanel title={t('onboarding.welcome')} titleRef={titleRef}>
-          <div className="grid w-full max-w-sm grid-cols-1 gap-3 lg:max-w-none lg:grid-cols-2 lg:gap-4 short-landscape:max-w-none short-landscape:grid-cols-2">
-            {([['listen', 'start.goal.choose'], ['sing', 'start.goal.sing']] as const).map(([path, goal]) => (
-              <button key={path} type="button" onClick={() => send({ type: path })}
-                className={`flex min-h-21 items-center gap-3.5 rounded-button px-4.5 py-3.5 text-left ${goCard}`}>
-                <span className="grid size-11.5 shrink-0 place-items-center rounded-chip bg-surface-2 text-2xl text-accent-text">{path === 'sing' ? <MicIcon /> : <HeadphonesIcon />}</span>
-                <span>
-                  <span className="block text-[1.1875rem] leading-tight font-extrabold">{t(`onboarding.${path}`)}</span>
-                  <span className="mt-0.5 block text-sm leading-snug text-muted">{t(goal)}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+        <OnboardingPanel title={t('onboarding.welcome')} titleRef={titleRef} describedBy="onboarding-step">
+          {/* On large screens the header keeps the logo. */}
+          <img src={logoSrc(settings.palette)} alt="" className="-order-1 size-24 rounded-card short-landscape:size-16 lg:hidden" />
+          <p className="-mt-3 max-w-xs text-lg short-portrait:-mt-1 short-landscape:mt-0 leading-snug text-balance text-muted">{t('onboarding.about')}</p>
+          <button type="button" onClick={() => send({ type: 'next' })} className={`${mainButtonClass} w-full max-w-xs short-landscape:w-56`}>
+            {t('onboarding.next')}
+          </button>
         </OnboardingPanel>
       )}
 
       {step === 'voice' && (
-        <OnboardingPanel title={t('onboarding.voice')} titleRef={titleRef}>
+        <OnboardingPanel title={t('onboarding.voice')} titleRef={titleRef} describedBy={only ? undefined : 'onboarding-step'}>
           <div role="group" aria-label={t('start.voice')} className="grid w-full grid-cols-2 gap-3 lg:grid-cols-4 short-landscape:grid-cols-4 short-landscape:gap-2">
             {VOICES.map((voice) => {
               const active = !useRange && voices.includes(voice);
@@ -153,7 +159,7 @@ export default function Onboarding({ settings, only = null, onDone }: {
       )}
 
       {step === 'level' && (
-        <OnboardingPanel title={t('onboarding.level')} titleRef={titleRef}>
+        <OnboardingPanel title={t('onboarding.level')} titleRef={titleRef} describedBy="onboarding-step">
           <div className="grid w-full max-w-sm grid-cols-1 gap-3 lg:max-w-none lg:grid-cols-3 short-landscape:max-w-none short-landscape:grid-cols-3">
             {EXPERIENCES.map((experience) => (
               <button key={experience} type="button" onClick={() => send({ type: 'setLevel', experience })}

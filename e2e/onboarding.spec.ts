@@ -1,22 +1,28 @@
 import { midiToFrequency } from '../src/shared/audio/midi';
 import { levelsForExperience } from '../src/core/intervals/logic/levels';
 import { noteName } from '../src/core/i18n/format';
+import { createT } from '../src/core/i18n/translations';
+import { SETUP_STEPS } from '../src/features/onboarding/app/onboardingFlow';
 import { voicesForRange, VOICES, type Voice } from '../src/core/music/logic/voices';
 import { FUNCTIONAL_KEY } from '../src/test/functional';
 import { ADAPTIVE_KEY, STATS_KEY, STORAGE_KEY } from '../src/core/storage/storage';
 import { test, expect, type Page } from './fixtures';
-import { bringToForeground, en, sendToBackground, setUpSinging, SING_MS, t } from './helpers';
+import { bringToForeground, en, expectNoHorizontalOverflow, openVoiceStep, sendToBackground, SING_MS, t, waitForAppFont } from './helpers';
 import { home } from './pages/home';
 
 const voiceCard = (page: Page, v: Voice) =>
   page.getByRole('checkbox', { name: new RegExp(`^${en[`voice.${v}.name`]}`) });
 
 test.describe('onboarding', () => {
-  test('first run: voice and level, then home; settings persist across a reload', async ({ page, seed }) => {
+  test('first run: welcome, voice and level, then home; settings persist across a reload', async ({ page, seed }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
-    await setUpSinging(page);
-    await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
+    const step = (n: number) => page.getByText(t('onboarding.progress', { n, total: SETUP_STEPS }), { exact: true });
+    await expect(page.getByRole('heading', { name: en['onboarding.welcome'] })).toBeVisible();
+    await expect(step(1)).toBeVisible();
+    await openVoiceStep(page);
+    await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeFocused();
+    await expect(step(2)).toBeVisible();
     await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(home(page).headerButton(en['stats.open'])).toBeHidden();
 
@@ -26,6 +32,7 @@ test.describe('onboarding', () => {
     await expect(voiceCard(page, 'S')).toHaveAttribute('aria-checked', 'false');
     await page.getByRole('button', { name: en['onboarding.next'] }).click();
     await expect(page.getByRole('heading', { name: en['onboarding.level'] })).toBeFocused();
+    await expect(step(3)).toBeVisible();
     await page.getByRole('button', { name: en['experience.advanced'] }).click();
 
     const h = home(page);
@@ -36,13 +43,48 @@ test.describe('onboarding', () => {
     await expect(h.tab(en['pager.train'])).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('heading', { name: en['onboarding.welcome'] })).toHaveCount(0);
     const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null'), STORAGE_KEY);
-    expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], ...levelsForExperience('advanced') });
+    expect(stored.settings).toMatchObject({ onboarded: true, voices: ['A'], voiceSet: true, practice: 'choose', ...levelsForExperience('advanced') });
   });
+
+  test('Skip at the welcome leaves the voice for the first Start in Sing', async ({ page, seed }) => {
+    await seed({ settings: { onboarded: false, voiceSet: false } });
+    await page.goto('/');
+    await page.getByRole('button', { name: en['onboarding.skip'] }).click();
+    const h = home(page);
+    await h.practice('practice.sing').locator('..').click();
+    await h.startButton.click();
+    await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeFocused();
+    await expect(page.getByText(t('onboarding.progress', { n: 2, total: SETUP_STEPS }))).toHaveCount(0);
+  });
+
+  for (const language of ['en', 'de'] as const) {
+    test(`${language}: every step fits a 320 px phone`, async ({ page, seed }) => {
+      const tl = createT(language);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await seed({ settings: { onboarded: false, language, measuredRange: { low: 52, high: 70 } } });
+      await page.goto('/');
+      await waitForAppFont(page);
+      const next = page.getByRole('button', { name: tl('onboarding.next'), exact: true });
+      for (let n = 1; n <= SETUP_STEPS; n++) {
+        const step = page.getByText(tl('onboarding.progress', { n, total: SETUP_STEPS }), { exact: true });
+        await expect(step).toBeVisible();
+        const skip = page.getByRole('button', { name: tl('onboarding.skip'), exact: true });
+        await expect(skip).toBeInViewport({ ratio: 1 });
+        const [stepBox, skipBox] = await Promise.all([step.boundingBox(), skip.boundingBox()]);
+        expect(stepBox && skipBox && stepBox.x + stepBox.width <= skipBox.x, 'the step runs into Skip').toBe(true);
+        await expectNoHorizontalOverflow(page);
+        if (n === SETUP_STEPS) break;
+        await expect(next).toBeInViewport({ ratio: 1 });
+        await next.click();
+      }
+      await expect(page.getByRole('button', { name: tl('placement.start') })).toBeInViewport({ ratio: 1 });
+    });
+  }
 
   test('range check: Measure restarts capture after returning to the foreground', async ({ page, seed, voice }) => {
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
-    await setUpSinging(page);
+    await openVoiceStep(page);
     const measure = page.getByRole('button', { name: en['onboarding.measure'] });
     const low = page.getByRole('heading', { name: en['onboarding.low'] });
     await measure.click();
@@ -70,7 +112,7 @@ test.describe('onboarding', () => {
     expect(expected.length).toBeGreaterThan(1);
     await seed({ settings: { onboarded: false } });
     await page.goto('/');
-    await setUpSinging(page);
+    await openVoiceStep(page);
     await page.getByRole('button', { name: en['onboarding.measure'] }).click();
     await expect(page.getByRole('heading', { name: en['onboarding.low'] })).toBeVisible();
 
@@ -111,7 +153,7 @@ test('placement in short landscape keeps both parts in view and leaves history u
   await page.setViewportSize({ width: 667, height: 375 });
   await seed({ settings: { onboarded: false, measuredRange: { low: 52, high: 70 }, autoPlay: false, tolerance: 15 } });
   await page.goto('/');
-  await setUpSinging(page);
+  await openVoiceStep(page);
   await expect(page.getByRole('checkbox', { name: new RegExp(en['voice.mine']) })).toBeInViewport({ ratio: 1 });
   const next = page.getByRole('button', { name: en['onboarding.next'] });
   await expect(next).toBeInViewport({ ratio: 1 });
@@ -160,7 +202,7 @@ test('placement in short landscape keeps both parts in view and leaves history u
 test('denied measurement offers Choose a voice and hand entry', async ({ page, seed, voice }) => {
   await seed({ settings: { onboarded: false } });
   await page.goto('/');
-  await setUpSinging(page);
+  await openVoiceStep(page);
   await voice.deny();
   await page.getByRole('button', { name: en['onboarding.measure'] }).click();
   await expect(page.getByRole('alert')).toHaveText(en['sing.micDenied']);
@@ -176,7 +218,7 @@ test('denied measurement offers Choose a voice and hand entry', async ({ page, s
 test('the voice choices fit and the range check has reachable controls @layout', async ({ page, seed }) => {
   await seed({ settings: { onboarded: false } });
   await page.goto('/');
-  await setUpSinging(page);
+  await openVoiceStep(page);
   await expect(page.getByRole('heading', { name: en['onboarding.voice'] })).toBeVisible();
   for (const voice of VOICES) {
     const box = await voiceCard(page, voice).boundingBox();

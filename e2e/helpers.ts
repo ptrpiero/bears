@@ -43,9 +43,9 @@ export async function expectNotCovered(locator: Locator): Promise<void> {
   expect(onTop, 'covered by another element').toBe(true);
 }
 
-/** Answers the first step of a first run with "Set up singing": the voice step opens. */
-export async function setUpSinging(page: Page): Promise<void> {
-  await page.getByRole('button', { name: en['onboarding.sing'] }).click();
+/** Passes the welcome of the setup: the voice step opens. */
+export async function openVoiceStep(page: Page): Promise<void> {
+  await page.getByRole('button', { name: en['onboarding.next'] }).click();
 }
 
 /** Escapes a string for use inside a RegExp. */

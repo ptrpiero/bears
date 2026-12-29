@@ -1,5 +1,7 @@
+import type { Locator } from '@playwright/test';
 import { createT, type Language } from '../src/core/i18n/translations';
 import { SESSION_LENGTHS } from '../src/core/settings/logic/settings';
+import { SETUP_STEPS } from '../src/features/onboarding/app/onboardingFlow';
 import { test, expect } from './fixtures';
 import { expectNoHorizontalOverflow, waitForAppFont } from './helpers';
 
@@ -30,5 +32,29 @@ for (const language of ['en', 'it', 'de'] as Language[]) {
     const position = page.getByRole('img', { name: tl('placement.ear.progress', { n: 1, total: 10 }) });
     await expect(position.getByText(tl('exercise.position', { n: 1, total: 10 }))).toBeVisible();
     await expectNoHorizontalOverflow(page);
+  });
+
+  test(`${language}: with larger text the setup keeps its step, Back, Skip and Next on the screen`, async ({ page, seed }) => {
+    const tl = createT(language);
+    await seed({ settings: { language, onboarded: false } });
+    await page.goto('/');
+    await waitForAppFont(page);
+    const button = (key: 'onboarding.next' | 'onboarding.back' | 'onboarding.skip') => page.getByRole('button', { name: tl(key), exact: true });
+    const inside = async (locator: Locator) => {
+      const box = await locator.boundingBox();
+      expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true);
+    };
+    for (let n = 1; n <= SETUP_STEPS; n++) {
+      const step = page.getByText(tl('onboarding.progress', { n, total: SETUP_STEPS }), { exact: true });
+      await expect(step).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      await inside(step);
+      await inside(button('onboarding.skip'));
+      if (n > 1) await inside(button('onboarding.back'));
+      if (n < SETUP_STEPS) {
+        await inside(button('onboarding.next'));
+        await button('onboarding.next').click();
+      }
+    }
   });
 }
