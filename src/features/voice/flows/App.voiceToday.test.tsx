@@ -22,7 +22,7 @@ const STEPS = warmUpSteps(false);
 const DONE = en['voice.today.done'];
 const HOLD_TILE = `${HOLD} ${en['voice.hold.tile']}`;
 const SCALE_TILE = `${SCALE} ${en['voice.scale.tile']}`;
-const ARPEGGIO_TILE = `${ARPEGGIOS} ${t('voice.arpeggio.tile', { mode: en['functional.mode.major'], n: 1 })}`;
+const ARPEGGIO_TILE = `${ARPEGGIOS} ${t('voice.level.tile', { name: en['functional.mode.major'], n: 1 })}`;
 
 /** What the range chip says. */
 const RANGE_CHIP = new RegExp(en['voice.range'].split('{range}').map(escapeRegExp).join('.+'));

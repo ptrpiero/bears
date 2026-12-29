@@ -3,7 +3,10 @@ import type { NoteRange } from '../../../core/music/logic/voices';
 
 /** Semitones kept free at each end of the range. */
 const SAFE_MARGIN = 2;
-/** From the lowest note of an arpeggio or a scale to its highest (semitones): a narrow range gives up its margin before this. */
+/**
+ * The fifth that the warm-up moves in (semitones), also the narrowest range there is: a narrow one gives up its margin before
+ * this. The pattern of an exercise has a span of its own (`spanOf` in `pattern.ts`).
+ */
 export const PATTERN_SPAN = 7;
 /** The start note, in semitones above the lowest: low, and not the lowest. */
 const START_ABOVE_LOWEST = 4;

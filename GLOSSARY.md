@@ -18,7 +18,7 @@ _Avoid_: mode
 A note's place in a key, counted from the tonic, which is 1.
 
 **Mode**:
-Major or minor. Degrees, and the levels of Arpeggios in Voice.
+Major or minor. Degrees, and the arpeggios of Voice.
 
 **Direction**:
 How the two notes of an interval are heard: ascending, descending or harmonic (together), or mixed as a setting. Intervals only, where code also calls the setting `mode`.
@@ -94,8 +94,12 @@ In Voice, one thing to sing, such as Hold a note, Scale or Arpeggios: three turn
 _Avoid_: technique, round (Voice has none)
 
 **Pattern**:
-The notes a turn asks for one after the other in one breath, written as degrees from its 1: the scale is 1 2 3 4 5 4 3 2 1.
+The notes a turn asks for one after the other in one breath, written as degrees from its 1: the scale is 1 2 3 4 5 4 3 2 1. A degree can stand an octave above the others, as the 1 of an inversion does.
 _Avoid_: melody (that is for Degrees), phrase
+
+**Inversion**:
+An arpeggio whose lowest note is not its 1: the first inversion starts on the 3 (3 5 1 5 3), the second on the 5 (5 1 3 1 5). The 1, and in the second the 3 too, is sung an octave above.
+_Avoid_: position
 
 **Turn**:
 One note or one pattern of an exercise, first heard and then sung ("Arpeggio 1 of 3").

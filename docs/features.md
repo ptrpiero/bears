@@ -114,7 +114,11 @@ exercise in order (*Hold a note*, *Scale*, *Arpeggios*), then "All done for toda
   is sung without seeing the voice; once it lands, *Higher* gives three more turns.
   - *Scale* is 1‑2‑3‑4‑5‑4‑3‑2‑1, major, one note a beat ([`logic/scale.ts`](../src/features/voice/logic/scale.ts)). It has no
     levels.
-  - *Arpeggios* is 1‑3‑5‑3‑1, major and then minor ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)).
+  - *Arpeggios* has six levels ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)): 1‑3‑5‑3‑1 in major and in
+    minor, then the first inversion (3‑5‑1‑5‑3) and the second (5‑1‑3‑1‑5) in both. A level wider than the player's range is
+    not offered and cannot be chosen, and one that leaves no room around it is not offered; if the saved one no longer fits,
+    the highest lower one that does is sung meanwhile
+    ([`logic/levels.ts`](../src/features/voice/logic/levels.ts)).
 - **Growing.** After two *successful days* (two of three turns landed in a run) the next goal or level is offered, and *Stay
   here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)). The level of Arpeggios can also be chosen.
 - **Day.** Reaching an ending with the voice heard counts for the shared day streak.

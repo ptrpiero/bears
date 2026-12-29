@@ -91,6 +91,18 @@ describe('the plan of the warm-up', () => {
     expect(roots).toEqual([50, 50, 50, 50, 50]);
   });
 
+  /** Written out: the notes of the patterns of the exercises, which may be wider than a fifth, must not move these. */
+  it.each([
+    ['S', VOICE_RANGES.S, 64, [62, 77], 2], ['A', VOICE_RANGES.A, 59, [57, 72], 2], ['T', VOICE_RANGES.T, 52, [50, 65], 2], ['B', VOICE_RANGES.B, 44, [42, 60], 2],
+    ['a narrow range', { low: 40, high: 53 }, 44, [42, 51], 0], ['the narrowest', { low: 50, high: 57 }, 50, [50, 57], 0],
+  ] as [string, NoteRange, number, number[], number][])('asks %s for the same notes as ever', (_, range, start, whole, room) => {
+    const up = (n: number) => start + Math.min(n, room);
+    expect(sung(range, 'hum')).toEqual([[], [start], [start + 1], [start + 2], [start + 3]]);
+    expect(sung(range, 'scale')).toEqual([0, 1, 2, 1, 0].map((n) => [0, 2, 4, 5, 7, 5, 4, 2, 0].map((above) => up(n) + above)));
+    expect(glides(range, 'siren')).toEqual([[start, start + 7], [start, start + 7], whole]);
+    expect(glides(range, 'lips')[0]).toEqual([start, start + 7]);
+  });
+
   it('is heard before it is sung, with silence in between, and stays in the safe range whatever the range', () => {
     const ranges = [...VOICES.map((voice) => VOICE_RANGES[voice]), ...Array.from({ length: 30 }, (_, i) => ({ low: 40, high: 47 + i }))];
     for (const range of ranges) {

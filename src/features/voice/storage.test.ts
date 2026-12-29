@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StorageLike } from '../../core/storage/storage';
-import { answerRange, emptyVoiceData, hasProgress, practisedOn, resetProgress, type VoiceData } from './logic/data';
+import { answerRange, ARPEGGIO_LEVELS, emptyVoiceData, hasProgress, practisedOn, resetProgress, type VoiceData } from './logic/data';
 import { doneOn } from './logic/today';
 import { loadVoice, saveVoice, VOICE_KEY, VOICE_VERSION } from './storage';
 
@@ -72,6 +72,14 @@ describe('the Voice key', () => {
     expect(loadVoice(storage)).toEqual(data);
     expect(loadVoice(memory(stored({ rangeAnswered: true }))).arpeggio).toEqual({ current: 'major', successDays: [], stayedOn: null });
     expect(loadVoice(memory(stored({ arpeggio: { current: 'blues', successDays: ['2026-06-15'] } }))).arpeggio.current).toBe('major');
+  });
+
+  it('keeps every level there is, those of before in their place', () => {
+    expect(ARPEGGIO_LEVELS.slice(0, 2)).toEqual(['major', 'minor']);
+    for (const current of ARPEGGIO_LEVELS) {
+      const arpeggio = { current, successDays: ['2026-06-15'], stayedOn: '2026-06-14' };
+      expect(loadVoice(memory(stored({ arpeggio }))).arpeggio).toEqual(arpeggio);
+    }
   });
 
   it.each([57.5, '57', null, -1, 128])('reads the easy note %j as none chosen', (easyNote) => {

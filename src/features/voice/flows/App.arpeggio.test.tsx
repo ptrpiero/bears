@@ -59,14 +59,14 @@ describe('Arpeggios', () => {
   it('opens from its tile, which names the level', async () => {
     const user = await openArpeggios();
     expect(title()).toHaveFocus();
-    expect(button(t('voice.arpeggio.level', { n: 1, mode: en['functional.mode.major'] }))).toBeInTheDocument();
+    expect(button(t('voice.level.name', { n: 1, name: en['functional.mode.major'] }))).toBeInTheDocument();
     expect(screen.getByText(en['voice.pattern.task'])).toBeInTheDocument();
     rootShown(START);
     expect(within(picture()).getByText(noteName(START, 'en'))).toBeInTheDocument();
     expect(mic.starts).toBe(0);
     await user.click(button(en['app.homeLabel']));
     expect(tile()).toHaveFocus();
-    expect(tile()).toHaveAccessibleName(`${en['voice.arpeggio.title']} ${t('voice.arpeggio.tile', { mode: en['functional.mode.major'], n: 1 })}`);
+    expect(tile()).toHaveAccessibleName(`${en['voice.arpeggio.title']} ${t('voice.level.tile', { name: en['functional.mode.major'], n: 1 })}`);
   });
 
   it('plays the arpeggio and hears it back; the next is a semitone higher', async () => {
