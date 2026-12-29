@@ -14,10 +14,11 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import AnswerButtons from '../../../core/intervals/components/AnswerButtons';
 import { setHoldRing } from '../../../core/singing/components/holdRing';
-import { CheckIcon, HeadphonesIcon, MicIcon, PlayIcon, ReplayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { HeadphonesIcon, MicIcon, PlayIcon, SpeakerIcon } from '../../../core/ui/components/icons';
+import { CheckIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { ModeIcon } from '../../../core/intervals/components/ModeIcon';
 import { buttonClass, cardClass, mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
-import OnboardingPanel from './OnboardingPanel';
+import OnboardingPanel from '../../../core/ui/components/OnboardingPanel';
 import { RecordButton } from '../../../core/singing/components/RecordBar';
 
 type Levels = { level: LevelNumber; singLevel?: LevelNumber };

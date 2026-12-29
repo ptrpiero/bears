@@ -1,7 +1,7 @@
 /**
  * `localStorage` persistence: three keys (settings, statistics, adaptive scores), each with its own version and
- * migrations table, validated on load by the guards of the logic modules. The functional key lives in
- * `features/functional/storage.ts`, on the same `versionedStore`.
+ * migrations table, validated on load by the guards of the logic modules. The keys of Degrees and Voice live in
+ * `features/{functional,voice}/storage.ts`, on the same `versionedStore`.
  */
 import { emptyScores, sanitizeScores, type AdaptiveScores } from '../intervals/logic/adaptive';
 import { sanitizeSettings, type Settings } from '../settings/logic/settings';
@@ -72,13 +72,15 @@ export interface StoreSpec<T> {
   empty: () => T;
   /** The value for an unknown or future version (default: `empty()`). */
   onUnknownVersion?: (stored: Readonly<Record<string, unknown>>) => T;
+  /** Never write over data saved by a newer version of the app: `save` returns false instead. */
+  keepNewer?: boolean;
 }
 
 /**
  * Load and save for one versioned key. `load` never throws: missing or blocked storage, invalid JSON
  * and anything but an object give `empty()`; a known version is migrated and sanitized. `save`
- * returns false when the storage is missing, full or blocked: the caller reports it to
- * `useSaveNotice().checkSaved`, which shows `SaveNotice`.
+ * returns false when the storage is missing, full or blocked (or `keepNewer` holds it back): the caller
+ * reports it to `useSaveNotice().checkSaved`, which shows `SaveNotice`.
  */
 export function versionedStore<T>(spec: StoreSpec<T>): {
   load: (storage?: StorageLike | null) => T;
@@ -86,6 +88,13 @@ export function versionedStore<T>(spec: StoreSpec<T>): {
 } {
   const { key, version, migrations, read, write, sanitize, empty } = spec;
   const onUnknownVersion = spec.onUnknownVersion ?? (() => empty());
+  const holdsNewer = (storage: StorageLike): boolean => {
+    try {
+      return Number(JSON.parse(storage.getItem(key) ?? '{}')?.version) > version;
+    } catch {
+      return false;
+    }
+  };
   return {
     load(storage = defaultStorage()) {
       if (!storage) return empty();
@@ -101,7 +110,7 @@ export function versionedStore<T>(spec: StoreSpec<T>): {
       }
     },
     save(value, storage = defaultStorage()) {
-      if (!storage) return false;
+      if (!storage || (spec.keepNewer && holdsNewer(storage))) return false;
       try {
         storage.setItem(key, JSON.stringify({ version, ...write(value) }));
         return true;

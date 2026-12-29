@@ -19,7 +19,7 @@
  * of the one chain (1 to 8), as listening does; there is no level-down offer in Sing.
  */
 import { MAX_POINTS } from '../../../core/singing/logic/points';
-import type { DegreeId } from './degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { degreeOfMidi } from './keys';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, isFunctionalLevel, type FunctionalLevel } from './levels';
 import { currentStint } from './mastery';

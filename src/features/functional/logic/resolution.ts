@@ -10,7 +10,7 @@
  * (musicologist §4.1: first a half step in the tendency direction, then the shortest diatonic way home): ♯4 – 5 – 1,
  * ♭7 – 1', ♭3 – 2 – 1, ♭6 – 5 – 1, ♭2 – 1.
  */
-import { DEGREE_SEMITONES, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
 
 /** The degrees of each path, from the question's degree to the tonic, per mode. */
 export const RESOLUTION_PATHS: Readonly<Partial<Record<Mode, Readonly<Partial<Record<DegreeId, readonly DegreeId[]>>>>>> = {

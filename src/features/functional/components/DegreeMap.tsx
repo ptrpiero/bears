@@ -1,6 +1,7 @@
-import { hasAltered, type DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
+import { hasAltered } from '../logic/degrees';
 import { SLOTS, stairStyle } from './degreeSlots';
-import { useDegreeSymbol } from './useDegreeName';
+import { useDegreeSymbol } from '../../../core/music/components/useDegreeName';
 
 /**
  * The sing exercise's picture of the key: the staircase of `DegreeRow` (the same places, the altered degrees floating

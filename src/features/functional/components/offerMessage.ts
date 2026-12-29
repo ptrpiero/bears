@@ -1,5 +1,5 @@
 import type { TFunction } from '../../../core/i18n';
-import type { Mode } from '../logic/degrees';
+import type { Mode } from '../../../core/music/logic/degrees';
 import { FUNCTIONAL_LEVELS, isFunctionalLevel } from '../logic/levels';
 
 /** The words of a level offer. One that changes the mode names it ("ready for minor level 5"), so the switch from major to minor is never silent. */

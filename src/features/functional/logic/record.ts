@@ -26,7 +26,8 @@
 import { dayKey } from '../../../shared/logic/days';
 import { adaptiveOf, appendRecent, isFunctionalLevelNumber, type FunctionalData } from './data';
 import { isAdaptiveKind, updateAdaptive } from './adaptive';
-import { positionOf, type DegreeId, type Position } from './degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
+import { positionOf, type Position } from './degrees';
 import { isCorrect, melodyResults } from './evaluate';
 import type { FunctionalQuestion } from './question';
 import { isRight, recordInHistory, recordInRounds, type Answer } from './stats';

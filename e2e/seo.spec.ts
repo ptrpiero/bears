@@ -110,6 +110,15 @@ test.describe('search engines and link previews @engines', () => {
     }
   });
 
+  test('every page presents Voice by the names the app gives it, and says that it uses the microphone', () => {
+    for (const id of ids) {
+      const words = DICTIONARIES[id];
+      const [, about] = pages[id].sections.voice;
+      for (const key of ['voice.warmUp', 'voice.hold.title', 'voice.arpeggio.title'] as const) expect(about.toLowerCase(), id).toContain(words[key].toLowerCase());
+      expect(pages[id].faq.microphone[1], id).toContain(words['pager.voice']);
+    }
+  });
+
   for (const id of ids) {
     const copy = pages[id];
     test(`${id}: both calls to action guide Auto for one visit`, async ({ page, seed }) => {

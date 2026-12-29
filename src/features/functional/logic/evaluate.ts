@@ -3,7 +3,7 @@
  * Degree identity is octave-folded: one `1` answer covers the tonic at `T` and at `T+12`, one `5` both positions.
  * A melody (#142) is right only when every note is (musicologist §1.4); `melodyResults` judges each note.
  */
-import type { DegreeId } from './degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import type { FunctionalQuestion, MelodyQuestion } from './question';
 
 export function isCorrect(question: Pick<FunctionalQuestion, 'degree'>, answer: DegreeId): boolean {

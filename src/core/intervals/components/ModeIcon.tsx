@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 import type { Direction, Mode } from '../logic/modes';
-import { ArrowDownIcon, ArrowUpIcon, ShuffleIcon, StackIcon } from '../../ui/components/icons';
+import { ArrowDownIcon, ArrowUpIcon, ShuffleIcon, StackIcon } from '../../ui/components/viewIcons';
 
 const ICONS = {
   ascending: ArrowUpIcon,

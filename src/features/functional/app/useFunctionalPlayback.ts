@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { playSchedule, stopAll } from '../../../core/audio/engine';
 import { cadenceTimbre, noteRelease } from '../../../core/audio/envelope';
 import type { Settings } from '../../../core/settings/logic/settings';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import type { FunctionalQuestion } from '../logic/question';
 import {
   cadenceTimeline,

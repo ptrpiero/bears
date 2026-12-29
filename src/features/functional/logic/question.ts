@@ -50,7 +50,7 @@
  */
 import { chordBass, closeVoicings, INVERTIBLE_ROOTS } from './chords';
 import { fittingCadences, LOWEST_BASS_OFFSET, pickCadence, type CadenceId, type CadencePosition } from './cadences';
-import type { DegreeId, Mode } from './degrees';
+import type { DegreeId, Mode } from '../../../core/music/logic/degrees';
 import { degreeOfMidi, pickTonic, pickTonicAnyOctave, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import {
   CHORD_LEVELS,

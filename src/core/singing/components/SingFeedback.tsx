@@ -4,7 +4,8 @@ import { formatSignedCents } from '../../i18n/format';
 import { gaugePosition, GAUGE_TOLERANCES, GUIDE_RANGE_CENTS } from '../logic/attempt';
 import { MAX_POINTS } from '../logic/points';
 import { HOLD_RING_LENGTH } from './holdRing';
-import { MicIcon, StarIcon } from '../../ui/components/icons';
+import { MicIcon } from '../../ui/components/icons';
+import { StarIcon } from '../../ui/components/viewIcons';
 
 /**
  * Stars of the round: before it is won those still available (outline), then those earned

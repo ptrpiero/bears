@@ -22,7 +22,7 @@
  *
  * `adaptiveFromRecent` starts the data from the recent log when none is stored (each answer replayed at its day, decayed to now). `sanitizeAdaptive` validates it field by field.
  */
-import { CHROMATIC_DEGREES, isDegreeId, isMode, type DegreeId, type Mode } from './degrees';
+import { CHROMATIC_DEGREES, isDegreeId, isMode, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
 import { pick, type Rng } from './random';
 
 /** Weight of the latest result in the moving averages. */

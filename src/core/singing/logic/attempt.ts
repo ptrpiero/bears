@@ -44,7 +44,7 @@ export function frequencyToSample(time: number, frequency: number | null): Sampl
   return { time, midi: frequency === null ? null : frequencyToMidi(frequency) };
 }
 
-function median(values: readonly number[]): number {
+export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;

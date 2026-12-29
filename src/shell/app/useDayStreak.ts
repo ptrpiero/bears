@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { dayKey, keyToDate, msUntilNextDay, streakFromDays } from '../../shared/logic/days';
 
 export interface DayStreak {
+  /** The local day (`YYYY-MM-DD`), kept up to date while the app stays open. */
+  today: string;
   /** Consecutive practice days up to today (0 = none). */
   dayStreak: number;
   /** The streak grew while the app was open and the flame has not popped for it yet. */
@@ -55,5 +57,5 @@ export function useDayStreak(days: ReadonlySet<string>): DayStreak {
 
   const markDay = useCallback((date: Date) => setToday(dayKey(date)), []);
   const flamePopped = useCallback(() => setStreakGrew(false), []);
-  return { dayStreak, streakGrew, flamePopped, markDay };
+  return { today, dayStreak, streakGrew, flamePopped, markDay };
 }

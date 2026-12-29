@@ -1,9 +1,10 @@
 import { LOCALE_METADATA } from '../localeMetadata';
-import type { Locale } from '../types';
+import type { StartupLocale } from '../types';
 
 /**
  * English: the default language (and the fallback for every unsupported browser language). Its
- * dictionary is the reference: its keys define `TranslationKey` for every other language.
+ * dictionary is the reference: its keys define `TranslationKey` for every other language. It is in the
+ * startup bundle, so the strings of some lazy views are apart, in `en.<views>.ts` (see `../CLAUDE.md`).
  */
 export const dictionary = {
   'app.title': 'Bears – Ear training for intervals, scale degrees and singing',
@@ -37,7 +38,7 @@ export const dictionary = {
   'level.gap.accuracy': 'a few more right answers',
   'start.practice': 'Mode',
   'start.level': 'Level',
-  'start.voice': 'Voice',
+  'start.voice': 'Voice type',
   'start.direction': 'Direction',
   'start.direction.ascending': 'Up',
   'start.direction.descending': 'Down',
@@ -65,6 +66,7 @@ export const dictionary = {
   'functional.kind.chord': 'Chords',
   'pager.piano': 'Piano',
   'pager.train': 'Training',
+  'pager.voice': 'Voice',
   'pager.intervals': 'Intervals',
   'pager.tuner': 'Tuner',
 
@@ -193,47 +195,10 @@ export const dictionary = {
   'level.n': 'Level {n}',
   'level.custom': 'Custom',
 
-  'settings.title': 'Settings',
-  'settings.look': 'Look',
-  'settings.close': 'Close settings',
   'app.dayStreak.one': '{n}-day streak',
   'app.dayStreak.other': '{n}-day streak',
 
   'stats.open': 'Stats',
-  'stats.title': 'Statistics',
-  'stats.close': 'Close statistics',
-  'stats.bestDay': 'Most in a day',
-  'stats.answers': 'Questions',
-  'stats.accuracy': 'Accuracy',
-  'stats.month': 'Last 30 days',
-  'stats.correct.choose.one': '{n} correct',
-  'stats.correct.choose.other': '{n} correct',
-  'stats.correct.sing.one': '{n} star',
-  'stats.correct.sing.other': '{n} stars',
-  'stats.score': 'Score',
-  'stats.total': 'Total',
-  'stats.today': 'Today',
-  'stats.day': 'Day',
-  'stats.direction.all': 'All',
-  'stats.byInterval': 'By interval',
-  'stats.confused': 'Mixed up with {name}',
-  'stats.mixedUp': 'Mixed up most',
-  'stats.with': 'with',
-  'stats.of': '{correct} of {n}',
-  'stats.sameLevel': '{level}, first answers',
-  'stats.before': 'Previous {n}',
-  'stats.latest': 'Latest {n}',
-  'stats.local': 'Saved only in this browser.',
-  'stats.trend.flat': 'You tend to go flat',
-  'stats.trend.sharp': 'You tend to go sharp',
-  'stats.intervalValue': '{name}: {correct} of {n}',
-  'stats.intervalValue.sing': '{name}: {points} of {max} stars',
-  'stats.section': 'Section',
-  'stats.section.intervals': 'Intervals',
-  'stats.section.degrees': 'In key',
-  'stats.byDegree': 'By degree',
-  'stats.degreeValue': '{degree}: {correct} of {n}',
-  'stats.degreeValue.sing': '{degree}: {points} of {max} stars',
   'functional.degree': 'Degree {degree}',
   'functional.degree.flat': 'Degree flat {n}',
   'functional.degree.sharp': 'Degree sharp {n}',
@@ -243,7 +208,6 @@ export const dictionary = {
   'functional.mode.minor': 'Minor',
   'functional.levelBadge': '{mode} · {level}',
   'functional.levelHint': '{degrees} · {word}',
-  'stats.byDegreeMode': 'By degree · {mode}',
   'functional.level.wide': 'Wide',
   'functional.question': 'Which note of the key?',
   'functional.cadence': 'Hear the key',
@@ -297,57 +261,19 @@ export const dictionary = {
   'functional.chord.inverted': '{chord}, first inversion',
   'functional.chords.n': 'Chords {n}',
   'functional.chords.inversions': 'Inversions',
-  'stats.byChord': 'By chord',
-  'stats.melodyNotes': 'Melody notes',
-  'stats.byChordMode': 'By chord · {mode}',
   'functional.sing': 'Sing degree {degree}',
   'functional.sung': 'You sang {degree}.',
   'functional.drone': 'Tonic drone',
   'functional.droneShort': 'Tonic',
-  'stats.empty': 'Nothing here yet',
   'stats.reset': 'Reset statistics',
-  'stats.resetConfirm': 'Reset all statistics?',
-  'stats.resetCancel': 'Cancel',
-  'stats.resetAccept': 'Reset',
   'intervals.min': 'At least {n} intervals.',
   'intervals.title': 'Included intervals ({n})',
-  'settings.practice': 'Practice',
-  'settings.sound': 'Sound',
-  'settings.volume': 'Volume',
-  'settings.duration': 'Note length',
-  'settings.durationValue': '{value} s',
-  'settings.durationText': '{value} seconds',
-  'settings.timbre': 'Timbre',
-  'settings.testSound': 'Test sound',
   'themes.mode': 'Theme',
   'themes.colours': 'Colour',
   'palette.sky': 'Sky',
   'palette.lime': 'Kiwi',
   'palette.lemon': 'Lemonade',
   'palette.pink': 'Bubblegum',
-  'settings.install': 'Install app',
-  'settings.noteNames': 'Sharps and flats',
-  'settings.noteNamesHelp': 'C♯ and D♭ name the same pitch. Standard uses the usual spelling for each note.',
-  'settings.accidentalsAuto': 'Standard',
-  'settings.sharps': '♯ Sharps',
-  'settings.flats': '♭ Flats',
-  'settings.language': 'Language',
-  'settings.setup': 'Run setup again',
-  'privacy.open': 'Privacy',
-  'privacy.title': 'Privacy',
-  'privacy.close': 'Close privacy',
-  'privacy.none':
-    'No account, no cookies, no cross-site tracking.',
-  'privacy.storage':
-    'Settings, statistics and progress are saved only in this browser. “{reset}” clears statistics and progress; clearing the site’s data in the browser clears everything.',
-  'privacy.mic':
-    'Microphone audio is analysed on this device and is never saved or sent.',
-  'privacy.hosting':
-    'The hosting (Vercel) sees IP addresses and access logs, like any web server.',
-  'privacy.analytics':
-    'Vercel Web Analytics and Speed Insights count visits and measure loading speed. The data is anonymous (page, referring site, country, browser, system, device type, loading times), with no cookies and nothing that identifies you.',
-  'privacy.source':
-    'The source code is public:',
 
   'timbre.sine': 'Sine',
   'timbre.triangle': 'Triangle',
@@ -360,25 +286,7 @@ export const dictionary = {
   'practice.choose': 'Listen',
   'practice.sing': 'Sing',
   'settings.voiceRange': '{low}–{high}',
-  'settings.measure': 'Measure again',
-  'settings.singing': 'Singing',
-  'settings.tolerance': 'Singing tolerance',
-  'settings.toleranceAuto': 'By level',
-  'settings.toleranceManual': 'Manual',
-  'settings.toleranceHelp': 'Allowed pitch difference in cents. Automatic mode follows the singing level in Intervals and uses {n} cents in Custom and In key.',
   'settings.toleranceValue': '±{n} cents',
-  'settings.autoPlay': 'Play the question',
-  'settings.autoPlayOn': 'Right away',
-  'settings.autoPlayOff': 'On tap',
-  'settings.names': 'Interval names',
-  'settings.namesShort': 'Short',
-  'settings.namesFull': 'Full',
-  'settings.melodyCheck': 'Melody answer',
-  'settings.melodyCheckOff': 'Last note submits',
-  'settings.melodyCheckOn': 'Check button',
-  'settings.guide': 'Feedback',
-  'settings.guideOn': 'Guided',
-  'settings.guideOff': 'Unguided',
 
   'voice.S': 'S',
   'voice.A': 'A',
@@ -482,6 +390,6 @@ export const dictionary = {
   'interval.P12.short': 'P12',
 };
 
-const en: Locale<'en'> = { ...LOCALE_METADATA.en, dictionary };
+const en: StartupLocale = { ...LOCALE_METADATA.en, dictionary };
 
 export default en;

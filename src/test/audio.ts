@@ -13,6 +13,7 @@ export const FAKE_DURATION = 0.01;
 export const engine = {
   isAudioSupported: vi.fn<typeof Engine.isAudioSupported>(() => true),
   unlockAudio: vi.fn<typeof Engine.unlockAudio>(async () => true),
+  onPlaybackLost: vi.fn<typeof Engine.onPlaybackLost>(() => () => undefined),
   stopAll: vi.fn<typeof Engine.stopAll>(),
   playNote: vi.fn<typeof Engine.playNote>(async () => ({ total: FAKE_DURATION, startsInMs: 0 })),
   playInterval: vi.fn<typeof Engine.playInterval>(async () => ({ total: FAKE_DURATION, startsInMs: 0 })),

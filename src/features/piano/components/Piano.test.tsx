@@ -81,7 +81,7 @@ describe('piano', () => {
     const scroller = homePage(en['pager.piano']).parentElement!;
     Object.defineProperty(scroller, 'clientWidth', { configurable: true, value: 100 });
     act(() => {
-      scroller.scrollLeft = 200;
+      scroller.scrollLeft = 300;
       fireEvent.scroll(scroller);
     });
 

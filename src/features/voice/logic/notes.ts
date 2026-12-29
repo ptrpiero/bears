@@ -1,0 +1,48 @@
+/** The notes Voice asks for, out of the player's range: never at its ends, where a voice strains. */
+import type { NoteRange } from '../../../core/music/logic/voices';
+
+/** Semitones kept free at each end of the range. */
+const SAFE_MARGIN = 2;
+/** The widest pattern, an arpeggio or a scale (semitones): a narrow range gives up its margin before this. */
+export const PATTERN_SPAN = 7;
+/** The start note, in semitones above the lowest: low, and not the lowest. */
+const START_ABOVE_LOWEST = 4;
+/** Hold's note, in semitones above the lowest. */
+const HOLD_ABOVE_LOWEST = 9;
+
+/** Where a view or a choice starts from while the player's voice is not known. */
+export const MIDDLE_C = 60;
+/** Where setting the range by hand starts when nothing is chosen yet. */
+export const BLANK_RANGE: NoteRange = { low: MIDDLE_C - 6, high: MIDDLE_C + 6 };
+
+/** A note to hear and to sing: when it begins and how long it is held (s, from the start of the sound it belongs to). */
+export interface TimedNote {
+  midi: number;
+  at: number;
+  duration: number;
+}
+
+export function safeRange({ low, high }: NoteRange): NoteRange {
+  const margin = Math.max(0, Math.min(SAFE_MARGIN, Math.floor((high - low - PATTERN_SPAN) / 2)));
+  return { low: low + margin, high: high - margin };
+}
+
+/** One easy note, never above the middle of the range. */
+export function holdNote({ low, high }: NoteRange): number {
+  return low + Math.min(HOLD_ABOVE_LOWEST, Math.floor((high - low) / 2));
+}
+
+/** Hold's note: the one the player chose, brought back inside when the range has changed since, or the usual one. */
+export function easyNote(range: NoteRange, chosen: number | null): number {
+  if (chosen === null) return holdNote(range);
+  const { low, high } = safeRange(range);
+  return Math.min(high, Math.max(low, chosen));
+}
+
+/**
+ * The 1 of an arpeggio that has climbed `climbed` semitones from the start note. It stops where the pattern reaches the top
+ * of the safe range; a narrow range lowers the start note until the pattern fits.
+ */
+export function arpeggioRoot(range: NoteRange, climbed: number): number {
+  return Math.min(range.low + START_ABOVE_LOWEST + climbed, safeRange(range).high - PATTERN_SPAN);
+}

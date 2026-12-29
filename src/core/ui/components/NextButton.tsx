@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { useI18n } from '../../i18n';
 import { firstClick } from './firstClick';
-import { ArrowRightIcon } from './icons';
+import { ArrowRightIcon } from './viewIcons';
 import { mainButtonClass } from './styles';
 
 /** The main action once a question is answered, the same in every exercise: full width, under the thumb. */

@@ -14,7 +14,7 @@ import {
   type CustomSet,
   type FunctionalData,
 } from '../logic/data';
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import { isRoundRight, recordRound as recordRoundIn, type RoundOutcome } from '../logic/record';
 import type { SungResult } from '../logic/sung';
 import { loadFunctional, saveFunctional } from '../storage';

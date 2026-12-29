@@ -21,7 +21,7 @@
  *
  * Pure; time and randomness are injected elsewhere. Not checked by ear.
  */
-import { DEGREE_SEMITONES, degreeAccidental, type DegreeId, type Mode } from './degrees';
+import { DEGREE_SEMITONES, degreeAccidental, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
 
 export type ChordQuality = 'major' | 'minor' | 'diminished';
 

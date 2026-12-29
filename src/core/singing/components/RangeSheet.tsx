@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useI18n } from '../../../core/i18n';
-import { FIRST_KEY, LAST_KEY } from '../../../core/music/logic/piano';
-import { MIN_MEASURED_SPAN, type NoteRange } from '../../../core/music/logic/voices';
-import { SpeakerIcon } from '../../../core/ui/components/icons';
-import Modal from '../../../core/ui/components/Modal';
-import { mainButtonClass, quietButtonClass } from '../../../core/ui/components/styles';
-import NoteText from './NoteText';
+import { useI18n } from '../../i18n';
+import { FIRST_KEY, LAST_KEY } from '../../music/logic/piano';
+import { MIN_MEASURED_SPAN, type NoteRange } from '../../music/logic/voices';
+import { SpeakerIcon } from '../../ui/components/icons';
+import Modal from '../../ui/components/Modal';
+import { mainButtonClass, quietButtonClass } from '../../ui/components/styles';
+import NoteText from '../../music/components/NoteText';
 
 /** The range by hand: each change sounds the new note, so a range can be chosen by ear. */
 export default function RangeSheet({ initial, onPreview, onDone, onClose }: {

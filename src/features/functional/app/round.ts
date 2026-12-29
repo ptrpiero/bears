@@ -1,4 +1,4 @@
-import type { DegreeId } from '../logic/degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
 import type { FunctionalQuestion } from '../logic/question';
 
 /**

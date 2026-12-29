@@ -5,7 +5,7 @@
  *
  * Visible text only: screen readers get the spoken names of `useDegreeName`. Shortcuts stay `1`–`7` everywhere.
  */
-import { localeOf, type Language } from '../../../core/i18n/translations';
+import { localeOf, type Language } from '../../i18n/translations';
 import { degreeAccidental, degreeSymbol, type DegreeId, type Mode } from './degrees';
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;

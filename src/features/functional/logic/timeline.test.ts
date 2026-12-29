@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CADENCE_IDS, CADENCE_POSITIONS, voiceCadence } from './cadences';
-import { DIATONIC_DEGREES } from './degrees';
+import { DIATONIC_DEGREES } from '../../../core/music/logic/degrees';
 import { TONIC_MIN, TONICS } from './keys';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS, registerPositions } from './levels';
 import { resolutionDegrees } from './resolution';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appendRecent, emptyFunctionalData, type RecentAnswer } from './data';
-import type { DegreeId, Position } from './degrees';
+import type { DegreeId } from '../../../core/music/logic/degrees';
+import type { Position } from './degrees';
 import { FUNCTIONAL_LEVEL_IDS, FUNCTIONAL_LEVELS } from './levels';
 import {
   isLevelMastered,

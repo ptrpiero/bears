@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n';
-import { LightbulbIcon, StarIcon } from './icons';
+import { LightbulbIcon, StarIcon } from './viewIcons';
 
 /** The proposal shown: structural, so both domains' level types fit. */
 interface BannerSuggestion {

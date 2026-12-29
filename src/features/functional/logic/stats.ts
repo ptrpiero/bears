@@ -10,7 +10,8 @@
  * shared day helpers (never the interval domain's `core/intervals/logic/stats.ts`, decision D18).
  */
 import { addDays, CHART_DAYS, dayKey, isValidDayKey } from '../../../shared/logic/days';
-import { isDegreeId, isMode, isQuestionKind, type DegreeId, type Mode, type QuestionKind } from './degrees';
+import { isDegreeId, isMode, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
+import { isQuestionKind, type QuestionKind } from './degrees';
 
 /** Answers to one degree: how many were right out of how many. */
 export interface Tally {

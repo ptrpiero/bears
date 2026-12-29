@@ -9,6 +9,10 @@ export const choiceClass = (selected: boolean): string =>
     selected ? `border-transparent ${selectedClass}` : 'border-line bg-surface hover:bg-surface-2'
   }`;
 
+/** The card of a voice type or of the measured range, where a range is chosen. */
+export const voiceCardClass = (selected: boolean): string =>
+  `relative flex min-h-21 flex-col items-center justify-center gap-1 rounded-button px-3 py-3 font-bold shadow-card short-portrait:min-h-16 short-portrait:py-1.5 short-landscape:min-h-14 short-landscape:py-1 ${choiceClass(selected)}`;
+
 /** The neutral chip of the Start screens: opens a sheet or plays an example. */
 export const chipClass =
   'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-[0.9375rem] leading-tight font-bold transition-colors hover:bg-surface-2 active:bg-surface-2';

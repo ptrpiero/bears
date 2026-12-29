@@ -12,7 +12,7 @@
  * - Chord rounds use the same mapping on the chord's root (the Roman numeral I–VII lines up with the number).
  * - A digit that no key of the level answers (`2` at level 1) means nothing.
  */
-import { degreeAccidental, DIATONIC_DEGREES, type DegreeId } from './degrees';
+import { degreeAccidental, DIATONIC_DEGREES, type DegreeId } from '../../../core/music/logic/degrees';
 
 /** The degree that the pressed `key` (a `KeyboardEvent.key`) answers at a level with these `degrees`, or null. */
 export function degreeForDigit(degrees: readonly DegreeId[], key: string): DegreeId | null {

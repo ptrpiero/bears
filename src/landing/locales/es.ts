@@ -23,6 +23,10 @@ export default {
       "Canta intervalos y afina la voz",
       "Escucha la primera nota y canta la que se indica. La guía te muestra al instante si estás por encima o por debajo y cuántos cents te separan de la nota. Elige un tipo de voz, ajusta tu registro o mídelo cantando tus notas extremas.",
     ],
+    voice: [
+      "Calienta y entrena la voz",
+      "Sigue un calentamiento guiado de cuatro minutos, de la respiración a una escala de cinco notas. Después, prueba dos ejercicios breves, Nota sostenida y Arpegios, y mira tu voz dibujada sobre las notas. Todo queda dentro de tu registro vocal.",
+    ],
     progress: [
       "Practica a tu ritmo",
       "Los intervalos que fallas aparecen más a menudo. Cuando los dominas, Bears te propone subir de nivel. Elige tus propios intervalos o grados y consulta las estadísticas para ver tus avances y tu racha de días de práctica.",
@@ -72,7 +76,7 @@ export default {
     ],
     microphone: [
       "¿Necesito micrófono?",
-      "Solo para evaluar el canto, medir tu registro vocal y usar el afinador. Los auriculares evitan que el micrófono capte la nota de referencia.",
+      "Solo para evaluar el canto, hacer los ejercicios de la sección Voz, medir tu registro vocal y usar el afinador. El calentamiento también se puede hacer sin él. Los auriculares evitan que el micrófono capte la nota de referencia.",
     ],
     devices: [
       "¿Qué dispositivos y navegadores puedo usar?",

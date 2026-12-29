@@ -36,7 +36,7 @@
 import type { Timbre } from '../../../core/settings/logic/settings';
 import { voiceCadence } from './cadences';
 import { chordPath, voiceChordPath, voiceNear, type VoicedChord } from './chords';
-import type { DegreeId, Mode } from './degrees';
+import type { DegreeId, Mode } from '../../../core/music/logic/degrees';
 import type { ChordQuestion, FunctionalQuestion } from './question';
 import { nearestNote, resolutionPath } from './resolution';
 

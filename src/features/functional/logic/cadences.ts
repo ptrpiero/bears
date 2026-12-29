@@ -15,7 +15,7 @@
  *   inside the voice range in a given key (the bass is not sung and may lie below it), so the question generator draws
  *   among them. The bass is bounded from below instead (`MIN_BASS_MIDI` in `question.ts`, through `LOWEST_BASS_OFFSET`).
  */
-import type { Mode } from './degrees';
+import type { Mode } from '../../../core/music/logic/degrees';
 import { pick, type Rng } from './random';
 
 export const CADENCE_IDS = ['M-IVVI', 'M-iiVI', 'M-V7I', 'm-ivVi', 'm-iiVi', 'm-V7i'] as const;

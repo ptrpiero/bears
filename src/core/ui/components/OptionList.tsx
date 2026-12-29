@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { CheckIcon } from './icons';
+import { CheckIcon } from './viewIcons';
 import { selectedClass } from './styles';
 
 export interface ListOption {

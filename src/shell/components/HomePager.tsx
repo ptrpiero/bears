@@ -21,6 +21,12 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** How far the pages are scrolled, in pages (1.5: halfway from the second to the third); null without a layout. */
+function pagesScrolled(scroller: HTMLElement | null, count: number): number | null {
+  if (!scroller || scroller.clientWidth === 0) return null;
+  return Math.min(count - 1, Math.max(0, scroller.scrollLeft / scroller.clientWidth));
+}
+
 /**
  * Pages side by side with native horizontal scrolling (scroll-snap): swipe on touch, trackpad and
  * horizontal wheel without handling gestures by hand. The tab bar at the bottom is the explicit (and
@@ -33,21 +39,36 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const count = pages.length;
   const pageRef = useRef(page);
+  /** Width of the pages when they were last aligned; 0 without a layout. */
+  const alignedWidth = useRef(0);
 
   const onPageChangeRef = useRef(onPageChange);
   useEffect(() => {
     onPageChangeRef.current = onPageChange;
   });
-  /** Moves the filled, ringed shape of the current tab to a (fractional) page position; its width is one tab, so 100% is one page. */
-  const placeIndicator = useCallback((progress: number) => {
-    if (indicator.current) indicator.current.style.transform = `translateX(${progress * 100}%)`;
-  }, []);
+  /**
+   * Puts the filled, ringed shape of the current tab where the pages are: over a tab at rest, and between two of them
+   * during a swipe, in place and in width. The tabs are as wide as their labels need, so both are measured.
+   */
+  const placeIndicator = useCallback(() => {
+    const bar = indicator.current?.parentElement;
+    if (!indicator.current || !bar) return;
+    const progress = pagesScrolled(scroller.current, count) ?? pageRef.current;
+    const from = tabs.current[Math.floor(progress)]?.getBoundingClientRect();
+    const to = tabs.current[Math.ceil(progress)]?.getBoundingClientRect();
+    if (!from || !to) return;
+    const between = (a: number, b: number) => a + (b - a) * (progress % 1);
+    const origin = bar.getBoundingClientRect().left + bar.clientLeft;
+    indicator.current.style.left = `${between(from.left, to.left) - origin}px`;
+    indicator.current.style.width = `${between(from.width, to.width)}px`;
+  }, [count]);
 
   const onScroll = useCallback(() => {
-    const el = scroller.current;
-    if (!el || el.clientWidth === 0) return;
-    const progress = Math.min(count - 1, Math.max(0, el.scrollLeft / el.clientWidth));
-    placeIndicator(progress);
+    // A resize during a scroll: the position still belongs to the old width, and the observer below aligns the page.
+    if (alignedWidth.current > 0 && scroller.current?.clientWidth !== alignedWidth.current) return;
+    const progress = pagesScrolled(scroller.current, count);
+    if (progress === null) return;
+    placeIndicator();
     const next = Math.round(progress);
     if (next !== pageRef.current) {
       pageRef.current = next;
@@ -62,7 +83,7 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
     if (!el || pageRef.current === page) return;
     pageRef.current = page;
     el.scrollTo({ left: page * el.clientWidth, behavior: 'instant' });
-    placeIndicator(page);
+    placeIndicator();
     if (tabs.current.includes(document.activeElement as HTMLButtonElement)) tabs.current[page]?.focus();
   }, [page, placeIndicator]);
 
@@ -71,18 +92,19 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    placeIndicator(pageRef.current);
     const align = () => {
+      alignedWidth.current = el.clientWidth;
       el.scrollTo({ left: pageRef.current * el.clientWidth, behavior: 'instant' });
     };
     align();
-    let width = el.clientWidth;
+    placeIndicator();
     const observer = new ResizeObserver(() => {
-      if (el.clientWidth === width) return;
-      width = el.clientWidth;
-      align();
+      if (el.clientWidth !== alignedWidth.current) align();
+      placeIndicator();
     });
     observer.observe(el);
+    // The font arriving, another language or a larger text change the tabs and not the pages.
+    for (const tab of tabs.current) if (tab) observer.observe(tab);
     return () => observer.disconnect();
   }, [placeIndicator]);
 
@@ -127,17 +149,17 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
       </div>
 
       {/* Sticky and in flow: the bar keeps its own height (pages are never covered), it is not part of the a11y tree. */}
-      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 min-[375px]:px-4 max-[359px]:px-2 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)] short-portrait:pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-0 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
+      <div className="sticky bottom-0 z-30 -mx-4 bg-linear-to-t from-bg from-70% to-transparent px-3 min-[375px]:px-4 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)] short-portrait:pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:mx-0 lg:px-0 lg:pb-0 short-landscape:mx-0 short-landscape:bg-none short-landscape:px-0 short-landscape:pt-1 short-landscape:pb-[max(env(safe-area-inset-bottom),0.25rem)]">
         <div
           role="tablist"
           aria-label={t('pager.label')}
           onKeyDown={onTabKeyDown}
-          className="relative mx-auto grid max-w-lg grid-cols-3 rounded-[1.875rem] border border-line bg-surface p-1.5 shadow-card lg:max-w-120 short-landscape:max-w-none short-landscape:rounded-card short-landscape:p-1"
+          className="relative mx-auto flex max-w-lg gap-1 rounded-[1.875rem] border border-line bg-surface p-1.5 shadow-card lg:max-w-120 short-landscape:max-w-none short-landscape:rounded-card short-landscape:p-1"
         >
           <span
             ref={indicator}
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-button short-landscape:inset-y-1 short-landscape:left-1 short-landscape:w-[calc((100%-0.5rem)/3)] ${selectedClass}`}
+            className={`pointer-events-none absolute inset-y-1.5 rounded-button short-landscape:inset-y-1 ${selectedClass}`}
           />
           {pages.map((item, i) => (
             <button
@@ -152,14 +174,14 @@ export default function HomePager({ pages, page, onPageChange }: HomePagerProps)
               aria-controls={`pager-panel-${i}`}
               tabIndex={page === i ? 0 : -1}
               onClick={() => goTo(i)}
-              className={`relative flex min-h-15 min-w-0 flex-col items-center justify-center gap-0.75 rounded-button px-0.5 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:gap-2 ${
+              className={`relative flex min-h-15 min-w-11 flex-auto flex-col items-center justify-center gap-0.75 rounded-button px-1.25 transition-colors duration-150 focus-visible:-outline-offset-2 short-landscape:min-h-11 short-landscape:flex-row short-landscape:gap-2 ${
                 page === i ? 'text-accent-text' : 'text-muted hover:text-ink'
               }`}
             >
               <span className={`text-2xl leading-none short-landscape:text-xl ${page === i ? 'motion-safe:animate-tab-pop' : ''}`}>
                 {item.icon}
               </span>
-              <span className="block w-full truncate text-center text-xs leading-4 short-landscape:w-auto short-landscape:min-w-0 short-landscape:text-sm">
+              <span className="max-w-full truncate text-xs leading-4 short-landscape:min-w-0 short-landscape:text-sm">
                 {item.label}
               </span>
             </button>

@@ -8,7 +8,7 @@ import {
   orderedPair, readKey, readoutRemaining, shiftBaseC, type KeyReading, type PianoReading,
 } from '../../../core/music/logic/piano';
 import type { Settings } from '../../../core/settings/logic/settings';
-import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/icons';
+import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
 import KeysInView from './KeysInView';
 import PianoKey from './PianoKey';

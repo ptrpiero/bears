@@ -5,11 +5,15 @@ import type { Settings } from '../../core/settings/logic/settings';
 import HomePager from './HomePager';
 import HelpToggle from '../../core/ui/components/HelpToggle';
 import Segmented from '../../core/ui/components/Segmented';
-import { PianoIcon, TunerIcon, WaveIcon } from '../../core/ui/components/icons';
+import { PianoIcon, TunerIcon, VoiceIcon, WaveIcon } from '../../core/ui/components/icons';
 import type { PianoReplay } from '../../features/piano';
 
 const Piano = deferredView(() => import('../../features/piano/components/Piano'));
 const Tuner = deferredView(() => import('../../features/tuner/components/Tuner'));
+
+/** The pages with rules of their own in App, by their place in the pager. */
+export const TRAINING_PAGE = 0;
+export const VOICE_PAGE = 1;
 
 interface Props {
   page: number;
@@ -19,12 +23,13 @@ interface Props {
   help: string;
   training: ReactNode;
   degrees: ReactNode;
+  voice: ReactNode;
   pianoReplay: PianoReplay | null;
   settings: Settings;
   viewsReady: boolean;
 }
 
-export default function HomeScreen({ page, onDomainChange, onPageChange, help, training, degrees, pianoReplay, settings, viewsReady }: Props) {
+export default function HomeScreen({ page, onDomainChange, onPageChange, help, training, degrees, voice, pianoReplay, settings, viewsReady }: Props) {
   const { t } = useI18n();
   const [visited, setVisited] = useState(() => new Set([page]));
   function changePage(page: number): void {
@@ -59,8 +64,9 @@ export default function HomeScreen({ page, onDomainChange, onPageChange, help, t
           </div>
         ),
       },
-      { label: t('pager.tuner'), icon: <TunerIcon />, render: active => show(1, active) ? <Tuner volume={settings.volume} active={active} /> : null },
-      { label: t('pager.piano'), icon: <PianoIcon />, render: active => show(2, active) ? <Piano settings={settings} active={active} replay={pianoReplay} /> : null },
+      { label: t('pager.voice'), icon: <VoiceIcon />, render: active => show(VOICE_PAGE, active) ? voice : null },
+      { label: t('pager.tuner'), icon: <TunerIcon />, render: active => show(2, active) ? <Tuner volume={settings.volume} active={active} /> : null },
+      { label: t('pager.piano'), icon: <PianoIcon />, render: active => show(3, active) ? <Piano settings={settings} active={active} replay={pianoReplay} /> : null },
     ]} />
   );
 }

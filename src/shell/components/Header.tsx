@@ -47,7 +47,8 @@ interface HeaderProps {
   onFlamePopped: () => void;
   /** The actions are hidden (but keep their room) during the first setup. */
   actionsHidden: boolean;
-  onStats: () => void;
+  /** Absent on a section without statistics (Voice): no button. */
+  onStats?: () => void;
   onSettings: () => void;
 }
 
@@ -81,7 +82,7 @@ export default function Header({
             {dayStreak}
           </span>
         )}
-        <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={onStats} />
+        {onStats && <HeaderButton icon={<ChartIcon />} label={t('stats.open')} onClick={onStats} />}
         <HeaderButton icon={<SettingsIcon />} label={t('app.settings')} onClick={onSettings} />
       </div>
     </header>

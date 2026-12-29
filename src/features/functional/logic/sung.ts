@@ -15,7 +15,7 @@
  */
 import { CHART_DAYS, dayKey, isValidDayKey } from '../../../shared/logic/days';
 import { MAX_POINTS, type Points } from '../../../core/singing/logic/points';
-import { isDegreeId, isMode, type DegreeId, type Mode } from './degrees';
+import { isDegreeId, isMode, type DegreeId, type Mode } from '../../../core/music/logic/degrees';
 import { bestDayOf, cleanEntries, dailySeriesOf, isCount, isRecord, type BestDay, type DayPoint } from './stats';
 
 /** The newest sung rounds kept in `recent`. */

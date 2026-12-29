@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '../../../test/rng';
 import { CADENCE_POSITIONS, cadencesOf, getCadence, voiceCadence } from './cadences';
-import { CHROMATIC_DEGREES, positionOf, type DegreeId } from './degrees';
+import { CHROMATIC_DEGREES, type DegreeId } from '../../../core/music/logic/degrees';
+import { positionOf } from './degrees';
 import { degreeOfMidi, MIN_KEY_DISTANCE, pitchClassDistance, TONIC_MAX, TONIC_MIN, TONICS } from './keys';
 import {
   degreePositions,

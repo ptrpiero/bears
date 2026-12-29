@@ -14,7 +14,7 @@ type OnFrame = (pitch: PitchResult | null, time: number, level: number) => void;
 export const FRAME_MS = 50;
 
 /** `stop` of every hook instance, for `mic.interrupt()`. */
-const stops = new Map<RefObject<OnFrame>, () => void>();
+const stops = new Map<RefObject<OnFrame>, (status?: MicStatus) => void>();
 const prompts = new Set<(granted: boolean) => void>();
 
 /**
@@ -71,11 +71,11 @@ export const mic = {
 
   /**
    * The microphone stops on its own, as the real hook does when the app goes to the background:
-   * every listening hook goes back to `idle`.
+   * every listening hook goes back to `idle`. With `error`, the device is lost.
    */
-  interrupt(): void {
+  interrupt(status?: 'error'): void {
     act(() => {
-      for (const handler of [...mic.listening]) stops.get(handler)?.();
+      for (const handler of [...mic.listening]) stops.get(handler)?.(status);
     });
   },
 
@@ -133,10 +133,10 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
     return Promise.resolve(true);
   }, []);
 
-  const stop = useCallback((): void => {
+  const stop = useCallback((to: MicStatus = 'idle'): void => {
     pending.current = null;
     mic.listening.delete(callback);
-    setStatus((s) => (s === 'listening' || s === 'requesting' ? 'idle' : s));
+    setStatus((s) => (s === 'listening' || s === 'requesting' ? to : s));
   }, []);
 
   useEffect(() => {
@@ -148,7 +148,7 @@ function useFakeMicPitch(onFrame: OnFrame): ReturnType<typeof MicModule.useMicPi
     };
   }, [stop]);
 
-  return { status, start, stop };
+  return { status, start, stop: useCallback(() => stop(), [stop]) };
 }
 
 /** Module installed in place of `core/audio/useMicPitch.ts` by `setup.ts`. */

@@ -1,8 +1,10 @@
 import { useI18n } from '../../../core/i18n';
 import { romanNumeral } from '../logic/chords';
-import { hasAltered, type DegreeId, type Mode } from '../logic/degrees';
+import type { DegreeId, Mode } from '../../../core/music/logic/degrees';
+import { hasAltered } from '../logic/degrees';
 import { SLOTS, stairStyle } from './degreeSlots';
-import { useChordName, useDegreeName, useDegreeSymbol } from './useDegreeName';
+import { useDegreeName, useDegreeSymbol } from '../../../core/music/components/useDegreeName';
+import { useChordName } from './useChordName';
 
 interface DegreeRowProps {
   /** The level's degrees: the slots that are keys. */

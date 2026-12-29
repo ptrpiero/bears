@@ -23,6 +23,10 @@ export default {
       "Canta gli intervalli",
       "Ascolta la nota di partenza e canta quella richiesta. La guida ti mostra in tempo reale se sei sopra o sotto la nota e di quanti cent. Scegli il registro vocale, imposta la tua estensione o misurala cantando la nota più bassa e quella più alta.",
     ],
+    voice: [
+      "Scalda e allena la voce",
+      "Segui un riscaldamento guidato di quattro minuti, dal respiro a una scala di cinque note. Poi prova due esercizi brevi, Nota tenuta e Arpeggi, e guarda la tua voce disegnata sulle note. Tutto resta nella tua estensione.",
+    ],
     progress: [
       "Riparti dagli errori",
       "Gli intervalli che sbagli tornano più spesso. Quando li padroneggi, Bears ti propone il livello successivo. Scegli gli intervalli o i gradi su cui esercitarti e segui i progressi e i giorni consecutivi di pratica nelle statistiche.",
@@ -72,7 +76,7 @@ export default {
     ],
     microphone: [
       "Serve un microfono?",
-      "Solo per valutare il canto, misurare l’estensione vocale e usare l’accordatore. Con le cuffie eviti che il microfono capti la nota di riferimento.",
+      "Solo per valutare il canto, fare gli esercizi della sezione Voce, misurare l’estensione vocale e usare l’accordatore. Il riscaldamento si può fare anche senza. Con le cuffie eviti che il microfono capti la nota di riferimento.",
     ],
     devices: [
       "Quali dispositivi e browser posso usare?",

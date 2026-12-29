@@ -13,7 +13,7 @@
  *   draws the pitch class by the same rule, uniformly, then one of its octaves.
  * - `degreeOfMidi` folds a note onto its degree in a key (answers are judged on degree identity).
  */
-import { degreeOfSemitones, type DegreeId } from './degrees';
+import { degreeOfSemitones, type DegreeId } from '../../../core/music/logic/degrees';
 import { pick, type Rng } from './random';
 
 export const TONIC_MIN = 55;
