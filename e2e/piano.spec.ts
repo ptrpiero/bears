@@ -52,11 +52,19 @@ async function openPiano(page: Page): Promise<void> {
   await expect(key(page, MIDDLE_C)).toBeVisible();
 }
 
+/** The middle of the part of a key that shows: low on a white key, high on a black one. */
+async function pointOn(page: Page, midi: number) {
+  const { x, y, width, height } = await boxOf(key(page, midi));
+  const black = !buildLayout(midi, midi).whites.length;
+  return { x: x + width / 2, y: y + height * (black ? 0.5 : 0.8) };
+}
+
 /** Two fingers down at once (Playwright's touchscreen taps one point at a time). */
 async function holdTogether(page: Page, a: number, b: number): Promise<void> {
-  for (const midi of [a, b]) {
-    await key(page, midi).dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: midi === a, button: 0 });
-  }
+  const cdp = await page.context().newCDPSession(page);
+  const points = [await pointOn(page, a), await pointOn(page, b)].map((point, id) => ({ ...point, id }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points.slice(0, 1) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
 }
 
 /** The contrast between the reference mark and its own edge, the only colour it touches. */
@@ -248,6 +256,40 @@ test.describe('piano with a mouse', () => {
   }
 });
 
+test('piano: a mouse with its button down slides over the keys, and leaves the view where it is @layout @engines', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  // The first key is half out of view: neither the press nor the focus may bring it in.
+  const first = await boxOf(key(page, MIDDLE_C));
+  const edge = (await boxOf(board(page))).x;
+  await board(page).evaluate((el, left) => el.scrollBy({ left, behavior: 'instant' }), first.x + first.width / 2 - edge);
+  const before = await scrolled(page);
+  const bounds = await boxOf(board(page));
+  const held = board(page).locator('button.bg-accent');
+  const y = (await pointOn(page, MIDDLE_C)).y;
+  await page.mouse.move(bounds.x + 8, y);
+  await page.mouse.down();
+  await expect(key(page, MIDDLE_C)).toHaveClass(heldWhite);
+  for (const midi of [62, 63, 64, 66, 65]) {
+    const point = await pointOn(page, midi);
+    await page.mouse.move(point.x, point.y);
+    await expect(key(page, midi)).toHaveClass(heldWhite);
+    await expect(held).toHaveCount(1);
+  }
+  await page.mouse.up();
+  await expect(held).toHaveCount(0);
+  await expect(key(page, 65)).toHaveAttribute('tabindex', '0');
+  // Without the button the mouse plays nothing.
+  const point = await pointOn(page, 62);
+  await page.mouse.move(point.x, point.y);
+  await expect(held).toHaveCount(0);
+  expect(await scrolled(page)).toBe(before);
+  // The keyboard goes on from the last key: it is still one tab stop.
+  await page.keyboard.press('Tab');
+  await expect(board(page).locator(':focus')).toHaveCount(0);
+});
+
 test('piano: the focus outline is inside the key and apart from the pressed fill @layout @engines', async ({ page, seed }) => {
   await seed();
   await page.goto('/');
@@ -321,39 +363,68 @@ test('piano: sequential taps announce one interval and clear after release', asy
   await expect(status).toHaveText('');
 });
 
-test('piano: a touch drag scrolls the keyboard and stays on Piano at its edge', async ({ page, seed }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('piano: a finger slides over the keys and plays them, without a scroll or a change of page @layout', async ({ page, seed, hasTouch }) => {
+  test.skip(!hasTouch, 'touch only');
   await seed();
   await page.goto('/');
   await openPiano(page);
-  await expect(board(page)).toBeInViewport({ ratio: 0.98 });
-  const cdp = await page.context().newCDPSession(page);
-  const bounds = await board(page).boundingBox();
-  if (!bounds) throw new Error('Piano keyboard has no bounds');
-  const y = bounds.y + bounds.height * 0.5;
-  const drag = async () => {
-    const x = Math.round(bounds.x + bounds.width - 30);
-    const point = { x, y: Math.round(y) };
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    for (const part of [0.03, 0.08, 0.17, 0.3, 0.47, 0.64]) {
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove', touchPoints: [{ ...point, x: x - Math.round(bounds.width * part) }],
-      });
-      // Deliver the points across compositor frames so the browser recognizes a real pan.
-      await page.evaluate(() => new Promise(requestAnimationFrame));
-    }
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
-  const scrollLeft = () => board(page).evaluate(el => el.scrollLeft);
-  const before = await scrollLeft();
-  await drag();
-  await expect.poll(scrollLeft).toBeGreaterThan(before);
-  await board(page).evaluate(el => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }));
-  const edge = await scrollLeft();
-  await drag();
-  await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
-  await expect.poll(scrollLeft).toBe(edge);
+  const pager = home(page).piano.locator('..');
   await expect(home(page).piano).toBeInViewport({ ratio: 0.99 });
+  const at = async () => [await scrolled(page), await pager.evaluate((el) => el.scrollLeft)];
+  const before = await at();
+  const held = board(page).locator('button.bg-accent');
+  const touch = await finger(page);
+  const start = await pointOn(page, MIDDLE_C);
+  await touch.down(start.x, start.y);
+  // White and black keys, there and back, further than a pan or a swipe between pages needs.
+  for (const midi of [62, 64, 65, 67, 69, 70, 68, 66, 63, 61, 62, 60]) {
+    const { x, y } = await pointOn(page, midi);
+    await touch.move(x, y);
+    await expect(key(page, midi)).toHaveClass(heldWhite);
+    await expect(held).toHaveCount(1);
+  }
+  // Off the keys it holds none, and it plays again when it comes back.
+  const bounds = await boxOf(board(page));
+  await touch.move(start.x, bounds.y - 20);
+  await expect(held).toHaveCount(0);
+  await touch.move(start.x, start.y);
+  await expect(key(page, MIDDLE_C)).toHaveClass(heldWhite);
+  await touch.up();
+  await expect(held).toHaveCount(0);
+  expect(await at()).toEqual(before);
+  await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
+});
+
+test('piano: a click made by a program plays its key', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  // As voice control does: a pointer that the browser does not know, without coordinates.
+  const pressed = key(page, MIDDLE_C + 2);
+  for (const type of ['pointerdown', 'pointerup']) await pressed.dispatchEvent(type, { pointerId: 99, pointerType: 'mouse', button: 0 });
+  await pressed.dispatchEvent('click', { detail: 1 });
+  await expect(badge(page, MIDDLE_C + 2)).toBeVisible();
+  await expect(pressed).not.toHaveClass(heldWhite);
+});
+
+test('piano: a slide off the end of the keyboard stays on Piano', async ({ page, seed }) => {
+  await seed();
+  await page.goto('/');
+  await openPiano(page);
+  await board(page).evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: 'instant' }));
+  const edge = await scrolled(page);
+  const bounds = await boxOf(board(page));
+  const y = bounds.y + bounds.height * 0.8;
+  const touch = await finger(page);
+  await touch.down(bounds.x + bounds.width - 30, y);
+  await expect(key(page, LAST_KEY)).toHaveClass(heldWhite);
+  for (const part of [0.9, 0.7, 0.5, 0.3, 0.1]) await touch.move(bounds.x + bounds.width * part, y);
+  await touch.move(1, y);
+  await expect(board(page).locator('button.bg-accent')).toHaveCount(0);
+  await touch.up();
+  expect(await scrolled(page)).toBe(edge);
+  await expect(home(page).piano).toBeInViewport({ ratio: 0.99 });
+  await expect(home(page).tab(en['pager.piano'])).toHaveAttribute('aria-selected', 'true');
 });
 
 test('piano: a finger drags the overview and the keys follow it, without a change of page @layout', async ({ page, seed, hasTouch }) => {
@@ -506,6 +577,61 @@ for (const language of LANGUAGES) {
     await expect(piano.getByText(tl('piano.lastQuestion'), { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(slider).toBeInViewport({ ratio: 1 });
     expect(await lines()).toBeLessThanOrEqual(2);
+  });
+}
+
+for (const language of LANGUAGES) {
+  const tl = createT(language);
+  test(`piano: the longest readings fit their card on a small phone, and the keys stay under the finger, ${language}`, async ({ page, seed }) => {
+    await seed({ settings: { language, practice: 'choose', level: 1 } });
+    await page.goto('/');
+    await waitForAppFont(page);
+    await page.getByRole('tabpanel', { name: tl('pager.train') }).getByRole('button', { name: tl('start.begin') }).click();
+    await page.getByRole('group', { name: tl('answers.group') }).getByRole('button').first().click();
+    await page.getByRole('button', { name: tl('app.homeLabel'), exact: true }).click();
+    await page.getByRole('tab', { name: tl('pager.piano') }).click();
+    const piano = page.getByRole('tabpanel', { name: tl('pager.piano') });
+    const status = piano.getByRole('status');
+    const replay = piano.getByRole('button', { name: templatePattern('piano.replayLast', false, language) });
+
+    // The four intervals with the longest names, and the shortest.
+    const nameLength = (semitones: number) => {
+      const interval = intervalBetween(MIDDLE_C, MIDDLE_C + semitones);
+      return interval ? pianoIntervalName(tl, interval).length : 0;
+    };
+    const byLength = Array.from({ length: 24 }, (_, i) => i + 1).sort((a, b) => nameLength(b) - nameLength(a));
+    const intervals = [...byLength.slice(0, 4), ...byLength.slice(-1)];
+
+    for (const [width, height] of [[568, 320], [667, 375], [320, 568], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(replay).toBeInViewport({ ratio: 1 });
+      const keys = piano.getByRole('group', { name: tl('piano.keyboard') });
+      const top = (await boxOf(keys)).y;
+      for (const semitones of intervals) {
+        const size = `${semitones} semitones at ${width}x${height}`;
+        // From A, and past an octave with X in between.
+        const wide = semitones > 12;
+        const code = computerKey(MIDDLE_C + semitones - (wide ? 12 : 0));
+        await page.keyboard.down('KeyA');
+        if (wide) await page.keyboard.press('KeyX');
+        await page.keyboard.down(code);
+        await expect(status.getByText(noteName(MIDDLE_C + semitones, language), { exact: true })).toBeVisible();
+        expect((await boxOf(keys)).y, size).toBeCloseTo(top, 0);
+        expect(await piano.evaluate((el) => el.scrollHeight - el.clientHeight), size).toBeLessThanOrEqual(0);
+        // The words of the reading stay inside the card.
+        const outside = await status.evaluate((el) => {
+          const card = el.parentElement?.getBoundingClientRect();
+          const words = document.createRange();
+          words.selectNodeContents(el.querySelector('[aria-hidden]') ?? el);
+          const { right, bottom, top } = words.getBoundingClientRect();
+          return card ? Math.max(right - card.right, bottom - card.bottom, card.top - top) : 0;
+        });
+        expect(outside, size).toBeLessThanOrEqual(0);
+        await page.keyboard.up(code);
+        if (wide) await page.keyboard.press('KeyZ');
+        await page.keyboard.up('KeyA');
+      }
+    }
   });
 }
 

@@ -1,7 +1,10 @@
 import { createT, type Language } from '../src/core/i18n/translations';
+import { MIDDLE_C } from '../src/core/music/logic/piano';
+import { spokenNoteName } from '../src/core/i18n/format';
 import { SESSION_LENGTHS } from '../src/core/settings/logic/settings';
 import { test, expect } from './fixtures';
-import { expectNoHorizontalOverflow, waitForAppFont } from './helpers';
+import { en, expectNoHorizontalOverflow, waitForAppFont } from './helpers';
+import { home } from './pages/home';
 
 /** The browser's own text size at 150%, a launch option of Chromium: these tests need a browser, and so a file, of their own. */
 test.use({
@@ -32,3 +35,52 @@ for (const language of ['en', 'it', 'de'] as Language[]) {
     await expectNoHorizontalOverflow(page);
   });
 }
+
+test('with larger text the keys stay under a finger that slides over them', async ({ page, seed }) => {
+  // Narrow enough for a pair to take more lines than a note, tall enough for all of the keys to show.
+  await page.setViewportSize({ width: 320, height: 844 });
+  await seed();
+  await page.goto('/');
+  await waitForAppFont(page);
+  const piano = home(page).piano;
+  await home(page).tab(en['pager.piano']).click();
+  const key = (midi: number) => piano.getByRole('button', { name: spokenNoteName(midi, 'en'), exact: true });
+  await expect(key(MIDDLE_C)).toBeInViewport({ ratio: 0.99 });
+  const top = async () => (await key(MIDDLE_C).boundingBox())?.y ?? NaN;
+  const atRest = await top();
+  const enter = async (midi: number) => {
+    const box = await key(midi).boundingBox();
+    if (!box) throw new Error('Not on screen');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8);
+  };
+  await enter(MIDDLE_C);
+  await page.mouse.down();
+  await enter(MIDDLE_C + 2);
+  await expect(key(MIDDLE_C + 2)).toHaveClass(/(^|\s)bg-accent(\s|$)/);
+  const withPair = await top();
+  expect(withPair).toBeGreaterThan(atRest);
+  // One note, then two, then one: the card stays as tall as the tallest of them.
+  for (const midi of [64, 65, 64, 62]) {
+    await enter(midi);
+    await expect(key(midi)).toHaveClass(/(^|\s)bg-accent(\s|$)/);
+    expect(await top()).toBe(withPair);
+  }
+  await page.mouse.up();
+  await expect(piano.getByRole('status')).toHaveText('');
+  expect(await top()).toBe(atRest);
+});
+
+test('with larger text the last question chip keeps its words, except on a phone', async ({ page, seed }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await seed({ settings: { practice: 'choose' } });
+  await page.goto('/');
+  const h = home(page);
+  await h.start();
+  await page.getByRole('group', { name: en['answers.group'] }).getByRole('button').first().click();
+  await page.getByRole('button', { name: en['app.homeLabel'], exact: true }).click();
+  await h.tab(en['pager.piano']).click();
+  const words = h.piano.getByText(en['piano.lastQuestion'], { exact: true });
+  await expect(words).toBeVisible();
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect(words).toBeHidden();
+});
