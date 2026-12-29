@@ -119,7 +119,8 @@ note*, then *Arpeggios*, then "All done for today". Nothing is locked, and what 
 
 A polyphonic 88-key keyboard (A0–C8) that scrolls horizontally and opens on middle C
 ([`src/features/piano/`](../src/features/piano/)). Notes last as long as the key is held, with a minimum length for
-short taps, and use the volume and timbre from Settings. Above the keys a card names the notes played and, with two keys,
+short taps, and use the volume and timbre from Settings. A finger, or a mouse with its button down, slides over the keys and
+plays each one it enters. Above the keys a card names the notes played and, with two keys,
 the interval between them and its semitones. The keyboard overview, a small drawing of all the keys, marks the part in
 view: dragging it moves along the keyboard, and it is also a slider for the computer keyboard and for screen readers. After an exercise
 the *Last question* chip replays it with its keys highlighted. The keys themselves show no names. On desktop the computer

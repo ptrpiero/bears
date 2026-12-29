@@ -14,6 +14,9 @@
  * time before a source's start means it never sounds. `stopAll` also bumps `generation`, so a playback
  * still waiting for the context to resume when it is stopped schedules nothing.
  *
+ * Held keys (`startHeldNote`) share at most `MAX_KEY_VOICES` voices, unless more are down at once, so that a slide over
+ * the Piano piles up neither nodes nor level.
+ *
  * Gain staging: a single note peaks at `peakGain(volume, 1)` (0.9 at volume 1), then `master` (0.8) and
  * the compressor (threshold −12 dB, knee 12 dB, ratio 4:1). The caller sets the content gains; the
  * functional domain gives each voice of a four-voice chord a `gain` of 0.5 (1/√4), which sums at worst
@@ -41,6 +44,7 @@ import {
   audibleTimbre,
   ENVELOPES,
   intervalNotes,
+  MAX_KEY_VOICES,
   noteRelease,
   noteSchedule,
   overlapBudget,
@@ -89,6 +93,8 @@ interface Voice {
   nodes: AudioNode[];
   gain: GainNode;
   stopped?: boolean;
+  /** Only for a held key: when it starts, and whether it is still down. */
+  key?: { start: number; down: boolean };
 }
 
 interface VoiceSources {
@@ -563,6 +569,21 @@ const HELD_HEADROOM = 2;
 /** Minimum duration (s) from the touch before releasing: a very short tap still sounds long enough. */
 const HELD_RELEASE = 0.35;
 const HELD_MIN_SOUND = 0.45;
+/** Makes room for one more key (`MAX_KEY_VOICES`). */
+function cutOldestKeys(now: number): void {
+  const keys = [...voices].filter((voice) => voice.key && !voice.stopped);
+  const excess = Math.max(0, keys.length + 1 - MAX_KEY_VOICES);
+  for (const voice of keys.filter(({ key }) => !key?.down).slice(0, excess)) {
+    voice.stopped = true;
+    if (voice.key && voice.key.start <= now) {
+      fadeOutVoice(voice, now, now + STOP_ALL_FADE, now + STOP_ALL_END);
+    } else {
+      // Its gain has no automation yet to fade from: it would click.
+      fadeOutVoice(voice, now, now, now);
+      releaseVoice(voice);
+    }
+  }
+}
 
 /**
  * Starts a held key or a fixed reference note. To be used from a user event handler.
@@ -593,11 +614,13 @@ export function startHeldNote(
       });
       return;
     }
+    cutOldestKeys(context.currentTime);
     const gain = context.createGain();
     // The piano decays by itself in the partials even while the key is held (no decayEnd).
     applyAttack(gain.gain, attackSchedule(timbre, start), peak, ENVELOPES[timbre].sustain);
     gain.connect(destination);
     voice = startVoice(buildSources(context, gain, midi, timbre, start), gain, start, null);
+    voice.key = { start, down: true };
   };
   if (context.state === 'running') begin();
   else {
@@ -630,6 +653,7 @@ export function startHeldNote(
         if (!fade) releaseVoice(voice);
         return;
       }
+      if (voice.key) voice.key.down = false;
       // A very short touch still lets the note sound for a minimum time.
       const wait = (start + HELD_MIN_SOUND - context.currentTime) * 1000;
       if (wait > 0) window.setTimeout(doRelease, wait);
