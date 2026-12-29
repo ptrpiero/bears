@@ -9,10 +9,16 @@ interface SegmentedProps<T extends string | number> {
   value: T;
   options: readonly { id: T; label: ReactNode; ariaLabel?: string }[];
   onChange: (value: T) => void;
-  /** `row` (default): one line of equal segments; `grid`: rows of two, for longer lists. */
-  layout?: 'row' | 'grid';
+  /** `row` (default): one line of equal segments; `grid`: rows of two, for longer lists; `quiet`: short words in a line, without the pill. */
+  layout?: 'row' | 'grid' | 'quiet';
   className?: string;
 }
+
+const LAYOUTS = {
+  row: 'grid auto-cols-[minmax(min-content,1fr)] grid-flow-col gap-1 rounded-full border border-line bg-surface p-1',
+  grid: 'grid grid-cols-2 gap-1 rounded-card border border-line bg-surface p-1 [&>:last-child:nth-child(odd)]:col-span-2',
+  quiet: 'flex [&>label]:min-w-11',
+};
 
 /** Radio buttons drawn as a pill: the domain switch and Listen / Sing of the home, and the choices of the sheets. */
 export default function Segmented<T extends string | number>({
@@ -30,7 +36,7 @@ export default function Segmented<T extends string | number>({
       role={label ? 'radiogroup' : undefined}
       aria-label={label}
       aria-describedby={describedBy}
-      className={`gap-1 border border-line bg-surface p-1 ${layout === 'grid' ? 'grid grid-cols-2 rounded-card [&>:last-child:nth-child(odd)]:col-span-2' : 'grid auto-cols-[minmax(min-content,1fr)] grid-flow-col rounded-full'} ${className}`}
+      className={`${LAYOUTS[layout]} ${className}`}
     >
       {options.map((opt) => {
         const checked = opt.id === value;

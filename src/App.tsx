@@ -286,7 +286,7 @@ function AppContent({
                     : degrees.melodyLevel !== null ? 'functional.goal.melody' : 'functional.goal.choose',
             )}
             viewsReady={viewsReady}
-            training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onStartSet={() => { setLastDomain('intervals'); degrees.stopReplay(); training.startSet(); }} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
+            training={<Start buttonRef={trainingStartRef} settings={settings} history={history} onStart={handleStart} onChange={updateSettings} onPrepare={() => { void IntervalExercise.preload().catch(() => undefined); }} />}
             voice={<VoiceHome range={range} arpeggio={voice.data.arpeggio.current} done={voice.data.done} today={today} onRange={rangeQuestion.ask} chipRef={rangeQuestion.chipRef} openers={voiceScreen.openers}
               onOpen={(screen) => rangeQuestion.withRange(() => voiceScreen.open(screen))} />}
             degrees={(
@@ -343,7 +343,7 @@ function AppContent({
           setStatsOpenedAt(null);
           setActivePage(TRAINING_PAGE);
           setLastDomain('intervals');
-          training.startSet(pair);
+          training.startPair(pair);
         }}
         onReset={() => {
           // The data of every section; the levels and what else was chosen are kept.

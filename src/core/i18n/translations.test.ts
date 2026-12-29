@@ -26,7 +26,7 @@ const SHARED: Record<Exclude<Language, 'en'>, readonly TranslationKey[]> = {
     'voice.S', 'voice.T', 'voice.B', 'voice.S.name', 'voice.T.name', 'voice.seconds', 'voice.warmUp.minutes', 'palette.lime',
   ],
   fr: [
-    'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
+    'app.name', 'functional.levelBadge', 'functional.levelHint', 'start.practice', 'start.length', 'start.length.questions', 'pager.piano', 'piano.plusOctaves', 'stats.answers', 'stats.score', 'stats.total', 'stats.section',
     'settings.volume', 'settings.durationValue', 'settings.timbre', 'timbre.piano', 'timbre.triangle', 'theme.system',
     'language.system', 'settings.voiceRange', 'settings.toleranceValue', 'voice.S', 'voice.A', 'voice.T', 'voice.B',
     'voice.S.name', 'voice.A.name', 'voice.note', 'voice.seconds', 'voice.warmUp.minutes', 'voice.hold.done.one', 'voice.hold.done.other', 'palette.lime', 'sing.aidGuideShort', 'sing.cents', 'interval.P8.name', 'interval.P8.short',

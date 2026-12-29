@@ -19,7 +19,9 @@ export const dictionary = {
   'start.goal.choose': 'Hear two notes. Identify the distance between them.',
   'start.goal.sing': 'Hear the first note, then sing the second note of the interval shown.',
   'start.examples': 'Hear examples',
-  'start.set': '{n}-question set',
+  'start.length': 'Questions',
+  'start.length.questions': '{n} questions',
+  'start.length.endless': 'Endless',
   'start.begin': 'Start',
   'start.unsupported':
     'This browser does not support the Web Audio API: try a recent version of Chrome, Safari or Firefox.',
@@ -140,6 +142,7 @@ export const dictionary = {
   'piano.empty': 'Play a key, or two for an interval',
 
   'exercise.stats': 'Session statistics',
+  'exercise.position': '{n} of {total}',
   'exercise.suggestion': 'Go back to level {n} for a while?',
   'exercise.levelUp': 'Level mastered: ready for level {n}?',
   'exercise.levelUpMode': 'Level mastered: ready for level {n} ({mode})?',

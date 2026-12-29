@@ -11,7 +11,7 @@ import { practiceTotals } from '../../../core/intervals/logic/stats';
 import { isIntroRound } from '../../../shared/logic/intro';
 import { addToSession, EMPTY_SESSION, type RoundResult, type SessionTotals } from '../../../core/intervals/logic/session';
 import { playOptions, type Settings } from '../../../core/settings/logic/settings';
-import { addAnswer, addSkip, EMPTY_SET, isSetDone, type IntervalPair, type PracticeSet } from '../logic/set';
+import { addAnswer, addSkip, EMPTY_SET, isSetDone, PAIR_SET_SIZE, type IntervalPair, type PracticeSet } from '../logic/set';
 import { INITIAL_ROUND_STATE, roundReducer, type RoundPurpose } from './round';
 import { useLevelSuggestion } from './useLevelSuggestion';
 import { useMicFrames } from '../../../core/singing/app/useMicFrames';
@@ -24,8 +24,10 @@ interface IntervalTrainingInputs extends Pick<PersistentState, 'settings' | 'set
   rng?: Rng;
 }
 
-/** A set in progress or, once `recap`, over. With `pair` it asks only those two intervals, unscored. */
+/** A session with an end, in progress or, once `recap`, over. With `pair` it asks only those two intervals, unscored. */
 interface SetState {
+  /** How many questions it asks. */
+  length: number;
   tally: PracticeSet;
   pair: IntervalPair | null;
   recap: boolean;
@@ -109,17 +111,26 @@ export function useIntervalTraining({
     else open(newQuestion(s, null), s, 'scored');
   }
 
+  /** A session as long as the player chose; Sing goes on until they leave. */
   function start(): void {
-    begin(settings, null);
+    const length = singing ? 'endless' : settings.sessionLength;
+    begin(settings, length === 'endless' ? null : { length, tally: EMPTY_SET, pair: null, recap: false });
   }
 
-  /** A set of `SET_SIZE` listening questions, on the whole level or on one pair, that ends with a recap. */
-  function startSet(pair: IntervalPair | null = null): void {
+  /** `PAIR_SET_SIZE` listening questions on two intervals mixed up, unscored, that end with a recap. */
+  function startPair(pair: IntervalPair): void {
     sing.leave();
     mic.stop();
     const listening: Settings = { ...settings, practice: 'choose' };
     if (singing) setSettings(listening);
-    begin(listening, { tally: EMPTY_SET, pair, recap: false });
+    begin(listening, { length: PAIR_SET_SIZE, tally: EMPTY_SET, pair, recap: false });
+  }
+
+  /** From the recap: a scored session of the chosen length or, with none chosen (a pair opened from Stats), as long as the set just played. */
+  function again(): void {
+    if (!set) return;
+    const length = settings.sessionLength === 'endless' ? set.length : settings.sessionLength;
+    begin(settings, { length, tally: EMPTY_SET, pair: null, recap: false });
   }
 
   /** Without a usable microphone: the same session goes on by ear. */
@@ -167,7 +178,7 @@ export function useIntervalTraining({
     if (set && round) {
       // A question left unanswered is a skip; a retry is an extra and never moves the set on.
       const tally = round.purpose !== 'retry' && !answered.current ? addSkip(set.tally) : set.tally;
-      const recap = isSetDone(tally);
+      const recap = isSetDone(tally, set.length);
       setSet({ ...set, tally, recap });
       if (recap) {
         playback.stop();
@@ -249,7 +260,7 @@ export function useIntervalTraining({
   }
 
   return {
-    round, lastQuestion, stats, set, intro, startSet, listenInstead, retry, comparePair, playback, sing, mic, registerFrameHandler, singing, intervals, suggestion,
+    round, lastQuestion, stats, set, intro, startPair, again, listenInstead, retry, comparePair, playback, sing, mic, registerFrameHandler, singing, intervals, suggestion,
     start, replay, aid, compare, next, answer, updateSettings, acceptSuggestion, dismissSuggestion, home,
     attempt, replayLast, stopReplay: stopAll, clearReviewQueue,
   };

@@ -3,20 +3,26 @@ import type { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { INTRO_ROUNDS } from '../../../shared/logic/intro';
 import { CONFUSED_MIN, practiceTotals, type Attempt } from '../../../core/intervals/logic/stats';
+import type { SessionLength } from '../../../core/settings/logic/settings';
 import { ADAPTIVE_KEY, loadSettings, loadStats, STATS_KEY } from '../../../core/storage/storage';
 import type { IntervalId } from '../../../core/intervals/logic/intervals';
+import { intervalsForLevel } from '../../../core/intervals/logic/levels';
+import { masteryWindow } from '../../../core/intervals/logic/mastery';
 import { answerButton, dialog, headerButton, homePage, renderApp, selectDegrees, trainingStart } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, escapeRegExp, t } from '../../../test/i18n';
 import { mic } from '../../../test/mic';
 import { question, questions } from '../../../test/questions';
 import { seedFunctional, seedSettings, seedStats, TEST_NOW } from '../../../test/seed';
-import { SET_SIZE } from '../logic/set';
+import { PAIR_SET_SIZE } from '../logic/set';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const training = () => within(homePage(en['pager.train']));
 const next = () => button(new RegExp(en['exercise.next']));
-const startSet = () => button(t('start.set', { n: SET_SIZE }));
+const lengths = () => training().queryByRole('radiogroup', { name: en['start.length'] });
+const lengthRadio = (length: SessionLength) =>
+  within(lengths()!).getByRole('radio', { name: length === 'endless' ? en['start.length.endless'] : t('start.length.questions', { n: length }) });
+const position = (n: number, total: number) => screen.queryByRole('img', { name: t('placement.ear.progress', { n, total }) });
 const compare = (a: IntervalId, b: IntervalId) => button(t('exercise.comparePair', { a: t(`interval.${a}.name`), b: t(`interval.${b}.name`) }));
 const retry = () => button(new RegExp(`^${en['sing.retry']}`));
 const listened = () => practiceTotals(loadStats(), 'choose').attempts;
@@ -111,12 +117,55 @@ describe('the first rounds', () => {
   });
 });
 
-describe('a set of questions', () => {
+describe('the length of a session', () => {
+  it('is endless until another one is chosen, and is remembered', async () => {
+    const { user, unmount } = renderApp();
+    expect(lengthRadio('endless')).toBeChecked();
+    await user.click(lengthRadio(10));
+    expect(loadSettings().sessionLength).toBe(10);
+    unmount();
+    renderApp();
+    expect(lengthRadio(10)).toBeChecked();
+  });
+
+  it('is asked in Listen only, and Sing stays endless', async () => {
+    seedSettings({ practice: 'sing', sessionLength: 5 });
+    const { user } = renderApp();
+    expect(lengths()).not.toBeInTheDocument();
+    await user.click(trainingStart());
+    expect(position(1, 5)).not.toBeInTheDocument();
+    expect(screen.getByText(en['exercise.stats'])).toBeInTheDocument();
+  });
+
+  it('endless shows the score and never the recap', async () => {
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    for (let n = 1; n <= 21; n++) await user.click(button(en['exercise.skip']));
+    expect(screen.getByRole('heading', { name: en['exercise.question'] })).toBeInTheDocument();
+    expect(screen.getByText(en['exercise.stats'])).toBeInTheDocument();
+  });
+
+  it.each([5, 10, 20] as const)('of %i questions ends in the recap, and another one is as long', async (length) => {
+    seedSettings({ sessionLength: length });
+    const { user } = renderApp();
+    await user.click(trainingStart());
+    for (let session = 1; session <= 2; session++) {
+      for (let n = 1; n <= length; n++) {
+        expect(position(n, length)).toBeInTheDocument();
+        await user.click(button(en['exercise.skip']));
+      }
+      expect(screen.getByRole('heading', { name: en['set.title'] })).toHaveFocus();
+      expect(count('set.skipped')).toHaveTextContent(String(length));
+      await user.click(button(en['set.again']));
+    }
+    expect(position(1, length)).toBeInTheDocument();
+  });
+
   it('counts answers and skips, then offers the pair mixed up, unscored', async () => {
+    seedSettings({ level: 1, sessionLength: 10 });
     const { user } = renderApp();
     questions.push(question('M3', 60), question('P5', 61), question('M3', 62), question('M3', 63), question('P8', 64));
-    await user.click(startSet());
-    expect(screen.getByRole('img', { name: t('placement.ear.progress', { n: 1, total: SET_SIZE }) })).toBeInTheDocument();
+    await user.click(trainingStart());
     await user.click(answerButton('M3'));
     await user.click(next());
     await user.click(button(en['exercise.skip']));
@@ -124,19 +173,48 @@ describe('a set of questions', () => {
       await user.click(answerButton(chosen));
       await user.click(next());
     }
-    expect(screen.getByRole('heading', { name: en['set.title'] })).toHaveFocus();
+    for (let n = 6; n <= 10; n++) await user.click(button(en['exercise.skip']));
     expect(count('set.correct')).toHaveTextContent('1');
     expect(count('set.attempted')).toHaveTextContent('4');
-    expect(count('set.skipped')).toHaveTextContent('1');
+    expect(count('set.skipped')).toHaveTextContent('6');
     expect(listened()).toBe(4);
 
+    // The pair has its own length; another set after it is a session as long as the one chosen.
     await user.click(button(t('set.review', { a: en['interval.P8.short'], b: en['interval.M3.short'] })));
     expect([...questions.lastCall().intervals].sort()).toEqual(['M3', 'P8']);
     expect(within(screen.getByRole('group', { name: en['answers.group'] })).getAllByRole('button')).toHaveLength(2);
+    expect(position(1, PAIR_SET_SIZE)).toBeInTheDocument();
     await user.click(answerButton('M3'));
     expect(listened()).toBe(4);
+    await user.click(next());
+    for (let n = 2; n <= PAIR_SET_SIZE; n++) await user.click(button(en['exercise.skip']));
+    await user.click(button(en['set.again']));
+    expect(position(1, 10)).toBeInTheDocument();
+    expect(screen.queryByText(en['exercise.unscored'])).not.toBeInTheDocument();
   });
 
+  it('goes on at the new level when a level offer is accepted on the way, and still ends in the recap', async () => {
+    const ids = intervalsForLevel(1);
+    seedSettings({ level: 1, sessionLength: 5 });
+    seedStats(Array.from({ length: masteryWindow('choose', ids.length) }, (_, i): Attempt => ({
+      practice: 'choose', intervalId: ids[i % ids.length]!, correct: true, direction: 'ascending', level: 1, date: TEST_NOW,
+    })));
+    const { user } = renderApp();
+    questions.push(question('M3', 60));
+    await user.click(trainingStart());
+    await user.click(answerButton('M3'));
+    await user.click(button(t('exercise.suggestionAccept', { n: 2 })));
+    expect(loadSettings().level).toBe(2);
+    expect(questions.lastCall().intervals).toEqual(intervalsForLevel(2));
+    for (let n = 2; n <= 5; n++) {
+      expect(position(n, 5)).toBeInTheDocument();
+      await user.click(button(en['exercise.skip']));
+    }
+    expect(count('set.attempted')).toHaveTextContent('1');
+  });
+});
+
+describe('a set on a pair mixed up', () => {
   it('opens from the pair in Stats, also from the In key page', async () => {
     seedStats(Array.from({ length: CONFUSED_MIN }, () => ({ practice: 'choose', intervalId: 'M3', correct: false, chosen: 'P8', direction: 'ascending', level: 1, date: TEST_NOW })));
     seedFunctional();
@@ -149,6 +227,11 @@ describe('a set of questions', () => {
     expect(screen.queryByRole('dialog', { name: en['stats.title'] })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: en['exercise.question'] })).toBeInTheDocument();
     expect([...questions.lastCall().intervals].sort()).toEqual(['M3', 'P8']);
+    // With endless chosen, another set after it is as long as this one.
+    for (let n = 1; n <= PAIR_SET_SIZE; n++) await user.click(button(en['exercise.skip']));
+    await user.click(button(en['set.again']));
+    expect(position(1, PAIR_SET_SIZE)).toBeInTheDocument();
+    expect(screen.queryByText(en['exercise.unscored'])).not.toBeInTheDocument();
   });
 });
 

@@ -16,7 +16,7 @@ interface StartButtonProps {
  */
 export default function StartButton({ onStart, buttonRef, onPrepare }: StartButtonProps) {
   const { t } = useI18n();
-  const place = 'flex flex-1 items-center justify-center short-landscape:row-span-2 short-landscape:row-start-1 lg:row-span-2 lg:row-start-1 lg:min-h-104 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-6 lg:shadow-card';
+  const place = 'flex flex-1 items-center justify-center short-landscape:row-span-2 short-landscape:row-start-1 short-landscape:[@media(height<21rem)]:self-start lg:row-span-2 lg:row-start-1 lg:min-h-104 lg:rounded-card lg:border lg:border-line lg:bg-surface lg:p-6 lg:shadow-card';
   if (!isAudioSupported()) {
     return (
       <div className={place}>

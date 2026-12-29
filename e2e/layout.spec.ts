@@ -7,10 +7,13 @@ import { en, expectNoHorizontalOverflow, expectNotCovered, OFF_PITCH, setUpSingi
 import { home } from './pages/home';
 import { singRound } from './pages/sing';
 
-test.describe('small phone (360 × 640)', () => {
-  test.use({ viewport: { width: 360, height: 640 } });
+for (const [name, viewport] of [
+  ['small phone (360 × 640)', { width: 360, height: 640 }],
+  ['small phone sideways (667 × 375)', { width: 667, height: 375 }],
+] as const) test.describe(name, () => {
+  test.use({ viewport });
 
-  // Regression: with chips on two rows, or with the set action, the progress line slid behind the tab bar.
+  // Regression: with chips on two rows, or with the choice of the session's length, the progress line slid behind the tab bar.
   for (const language of ['en', 'it', 'de'] as const) {
     test(`home: the progress line stays clear of the tab bar in both domains and practices @layout (${language})`, async ({ page, seed }) => {
       const text = createT(language);
