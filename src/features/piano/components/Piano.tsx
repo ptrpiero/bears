@@ -65,6 +65,8 @@ export default function Piano({ settings, active, replay }: PianoProps) {
   const { t, noteName, spokenNoteName } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
   const [baseC, setBaseC] = useState(MIDDLE_C);
+  /** A computer keyboard is there, also on a phone or tablet: its first key shows the mark of the reference C. */
+  const [keyboardUsed, setKeyboardUsed] = useState(false);
   const [announceBase, setAnnounceBase] = useState(false);
   const [focusKey, setFocusKey] = useState(MIDDLE_C);
   const keyRefs = useRef(new Map<number, HTMLButtonElement>());
@@ -203,6 +205,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     if (!active) return;
     const onDown = (event: KeyboardEvent) => {
       if (event.repeat || !acceptsShortcut(event)) return;
+      setKeyboardUsed(true);
       if (event.code === 'KeyZ' || event.code === 'KeyX') {
         event.preventDefault();
         moveOctave(event.code === 'KeyZ' ? -1 : 1);
@@ -325,7 +328,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
               note={note}
               focused={note.midi === focusKey}
               held={pressed.has(note.midi)}
-              reference={note.midi === baseC && !marked}
+              reference={note.midi !== baseC ? undefined : keyboardUsed ? 'always' : 'pointer'}
               mark={marked?.[1] === note.midi ? 'end' : marked?.[0] === note.midi ? 'start' : undefined}
               onPress={press}
               onRelease={release}
