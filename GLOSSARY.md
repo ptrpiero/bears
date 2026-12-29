@@ -36,7 +36,7 @@ The rounds played from pressing Start to leaving the exercise or, with an end, t
 _Avoid_: run, lesson
 
 **Set**:
-What the recap, and the code behind it, call the questions of a session with an end ("Another set"). Not a mode of its own: Start is the only way in. The one set not started there is the unscored one on a pair mixed up, always five questions.
+What the recap, and the code behind it, call the questions of a session with an end ("Another set"). Not a mode of its own: it begins from Start, or from "Another set" in the recap. The unscored one on a pair mixed up is always five questions, whatever length was chosen.
 _Avoid_: set for an endless session
 
 **Unscored round**:
