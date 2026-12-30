@@ -12,7 +12,7 @@ import type { VoiceStore } from '../app/useVoiceStore';
 import { isRunning, TURNS } from '../logic/flow';
 import type { ExerciseId } from '../logic/today';
 import { BANDS } from './bands';
-import LevelOffer, { type Offer } from './LevelOffer';
+import GoalOffer, { type Offer } from './GoalOffer';
 import VoiceFrame, { MainAction, PauseButton, QuietAction } from './VoiceFrame';
 
 /** What `VoiceScreen` gives to every exercise. */
@@ -36,7 +36,7 @@ export interface ExerciseProps {
  * with their ways on, Start or the offer that takes its place, and where the focus goes. The exercise gives the actions of a
  * result.
  */
-export default function ExerciseFrame({ palette, title, task, help, run, marks = 'placement.voice.progress', action, onHome, chip, result, mainRef, offer, children, actions }: {
+export default function ExerciseFrame({ palette, title, task, help, run, marks = 'placement.voice.progress', action, onHome, chip, result, mainRef, offer = null, children, actions }: {
   palette: Palette;
   title: string;
   /** What to sing, in one line under the title. */
@@ -56,8 +56,8 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
   result?: ReactNode;
   /** The main button of a result, for the focus. */
   mainRef: RefObject<HTMLButtonElement | null>;
-  /** The next goal or level, in place of Start. Once it is answered its buttons are gone, and the title takes the focus. */
-  offer: Offer | null;
+  /** The next goal, in place of Start. Once it is answered its buttons are gone, and the title takes the focus. */
+  offer?: Offer | null;
   /** The card under the band. */
   children: ReactNode;
   /** The buttons of a result. */
@@ -95,7 +95,7 @@ export default function ExerciseFrame({ palette, title, task, help, run, marks =
     );
   }
 
-  const readyActions = offer ? <LevelOffer {...offer} /> : (
+  const readyActions = offer ? <GoalOffer {...offer} /> : (
     <button type="button" onClick={firstClick(run.start)} className={`${mainButtonClass} w-full`}>
       <PlayIcon className="text-xl" /> {t('start.begin')}
     </button>

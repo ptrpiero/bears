@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VOICE_RANGES, type NoteRange } from '../../../core/music/logic/voices';
 import { noteName } from '../../../core/i18n/format';
 import { writeDegree } from '../../../core/music/logic/notation';
@@ -17,19 +17,29 @@ import { button, land, loseFrames, openVoicePage, said, toMyTurn, type User } fr
 import { ARPEGGIOS } from '../logic/arpeggio';
 import { TURNS } from '../logic/flow';
 import { startNote } from '../logic/notes';
-import { patternNotes } from '../logic/pattern';
+import { patternNotes, patternRoot, type Pattern } from '../logic/pattern';
 import { loadVoice } from '../storage';
 
-const MAJOR = ARPEGGIOS.major;
+const { major: MAJOR, minor: MINOR, majorFirst: FIRST } = ARPEGGIOS;
 const START = startNote(VOICE_RANGES.T, 0);
 const NOTE_MS = 400;
+/** What the fourth turn sings, in the order the draws below give. */
+const FOURTH = ARPEGGIOS.minorFirst;
+/** The notes of `pattern` once its lowest note has climbed `up` semitones from the start note. */
+const notesOf = (pattern: Pattern, up = 0) => patternNotes(patternRoot(VOICE_RANGES.T, pattern, up), pattern);
+
+// The draws that leave the arpeggios in the order they are written: major, minor, the first inversion, and so on.
+beforeEach(() => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
+});
 
 const tile = (name = en['voice.arpeggio.title']) => within(homePage(en['pager.voice'])).getByRole('button', { name: new RegExp(`^${name}`) });
 const title = () => screen.getByRole('heading', { name: en['voice.arpeggio.title'] });
 const turnShown = (n: number) => expect(screen.getByRole('img', { name: t('voice.arpeggio.progress', { n, total: TURNS }) })).toBeInTheDocument();
-const pictureOf = (root: number) => t('voice.arpeggio.notes', { degrees: MAJOR.degrees.join(', '), note: spokenNoteName(root) });
-const picture = () => screen.getByRole('img', { name: new RegExp(`^${en['voice.arpeggio.notes'].split(' ')[0]} 1,`) });
-const rootShown = (root: number) => expect(picture()).toHaveAccessibleName(expect.stringContaining(pictureOf(root)));
+/** The words around the degrees and around the start note, in what the picture says. */
+const [BEFORE, FROM, AFTER] = en['voice.arpeggio.notes'].split(/\{\w+\}/) as [string, string, string];
+const picture = () => screen.getByRole('img', { name: new RegExp(`^${BEFORE}.+${FROM}`) });
+const rootShown = (root: number) => expect(picture()).toHaveAccessibleName(expect.stringContaining(`${FROM}${spokenNoteName(root)}${AFTER}`));
 /** The notes the app played last. */
 const played = () => engine.playSchedule.mock.lastCall![0].map(({ midi }) => midi);
 /** Whether the voice line is drawn. */
@@ -41,32 +51,31 @@ async function openArpeggios(settings: Partial<Settings> = {}): Promise<User> {
   return user;
 }
 
-/** Sings the arpeggio on `root`, each note `cents` away, up to its result. */
-function sing(root: number, cents: readonly number[] = []): void {
-  patternNotes(root, MAJOR).forEach((midi, i) => mic.hold(midiToFrequency(midi + (cents[i] ?? 0) / 100), NOTE_MS));
+/** Sings `notes`, each `cents` away, up to the result. */
+function sing(notes: readonly number[], cents: readonly number[] = []): void {
+  notes.forEach((midi, i) => mic.hold(midiToFrequency(midi + (cents[i] ?? 0) / 100), NOTE_MS));
   mic.hold(null, END_SILENCE_MS);
 }
-/** Starts a turn with `name` and lands it on `root`. */
-const landOn = (user: User, name: string, root: number) => land(user, name, () => sing(root), en['voice.pattern.landed']);
+/** Starts a turn with `name` and lands `notes`. */
+const landOn = (user: User, name: string, notes: readonly number[]) => land(user, name, () => sing(notes), en['voice.pattern.landed']);
 /** Three landed turns, up to the offer. */
-async function landThree(user: User, root = START, first = en['start.begin']): Promise<void> {
-  await landOn(user, first, root);
-  await landOn(user, en['exercise.next'], root + 1);
-  await landOn(user, en['exercise.next'], root + 2);
+async function landThree(user: User): Promise<void> {
+  await landOn(user, en['start.begin'], notesOf(MAJOR));
+  await landOn(user, en['exercise.next'], notesOf(MINOR, 1));
+  await landOn(user, en['exercise.next'], notesOf(FIRST, 2));
 }
 
 describe('Arpeggios', () => {
-  it('opens from its tile, which names the level', async () => {
+  it('opens from its tile, which says what is mixed', async () => {
     const user = await openArpeggios();
     expect(title()).toHaveFocus();
-    expect(button(t('voice.level.name', { n: 1, name: en['functional.mode.major'] }))).toBeInTheDocument();
     expect(screen.getByText(en['voice.pattern.task'])).toBeInTheDocument();
     rootShown(START);
     expect(within(picture()).getByText(noteName(START, 'en'))).toBeInTheDocument();
     expect(mic.starts).toBe(0);
     await user.click(button(en['app.homeLabel']));
     expect(tile()).toHaveFocus();
-    expect(tile()).toHaveAccessibleName(`${en['voice.arpeggio.title']} ${t('voice.level.tile', { name: en['functional.mode.major'], n: 1 })}`);
+    expect(tile()).toHaveAccessibleName(`${en['voice.arpeggio.title']} ${en['voice.arpeggio.tile']}`);
   });
 
   it('plays the arpeggio and hears it back; the next is a semitone higher', async () => {
@@ -76,31 +85,31 @@ describe('Arpeggios', () => {
     turnShown(1);
     await toMyTurn();
     expect(lineDrawn()).toBe(false);
-    sing(START);
+    sing(notesOf(MAJOR));
     said(en['voice.pattern.landed']);
     expect(lineDrawn()).toBe(true);
-    expect(picture()).toHaveAccessibleName(`${pictureOf(START)} ${en['voice.hold.drawn']}`);
+    expect(picture()).toHaveAccessibleName(`${t('voice.arpeggio.notes', { degrees: MAJOR.degrees.join(', '), note: spokenNoteName(START) })} ${en['voice.hold.drawn']}`);
     expect(button(en['exercise.next'])).toHaveFocus();
     // Again keeps the notes, and does not climb twice.
-    await landOn(user, en['voice.again'], START);
+    await landOn(user, en['voice.again'], notesOf(MAJOR));
     turnShown(1);
     await user.click(button(en['exercise.next']));
-    expect(played()).toEqual(patternNotes(START + 1, MAJOR));
+    expect(played()).toEqual(notesOf(MINOR, 1));
     turnShown(2);
     rootShown(START + 1);
   });
 
-  it('keeps the same notes with Next after a miss, and with Skip', async () => {
+  it('stays at the same height with Next after a miss, and with Skip', async () => {
     const user = await openArpeggios();
     await user.click(button(en['start.begin']));
     await toMyTurn();
-    sing(START, [0, -60]);
+    sing(notesOf(MAJOR), [0, -60]);
     await user.click(button(en['exercise.next']));
     turnShown(2);
-    expect(played()).toEqual(patternNotes(START, MAJOR));
+    expect(played()).toEqual(notesOf(MINOR));
     await user.click(button(en['sing.skip']));
     turnShown(3);
-    expect(played()).toEqual(patternNotes(START, MAJOR));
+    expect(played()).toEqual(notesOf(FIRST));
   });
 
   it.each([
@@ -111,7 +120,7 @@ describe('Arpeggios', () => {
     const user = await openArpeggios({ tolerance: 50 });
     await user.click(button(en['start.begin']));
     await toMyTurn();
-    sing(START, cents);
+    sing(notesOf(MAJOR), cents);
     const which = t(kind === 'low' ? 'voice.pattern.lowAt' : 'voice.pattern.highAt', { n, total: 5 });
     said(which);
     expect(screen.getByText(en[`voice.pattern.${kind}`])).toBeInTheDocument();
@@ -127,7 +136,7 @@ describe('Arpeggios', () => {
     const user = await openArpeggios();
     await user.click(button(en['start.begin']));
     await toMyTurn();
-    sing(START, [-60, 60, -60]);
+    sing(notesOf(MAJOR), [-60, 60, -60]);
     said(en['voice.pattern.most']);
     expect(screen.queryByRole('button', { name: en['sing.compareLabel'] })).not.toBeInTheDocument();
     expect(button(en['exercise.next'])).toBeInTheDocument();
@@ -146,7 +155,7 @@ describe('Arpeggios', () => {
     const user = await openArpeggios();
     await user.click(button(en['start.begin']));
     await toMyTurn();
-    sing(START + shift);
+    sing(notesOf(MAJOR).map((midi) => midi + shift));
     said(`${en['voice.pattern.landed']} ${en[sentence]}`);
   });
 
@@ -209,10 +218,10 @@ describe('Arpeggios', () => {
     const user = await openArpeggios();
     await landThree(user);
     await user.click(button(en['voice.pattern.higher']));
-    expect(played()).toEqual(patternNotes(START + 3, MAJOR));
+    expect(played()).toEqual(notesOf(FOURTH, 3));
     turnShown(1);
     await toMyTurn();
-    sing(START + 3);
+    sing(notesOf(FOURTH, 3));
     said(en['voice.pattern.landed']);
     await user.click(button(en['exercise.next']));
     turnShown(2);
@@ -223,22 +232,23 @@ describe('Arpeggios', () => {
 
   it('does not offer to go higher when the third turn did not land, or when a retry has not landed it yet', async () => {
     const user = await openArpeggios();
-    await landOn(user, en['start.begin'], START);
-    await landOn(user, en['exercise.next'], START + 1);
+    await landOn(user, en['start.begin'], notesOf(MAJOR));
+    await landOn(user, en['exercise.next'], notesOf(MINOR, 1));
     await user.click(button(en['exercise.next']));
     await toMyTurn();
-    sing(START + 2, [0, 0, 60]);
+    sing(notesOf(FIRST, 2), [0, 0, 60]);
     expect(screen.queryByText(en['voice.pattern.ask'])).not.toBeInTheDocument();
-    await landOn(user, en['sing.retry'], START + 2);
+    await landOn(user, en['sing.retry'], notesOf(FIRST, 2));
     expect(screen.getByText(en['voice.pattern.ask'])).toBeInTheDocument();
   });
 
   it('stays at one height on the narrowest range, and never offers more', async () => {
     const measuredRange: NoteRange = { low: 48, high: 55 };
     const user = await openArpeggios({ measuredRange });
-    await landOn(user, en['start.begin'], 48);
-    await landOn(user, en['exercise.next'], 48);
-    await landOn(user, en['exercise.next'], 48);
+    // Only the two in root position fit, and take turns.
+    await landOn(user, en['start.begin'], patternNotes(48, MAJOR));
+    await landOn(user, en['exercise.next'], patternNotes(48, MINOR));
+    await landOn(user, en['exercise.next'], patternNotes(48, MAJOR));
     expect(screen.queryByText(en['voice.pattern.ask'])).not.toBeInTheDocument();
     await user.click(button(en['exercise.next']));
     expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
@@ -246,7 +256,7 @@ describe('Arpeggios', () => {
 
   it('pauses, by hand or in the background: Resume plays the same notes, and the third turn is still by ear', async () => {
     const user = await openArpeggios();
-    await landOn(user, en['start.begin'], START);
+    await landOn(user, en['start.begin'], notesOf(MAJOR));
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await toMyTurn();
@@ -256,7 +266,7 @@ describe('Arpeggios', () => {
     expect(mic.listening.size).toBe(0);
     engine.playSchedule.mockClear();
     await user.click(button(en['voice.resume']));
-    expect(played()).toEqual(patternNotes(START + 1, MAJOR));
+    expect(played()).toEqual(notesOf(FIRST, 1));
     turnShown(3);
     await toMyTurn();
     mic.interrupt();
@@ -293,7 +303,7 @@ describe('Arpeggios', () => {
     expect(screen.getByText(en['sing.micBusy'])).toBeInTheDocument();
     mic.fail = false;
     await user.click(button(en['sing.retry']));
-    expect(played()).toEqual(patternNotes(START + 3, MAJOR));
+    expect(played()).toEqual(notesOf(FOURTH, 3));
     turnShown(1);
   });
 

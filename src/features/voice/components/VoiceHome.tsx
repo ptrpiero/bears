@@ -7,10 +7,9 @@ import { ChevronDownIcon, PlayIcon, VoiceIcon } from '../../../core/ui/component
 import { buttonClass, cardClass, chipClass, mainButtonClass } from '../../../core/ui/components/styles';
 import { ArpeggioIcon, CheckIcon, HoldIcon, LeapsIcon, ReplayIcon, StepsIcon } from '../../../core/ui/components/viewIcons';
 import { shownSteps } from '../app/shownSteps';
-import { ARPEGGIOS } from '../logic/arpeggio';
-import { ARPEGGIO_LEVELS, LEAP_LEVELS, type VoiceData, type VoicePart } from '../logic/data';
+import type { VoiceData, VoicePart } from '../logic/data';
 import { LEAPS } from '../logic/leaps';
-import { levelInUse } from '../logic/levels';
+import { suited } from '../logic/mix';
 import { EXERCISES, nextPart, type ExerciseId } from '../logic/today';
 import { warmUpMinutes } from '../logic/warmUp';
 import { STEP_ICONS } from './stepIcons';
@@ -27,11 +26,11 @@ const badgeClass = (done: boolean): string => `grid shrink-0 place-items-center 
  * it in short landscape). Once the warm-up is done it shrinks to a row and the main card is the exercise that comes next;
  * with all done, the card says so. What is done today can always be done again.
  */
-export default function VoiceHome({ range, data: { done, arpeggio, leaps }, today, onRange, chipRef, onOpen, openers }: {
+export default function VoiceHome({ range, data: { done }, today, onRange, chipRef, onOpen, openers }: {
   /** The player's range, or null while it is not known. */
   range: NoteRange | null;
-  /** What was done, and the saved levels: a tile names the one in use in this range. */
-  data: Pick<VoiceData, 'done' | 'arpeggio' | 'leaps'>;
+  /** What was done. */
+  data: Pick<VoiceData, 'done'>;
   /** The local day (`YYYY-MM-DD`). */
   today: string;
   /** Opens the range question. */
@@ -47,19 +46,13 @@ export default function VoiceHome({ range, data: { done, arpeggio, leaps }, toda
   const next = nextPart(done, today);
   const allDone = next === null;
   const steps = shownSteps();
-  const arpeggioLevel = levelInUse(ARPEGGIO_LEVELS, ARPEGGIOS, range, arpeggio.current);
-  const leapLevel = levelInUse(LEAP_LEVELS, LEAPS, range, leaps.current);
+  /** A narrow range leaves fifths out. */
+  const fourthsOnly = range !== null && !suited(Object.values(LEAPS), range).includes(LEAPS.fifths);
   const exercises: Record<ExerciseId, Exercise> = {
     hold: { icon: <HoldIcon />, name: t('voice.hold.title'), about: t('voice.hold.tile'), task: t('voice.hold.task') },
     scale: { icon: <StepsIcon />, name: t('voice.scale.title'), about: t('voice.scale.tile'), task: t('voice.pattern.task') },
-    arpeggio: {
-      icon: <ArpeggioIcon />, name: t('voice.arpeggio.title'), task: t('voice.pattern.task'),
-      about: t('voice.level.tile', { name: t(`functional.mode.${ARPEGGIOS[arpeggioLevel].mode}`), n: ARPEGGIO_LEVELS.indexOf(arpeggioLevel) + 1 }),
-    },
-    leaps: {
-      icon: <LeapsIcon />, name: t('voice.leaps.title'), task: t('voice.pattern.task'),
-      about: t('voice.level.tile', { name: t(`voice.leaps.${leapLevel}`), n: LEAP_LEVELS.indexOf(leapLevel) + 1 }),
-    },
+    arpeggio: { icon: <ArpeggioIcon />, name: t('voice.arpeggio.title'), about: t('voice.arpeggio.tile'), task: t('voice.pattern.task') },
+    leaps: { icon: <LeapsIcon />, name: t('voice.leaps.title'), about: t(fourthsOnly ? 'voice.leaps.fourths' : 'voice.leaps.tile'), task: t('voice.pattern.task') },
   };
   /** The button that opens `id`: each part has one, wherever it is shown. */
   const opens = (id: VoicePart) => ({

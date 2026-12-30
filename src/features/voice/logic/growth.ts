@@ -1,9 +1,9 @@
 /**
  * How an exercise of Voice grows with the player: after `OFFER_DAYS` successful days at one rung of its ladder, not
  * necessarily in a row, the next one is offered; the player takes it (`moveTo`) or stays (`stay`), and either way the count
- * starts again. Never an offer to go down. Pure, and tied to no exercise: a ladder is Hold's goals or the levels of
- * Arpeggios or Leaps that suit the player's range (`climbable` in `levels.ts`), in order. While `current` is not on it, another one is being sung:
- * nothing is counted or offered. Every change returns the same object when there is nothing to save.
+ * starts again. Never an offer to go down. Pure: a ladder is the goals of Hold a note, in order.
+ * While `current` is not on it, nothing is counted or offered. Every change returns the same object when there is nothing
+ * to save.
  */
 import type { Growth, VoiceData } from './data';
 import { TURNS } from './flow';
@@ -20,7 +20,7 @@ const OFFER_DAYS = 2;
 const following = <L>({ current }: Growth<L>, ladder: readonly L[]): L | null =>
   (ladder.includes(current) ? ladder[ladder.indexOf(current) + 1] ?? null : null);
 
-/** The goal or level to offer now, or null. */
+/** The goal to offer now, or null. */
 export function offered<L>(growth: Growth<L>, ladder: readonly L[]): L | null {
   return growth.successDays.length >= OFFER_DAYS ? following(growth, ladder) : null;
 }
@@ -36,7 +36,7 @@ export function afterRun<L>(growth: Growth<L>, ladder: readonly L[], landed: rea
   return !counts || day === stayedOn || successDays.includes(day) ? growth : { ...growth, successDays: [...successDays, day] };
 }
 
-/** An offer accepted, or a choice made by hand. */
+/** An offer accepted. */
 export function moveTo<L>(growth: Growth<L>, next: L): Growth<L> {
   return next === growth.current ? growth : { current: next, successDays: [], stayedOn: null };
 }

@@ -23,8 +23,8 @@ const STEPS = warmUpSteps(false);
 const DONE = en['voice.today.done'];
 const HOLD_TILE = `${HOLD} ${en['voice.hold.tile']}`;
 const SCALE_TILE = `${SCALE} ${en['voice.scale.tile']}`;
-const ARPEGGIO_TILE = `${ARPEGGIOS} ${t('voice.level.tile', { name: en['functional.mode.major'], n: 1 })}`;
-const LEAPS_TILE = `${LEAPS} ${t('voice.level.tile', { name: en['voice.leaps.fourths'], n: 1 })}`;
+const ARPEGGIO_TILE = `${ARPEGGIOS} ${en['voice.arpeggio.tile']}`;
+const LEAPS_TILE = `${LEAPS} ${en['voice.leaps.tile']}`;
 
 /** What the range chip says. */
 const RANGE_CHIP = new RegExp(en['voice.range'].split('{range}').map(escapeRegExp).join('.+'));
@@ -212,8 +212,7 @@ describe('the reset in Statistics', () => {
   it('is there with Voice’s days alone, clears them and keeps the choices', async () => {
     const user = openVoicePage({
       practiceDays: [YESTERDAY, TODAY], done: on(TODAY, 'warmUp', 'hold', 'scale'), easyNote: 57,
-      hold: { current: 7, successDays: [TODAY], stayedOn: YESTERDAY }, arpeggio: { current: 'minor', successDays: [TODAY], stayedOn: null },
-      leaps: { current: 'fifths', successDays: [TODAY], stayedOn: null },
+      hold: { current: 7, successDays: [TODAY], stayedOn: YESTERDAY },
     });
     expect(flame(2)).toBeInTheDocument();
     await openStats(user);
@@ -223,8 +222,7 @@ describe('the reset in Statistics', () => {
     expect(resetButton()).not.toBeInTheDocument();
     expect(loadVoice()).toEqual({
       rangeAnswered: true, practiceDays: [], done: {}, easyNote: 57,
-      hold: { current: 7, successDays: [], stayedOn: null }, arpeggio: { current: 'minor', successDays: [], stayedOn: null },
-      leaps: { current: 'fifths', successDays: [], stayedOn: null },
+      hold: { current: 7, successDays: [], stayedOn: null },
     });
     await user.click(within(dialog(en['stats.title'])).getByRole('button', { name: en['stats.close'] }));
     expect(flame(2)).not.toBeInTheDocument();

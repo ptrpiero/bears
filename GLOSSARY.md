@@ -90,7 +90,7 @@ One go through what a step asks: a breath in and out, or a Listen and the singin
 _Avoid_: round, turn (that is for the exercises)
 
 **Exercise**:
-In Voice, one thing to sing, such as Hold a note, Scale, Arpeggios or Leaps: three turns and an ending. All but Hold a note sing a pattern, and can go on for three more turns, a little higher.
+In Voice, one thing to sing, such as Hold a note, Scale, Arpeggios or Leaps: three turns and an ending. All but Hold a note sing patterns, and can go on for three more turns, a little higher. Arpeggios and Leaps mix theirs: there are no levels.
 _Avoid_: technique, round (Voice has none)
 
 **Pattern**:
@@ -102,7 +102,7 @@ An arpeggio whose lowest note is not its 1: the first inversion starts on the 3 
 _Avoid_: position
 
 **Leap**:
-The move between two notes further apart than a step. Voice's exercise Leaps is named after it: fourths (1 4 2 5 1), then fifths (1 5 2 6 5 1).
+The move between two notes further apart than a step. Voice's exercise Leaps is named after it: fourths (1 4 2 5 1) and fifths (1 5 2 6 5 1).
 _Avoid_: jump, skip
 
 **Turn**:
@@ -119,11 +119,11 @@ _Avoid_: correct, passed
 
 **Goal**:
 The seconds to hold in Hold a note: 4, then 7, then 10.
-_Avoid_: level (that is for Arpeggios and Leaps), target (that is the note)
+_Avoid_: level (Voice has none), target (that is the note)
 
 **Easy note**:
 The note Hold a note asks for: near the middle of the range, or the one the player chose inside the safe range.
 
 **Successful day**:
-A day with a run of an exercise in which at least two of the three turns landed; three turns more after Higher are a run of their own. After two, the next goal or level is offered.
+A day with a run of an exercise in which at least two of the three turns landed; three turns more after Higher are a run of their own. After two, the next goal of Hold a note is offered.
 _Avoid_: practice day (that one only needs the voice to be heard)

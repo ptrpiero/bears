@@ -1,6 +1,5 @@
-/** The patterns of Arpeggios, one for each level. Everything they do is a pattern's (`pattern.ts`). */
+/** The patterns of Arpeggios, mixed in a run (`mix.ts`). Everything they do is a pattern's (`pattern.ts`). */
 import type { Mode } from '../../../core/music/logic/degrees';
-import type { ArpeggioLevel } from './data';
 import type { Pattern } from './pattern';
 
 /** The guide's beats in a minute: leaps need time. */
@@ -13,7 +12,7 @@ export interface Arpeggio extends Pattern {
 }
 
 /** From the lowest note up and back. Of an inversion, what stands over the turn of the octave is sung an octave higher. */
-export const ARPEGGIOS: Readonly<Record<ArpeggioLevel, Arpeggio>> = {
+export const ARPEGGIOS: Readonly<Record<'major' | 'minor' | 'majorFirst' | 'minorFirst' | 'majorSecond' | 'minorSecond', Arpeggio>> = {
   major: { mode: 'major', tempo: TEMPO, degrees: ['1', '3', '5', '3', '1'] },
   minor: { mode: 'minor', tempo: TEMPO, degrees: ['1', 'b3', '5', 'b3', '1'] },
   majorFirst: { mode: 'major', inversion: 'first', tempo: TEMPO, degrees: ['3', '5', '1', '5', '3'], octaves: [0, 0, 1, 0, 0] },

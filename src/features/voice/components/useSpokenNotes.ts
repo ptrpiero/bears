@@ -8,6 +8,6 @@ export function useSpokenNotes(): (pattern: Pattern) => string[] {
   const spokenDegree = useSpokenDegree();
   return ({ degrees, octaves }) => degrees.map((id, i) => {
     const degree = spokenDegree(id);
-    return octaves?.[i] ? t('voice.level.high', { degree }) : degree;
+    return octaves?.[i] ? t('voice.highDegree', { degree }) : degree;
   });
 }
