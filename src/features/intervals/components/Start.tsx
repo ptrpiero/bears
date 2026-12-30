@@ -62,7 +62,7 @@ export default function Start({ settings, history, onStart, onChange, buttonRef,
           </SetupChip>
         )}
         extra={sing ? (
-          <VoiceChip voices={settings.voices} onChange={(voices) => onChange({ voices, voiceSet: true })} />
+          <VoiceChip voices={settings.voices} onChange={(voices) => onChange({ voices, voiceSet: true, voiceChosen: true })} />
         ) : (
           <button type="button" onClick={() => setSheet('examples')} aria-haspopup="dialog" className={`${chipClass} text-accent-text`}>
             <SpeakerIcon className="text-lg" /> {t('start.examples')}

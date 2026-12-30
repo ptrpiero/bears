@@ -6,11 +6,12 @@ import type { Settings } from '../../../core/settings/logic/settings';
 export type RangeAnswer = Pick<Settings, 'voices' | 'measuredRange'>;
 
 /**
- * The player's range, or null while it has to be asked: neither measured nor answered in Voice, or several voice types
- * chosen since in Training, which are never merged into one range.
+ * The player's range, or null while it has to be asked: neither measured nor one voice type the player chose, anywhere in
+ * the app or (`answered`) in Voice. Several voice types are never merged into one range.
  */
-export function voiceRange(settings: RangeAnswer, answered: boolean): NoteRange | null {
-  return settings.measuredRange || (answered && settings.voices.length === 1) ? singingRange(settings) : null;
+export function voiceRange(settings: RangeAnswer & Pick<Settings, 'voiceChosen'>, answered: boolean): NoteRange | null {
+  const chosen = answered || settings.voiceChosen;
+  return settings.measuredRange || (chosen && settings.voices.length === 1) ? singingRange(settings) : null;
 }
 
 /** What can be chosen: one voice type, or the player's own measured range. */

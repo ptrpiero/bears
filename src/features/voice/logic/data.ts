@@ -2,7 +2,7 @@
  * What Voice remembers on its own (storage key `ear-training-intervalli:voice`, v1). The range itself is in the shared
  * settings; `voiceSet` there can be true for the default Soprano nobody chose, so Voice keeps its own answer.
  *
- * - `rangeAnswered`: the range question was answered in Voice.
+ * - `rangeAnswered`: the range question was answered in Voice. A voice chosen anywhere is `voiceChosen` in the shared settings.
  * - `practiceDays`: the local days (`YYYY-MM-DD`) an ending was reached with the voice heard, for the shared streak.
  * - `done`: the last day the ending of each part was reached, heard or not. It is only for the home, never for the streak.
  * - `easyNote`: the note chosen for Hold a note (MIDI), or null for the usual one. `easyNote` in `notes.ts` keeps it in the range.

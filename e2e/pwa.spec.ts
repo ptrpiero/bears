@@ -55,7 +55,8 @@ test('a Degrees round works offline: the cadence and the note play, the answer i
 });
 
 test('Voice works offline from the first visit: the range question, the warm-up, and a note sung and judged', async ({ page, context, seed, voice }) => {
-  await seed({ settings: { voices: ['T'], voiceSet: true } });
+  // The default Soprano, saved without the note of a choice: Voice asks, and proposes it.
+  await seed({ settings: { voiceSet: true } });
   await page.goto('/');
   await expect(home(page).startButton).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -72,7 +73,7 @@ test('Voice works offline from the first visit: the range question, the warm-up,
   await exerciseTile(page, en['voice.hold.title']).click();
   await button(en['start.begin']).click();
   await expect(announced(page)).toHaveText(en['voice.turn'], PHASE_TIMEOUT);
-  await voice.sing(midiToFrequency(holdNote(VOICE_RANGES.T)));
+  await voice.sing(midiToFrequency(holdNote(VOICE_RANGES.S)));
   await expect(announced(page)).toContainText(en['voice.hold.steady'], PHASE_TIMEOUT);
 });
 

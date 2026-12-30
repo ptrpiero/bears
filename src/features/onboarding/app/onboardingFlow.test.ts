@@ -79,14 +79,14 @@ describe('what the setup saves', () => {
   it('one level answer sets both levels, with the voice, and never Listen or Sing', () => {
     for (const experience of ['beginner', 'intermediate', 'advanced'] as const) {
       expect(after([next, alto, next, { type: 'setLevel', experience }]).result).toEqual({
-        voices: ['A'], measuredRange: null, voiceSet: true, ...levelsForExperience(experience),
+        voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true, ...levelsForExperience(experience),
       });
     }
   });
 
   it('the placement saves only the levels it offers', () => {
     expect(after([next, alto, next, placement, { type: 'usePlacement', levels: { level: 4 } }]).result).toEqual({
-      voices: ['A'], measuredRange: null, voiceSet: true, level: 4,
+      voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true, level: 4,
     });
   });
 
@@ -96,14 +96,14 @@ describe('what the setup saves', () => {
     ['the welcome, back from an untouched voice step', [next, back], {}],
     ['the range check, before a range', [next, measure], {}],
     ['the voice step, back from the range check', [next, measure, back], {}],
-    ['the voice step, with a voice chosen', [next, alto], { voices: ['A'], measuredRange: null, voiceSet: true }],
-    ['the range check, with a voice chosen before it', [next, alto, measure], { voices: ['A'], measuredRange: null, voiceSet: true }],
-    ['the voice step, with a range measured', [next, measure, setRange], { voices: ['A', 'T'], measuredRange: range, voiceSet: true }],
-    ['the welcome, back with a voice chosen', [next, alto, back], { voices: ['A'], measuredRange: null, voiceSet: true }],
+    ['the voice step, with a voice chosen', [next, alto], { voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true }],
+    ['the range check, with a voice chosen before it', [next, alto, measure], { voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true }],
+    ['the voice step, with a range measured', [next, measure, setRange], { voices: ['A', 'T'], measuredRange: range, voiceSet: true, voiceChosen: true }],
+    ['the welcome, back with a voice chosen', [next, alto, back], { voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true }],
     ['the voice step, after Next with nothing chosen', [next, next], {}],
-    ['the level step', [next, alto, next], { voices: ['A'], measuredRange: null, voiceSet: true }],
-    ['the voice step, back from the level', [next, alto, next, back], { voices: ['A'], measuredRange: null, voiceSet: true }],
-    ['the placement', [next, alto, next, placement], { voices: ['A'], measuredRange: null, voiceSet: true }],
+    ['the level step', [next, alto, next], { voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true }],
+    ['the voice step, back from the level', [next, alto, next, back], { voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true }],
+    ['the placement', [next, alto, next, placement], { voices: ['A'], measuredRange: null, voiceSet: true, voiceChosen: true }],
   ])('Skip at %s keeps what was chosen, and only an answered voice counts as set', (_, actions, saved) => {
     expect(after([...actions, skip]).result).toEqual(saved);
   });
@@ -111,7 +111,7 @@ describe('what the setup saves', () => {
   it('run again, it keeps a measured range nobody touched', () => {
     const settings: Settings = { ...DEFAULT_SETTINGS, voiceSet: true, voices: ['T'], measuredRange: range, practice: 'sing' };
     expect(after([skip], settings).result).toEqual({});
-    expect(after([next, next, skip], settings).result).toEqual({ voices: ['T'], measuredRange: range, voiceSet: true });
+    expect(after([next, next, skip], settings).result).toEqual({ voices: ['T'], measuredRange: range, voiceSet: true, voiceChosen: true });
   });
 });
 
@@ -128,6 +128,8 @@ describe('the visits to one step', () => {
     expect(visit().step).toBe('voice');
     expect(visit({ type: 'setVoices', voices: ['B'] }, next).result).toMatchObject({ voices: ['B'], voiceSet: true });
     expect(visit(skip).result).toMatchObject({ voiceSet: true });
+    // Answered for Sing, but nobody chose the default it proposes: Voice still asks.
+    expect(visit(skip).result).not.toHaveProperty('voiceChosen');
     expect(visit(measure, back).step).toBe('voice');
     expect(visit(back).result).toEqual({});
   });

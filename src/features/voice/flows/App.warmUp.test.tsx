@@ -108,7 +108,7 @@ describe('the warm-up on the Voice home', () => {
 
   it('asks the range first when it is unanswered, then the microphone, with the clock stopped until the answer', async () => {
     mic.defer = true;
-    const user = openVoicePage({ rangeAnswered: false });
+    const user = openVoicePage({ rangeAnswered: false }, { voices: ['S'] });
     await user.click(start());
     expect(heading(en['onboarding.voice'])).toBeInTheDocument();
     expect(mic.starts).toBe(0);
