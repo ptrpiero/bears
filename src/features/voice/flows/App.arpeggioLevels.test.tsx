@@ -17,11 +17,11 @@ import { seedSettings, seedVoice, TEST_NOW } from '../../../test/seed';
 import { button, said, toMyTurn, type User } from '../../../test/voice';
 import { emptyVoiceData, type ArpeggioLevel, type VoiceData } from '../logic/data';
 import { BREATHE_MS } from '../logic/flow';
-import { arpeggioRoot } from '../logic/notes';
+import { startNote } from '../logic/notes';
 import { loadVoice } from '../storage';
 
 const TODAY = dayKey(TEST_NOW);
-const START = arpeggioRoot(VOICE_RANGES.T, 0);
+const START = startNote(VOICE_RANGES.T, 0);
 const NOTE_MS = 400;
 /** Semitones over the 1, as a musician counts them. */
 const MAJOR = [0, 4, 7, 4, 0];
@@ -29,9 +29,9 @@ const MINOR = [0, 3, 7, 3, 0];
 
 const title = () => screen.getByRole('heading', { name: en['voice.arpeggio.title'] });
 const tile = () => within(homePage(en['pager.voice'])).getByRole('button', { name: new RegExp(`^${en['voice.arpeggio.title']}`) });
-const level = (n: 1 | 2) => t('voice.arpeggio.level', { n, mode: en[n === 1 ? 'functional.mode.major' : 'functional.mode.minor'] });
+const level = (n: 1 | 2) => t('voice.level.name', { n, name: en[n === 1 ? 'functional.mode.major' : 'functional.mode.minor'] });
 const chip = (n: 1 | 2) => button(level(n));
-const offer = () => screen.queryByRole('group', { name: en['voice.arpeggio.offerMinor'] });
+const offer = () => screen.queryByRole('group', { name: en['voice.arpeggio.offer.minor'] });
 const played = () => engine.playSchedule.mock.lastCall![0].map(({ midi }) => midi);
 const on = (root: number, pattern: readonly number[]) => pattern.map((above) => root + above);
 const arpeggio = (at: ArpeggioLevel, ...successDays: string[]): Pick<VoiceData, 'arpeggio'> => ({ arpeggio: { current: at, successDays, stayedOn: null } });
@@ -57,7 +57,7 @@ async function sing(user: User, name: string, root: number, pattern: readonly nu
 }
 async function landOn(user: User, name: string, root: number, pattern: readonly number[]): Promise<void> {
   await sing(user, name, root, pattern);
-  said(en['voice.arpeggio.landed']);
+  said(en['voice.pattern.landed']);
 }
 const finished = () => expect(screen.getByRole('heading', { name: en['voice.finished'] })).toBeInTheDocument();
 /** Two turns landed and one skipped, up to the ending. */
@@ -108,8 +108,8 @@ describe('minor, the second level of Arpeggios', () => {
     mic.hold(null, 2 * FRAME_MS + BREATHE_MS);
     for (const midi of on(START, MAJOR)) mic.hold(midiToFrequency(midi), NOTE_MS);
     mic.hold(null, END_SILENCE_MS);
-    said(en['voice.arpeggio.landed']);
-    await landOn(user, en['voice.arpeggio.higher'], START + 1, MAJOR);
+    said(en['voice.pattern.landed']);
+    await landOn(user, en['voice.pattern.higher'], START + 1, MAJOR);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     await user.click(button(en['sing.skip']));
@@ -119,7 +119,7 @@ describe('minor, the second level of Arpeggios', () => {
 
   it('is taken: it is remembered, played and landed, and the tile names it', async () => {
     const user = await openArpeggios(arpeggio('major', '2026-06-10', '2026-06-12'));
-    await user.click(button(en['voice.arpeggio.tryMinor']));
+    await user.click(button(t('voice.level.accept', { n: 2 })));
     expect(offer()).not.toBeInTheDocument();
     expect(title()).toHaveFocus();
     expect(chip(2)).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('minor, the second level of Arpeggios', () => {
     await user.click(button(en['start.begin']));
     expect(played()).toEqual(on(START, MINOR));
     await user.click(button(en['app.homeLabel']));
-    expect(tile()).toHaveAccessibleName(`${en['voice.arpeggio.title']} ${t('voice.arpeggio.tile', { mode: en['functional.mode.minor'], n: 2 })}`);
+    expect(tile()).toHaveAccessibleName(`${en['voice.arpeggio.title']} ${t('voice.level.tile', { name: en['functional.mode.minor'], n: 2 })}`);
   });
 
   it('is put off with "Stay here" until two more successful days', async () => {
@@ -143,18 +143,16 @@ describe('minor, the second level of Arpeggios', () => {
     expect(offer()).not.toBeInTheDocument();
   });
 
-  it('is judged on its own 3: landed, and high with the major one; nothing is offered after it', async () => {
+  it('is judged on its own 3: landed, and the major one is another note', async () => {
     const user = await openArpeggios(arpeggio('minor'));
     await sing(user, en['start.begin'], START, [0, 4, 7, 3, 0]);
-    said(t('voice.arpeggio.highAt', { n: 2, total: 5 }));
+    said(t('voice.pattern.downAt', { n: 2, total: 5 }));
     await landOn(user, en['sing.retry'], START, MINOR);
     await landOn(user, en['exercise.next'], START + 1, MINOR);
     await user.click(button(en['exercise.next']));
     await user.click(button(en['sing.skip']));
     finished();
-    expect(loadVoice().arpeggio).toEqual({ current: 'minor', successDays: [], stayedOn: null });
-    await user.click(button(en['voice.again']));
-    expect(button(en['start.begin'])).toBeInTheDocument();
+    expect(loadVoice().arpeggio).toEqual({ current: 'minor', successDays: [TODAY], stayedOn: null });
   });
 
   it.each(LANGUAGES)('is written and said with its flat 3 in %s', async (language) => {
@@ -167,10 +165,10 @@ describe('minor, the second level of Arpeggios', () => {
     expect(writeDegree(language, 'b3')).toBe(language === 'it' ? '♭III' : '♭3');
   });
 
-  it.each([['sharp', 'D♯3', 'D sharp 3'], ['flat', 'E♭3', 'E flat 3']] as const)('names its lowest note spelled %s', async (accidentals, visible, spoken) => {
-    await openArpeggios(arpeggio('minor'), { accidentals, measuredRange: { low: 47, high: 67 } });
-    const picture = screen.getByRole('img', { name: new RegExp(`${spoken}\\.$`) });
-    expect(within(picture).getByText(visible)).toBeInTheDocument();
+  it('names an altered lowest note, written and in words', async () => {
+    await openArpeggios(arpeggio('minor'), { measuredRange: { low: 47, high: 67 } });
+    const picture = screen.getByRole('img', { name: /E flat 3\.$/ });
+    expect(within(picture).getByText('E♭3')).toBeInTheDocument();
   });
 });
 
@@ -178,7 +176,7 @@ describe('the levels sheet', () => {
   const sheet = () => within(dialog(en['voice.arpeggio.title']));
   const option = (n: 1 | 2) => sheet().getByRole('button', { name: `${level(n)} 1, ${n === 1 ? '3' : t('functional.flat', { n: 3 })}, 5` });
 
-  it('offers both levels, applies the choice at once and remembers it', async () => {
+  it('lists the levels, applies the choice at once and remembers it', async () => {
     const user = await openArpeggios(arpeggio('major', '2026-06-10'));
     await user.click(chip(1));
     expect(option(1)).toHaveAttribute('aria-current', 'true');

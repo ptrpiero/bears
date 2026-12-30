@@ -25,7 +25,7 @@ export default {
     ],
     voice: [
       "Warm up and train your voice",
-      "Follow a guided four-minute warm-up, from slow breaths to a five-note scale. Then try two short exercises, Hold a note and Arpeggios, and watch your voice drawn over the notes. Everything stays within your range.",
+      "Follow a guided warm-up of a few minutes, from slow breaths to a five-note scale. Then try short exercises such as Hold a note, Scale, Arpeggios and Leaps, and watch your voice drawn over the notes. Everything stays within your range.",
     ],
     progress: [
       "Practise what you find tricky",

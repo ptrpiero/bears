@@ -99,6 +99,7 @@ const GRAPHIC_PAIRS: readonly [string, string][] = [
   ['accent-strong', 'surface-2'],
   ['accent-strong', 'accent-soft'],
   // Target key (filled) and start key (outlined) on the keyboards; the start key on the piano is accent-soft.
+  // The mark of the free Piano's reference C, inside its own white edge.
   ['accent-key', 'white-key'],
   ['accent-key', 'black-key'],
   ['accent-key', 'accent-soft'],

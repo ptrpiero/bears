@@ -9,14 +9,13 @@ import { ArrowRightIcon, HoldIcon, MicOffIcon } from '../../../core/ui/component
 import { useSoundingNote } from '../app/useSoundingNote';
 import type { VoiceMic } from '../app/useVoiceScreen';
 import { useWarmUp } from '../app/useWarmUp';
-import { TUNE_CENTS, type VoiceOver } from '../logic/arpeggio';
 import { freeScale, HUM_LINE_REACH, humScale, patternScale, timeInView, voiceLine, type Line } from '../logic/display';
 import { voiceHeard } from '../logic/flow';
 import { glideLine, glideNote, glideScale } from '../logic/glide';
 import { nearTarget, STEADY_CENTS } from '../logic/hold';
 import { PATTERN_SPAN, safeRange } from '../logic/notes';
-import { scaleLines } from '../logic/scale';
-import { cueOf, progress, SCALE, stepsDone, WARM_UP_MINUTES, type Cue, type StepId, type WarmUp as WarmUpState } from '../logic/warmUp';
+import { patternLines, TUNE_CENTS, type VoiceOver } from '../logic/pattern';
+import { cueOf, progress, QUICK_SCALE, stepsDone, warmUpMinutes, type Cue, type StepId, type WarmUp as WarmUpState } from '../logic/warmUp';
 import { BANDS } from './bands';
 import BreathCircle from './BreathCircle';
 import { degreeNames } from './degreeNames';
@@ -41,7 +40,7 @@ function voiceOver(step: StepId, range: NoteRange, { samples, since }: WarmUpSta
   const notes = cue.notes.map(({ midi }) => midi);
   const [note] = notes;
   if (note === undefined) return over(voiceLine(samples, freeScale(samples), view));
-  if (step === 'scale') return scaleLines(samples, notes, patternScale(note));
+  if (step === 'scale') return patternLines(samples, notes, QUICK_SCALE, patternScale(note), true);
   const near = samples.map(({ time, midi }) => ({ time, midi: midi === null ? null : nearTarget(note, midi, HUM_LINE_REACH) }));
   return over(voiceLine(near, humScale(note), view));
 }
@@ -114,7 +113,7 @@ export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHo
       <ExerciseEnding
         palette={settings.palette}
         title={t(whole ? 'voice.warmUp.done' : 'voice.warmUp.part')}
-        done={whole ? t('voice.warmUp.all', { n: done, min: WARM_UP_MINUTES }) : t('voice.warmUp.some', { n: done, total: plan.length })}
+        done={whole ? t('voice.warmUp.all', { n: done, min: warmUpMinutes(plan) }) : t('voice.warmUp.some', { n: done, total: plan.length })}
         tune={whole ? FULL_TUNE : PART_TUNE}
         dayStreak={state.heard ? dayStreak : null}
         next={state.heard ? { label: t('voice.hold.title'), icon: HoldIcon, onClick: onHold } : undefined}
@@ -183,7 +182,7 @@ export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHo
     return (
       <PitchDisplay kind="notes" ref={drawing} label={`${t('voice.warmUp.scale.picture', { low: spokenNoteName(first), high: spokenNoteName(Math.max(...notes.map(({ midi }) => midi))) })} ${drawn}`}
         scale={patternScale(first)} noteCents={2 * TUNE_CENTS} notes={places} sounding={listening ? sounding : null}
-        names={degreeNames(SCALE, notes.map(({ midi }) => midi), symbol, noteName)} />
+        names={degreeNames(QUICK_SCALE.degrees, notes.map(({ midi }) => midi), symbol, noteName)} />
     );
   }
 
@@ -201,6 +200,7 @@ export default function WarmUp({ mic, settings, range, dayStreak, onEnding, onHo
       onHome={onHome}
       title={t(`voice.warmUp.${id}`)}
       titleRef={titleRef}
+      announced
       task={task}
       help={t(`voice.warmUp.${id}.help`)}
       marks={phase === 'waiting' ? null : <StepMarks step={step} total={plan.length} progress={progress(plan, state)} />}

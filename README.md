@@ -12,7 +12,7 @@ The full tour is in [docs/features.md](docs/features.md).
 
 - **Intervals**: name an interval by ear, or sing its target note. [More](docs/features.md#training-intervals)
 - **Degrees**: name or sing a scale degree after a cadence. [More](docs/features.md#training-degrees), [decisions](docs/functional/README.md)
-- **Voice**: a guided four-minute warm-up and two exercises, Hold a note and Arpeggios. [More](docs/features.md#voice)
+- **Voice**: a guided warm-up of a few minutes and short exercises such as Hold a note, Scale, Arpeggios and Leaps. [More](docs/features.md#voice)
 - **Piano**: an 88-key on-screen keyboard with a synthesized timbre. [More](docs/features.md#piano)
 - **Tuner**: the nearest note, the error in cents and a trail of the voice. [More](docs/features.md#tuner)
 - **Progress**: levels, adaptive questions, statistics and a day streak. [More](docs/features.md#statistics-streak-and-themes)
@@ -29,6 +29,17 @@ npm run dev -- --host    # also reachable from a phone on the same network
 ```
 
 The service worker is registered only in the production build: `npm run build && npm run preview`.
+
+## Environment variables
+
+Every variable is optional and read when the app is built.
+
+| Variable | What it does |
+|---|---|
+| `VITE_VOICE_GLIDES` | `on` adds Lip trill and Siren to Voice's warm-up. Unset, or with any other value, both are hidden: the app does not recognise the lip trill well enough yet |
+
+For one build, `VITE_VOICE_GLIDES=on npm run build`; on your computer, a line in `.env.local`, which Git ignores; on
+Vercel, **Settings → Environment Variables**, then a new deploy. The component and E2E tests ignore a local `.env` file.
 
 ## Commands
 

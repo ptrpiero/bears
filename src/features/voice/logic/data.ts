@@ -7,7 +7,8 @@
  * - `done`: the last day the ending of each part was reached, heard or not. It is only for the home, never for the streak.
  * - `easyNote`: the note chosen for Hold a note (MIDI), or null for the usual one. `easyNote` in `notes.ts` keeps it in the range.
  * - `hold`: the goal of Hold a note (seconds) and the successful days towards the next (`growth.ts`).
- * - `arpeggio`: the same for the level of Arpeggios. The notes of each level are in `arpeggio.ts`.
+ * - `arpeggio`, `leaps`: the same for the level of Arpeggios and of Leaps. The notes of each level are in `arpeggio.ts` and
+ *   `leaps.ts`.
  *
  * Validated field by field. A later field is added without a version bump: `sanitizeVoiceData` gives it its default.
  * A change is a function from data to data that returns the same object when there is nothing to save.
@@ -15,7 +16,7 @@
 import { isValidDayKey } from '../../../shared/logic/days';
 
 /** What there is to do in Voice, in the order the home suggests it. */
-export const VOICE_PARTS = ['warmUp', 'hold', 'arpeggio'] as const;
+export const VOICE_PARTS = ['warmUp', 'hold', 'scale', 'arpeggio', 'leaps'] as const;
 export type VoicePart = (typeof VOICE_PARTS)[number];
 /** The last day (`YYYY-MM-DD`) each part was done; a part never done is left out. */
 export type DoneDays = Readonly<Partial<Record<VoicePart, string>>>;
@@ -24,9 +25,13 @@ export type DoneDays = Readonly<Partial<Record<VoicePart, string>>>;
 export const HOLD_GOALS = [4, 7, 10] as const;
 export type HoldGoal = (typeof HOLD_GOALS)[number];
 
-/** The levels of Arpeggios, in order. */
-export const ARPEGGIO_LEVELS = ['major', 'minor'] as const;
+/** The levels of Arpeggios, in order: the last four are the first and the second inversion. */
+export const ARPEGGIO_LEVELS = ['major', 'minor', 'majorFirst', 'minorFirst', 'majorSecond', 'minorSecond'] as const;
 export type ArpeggioLevel = (typeof ARPEGGIO_LEVELS)[number];
+
+/** The levels of Leaps, in order: the interval sung. */
+export const LEAP_LEVELS = ['fourths', 'fifths'] as const;
+export type LeapLevel = (typeof LEAP_LEVELS)[number];
 
 /** Where the player is in an exercise that grows, and what counts towards the next offer. The rule is in `growth.ts`. */
 export interface Growth<L> {
@@ -45,6 +50,7 @@ export interface VoiceData {
   easyNote: number | null;
   hold: Growth<HoldGoal>;
   arpeggio: Growth<ArpeggioLevel>;
+  leaps: Growth<LeapLevel>;
 }
 
 export function firstGrowth<L>(ladder: readonly L[]): Growth<L> {
@@ -52,7 +58,7 @@ export function firstGrowth<L>(ladder: readonly L[]): Growth<L> {
 }
 
 export function emptyVoiceData(): VoiceData {
-  return { rangeAnswered: false, practiceDays: [], done: {}, easyNote: null, hold: firstGrowth(HOLD_GOALS), arpeggio: firstGrowth(ARPEGGIO_LEVELS) };
+  return { rangeAnswered: false, practiceDays: [], done: {}, easyNote: null, hold: firstGrowth(HOLD_GOALS), arpeggio: firstGrowth(ARPEGGIO_LEVELS), leaps: firstGrowth(LEAP_LEVELS) };
 }
 
 const isDay = (raw: unknown): raw is string => typeof raw === 'string' && isValidDayKey(raw);
@@ -70,7 +76,7 @@ export function sanitizeGrowth<L>(raw: unknown, ladder: readonly L[]): Growth<L>
 }
 
 export function sanitizeVoiceData(raw: unknown): VoiceData {
-  const { rangeAnswered, practiceDays, done, easyNote, hold, arpeggio } = (raw ?? {}) as Partial<Record<keyof VoiceData, unknown>>;
+  const { rangeAnswered, practiceDays, done, easyNote, hold, arpeggio, leaps } = (raw ?? {}) as Partial<Record<keyof VoiceData, unknown>>;
   return {
     rangeAnswered: rangeAnswered === true,
     practiceDays: readDays(practiceDays),
@@ -78,6 +84,7 @@ export function sanitizeVoiceData(raw: unknown): VoiceData {
     easyNote: Number.isInteger(easyNote) && (easyNote as number) >= 0 && (easyNote as number) <= 127 ? (easyNote as number) : null,
     hold: sanitizeGrowth(hold, HOLD_GOALS),
     arpeggio: sanitizeGrowth(arpeggio, ARPEGGIO_LEVELS),
+    leaps: sanitizeGrowth(leaps, LEAP_LEVELS),
   };
 }
 
@@ -94,6 +101,9 @@ export const hasProgress = ({ practiceDays, done }: VoiceData): boolean => pract
 
 /** The reset of the statistics: every day goes; the levels, the easy note and the answer about the range stay. */
 export function resetProgress(data: VoiceData): VoiceData {
-  const { rangeAnswered, easyNote, hold, arpeggio } = data;
-  return hasProgress(data) ? { ...emptyVoiceData(), rangeAnswered, easyNote, hold: firstGrowth([hold.current]), arpeggio: firstGrowth([arpeggio.current]) } : data;
+  const { rangeAnswered, easyNote, hold, arpeggio, leaps } = data;
+  return hasProgress(data) ? {
+    ...emptyVoiceData(), rangeAnswered, easyNote,
+    hold: firstGrowth([hold.current]), arpeggio: firstGrowth([arpeggio.current]), leaps: firstGrowth([leaps.current]),
+  } : data;
 }

@@ -25,8 +25,8 @@ export interface Line {
   dot: { x: number; y: number } | null;
 }
 
-/** Semitones in view around a pattern, and how many of them are over its highest note. */
-const PATTERN_VIEW = { semitones: 10, above: 1.5 };
+/** Semitones in view over the highest note of a pattern, and under its lowest. */
+const PATTERN_MARGIN = 1.5;
 /** Semitones in view for a voice with no note to sing. */
 const FREE_VIEW = 12;
 /** Semitones in view around Hold's note, and where the note is in them, from the top: there are numbers under it. */
@@ -76,9 +76,9 @@ export function timeInView(samples: readonly Sample[], ms: number, keep = Infini
   return { from: Math.min(keep, Math.max(first, (lastVoicedTime(samples) ?? 0) - ms)), ms };
 }
 
-/** The view of a pattern that starts on `root`: its notes stand in the same place wherever it has climbed. */
-export function patternScale(root: number): Scale {
-  return { top: root + PATTERN_SPAN + PATTERN_VIEW.above, semitones: PATTERN_VIEW.semitones };
+/** The view of a pattern as wide as `span` over its `lowest` note: its notes stand in the same place wherever it has climbed. */
+export function patternScale(lowest: number, span = PATTERN_SPAN): Scale {
+  return { top: lowest + span + PATTERN_MARGIN, semitones: span + 2 * PATTERN_MARGIN };
 }
 
 /** The view of Hold a note: `note` is a little over the middle. */

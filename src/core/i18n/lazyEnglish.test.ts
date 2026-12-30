@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { dictionary as startup } from './locales/en';
+import { dictionary as onboardingViews } from './locales/en.onboarding';
 import { dictionary as settingsViews } from './locales/en.settings';
 import { dictionary as statsViews } from './locales/en.stats';
 import { dictionary as voiceViews } from './locales/en.voice';
@@ -18,6 +19,10 @@ const voiceEntries = [...readFileSync('src/App.tsx', 'utf8').matchAll(/import\('
 
 describe.each([
   { part: 'en.voice', strings: voiceViews, home: /^src\/features\/voice\/components\//, entries: voiceEntries },
+  {
+    part: 'en.onboarding', strings: onboardingViews, home: /\/(Onboarding|PlacementTest|RangeCheck|RangeSheet|RangeQuestion)\.tsx$|\/onboardingRange\.ts$/,
+    entries: ['src/features/onboarding/components/Onboarding.tsx', 'src/features/voice/components/RangeQuestion.tsx'],
+  },
   { part: 'en.settings', strings: settingsViews, home: /^src\/shell\/components\/(Settings|Look|Privacy)\.tsx$/, entries: ['src/shell/components/Settings.tsx'] },
   {
     part: 'en.stats', strings: statsViews, home: /\/(Stats|FunctionalStats|statsParts)\.tsx$/,

@@ -3,7 +3,6 @@
  * stored (or seeded) field by field. Pure: `core/storage/storage.ts` only adds the `localStorage` key, the version
  * and the migrations around it.
  */
-import { DEFAULT_ACCIDENTALS, isAccidentalPreference, type AccidentalPreference } from '../../i18n/format';
 import { isLanguagePreference, type LanguagePreference } from '../../i18n/translations';
 import { isChooseIntervalId, isSingIntervalId, sortIntervalIds, type IntervalId } from '../../intervals/logic/intervals';
 import { playableLevel, MIN_CUSTOM_INTERVALS, type LevelSetting } from '../../intervals/logic/levels';
@@ -19,6 +18,10 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 
 /** Both practices, in the order they are shown (Training, Stats). */
 export const PRACTICES: readonly Practice[] = ['choose', 'sing'];
+
+/** How many questions a listening session of Intervals asks, in the order shown; `endless` goes on until the player leaves. */
+export const SESSION_LENGTHS = [5, 10, 20, 'endless'] as const;
+export type SessionLength = (typeof SESSION_LENGTHS)[number];
 
 export interface Settings {
   mode: Mode;
@@ -40,10 +43,10 @@ export interface Settings {
   /** Colour palette ("theme" in the UI), independent of light/dark. */
   palette: Palette;
   language: LanguagePreference;
-  /** Enharmonic spelling of note names, independent of the language. */
-  accidentals: AccidentalPreference;
   trainingDomain: 'intervals' | 'degrees';
   practice: Practice;
+  /** Intervals, Listen only: singing is always endless. */
+  sessionLength: SessionLength;
   /** Vocal range used to generate the questions. */
   voices: Voice[];
   /** Whether the user has chosen (or declined to choose) a vocal range: until then the first Start in Sing asks for it. */
@@ -78,9 +81,9 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   theme: 'system',
   palette: DEFAULT_PALETTE,
   language: 'system',
-  accidentals: DEFAULT_ACCIDENTALS,
   trainingDomain: 'degrees',
   practice: 'choose',
+  sessionLength: 'endless',
   voices: [...DEFAULT_VOICES],
   voiceSet: false,
   tolerance: 'auto',
@@ -97,6 +100,10 @@ export function isTimbre(v: unknown): v is Timbre {
 
 export function isPractice(v: unknown): v is Practice {
   return v === 'choose' || v === 'sing';
+}
+
+export function isSessionLength(v: unknown): v is SessionLength {
+  return (SESSION_LENGTHS as readonly unknown[]).includes(v);
 }
 
 export function isTheme(v: unknown): v is ThemePreference {
@@ -141,9 +148,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     theme: isTheme(r.theme) ? r.theme : d.theme,
     palette: isPalette(r.palette) ? r.palette : d.palette,
     language: isLanguagePreference(r.language) ? r.language : d.language,
-    accidentals: isAccidentalPreference(r.accidentals) ? r.accidentals : d.accidentals,
     trainingDomain: r.trainingDomain === 'intervals' ? 'intervals' : d.trainingDomain,
     practice: isPractice(r.practice) ? r.practice : d.practice,
+    sessionLength: isSessionLength(r.sessionLength) ? r.sessionLength : d.sessionLength,
     // `voice` (single) is the previous format
     voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
     // Settings saved before this field existed belong to people who already have their voices.

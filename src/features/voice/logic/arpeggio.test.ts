@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { VOICE_RANGES } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
-import { arpeggioLines, arpeggioNotes, arpeggioRules, byEar, ARPEGGIOS, climbed, comparison, guide, inTime, type ArpeggioVerdict } from './arpeggio';
+import { seededRng } from '../../../test/rng';
+import { sing, type Singer } from '../../../test/singer';
+import { ARPEGGIOS } from './arpeggio';
+import { ARPEGGIO_LEVELS } from './data';
 import { initialFlow, type Flow } from './flow';
-import type { TimedNote } from './notes';
+import { safeRange, type TimedNote } from './notes';
+import { byEar, climbed, comparison, guide, inTime, patternLines, patternNotes, patternRoot, patternRules, spanOf, type Pattern, type PatternVerdict } from './pattern';
 
 const ROOT = 52;
 const MAJOR = ARPEGGIOS.major;
-const NOTES = arpeggioNotes(ROOT, MAJOR.degrees);
+const NOTES = patternNotes(ROOT, MAJOR);
 const FRAME = 50;
 
 /** A voice, one frame every 50 ms: each part lasts `ms` on a pitch (a pair glides, null is silence). */
@@ -24,8 +29,8 @@ function voice(...parts: Part[]): Sample[] {
 /** The five notes, each `cents` away from where it should be and `ms` long, legato. */
 const sung = (cents: readonly number[], ms: readonly number[] = [1000, 1000, 1000, 1000, 2000]): Part[] =>
   NOTES.map((midi, i): Part => [midi + (cents[i] ?? 0) / 100, ms[i]!]);
-const judgeOn = (notes: readonly number[], parts: Part[]): { landed: boolean; verdict: ArpeggioVerdict } =>
-  arpeggioRules(() => notes).judge(voice(...parts), initialFlow());
+const judgeOn = (notes: readonly number[], parts: Part[]): { landed: boolean; verdict: PatternVerdict } =>
+  patternRules(MAJOR, () => notes).judge(voice(...parts), initialFlow());
 const judge = (parts: Part[]) => judgeOn(NOTES, parts);
 
 describe('judging an arpeggio', () => {
@@ -62,8 +67,12 @@ describe('judging an arpeggio', () => {
     expect(judge(moved)).toMatchObject({ landed: true, verdict: { octave: shift / 12 } });
   });
 
-  it('does not forgive an octave to one note alone', () => {
-    expect(judge(sung([0, 0, -1200, 0, 0]))).toMatchObject({ landed: false, verdict: { kind: 'low', worst: 2, octave: 0 } });
+  it('does not forgive an octave to one note alone, and tells it from a note only far off', () => {
+    const verdictOf = (cents: number) => judge(sung([0, 0, cents, 0, 0]));
+    expect(verdictOf(-1200)).toMatchObject({ landed: false, verdict: { kind: 'low', worst: 2, octave: 0, miss: 'octave' } });
+    expect(verdictOf(-1120).verdict.miss).toBe('octave');
+    expect(verdictOf(1200)).toMatchObject({ verdict: { kind: 'high', miss: 'octave' } });
+    expect([0, -60, -75, 100, -700].map((cents) => verdictOf(cents).verdict.miss)).toEqual([null, 'little', 'another', 'another', 'another']);
   });
 
   it.each([
@@ -93,7 +102,7 @@ describe('judging an arpeggio', () => {
   });
 
   it('judges minor on its flat 3', () => {
-    const minor = arpeggioNotes(ROOT, ARPEGGIOS.minor.degrees);
+    const minor = patternNotes(ROOT, ARPEGGIOS.minor);
     expect(minor).toEqual([52, 55, 59, 55, 52]);
     expect(judgeOn(minor, minor.map((midi): Part => [midi, 600])).landed).toBe(true);
     expect(judgeOn(minor, sung([0, 0, 0, 0, 0])).verdict).toMatchObject({ kind: 'high' });
@@ -102,7 +111,7 @@ describe('judging an arpeggio', () => {
 
 describe('the voice over the notes', () => {
   const scale = { top: 60, semitones: 10 };
-  const lines = (samples: Sample[], live: boolean) => arpeggioLines(samples, NOTES, scale, live);
+  const lines = (samples: Sample[], live: boolean) => patternLines(samples, NOTES, MAJOR, scale, live);
   const drawn = (samples: Sample[], live: boolean) => lines(samples, live).lines.map(({ path }) => path !== '');
 
   it('draws each note over its own, whatever its length', () => {
@@ -178,8 +187,21 @@ describe('the voice over the notes', () => {
   });
 });
 
+describe('the notes of a pattern', () => {
+  it('are placed by the lowest and the span of each, not by its 1', () => {
+    const { low } = VOICE_RANGES.T;
+    const over: Pattern = { degrees: ['3', '5', '6', '5', '3'], tempo: 60 };
+    expect(spanOf(over)).toBe(5);
+    expect(patternNotes(patternRoot(VOICE_RANGES.T, over, 0), over)[0]).toBe(low + 4);
+    const wide: Pattern = { degrees: ['1', '5', '2', '6', '1'], tempo: 60 };
+    expect(spanOf(wide)).toBe(9);
+    const { high } = safeRange(VOICE_RANGES.T, 9);
+    expect(Math.max(...patternNotes(patternRoot(VOICE_RANGES.T, wide, 40), wide))).toBe(high);
+  });
+});
+
 describe('the turns of an arpeggio', () => {
-  const at = (turn: number, landed: boolean[], tries = 0): Flow<ArpeggioVerdict> => ({ ...initialFlow(), phase: 'sing', turn, landed, tries });
+  const at = (turn: number, landed: boolean[], tries = 0): Flow<PatternVerdict> => ({ ...initialFlow(), phase: 'sing', turn, landed, tries });
 
   it('climbs a semitone after each landed turn, and only from the next one', () => {
     expect(climbed(at(0, [false, false, false]))).toBe(0);
@@ -203,11 +225,115 @@ describe('the turns of an arpeggio', () => {
 
   it('is heard at ♩ = 60 with a little silence between two notes, and compared twice as fast after a rest of one beat', () => {
     const pace = (notes: readonly TimedNote[]) => notes.map(({ at }) => at);
-    expect(guide(NOTES).map(({ midi }) => midi)).toEqual(NOTES);
-    expect(pace(guide(NOTES))).toEqual([0, 1, 2, 3, 4]);
-    expect(guide(NOTES).map(({ duration }) => duration.toFixed(2))).toEqual(['0.92', '0.92', '0.92', '0.92', '1.92']);
+    expect(guide(NOTES, MAJOR).map(({ midi }) => midi)).toEqual(NOTES);
+    expect(pace(guide(NOTES, MAJOR))).toEqual([0, 1, 2, 3, 4]);
+    expect(guide(NOTES, MAJOR).map(({ duration }) => duration.toFixed(2))).toEqual(['0.92', '0.92', '0.92', '0.92', '1.92']);
     const sung = NOTES.map((midi) => midi + 0.4);
-    expect(comparison(sung, NOTES).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
-    expect(pace(comparison(sung, NOTES))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
+    expect(comparison(sung, NOTES, MAJOR, 1).map(({ midi }) => midi)).toEqual([...sung, ...NOTES]);
+    expect(pace(comparison(sung, NOTES, MAJOR, 1))).toEqual([0, 0.5, 1, 1.5, 2, 3.5, 4, 4.5, 5, 5.5]);
+  });
+});
+
+describe('the inversions', () => {
+  /** From C: what each level sings, as a musician writes it. */
+  const FROM_C = {
+    major: [60, 64, 67, 64, 60], minor: [60, 63, 67, 63, 60],
+    majorFirst: [64, 67, 72, 67, 64], minorFirst: [63, 67, 72, 67, 63],
+    majorSecond: [67, 72, 76, 72, 67], minorSecond: [67, 72, 75, 72, 67],
+  } as const;
+
+  it('put the 1 of the octave above over the others, and in the second the 3 too', () => {
+    for (const level of ARPEGGIO_LEVELS) expect(patternNotes(60, ARPEGGIOS[level]), level).toEqual(FROM_C[level]);
+    expect(ARPEGGIO_LEVELS.map((level) => spanOf(ARPEGGIOS[level]))).toEqual([7, 7, 8, 9, 9, 8]);
+  });
+
+  it('start from the same easy note as every pattern, whatever their lowest is, and take one breath', () => {
+    for (const level of ARPEGGIO_LEVELS) {
+      const pattern = ARPEGGIOS[level];
+      const notes = patternNotes(patternRoot(VOICE_RANGES.T, pattern, 0), pattern);
+      expect(notes[0], level).toBe(ROOT);
+      expect(Math.min(...notes), level).toBe(ROOT);
+      expect(guide(notes, pattern).map(({ at }) => at)).toEqual([0, 1, 2, 3, 4]);
+    }
+  });
+
+  const NEW = ARPEGGIO_LEVELS.slice(2);
+  const REAL: Partial<Singer> = { noteMs: 900, vibrato: 40, scoop: 50, slideMs: 100, wobble: 10, breathy: 0.05, dropped: 0.05 };
+  const SEEDS = Array.from({ length: 25 }, (_, i) => i + 1);
+  /** What is said of these notes, sung `how`, over those of a level from the same place, for 25 voices. */
+  function judged(level: (typeof NEW)[number], how: Partial<Singer>, notes: readonly number[] = FROM_C[level]): string[] {
+    const rules = patternRules(ARPEGGIOS[level], () => FROM_C[level]);
+    return [...new Set(SEEDS.map((seed) => {
+      const { landed, verdict: { kind, worst, octave, miss } } = rules.judge(sing(notes, how, seededRng(seed)), initialFlow());
+      expect(landed).toBe(kind === 'landed');
+      return [kind, worst !== null && worst + 1, octave !== 0 && `octave ${octave}`, miss === 'octave' && 'by an octave'].filter(Boolean).join(' ');
+    }))];
+  }
+
+  describe.each(NEW)('%s', (level) => {
+    const notes = FROM_C[level];
+
+    it.each([
+      ['at the pace of the guide', { noteMs: 1000 }],
+      ['with everything a real voice does', REAL],
+      ['with a wide vibrato', { ...REAL, vibrato: 60 }],
+      ['scooping into every note', { noteMs: 900, scoop: 200, scoopMs: 200 }],
+      ['sliding from note to note', { noteMs: 1000, slideMs: 400 }],
+      ['staccato', { noteMs: 900, restMs: 200 }],
+      ['fast', { ...REAL, noteMs: 500 }],
+      ['slowly', { ...REAL, noteMs: 1500 }],
+      ['a little flat', { noteMs: 900, vibrato: 20, slideMs: 100, cents: -25 }],
+      ['a little sharp', { noteMs: 900, vibrato: 20, slideMs: 100, cents: 25 }],
+    ] as [string, Partial<Singer>][])('lands in tune, sung %s', (_, how) => {
+      expect(judged(level, how)).toEqual(['landed']);
+    });
+
+    it('lands an octave lower or higher', () => {
+      expect(judged(level, { ...REAL, cents: -1200 })).toEqual(['landed octave -1']);
+      expect(judged(level, { ...REAL, cents: 1200 })).toEqual(['landed octave 1']);
+    });
+
+    it('names each note a little off', () => {
+      for (const off of notes.keys()) {
+        const by = (cents: number) => ({ noteMs: 900, vibrato: 30, slideMs: 100, cents: notes.map((_, i) => (i === off ? cents : 0)) });
+        expect(judged(level, by(-60))).toEqual([`low ${off + 1}`]);
+        expect(judged(level, by(60))).toEqual([`high ${off + 1}`]);
+      }
+    });
+
+    it('names the top note sung an octave too low, or too high', () => {
+      const top = (shift: number) => notes.map((midi, i) => (i === 2 ? midi + shift : midi));
+      expect(judged(level, REAL, top(-12))).toEqual(['low 3 by an octave']);
+      expect(judged(level, REAL, top(12))).toEqual(['high 3 by an octave']);
+    });
+
+    it('never lands on the notes of another level, wherever they are sung', () => {
+      for (const other of ARPEGGIO_LEVELS) {
+        if (other === level) continue;
+        // On the same 1, and on the same lowest note.
+        for (const shift of [0, notes[0] - FROM_C[other][0]]) {
+          for (const said of judged(level, REAL, FROM_C[other].map((midi) => midi + shift))) expect(said, `${other} moved by ${shift}`).not.toMatch(/^landed/);
+        }
+      }
+    });
+
+    it('is heard again when it is broken off, or sung on one note', () => {
+      expect(judged(level, REAL, notes.slice(0, 3))).toEqual(['most']);
+      expect(judged(level, REAL, notes.map(() => notes[0]))).toEqual(['most']);
+      expect(judged(level, REAL, notes.map((midi) => midi - 2))).toEqual(['most']);
+    });
+  });
+
+  it.each([
+    ['only its inner notes', [1, 2, 3]],
+    ['all but the first', [1, 2, 3, 4]],
+    ['from the third on', [2, 3, 4]],
+  ])('is heard again when a voice that starts right sings %s an octave too low, however short the last', (_, under) => {
+    for (const level of NEW) {
+      const slipped = FROM_C[level].map((midi, i) => (under.includes(i) ? midi - 12 : midi));
+      for (const lastMs of [1800, 1500, 900]) {
+        for (const said of judged(level, { ...REAL, noteMs: [900, 900, 900, 900, lastMs] }, slipped)) expect(said, `${level}, ${lastMs}`).toMatch(/^most/);
+      }
+    }
   });
 });

@@ -1,4 +1,4 @@
-/** The flow of a Voice exercise (`logic/flow.ts`) on the shared driver: what its taps do. Hold a note and Arpeggios run on it. */
+/** The flow of a Voice exercise (`logic/flow.ts`) on the shared driver: what its taps do. Every exercise runs on it. */
 import type { ScheduleResult } from '../../../core/audio/engine';
 import { initialFlow, isLastTurn, step, type Flow, type Phase, type TurnRules } from '../logic/flow';
 import type { VoiceMic } from './useVoiceScreen';

@@ -10,7 +10,7 @@ The 88-key layout preserves the geometry of the instrument. Physical keyboard po
 
 ## Onboarding
 
-First setup preserves deliberate choices when skipped. A saved, confirmed free range is shared by both singing exercises. Choosing a SATB voice restores the nominal range. The optional placement proposes starting levels and leaves history and tolerance alone.
+Setup has three steps, welcome, voice and level, and does not choose between Listen and Sing. It preserves deliberate choices when skipped. A saved, confirmed free range is shared by both singing exercises. Choosing a SATB voice restores the nominal range. The optional placement proposes starting levels and leaves history and tolerance alone.
 
 ## Intervals and Degrees boundary
 

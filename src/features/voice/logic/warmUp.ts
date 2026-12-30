@@ -1,18 +1,21 @@
 /**
- * The warm-up: its steps as data (`WARM_UP_STEPS`), the notes they ask of a range (`warmUpPlan`), and its clock, a pure
- * state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing here is graded.
+ * The warm-up: its steps as data (`warmUpSteps`, with or without the glides), the notes they ask of a range (`warmUpPlan`),
+ * and its clock, a pure state machine that reads no time by itself (every event carries it). `useWarmUp` drives it. Nothing
+ * here is graded.
  *
  * A step is a list of cycles and a cycle a list of cues, each with its length: one breath in and out, or a Listen and the
  * player's turn on the same notes or the same glide, with a rest where one is needed. The cues follow one another by
  * themselves, on time whether or not a voice is heard. A pause stops the clock, and Resume starts the cycle again: nobody can
  * go on from the middle of a sound or of a breath.
  */
-import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
+import { DEGREE_SEMITONES } from '../../../core/music/logic/degrees';
 import type { NoteRange } from '../../../core/music/logic/voices';
 import type { Sample } from '../../../core/singing/logic/attempt';
 import { QUIET_AFTER_SOUND_MS, voiceHeard } from './flow';
 import type { Glide } from './glide';
-import { arpeggioRoot, PATTERN_SPAN, safeRange, type TimedNote } from './notes';
+import { PATTERN_SPAN, safeRange, startNote, type TimedNote } from './notes';
+import type { Pattern } from './pattern';
+import { SCALE } from './scale';
 
 const BREATHS = 3;
 const IN_MS = 4000;
@@ -37,14 +40,13 @@ const SIREN_MS = 8000;
 const SIREN_LISTEN_MS = 9000;
 const SIREN_REST_MS = 3000;
 
-/** The five notes of the scale, up and down. */
-export const SCALE: readonly DegreeId[] = ['1', '2', '3', '4', '5', '4', '3', '2', '1'];
 /** Semitones above the start note, one per scale. */
 const SCALE_CLIMB = [0, 1, 2, 1, 0];
-/** The scale's beats in a minute, so that five scales, heard and sung, leave time to breathe. */
+/** The scale's beats in a minute, so that five scales, heard and sung, leave time to breathe. Its own: the exercise's tempo can change without it. */
 const SCALE_TEMPO = 88;
-/** One note of the scale: two for each beat. */
-export const SCALE_NOTE_MS = 60_000 / SCALE_TEMPO / 2;
+/** The scale with two notes for each beat. It is only drawn, with the usual bands. */
+export const QUICK_SCALE: Pattern = { ...SCALE, tempo: 2 * SCALE_TEMPO, tolerance: undefined };
+export const SCALE_NOTE_MS = 60_000 / QUICK_SCALE.tempo;
 const SCALE_LISTEN_MS = 4500;
 const SCALE_SING_MS = 7500;
 /** Silence between two notes of the scale (s). */
@@ -90,12 +92,12 @@ const heardThenSung = (asked: Asked, listenMs: number, singMs: number): Cue[] =>
 
 /** Up a fifth and back, from the start note or `up` semitones above it. */
 function fifth(range: NoteRange, up: number, ms: number): Glide {
-  const low = arpeggioRoot(range, up);
+  const low = startNote(range, up);
   return { low, high: low + PATTERN_SPAN, ms };
 }
 
-/** The steps in order. A new one needs only its place here and its words (`voice.warmUp.*`), its icon (`components/stepIcons.ts`) and its picture (`components/WarmUp.tsx`). */
-export const WARM_UP_STEPS: readonly StepRules[] = [
+/** Every step in order; `warmUpSteps` gives the ones to show. A new one needs only its place here and its words (`voice.warmUp.*`), its icon (`components/stepIcons.ts`) and its picture (`components/WarmUp.tsx`). */
+const STEPS: readonly StepRules[] = [
   {
     id: 'breathe',
     ms: 30_000,
@@ -106,7 +108,7 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
     ms: 45_000,
     cycles: (range) => [
       [{ kind: 'sing', ms: FREE_HUM_MS, notes: [] }],
-      ...Array.from({ length: GUIDES }, (_, up) => heardThenSung({ notes: [{ midi: arpeggioRoot(range, 0) + up, at: 0, duration: HUM_S }] }, HUM_LISTEN_MS, HUM_SING_MS)),
+      ...Array.from({ length: GUIDES }, (_, up) => heardThenSung({ notes: [{ midi: startNote(range, 0) + up, at: 0, duration: HUM_S }] }, HUM_LISTEN_MS, HUM_SING_MS)),
     ],
   },
   {
@@ -128,26 +130,36 @@ export const WARM_UP_STEPS: readonly StepRules[] = [
   {
     id: 'scale',
     ms: 60_000,
-    cycles: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(arpeggioRoot(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
+    cycles: (range) => SCALE_CLIMB.map((up) => heardThenSung({ notes: scaleNotes(startNote(range, up)) }, SCALE_LISTEN_MS, SCALE_SING_MS)),
   },
 ];
 
 /** The scale in time: one length each, and two for the last. */
 function scaleNotes(root: number): TimedNote[] {
   const length = SCALE_NOTE_MS / 1000;
-  return SCALE.map((degree, i) => ({
+  return SCALE.degrees.map((degree, i) => ({
     midi: root + DEGREE_SEMITONES[degree],
     at: i * length,
-    duration: (i === SCALE.length - 1 ? 2 : 1) * length - SCALE_GAP_S,
+    duration: (i === SCALE.degrees.length - 1 ? 2 : 1) * length - SCALE_GAP_S,
   }));
 }
 
-/** Whole minutes of the warm-up, as the player reads them. */
-export const WARM_UP_MINUTES = Math.round(WARM_UP_STEPS.reduce((sum, { ms }) => sum + ms, 0) / 60_000);
+/** The steps shown only with the glides on. */
+const GLIDE_STEPS: readonly StepId[] = ['lips', 'siren'];
 
-/** The warm-up for a range: every note is inside its safe range. */
-export function warmUpPlan(range: NoteRange): Step[] {
-  return WARM_UP_STEPS.map(({ cycles, ...step }) => ({ ...step, cycles: cycles(range) }));
+/** The steps of the warm-up. Which of the two a build shows is decided in `app/shownSteps.ts`. */
+export function warmUpSteps(glides: boolean): readonly StepRules[] {
+  return glides ? STEPS : STEPS.filter(({ id }) => !GLIDE_STEPS.includes(id));
+}
+
+/** Whole minutes of these steps, as the player reads them. */
+export function warmUpMinutes(steps: readonly { ms: number }[]): number {
+  return Math.round(steps.reduce((sum, { ms }) => sum + ms, 0) / 60_000);
+}
+
+/** The steps for a range: every note is inside its safe range. */
+export function warmUpPlan(steps: readonly StepRules[], range: NoteRange): Step[] {
+  return steps.map(({ cycles, ...step }) => ({ ...step, cycles: cycles(range) }));
 }
 
 export interface WarmUp {

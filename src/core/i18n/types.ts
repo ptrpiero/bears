@@ -5,12 +5,13 @@
  */
 import type { NoteNames } from '../singing/logic/singing';
 import type { dictionary as startup } from './locales/en';
+import type { dictionary as onboardingViews } from './locales/en.onboarding';
 import type { dictionary as settingsViews } from './locales/en.settings';
 import type { dictionary as statsViews } from './locales/en.stats';
 import type { dictionary as voiceViews } from './locales/en.voice';
 
 type StartupKey = keyof typeof startup;
-export type TranslationKey = StartupKey | keyof typeof settingsViews | keyof typeof statsViews | keyof typeof voiceViews;
+export type TranslationKey = StartupKey | keyof typeof onboardingViews | keyof typeof settingsViews | keyof typeof statsViews | keyof typeof voiceViews;
 
 /** CLDR plural categories, as returned by `Intl.PluralRules.select()`. */
 export type PluralCategory = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
@@ -44,12 +45,13 @@ export interface Locale<Id extends string = string> {
    * regional variant (`it-CH`), a full tag (`'pt-br'`) only itself and wins over a primary subtag.
    */
   browserTags: readonly string[];
-  /** The 12 pitch-class names from C, sharps written with ♯ (octave numbers are added by `noteName`). */
+  /** The 12 pitch-class names from C, in their usual spelling: C♯, E♭, F♯, A♭, B♭ (octave numbers are added by `noteName`). */
   noteNames: NoteNames;
-  /** Visible flat spellings and the two sets of names intended for assistive technology. */
-  noteNamesFlat: NoteNames;
+  /** The same names in words, for assistive technology. */
   spokenNoteNames: NoteNames;
-  spokenNoteNamesFlat: NoteNames;
+  /** The two tonics that `keyNote` spells the other way, written and in words: D♭ (major) and G♯ (minor). */
+  dFlat: readonly [name: string, spoken: string];
+  gSharp: readonly [name: string, spoken: string];
   /**
    * What each scale degree does in its key, with its article ("la dominante"), by mode and degree id. Only where players
    * learn degrees by these names (Italian): elsewhere a degree is just its number.

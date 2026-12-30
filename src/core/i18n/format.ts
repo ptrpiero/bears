@@ -6,45 +6,26 @@
 import { formatNote, pitchClass } from '../singing/logic/singing';
 import { localeOf, type Language } from './translations';
 
-export const ACCIDENTAL_PREFERENCES = ['auto', 'sharp', 'flat'] as const;
-export type AccidentalPreference = typeof ACCIDENTAL_PREFERENCES[number];
-export const DEFAULT_ACCIDENTALS: AccidentalPreference = 'auto';
-
-export function isAccidentalPreference(value: unknown): value is AccidentalPreference {
-  return ACCIDENTAL_PREFERENCES.some(preference => preference === value);
-}
-
-const AUTO_FLATS = [3, 8, 10];
-
-/** Auto follows common spellings in the repertoire: C♯, E♭, F♯, A♭, B♭. */
-function hasFlatSpelling(midi: number, accidentals: AccidentalPreference): boolean {
-  return accidentals === 'flat' || (accidentals === 'auto' && AUTO_FLATS.includes(pitchClass(midi)));
-}
-
 /** Visible note name in scientific numbering (MIDI 60 = `C4`, `Do4`). */
-export function noteName(midi: number, language: Language, accidentals: AccidentalPreference = DEFAULT_ACCIDENTALS): string {
-  const locale = localeOf(language);
-  const names = hasFlatSpelling(midi, accidentals) ? locale.noteNamesFlat : locale.noteNames;
-  return formatNote(midi, names);
+export function noteName(midi: number, language: Language): string {
+  return formatNote(midi, localeOf(language).noteNames);
 }
 
 /** The same note spelling in words, with a space before the octave for assistive technology. */
-export function spokenNoteName(midi: number, language: Language, accidentals: AccidentalPreference = DEFAULT_ACCIDENTALS): string {
-  const locale = localeOf(language);
-  const names = hasFlatSpelling(midi, accidentals) ? locale.spokenNoteNamesFlat : locale.spokenNoteNames;
-  return formatNote(midi, names, ' ');
+export function spokenNoteName(midi: number, language: Language): string {
+  return formatNote(midi, localeOf(language).spokenNoteNames, ' ');
 }
 
-/** Usual spelling of a key on a black note, by pitch class: major keys take flats but F♯, minor ones sharps but E♭ and B♭. */
-const FLAT_KEYS = { major: [1, 3, 8, 10], minor: [3, 10] } as const;
-
-/** The tonic that names a key: its note without the octave, written and in words. German writes the minor keys in lower case ("a-Moll"). */
-export function keyNote(midi: number, mode: 'major' | 'minor', language: Language, accidentals: AccidentalPreference = DEFAULT_ACCIDENTALS): { name: string; spoken: string } {
+/**
+ * The tonic that names a key: its note without the octave, written and in words. Two keys are not spelled like their
+ * note: D♭ major (C♯) and G♯ minor (A♭). German writes the minor keys in lower case ("a-Moll").
+ */
+export function keyNote(midi: number, mode: 'major' | 'minor', language: Language): { name: string; spoken: string } {
   const locale = localeOf(language);
   const pc = pitchClass(midi);
-  const flat = accidentals === 'flat' || (accidentals === 'auto' && (FLAT_KEYS[mode] as readonly number[]).includes(pc));
-  const name = (flat ? locale.noteNamesFlat : locale.noteNames)[pc] ?? '';
-  const spoken = (flat ? locale.spokenNoteNamesFlat : locale.spokenNoteNames)[pc] ?? '';
+  const [name, spoken] = mode === 'major' && pc === 1 ? locale.dFlat
+    : mode === 'minor' && pc === 8 ? locale.gSharp
+      : [locale.noteNames[pc]!, locale.spokenNoteNames[pc]!];
   return { name: language === 'de' && mode === 'minor' ? name.toLowerCase() : name, spoken };
 }
 

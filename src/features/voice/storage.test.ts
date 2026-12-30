@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StorageLike } from '../../core/storage/storage';
-import { answerRange, emptyVoiceData, hasProgress, practisedOn, resetProgress, type VoiceData } from './logic/data';
+import { answerRange, ARPEGGIO_LEVELS, emptyVoiceData, hasProgress, LEAP_LEVELS, practisedOn, resetProgress, type VoiceData } from './logic/data';
 import { doneOn } from './logic/today';
 import { loadVoice, saveVoice, VOICE_KEY, VOICE_VERSION } from './storage';
 
@@ -16,6 +16,7 @@ describe('the Voice key', () => {
     expect(loadVoice(memory())).toEqual({
       rangeAnswered: false, practiceDays: [], done: {}, easyNote: null,
       hold: { current: 4, successDays: [], stayedOn: null }, arpeggio: { current: 'major', successDays: [], stayedOn: null },
+      leaps: { current: 'fourths', successDays: [], stayedOn: null },
     });
   });
 
@@ -41,6 +42,38 @@ describe('the Voice key', () => {
     expect(loadVoice(storage).done).toEqual({ hold: '2026-06-16' });
   });
 
+  it('keeps what was done before there was a Scale, and the day of Scale since', () => {
+    const before = { warmUp: '2026-06-15', hold: '2026-06-15', arpeggio: '2026-06-14' };
+    const old = loadVoice(memory(stored({ rangeAnswered: true, done: before })));
+    expect(old.done).toEqual(before);
+    const storage = memory();
+    saveVoice(doneOn(old, 'scale', '2026-06-15'), storage);
+    expect(loadVoice(storage).done).toEqual({ ...before, scale: '2026-06-15' });
+  });
+
+  /** As the version before Leaps wrote it, byte for byte. */
+  const BEFORE_LEAPS = '{"version":1,"data":{"rangeAnswered":true,"practiceDays":["2026-06-14","2026-06-15"],"done":{"warmUp":"2026-06-15","hold":"2026-06-15","scale":"2026-06-14","arpeggio":"2026-06-15"},"easyNote":57,"hold":{"current":7,"successDays":["2026-06-15"],"stayedOn":"2026-06-14"},"arpeggio":{"current":"minorFirst","successDays":["2026-06-15"],"stayedOn":null}}}';
+
+  it('keeps all that was saved before there were Leaps, which start at fourths', () => {
+    const storage = memory(BEFORE_LEAPS);
+    const old = loadVoice(storage);
+    expect(old).toEqual({ ...(JSON.parse(BEFORE_LEAPS) as { data: object }).data, leaps: { current: 'fourths', successDays: [], stayedOn: null } });
+    // Reading writes nothing, and the first save loses nothing.
+    expect(storage.map.get(VOICE_KEY)).toBe(BEFORE_LEAPS);
+    expect(saveVoice(doneOn(old, 'leaps', '2026-06-16'), storage)).toBe(true);
+    expect(loadVoice(storage)).toEqual({ ...old, done: { ...old.done, leaps: '2026-06-16' } });
+  });
+
+  it('keeps the level of Leaps, and starts again at fourths from one it does not know', () => {
+    for (const current of LEAP_LEVELS) {
+      const leaps = { current, successDays: ['2026-06-15'], stayedOn: '2026-06-14' };
+      expect(loadVoice(memory(stored({ leaps }))).leaps).toEqual(leaps);
+    }
+    for (const leaps of [undefined, null, 'fifths', { current: 'sixths', successDays: ['2026-06-15'] }]) {
+      expect(loadVoice(memory(stored({ leaps }))).leaps).toEqual({ current: 'fourths', successDays: [], stayedOn: null });
+    }
+  });
+
   it.each([
     ['nothing', undefined],
     ['no object', '2026-06-15'],
@@ -63,6 +96,14 @@ describe('the Voice key', () => {
     expect(loadVoice(storage)).toEqual(data);
     expect(loadVoice(memory(stored({ rangeAnswered: true }))).arpeggio).toEqual({ current: 'major', successDays: [], stayedOn: null });
     expect(loadVoice(memory(stored({ arpeggio: { current: 'blues', successDays: ['2026-06-15'] } }))).arpeggio.current).toBe('major');
+  });
+
+  it('keeps every level there is, those of before in their place', () => {
+    expect(ARPEGGIO_LEVELS.slice(0, 2)).toEqual(['major', 'minor']);
+    for (const current of ARPEGGIO_LEVELS) {
+      const arpeggio = { current, successDays: ['2026-06-15'], stayedOn: '2026-06-14' };
+      expect(loadVoice(memory(stored({ arpeggio }))).arpeggio).toEqual(arpeggio);
+    }
   });
 
   it.each([57.5, '57', null, -1, 128])('reads the easy note %j as none chosen', (easyNote) => {
@@ -109,16 +150,18 @@ describe('the reset of the statistics', () => {
   const used: VoiceData = {
     rangeAnswered: true,
     practiceDays: ['2026-06-14', '2026-06-15'],
-    done: { warmUp: '2026-06-15', hold: '2026-06-14' },
+    done: { warmUp: '2026-06-15', hold: '2026-06-14', scale: '2026-06-15' },
     easyNote: 57,
     hold: { current: 7, successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
     arpeggio: { current: 'minor', successDays: ['2026-06-14'], stayedOn: null },
+    leaps: { current: 'fifths', successDays: ['2026-06-15'], stayedOn: '2026-06-14' },
   };
 
   it('clears every day and keeps what the player chose', () => {
     expect(resetProgress(used)).toEqual({
       ...emptyVoiceData(), rangeAnswered: true, easyNote: 57,
       hold: { current: 7, successDays: [], stayedOn: null }, arpeggio: { current: 'minor', successDays: [], stayedOn: null },
+      leaps: { current: 'fifths', successDays: [], stayedOn: null },
     });
   });
 

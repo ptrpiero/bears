@@ -1,5 +1,5 @@
 import { act, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VOICE_RANGES } from '../../../core/music/logic/voices';
 import type { Settings } from '../../../core/settings/logic/settings';
 import { micMessage } from '../../../core/singing/logic/mic';
@@ -12,15 +12,24 @@ import { FRAME_MS, mic } from '../../../test/mic';
 import { TEST_NOW } from '../../../test/seed';
 import { button, loseFrames, noButton, openVoicePage, settle, type User } from '../../../test/voice';
 import { glideNote, type Glide } from '../logic/glide';
-import { arpeggioRoot, safeRange } from '../logic/notes';
-import { QUIET_HINT_MS, WARM_UP_MINUTES, WARM_UP_STEPS, warmUpPlan, type Cue, type StepId } from '../logic/warmUp';
+import { startNote, safeRange } from '../logic/notes';
+import { QUIET_HINT_MS, warmUpPlan, warmUpSteps, type Cue, type Step, type StepId } from '../logic/warmUp';
 import { loadVoice } from '../storage';
 
-const PLAN = warmUpPlan(VOICE_RANGES.T);
-const START_NOTE = arpeggioRoot(VOICE_RANGES.T, 0);
-const ALL = PLAN.length;
-const [BREATHE, HUM, LIPS, SIREN, SCALE] = PLAN;
-const cuesOf = (step: (typeof PLAN)[number] | undefined): Cue[] => step!.cycles.flat();
+const START_NOTE = startNote(VOICE_RANGES.T, 0);
+const [BREATHE, HUM, LIPS, SIREN, SCALE] = warmUpPlan(warmUpSteps(true), VOICE_RANGES.T);
+const cuesOf = (step: Step | undefined): Cue[] => step!.cycles.flat();
+
+/** The steps on show, in order: those of the default build, until `showGlides`. */
+let shown: readonly StepId[];
+beforeEach(() => {
+  shown = ['breathe', 'hum', 'scale'];
+});
+/** A build with the lip trill and the siren. */
+function showGlides(): void {
+  shown = ['breathe', 'hum', 'lips', 'siren', 'scale'];
+  vi.stubEnv('VITE_VOICE_GLIDES', 'on');
+}
 
 const card = () => within(homePage(en['pager.voice'])).getByRole('region', { name: en['voice.warmUp'] });
 const start = () => within(card()).getByRole('button', { name: en['start.begin'] });
@@ -32,7 +41,7 @@ const notSaid = (text: string) => expect(screen.queryAllByRole('status').some((r
 /** The step on screen: its title and its place among the marks. */
 function onStep(id: StepId): void {
   heading(en[`voice.warmUp.${id}`]);
-  expect(screen.getByRole('img', { name: t('voice.warmUp.progress', { n: WARM_UP_STEPS.findIndex((step) => step.id === id) + 1, total: ALL }) })).toBeInTheDocument();
+  expect(screen.getByRole('img', { name: t('voice.warmUp.progress', { n: shown.indexOf(id) + 1, total: shown.length }) })).toBeInTheDocument();
 }
 /** The notes the app played last. */
 const played = () => engine.playSchedule.mock.lastCall![0].map(({ midi }) => midi);
@@ -60,6 +69,11 @@ async function startWarmUp(settings: Partial<Settings> = {}): Promise<User> {
   await tap(user, start());
   return user;
 }
+/** From the first step to `id`, by Skip. */
+async function skipTo(user: User, id: StepId): Promise<void> {
+  for (let i = 0; i < shown.indexOf(id); i++) await tap(user, button(en['sing.skip']));
+  onStep(id);
+}
 /** Lets cues go by, singing `midi` in the player's turns (null: silence). The schedule of a sound is a promise. */
 async function pass(cues: readonly Cue[], midi: number | null = null): Promise<void> {
   for (const cue of cues) {
@@ -69,12 +83,27 @@ async function pass(cues: readonly Cue[], midi: number | null = null): Promise<v
 }
 
 describe('the warm-up on the Voice home', () => {
-  it('is the main card, with its length and its steps in order', async () => {
+  const steps = () => within(card()).getAllByRole('listitem').map((item) => item.textContent);
+
+  it('is the main card, with its length and its steps in order', () => {
     openVoicePage();
-    expect(within(card()).getByText(t('voice.warmUp.minutes', { n: WARM_UP_MINUTES }))).toBeInTheDocument();
-    expect(within(card()).getAllByRole('listitem').map((item) => item.textContent)).toEqual(WARM_UP_STEPS.map(({ id }) => en[`voice.warmUp.${id}`]));
+    expect(within(card()).getByText(t('voice.warmUp.minutes', { n: 2 }))).toBeInTheDocument();
+    expect(steps()).toEqual([en['voice.warmUp.breathe'], en['voice.warmUp.hum'], en['voice.warmUp.scale']]);
     expect(within(card()).getByText(en['voice.rest'])).toBeInTheDocument();
     expect(start()).toHaveAccessibleDescription(en['voice.warmUp']);
+  });
+
+  it('has the lip trill and the siren too with the glides on, and lasts longer', () => {
+    showGlides();
+    openVoicePage();
+    expect(within(card()).getByText(t('voice.warmUp.minutes', { n: 4 }))).toBeInTheDocument();
+    expect(steps()).toEqual(shown.map((id) => en[`voice.warmUp.${id}`]));
+  });
+
+  it.each(['', 'off', 'true', 'ON'])('leaves them out when the variable is "%s"', (value) => {
+    vi.stubEnv('VITE_VOICE_GLIDES', value);
+    openVoicePage();
+    expect(steps()).toHaveLength(3);
   });
 
   it('asks the range first when it is unanswered, then the microphone, with the clock stopped until the answer', async () => {
@@ -129,6 +158,100 @@ describe('a warm-up', () => {
       await pass([cuesOf(HUM)[2]!], START_NOTE + up);
     }
 
+    for (const up of [0, 1, 2, 1, 0]) {
+      onStep('scale');
+      said(en['voice.listen']);
+      expect(played()).toEqual([0, 2, 4, 5, 7, 5, 4, 2, 0].map((semitones) => START_NOTE + up + semitones));
+      await pass([cuesOf(SCALE)[0]!]);
+      said(en['voice.turn']);
+      await pass([cuesOf(SCALE)[1]!], START_NOTE + up);
+    }
+
+    expect(heading(en['voice.warmUp.done'])).toHaveFocus();
+    expect(screen.getByText(t('voice.warmUp.all', { n: 3, min: 2 }))).toBeInTheDocument();
+    expect(screen.getByText(t.plural('app.dayStreak', 1))).toBeInTheDocument();
+    expect(loadVoice().practiceDays).toEqual([dayKey(TEST_NOW)]);
+    expect(mic.listening.size).toBe(0);
+    await user.click(button(en['voice.hold.title']));
+    expect(heading(en['voice.hold.title'])).toHaveFocus();
+    expect(button(en['start.begin'])).toBeInTheDocument();
+    // Two minutes of frames.
+  }, 30_000);
+
+  it('with steps skipped, says how many were done; Done goes back to its card', async () => {
+    const user = await startWarmUp();
+    await tap(user, button(en['sing.skip']));
+    onStep('hum');
+    await pass(cuesOf(HUM), START_NOTE);
+    onStep('scale');
+    await tap(user, button(en['sing.skip']));
+    expect(heading(en['voice.warmUp.part'])).toHaveFocus();
+    expect(screen.getByText(t('voice.warmUp.some', { n: 1, total: shown.length }))).toBeInTheDocument();
+    expect(screen.getByText(t.plural('app.dayStreak', 1))).toBeInTheDocument();
+    expect(button(en['voice.hold.title'])).toBeInTheDocument();
+    await user.click(button(en['common.done']));
+    expect(again()).toHaveFocus();
+  });
+
+  it('goes home without an ending when every step is skipped', async () => {
+    const user = await startWarmUp();
+    for (let i = 0; i < shown.length; i++) await tap(user, button(en['sing.skip']));
+    expect(start()).toHaveFocus();
+    expect(loadVoice().practiceDays).toEqual([]);
+    expect(mic.listening.size).toBe(0);
+  });
+
+  it('in silence, says to take one’s time and hold the phone closer, and ends without a streak', async () => {
+    const user = await startWarmUp();
+    await tap(user, button(en['sing.skip']));
+    mic.hold(null, QUIET_HINT_MS);
+    said(en['voice.takeTime']);
+    said(en['voice.closer']);
+    mic.hold(midiToFrequency(START_NOTE), 100);
+    said(en['voice.takeTime']);
+    await pass([{ ...cuesOf(HUM)[0]!, ms: cuesOf(HUM)[0]!.ms - QUIET_HINT_MS - 100 - 2 * FRAME_MS }, ...cuesOf(HUM).slice(1)]);
+    onStep('scale');
+    await pass(cuesOf(SCALE));
+
+    expect(heading(en['voice.warmUp.part'])).toHaveFocus();
+    expect(screen.getByText(t('voice.warmUp.some', { n: shown.length - 1, total: shown.length }))).toBeInTheDocument();
+    expect(screen.queryByText(t.plural('app.dayStreak', 0))).not.toBeInTheDocument();
+    noButton(en['voice.hold.title']);
+    expect(loadVoice().practiceDays).toEqual([]);
+    await user.click(button(en['common.done']));
+    expect(again()).toHaveFocus();
+  });
+
+  it('outlines the note of the scale the voice is on', async () => {
+    const user = await startWarmUp();
+    await skipTo(user, 'scale');
+    const outlined = () => [...document.querySelectorAll('[role="img"] [data-current]')].map((note) => [...note.parentElement!.children].indexOf(note));
+    await pass([cuesOf(SCALE)[0]!]);
+    said(en['voice.turn']);
+    expect(outlined()).toEqual([]);
+    mic.hold(midiToFrequency(START_NOTE), 600);
+    expect(outlined()).toEqual([0]);
+    mic.hold(midiToFrequency(START_NOTE + 2), 600);
+    expect(outlined()).toEqual([1]);
+  });
+
+  it('sings the scale at one height in a narrow range', async () => {
+    const user = await startWarmUp({ measuredRange: { low: 50, high: 57 } });
+    await skipTo(user, 'scale');
+    engine.playSchedule.mockClear();
+    await pass(cuesOf(SCALE));
+    expect(engine.playSchedule.mock.calls.map(([notes]) => notes[0]!.midi)).toEqual([50, 50, 50, 50]);
+  });
+});
+
+describe('a warm-up with the glides', () => {
+  beforeEach(showGlides);
+
+  it('goes from Hum to the lip trill, the siren and the scale by itself, and its ending counts them', async () => {
+    const user = await startWarmUp();
+    await pass(cuesOf(BREATHE));
+    await tap(user, button(en['sing.skip']));
+
     for (const up of [0, 1, 2, 3, 4]) {
       onStep('lips');
       slides({ low: START_NOTE + up, high: START_NOTE + up + 7, ms: 4000 });
@@ -155,71 +278,20 @@ describe('a warm-up', () => {
       notSaid(en['voice.warmUp.smooth']);
     }
 
-    for (const up of [0, 1, 2, 1, 0]) {
-      onStep('scale');
-      said(en['voice.listen']);
-      expect(played()).toEqual([0, 2, 4, 5, 7, 5, 4, 2, 0].map((semitones) => START_NOTE + up + semitones));
-      await pass([cuesOf(SCALE)[0]!]);
-      said(en['voice.turn']);
-      await pass([cuesOf(SCALE)[1]!], START_NOTE + up);
-    }
-
-    expect(heading(en['voice.warmUp.done'])).toHaveFocus();
-    expect(screen.getByText(t('voice.warmUp.all', { n: ALL, min: WARM_UP_MINUTES }))).toBeInTheDocument();
-    expect(screen.getByText(t.plural('app.dayStreak', 1))).toBeInTheDocument();
-    expect(loadVoice().practiceDays).toEqual([dayKey(TEST_NOW)]);
-    expect(mic.listening.size).toBe(0);
-    await user.click(button(en['voice.hold.title']));
-    expect(heading(en['voice.hold.title'])).toHaveFocus();
-    expect(button(en['start.begin'])).toBeInTheDocument();
-    // Four minutes of frames.
+    onStep('scale');
+    await pass(cuesOf(SCALE), START_NOTE);
+    expect(heading(en['voice.warmUp.part'])).toHaveFocus();
+    expect(screen.getByText(t('voice.warmUp.some', { n: 4, total: 5 }))).toBeInTheDocument();
+    // Three minutes of frames.
   }, 30_000);
 
-  it('with steps skipped, says how many were done; Done goes back to its card', async () => {
-    const user = await startWarmUp();
-    await tap(user, button(en['sing.skip']));
-    onStep('hum');
-    await pass(cuesOf(HUM), START_NOTE);
-    for (const id of ['lips', 'siren', 'scale'] as const) {
-      onStep(id);
-      await tap(user, button(en['sing.skip']));
-    }
-    expect(heading(en['voice.warmUp.part'])).toHaveFocus();
-    expect(screen.getByText(t('voice.warmUp.some', { n: 1, total: ALL }))).toBeInTheDocument();
-    expect(screen.getByText(t.plural('app.dayStreak', 1))).toBeInTheDocument();
-    expect(button(en['voice.hold.title'])).toBeInTheDocument();
-    await user.click(button(en['common.done']));
-    expect(again()).toHaveFocus();
-  });
-
-  it('goes home without an ending when every step is skipped', async () => {
-    const user = await startWarmUp();
-    for (let i = 0; i < ALL; i++) await tap(user, button(en['sing.skip']));
-    expect(start()).toHaveFocus();
-    expect(loadVoice().practiceDays).toEqual([]);
-    expect(mic.listening.size).toBe(0);
-  });
-
-  it('in silence, says to take one’s time and hold the phone closer, and ends without a streak', async () => {
-    const user = await startWarmUp();
-    await tap(user, button(en['sing.skip']));
-    mic.hold(null, QUIET_HINT_MS);
-    said(en['voice.takeTime']);
-    said(en['voice.closer']);
-    mic.hold(midiToFrequency(START_NOTE), 100);
-    said(en['voice.takeTime']);
-    await pass([{ ...cuesOf(HUM)[0]!, ms: cuesOf(HUM)[0]!.ms - QUIET_HINT_MS - 100 - 2 * FRAME_MS }, ...cuesOf(HUM).slice(1)]);
-    onStep('lips');
-    await pass([...cuesOf(LIPS), ...cuesOf(SIREN), ...cuesOf(SCALE)]);
-
-    expect(heading(en['voice.warmUp.part'])).toHaveFocus();
-    expect(screen.getByText(t('voice.warmUp.some', { n: ALL - 1, total: ALL }))).toBeInTheDocument();
-    expect(screen.queryByText(t.plural('app.dayStreak', 0))).not.toBeInTheDocument();
-    noButton(en['voice.hold.title']);
-    expect(loadVoice().practiceDays).toEqual([]);
-    await user.click(button(en['common.done']));
-    expect(again()).toHaveFocus();
-  });
+  it('done whole, says its five steps and its four minutes', async () => {
+    await startWarmUp();
+    for (const step of [BREATHE, HUM, LIPS, SIREN, SCALE]) await pass(cuesOf(step));
+    expect(heading(en['voice.warmUp.done'])).toHaveFocus();
+    expect(screen.getByText(t('voice.warmUp.all', { n: 5, min: 4 }))).toBeInTheDocument();
+    // Four minutes of frames.
+  }, 30_000);
 
   it('never asks a lip trill it does not hear for more, nor lets it change the ending', async () => {
     const user = await startWarmUp();
@@ -247,15 +319,14 @@ describe('a warm-up', () => {
     onStep('siren');
     await tap(user, button(en['sing.skip']));
     await tap(user, button(en['sing.skip']));
-    expect(screen.getByText(t('voice.warmUp.some', { n: 2, total: ALL }))).toBeInTheDocument();
+    expect(screen.getByText(t('voice.warmUp.some', { n: 2, total: shown.length }))).toBeInTheDocument();
     expect(screen.getByText(t.plural('app.dayStreak', 1))).toBeInTheDocument();
     expect(button(en['voice.hold.title'])).toBeInTheDocument();
   });
 
   it('rests after a siren it did not hear with no praise, and offers help while it waits', async () => {
     const user = await startWarmUp();
-    for (let i = 0; i < 3; i++) await tap(user, button(en['sing.skip']));
-    onStep('siren');
+    await skipTo(user, 'siren');
     await pass([cuesOf(SIREN)[0]!]);
     mic.hold(null, QUIET_HINT_MS);
     said(en['voice.takeTime']);
@@ -270,8 +341,7 @@ describe('a warm-up', () => {
 
   it('cuts the slide when it is paused, skipped or left', async () => {
     const user = await startWarmUp();
-    for (let i = 0; i < 2; i++) await tap(user, button(en['sing.skip']));
-    onStep('lips');
+    await skipTo(user, 'lips');
     engine.stopAll.mockClear();
     await user.click(button(en['voice.pause']));
     expect(engine.stopAll).toHaveBeenCalled();
@@ -285,27 +355,6 @@ describe('a warm-up', () => {
     await user.click(button(en['app.homeLabel']));
     expect(engine.stopAll).toHaveBeenCalled();
   });
-
-  it('outlines the note of the scale the voice is on', async () => {
-    const user = await startWarmUp();
-    for (let i = 0; i < 4; i++) await tap(user, button(en['sing.skip']));
-    const outlined = () => [...document.querySelectorAll('[role="img"] [data-current]')].map((note) => [...note.parentElement!.children].indexOf(note));
-    await pass([cuesOf(SCALE)[0]!]);
-    said(en['voice.turn']);
-    expect(outlined()).toEqual([]);
-    mic.hold(midiToFrequency(START_NOTE), 600);
-    expect(outlined()).toEqual([0]);
-    mic.hold(midiToFrequency(START_NOTE + 2), 600);
-    expect(outlined()).toEqual([1]);
-  });
-
-  it('sings the scale at one height in a narrow range', async () => {
-    const user = await startWarmUp({ measuredRange: { low: 50, high: 57 } });
-    for (let i = 0; i < 4; i++) await tap(user, button(en['sing.skip']));
-    engine.playSchedule.mockClear();
-    await pass(cuesOf(SCALE));
-    expect(engine.playSchedule.mock.calls.map(([notes]) => notes[0]!.midi)).toEqual([50, 50, 50, 50]);
-  });
 });
 
 describe('a warm-up without the microphone', () => {
@@ -315,7 +364,11 @@ describe('a warm-up without the microphone', () => {
     await vi.waitFor(sees);
   }
 
-  it('runs the same steps on time, with no voice line, no hint and no streak', async () => {
+  it.each([
+    ['', 3, 2, () => undefined],
+    [', glides included', 5, 4, showGlides],
+  ])('runs the same steps on time, with no voice line, no hint and no streak%s', async (_, n, min, build) => {
+    build();
     mic.deny = true;
     const user = await startWarmUp();
     expect(screen.getByText(en[micMessage('denied')!.key])).toBeInTheDocument();
@@ -324,7 +377,7 @@ describe('a warm-up without the microphone', () => {
     onStep('breathe');
     said(en['voice.breathe']);
     notSaid(en['voice.warmUp.micReady']);
-    for (const step of [BREATHE, HUM, LIPS, SIREN, SCALE]) {
+    for (const step of [BREATHE, HUM, LIPS, SIREN, SCALE].filter((step) => shown.includes(step!.id))) {
       onStep(step!.id);
       for (const cue of step!.cycles.flat()) {
         const word = { in: 'voice.breathe', out: 'voice.breatheOut', listen: 'voice.listen', sing: 'voice.turn', rest: 'voice.warmUp.breathe' } as const;
@@ -341,7 +394,7 @@ describe('a warm-up without the microphone', () => {
       }
     }
     expect(heading(en['voice.warmUp.done'])).toBeInTheDocument();
-    expect(screen.getByText(t('voice.warmUp.all', { n: ALL, min: WARM_UP_MINUTES }))).toBeInTheDocument();
+    expect(screen.getByText(t('voice.warmUp.all', { n, min }))).toBeInTheDocument();
     noButton(en['voice.hold.title']);
     expect(button(en['common.done'])).toBeInTheDocument();
     expect(loadVoice().practiceDays).toEqual([]);
@@ -437,13 +490,14 @@ describe('a warm-up, interrupted', () => {
     mic.deny = true;
     const user = await startWarmUp();
     await user.click(button(en['voice.warmUp.noMic']));
-    await tap(user, button(en['sing.skip']));
-    await tap(user, button(en['sing.skip']));
-    slides({ low: START_NOTE, high: START_NOTE + 7, ms: 4000 });
+    await skipTo(user, 'scale');
+    said(en['voice.listen']);
     act(() => engine.onPlaybackLost.mock.lastCall![0]());
     said(en['voice.paused']);
+    engine.playSchedule.mockClear();
     await tap(user, button(en['voice.resume']));
-    slides({ low: START_NOTE, high: START_NOTE + 7, ms: 4000 });
+    said(en['voice.listen']);
+    expect(played()[0]).toBe(START_NOTE);
   });
 
   it('a lost microphone pauses it, and it can go on without', async () => {
@@ -508,7 +562,7 @@ describe('a warm-up, interrupted', () => {
     await user.click(button(en['voice.pause']));
     await user.click(button(en['voice.warmUp.end']));
     expect(heading(en['voice.warmUp.part'])).toBeInTheDocument();
-    expect(screen.getByText(t('voice.warmUp.some', { n: 1, total: ALL }))).toBeInTheDocument();
+    expect(screen.getByText(t('voice.warmUp.some', { n: 1, total: shown.length }))).toBeInTheDocument();
     expect(loadVoice().practiceDays).toEqual([dayKey(TEST_NOW)]);
   });
 
@@ -523,4 +577,7 @@ describe('a warm-up, interrupted', () => {
   });
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});

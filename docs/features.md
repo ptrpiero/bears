@@ -11,20 +11,21 @@ during exercises. The sections do not link to each other; they share the voice r
 
 ## First run
 
-A short, skippable setup ([`src/features/onboarding/`](../src/features/onboarding/)). It asks first whether to start by
-listening or to set up singing; only singing needs a voice, and who starts by listening is asked for one at the first
-Start in Sing.
+A short setup in three steps, welcome, voice and level ([`src/features/onboarding/`](../src/features/onboarding/)). "Step 2 of 3" says where you are;
+*Skip*, on every step, ends the setup and keeps what was already chosen. It sets up listening and singing together and
+does not choose between them: a new player starts in Listen, and running the setup again keeps Listen or Sing as it was. When the
+voice step was not answered, the first Start in Sing asks for a voice.
 
-- **Voice.** Pick Soprano, Alto, Tenor or Bass (one or more), or measure your own range: hold your lowest, then your
+- **Voice.** For singing, and the step says so. Nothing is chosen until you pick Soprano, Alto, Tenor or Bass (one or more) or measure your own range: hold your lowest, then your
   highest comfortable note while a ring fills. The measured range is checked for plausible endpoints and span, and
   can be set by hand. Singing in Intervals and Degrees uses it, and so does Voice. The microphone is asked for only when you measure.
-- **Level.** Not sure, beginner, intermediate or advanced. An optional placement test asks five listening questions
+- **Level.** Not yet, a few or most of them: one answer sets the listening and the singing level. An optional placement test asks five listening questions
   and, with a range and a microphone, three sung notes. It sets only the starting levels of the two practices.
 - The setup can be run again from Settings.
 
 ## The exercise screen
 
-Every exercise has one top row: the logo (back home), the score or the marks of a set, and *Skip*. Statistics and
+Every exercise has one top row: the logo (back home), the score or, in a session with an end, how far it is, and *Skip*. Statistics and
 Settings are on the home screen only. Below it the question has a big play button; the answer turns it into an outcome
 card ("Correct!" or "Almost!") with what to do next and a wide *Next*. In short landscape and on large screens the answers
 or the keyboard take a second column
@@ -39,7 +40,9 @@ appears; with *Play the question: On tap* (Settings) it waits for the play butto
   above that a setting picks which. Next to the setup chip, *Hear examples* plays the intervals of the level from one note.
   - *After a miss*: the card says "Almost!" and names both intervals, a keyboard shows the notes; *Compare* plays the two from the same note and *Try again*
     asks one of them on another note. Neither is scored.
-  - *A set*: "5-question set" ends with what was right, attempted and skipped, and offers the pair mixed up most
+  - *Length*: a session asks 5, 10 or 20 questions or is endless (the default); the choice sits under Start and is
+    remembered. One with an end shows how far it is (marks, or "7 of 20"), then what was right, attempted and skipped, and
+    offers the pair mixed up most (five questions, not scored) or another set as long
     ([`features/intervals/logic/set.ts`](../src/features/intervals/logic/set.ts)).
 - **Sing.** The app plays the starting note and names the interval (an arrow for the direction, "=" for unison).
   You sing only the target note, in any octave. Recording starts when you tap the microphone and ends after a moment
@@ -86,40 +89,53 @@ Degrees has its own statistics section and shares the day streak. Details and de
 
 ## Voice
 
-A section for the singing voice ([`src/features/voice/`](../src/features/voice/)): a warm-up that grades nothing and two
-short exercises, with no stars, points or statistics. Its home suggests one thing at a time: the warm-up, then *Hold a
-note*, then *Arpeggios*, then "All done for today". Nothing is locked, and what was done today can be done again.
+A section for the singing voice ([`src/features/voice/`](../src/features/voice/)): a warm-up that grades nothing and a few
+short exercises, with no stars, points or statistics. Its home suggests one thing at a time: the warm-up, then each
+exercise in order (*Hold a note*, *Scale*, *Arpeggios*, *Leaps*), then "All done for today". Nothing is locked, and what was done today can be done again.
 
 - **Range.** The first Start asks which range feels comfortable, unless a measured range is active: one voice type, or a
   range measured there. It is the range of the whole app, and the chip on the Voice home changes it. Every note stays inside
   the *safe range*, two semitones in from each end (less when the range is narrow)
   ([`logic/notes.ts`](../src/features/voice/logic/notes.ts)).
-- **Warm-up.** Four minutes from one tap: Breathe, Hum, Lip trill, Siren and Scale, heard and then sung in turn
-  ([`logic/warmUp.ts`](../src/features/voice/logic/warmUp.ts)). The voice is drawn as a line. The lip trill never depends on
-  being heard. Steps can be skipped, and it also runs without the microphone.
-- **One flow for both exercises.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
+- **Warm-up.** About two minutes from one tap: Breathe, Hum and Scale, heard and then sung in turn
+  ([`logic/warmUp.ts`](../src/features/voice/logic/warmUp.ts)). The voice is drawn as a line. Steps can be skipped, and it
+  also runs without the microphone. A build with [`VITE_VOICE_GLIDES=on`](../README.md#environment-variables) adds Lip trill
+  and Siren between Hum and Scale, and takes four minutes. The lip trill never depends on being heard.
+- **One flow for every exercise.** Ready, Listen, Breathe in, Your turn, Result, three times, with no tap while singing
   ([`logic/flow.ts`](../src/features/voice/logic/flow.ts)). The notes are blue, the voice amber, and an arrow marks a miss.
   The result is one sentence, without cents. A miss offers *Try again* and *Compare*, which plays the pitches sung and then
-  the right ones with the app's own sound. Any octave counts. A call or another app pauses the exercise, and *Resume*
+  the right ones with the app's own sound (in Scale and Leaps, the missed note between its neighbours). Any octave counts. A call or another app pauses the exercise, and *Resume*
   starts the turn again. The screen stays awake while it runs, where the browser allows it.
 - **Hold a note.** One easy note, which the player can move, held steady for 4 seconds, then 7, then 10. The seconds count
   while the voice stays within 50 cents of the note it is singing
   ([`logic/hold.ts`](../src/features/voice/logic/hold.ts)).
-- **Arpeggios.** 1‑3‑5‑3‑1 in one breath, major and then minor, each note judged within 35 cents
-  ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)). A landed turn moves the next one up a semitone. The third
+- **Scale, Arpeggios and Leaps.** A pattern of notes sung in one breath, each judged within 35 cents (45 in the longer scale), in its own time
+  ([`logic/pattern.ts`](../src/features/voice/logic/pattern.ts)). A landed turn moves the next one up a semitone. The third
   is sung without seeing the voice; once it lands, *Higher* gives three more turns.
+  - *Scale* is 1‑2‑3‑4‑5‑4‑3‑2‑1, major, one note a beat ([`logic/scale.ts`](../src/features/voice/logic/scale.ts)). It has no
+    levels.
+  - *Arpeggios* has six levels ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)): 1‑3‑5‑3‑1 in major and in
+    minor, then the first inversion (3‑5‑1‑5‑3) and the second (5‑1‑3‑1‑5) in both. A level wider than the player's range is
+    not offered and cannot be chosen, and one that leaves no room around it is not offered; if the saved one no longer fits,
+    the highest lower one that does is sung meanwhile
+    ([`logic/levels.ts`](../src/features/voice/logic/levels.ts)).
+  - *Leaps* has two levels ([`logic/leaps.ts`](../src/features/voice/logic/leaps.ts)): fourths, 1‑4‑2‑5‑1, then fifths,
+    1‑5‑2‑6‑5‑1. Every leap up is of that interval. The levels follow the same rules as those of *Arpeggios*.
 - **Growing.** After two *successful days* (two of three turns landed in a run) the next goal or level is offered, and *Stay
-  here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)). The level of Arpeggios can also be chosen.
+  here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)). The level of Arpeggios and of Leaps can also be chosen.
 - **Day.** Reaching an ending with the voice heard counts for the shared day streak.
 
 ## Piano
 
 A polyphonic 88-key keyboard (A0–C8) that scrolls horizontally and opens on middle C
 ([`src/features/piano/`](../src/features/piano/)). Notes last as long as the key is held, with a minimum length for
-short taps, and use the volume and timbre from Settings. Above the keys a card names the notes played and, with two keys,
-the interval between them and its semitones; a small drawing of the whole keyboard marks the part in view. After an
-exercise the *Last question* chip replays it with its keys highlighted. On desktop
-the computer keyboard plays too (A S D F G H J K, black keys W E T Y U). The timbre is synthesized: see the header of
+short taps, and use the volume and timbre from Settings. A finger, or a mouse with its button down, slides over the keys and
+plays each one it enters. Above the keys a card names the notes played and, with two keys,
+the interval between them and its semitones. The keyboard overview, a small drawing of all the keys, marks the part in
+view: dragging it moves along the keyboard, and it is also a slider for the computer keyboard and for screen readers. After an exercise
+the *Last question* chip replays it with its keys highlighted. The keys themselves show no names. On desktop the computer
+keyboard plays too (A S D F G H J K, black keys W E T Y U), from the C with a small mark, which Z and X move by an octave;
+a touch screen shows the mark once a computer keyboard is used. The timbre is synthesized: see the header of
 [`shared/audio/piano.ts`](../src/shared/audio/piano.ts).
 
 ## Tuner

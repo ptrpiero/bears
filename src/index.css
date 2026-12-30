@@ -6,6 +6,11 @@
 /* The shortest phones held upright (320 × 568): Start must still show without scrolling. */
 @custom-variant tiny-portrait (@media (orientation: portrait) and (max-height: 36rem));
 @custom-variant short-landscape (@media (orientation: landscape) and (max-height: 32rem));
+/* The lowest screens of all, either way up. */
+@custom-variant tiny {
+  @media (orientation: portrait) and (max-height: 36rem) { @slot; }
+  @media (orientation: landscape) and (max-height: 23.9rem) { @slot; }
+}
 
 /*
  * Design tokens. Components use only these semantic colours (bg-surface, text-muted, bg-accent…),

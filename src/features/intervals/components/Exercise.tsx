@@ -33,7 +33,7 @@ interface ExerciseProps {
   stats: SessionTotals;
   /** One of the first rounds: a quiet line of help before and after the answer. */
   intro: boolean;
-  /** Where the set is, or null in an open session. */
+  /** Where a session with an end is, or null in an endless one. */
   set: { question: number; total: number } | null;
   unscored: boolean;
   onAnswer: (id: IntervalId) => void;

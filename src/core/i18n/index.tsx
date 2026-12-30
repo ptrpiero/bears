@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { DEFAULT_ACCIDENTALS, keyNote, noteName, spokenNoteName, type AccidentalPreference } from './format';
+import { keyNote, noteName, spokenNoteName } from './format';
 import { createT, DEFAULT_LANGUAGE, isLocaleLoaded, loadLocale, localeOf, resolveLanguage, type Language, type LanguagePreference, type TFunction } from './translations';
 
 export type { TFunction } from './translations';
@@ -29,9 +29,8 @@ function subscribeLanguage(callback: () => void): () => void {
   return () => window.removeEventListener('languagechange', callback);
 }
 
-export function I18nProvider({ preference, accidentals = DEFAULT_ACCIDENTALS, children }: {
+export function I18nProvider({ preference, children }: {
   preference: LanguagePreference;
-  accidentals?: AccidentalPreference;
   children: ReactNode;
 }) {
   // With 'system' ("Auto") the app follows the browser languages, also when they change while open.
@@ -48,10 +47,10 @@ export function I18nProvider({ preference, accidentals = DEFAULT_ACCIDENTALS, ch
   const locale = localeOf(language).tag;
   const value = useMemo<I18nValue>(() => ({
     language, locale, t,
-    noteName: (midi) => noteName(midi, language, accidentals),
-    spokenNoteName: (midi) => spokenNoteName(midi, language, accidentals),
-    keyNote: (midi, mode) => keyNote(midi, mode, language, accidentals),
-  }), [language, locale, t, accidentals]);
+    noteName: (midi) => noteName(midi, language),
+    spokenNoteName: (midi) => spokenNoteName(midi, language),
+    keyNote: (midi, mode) => keyNote(midi, mode, language),
+  }), [language, locale, t]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

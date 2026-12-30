@@ -5,8 +5,8 @@ import { en, expectNoHorizontalOverflow, expectNotCovered, t, templatePattern, w
 import { degreesExercise, openDegrees } from './pages/degrees';
 import { home } from './pages/home';
 import { announced, exerciseTile, openVoice, PHASE_TIMEOUT, says, stepTimeout, warmUpStep } from './pages/voice';
+import { SESSION_LENGTHS } from '../src/core/settings/logic/settings';
 import { VOICE_RANGES } from '../src/core/music/logic/voices';
-import { SET_SIZE } from '../src/features/intervals/logic/set';
 import { TURNS } from '../src/features/voice/logic/flow';
 import { holdNote } from '../src/features/voice/logic/notes';
 import { midiToFrequency } from '../src/shared/audio/midi';
@@ -24,9 +24,9 @@ async function expectReachable(...controls: Locator[]): Promise<void> {
 
 const answers = (page: Page) => page.getByRole('group', { name: en['answers.group'] }).getByRole('button');
 
-/** Start is whole and uncovered without scrolling, whatever is chosen above it. */
-function startShows(): void {
-  for (const language of ['en', 'de'] as Language[]) {
+/** Start, and in Listen the length of the session, are whole and uncovered without scrolling, whatever is chosen above them. */
+function startShows(languages: readonly Language[] = ['en', 'de']): void {
+  for (const language of languages) {
     test(`${language}: Start shows in both domains and practices`, async ({ page, seed }) => {
       const tl = createT(language);
       await seed({ settings: { language } });
@@ -38,6 +38,11 @@ function startShows(): void {
         for (const practice of ['practice.choose', 'practice.sing'] as const) {
           await training.getByRole('radio', { name: tl(practice), exact: true }).locator('..').click();
           await expectReachable(training.getByRole('button', { name: tl('start.begin'), exact: true }));
+          if (domain === 'pager.intervals' && practice === 'practice.choose') {
+            const lengths = training.getByRole('radiogroup', { name: tl('start.length'), exact: true }).getByRole('radio');
+            await expect(lengths).toHaveCount(SESSION_LENGTHS.length);
+            for (const length of await lengths.all()) await expectReachable(length.locator('..'));
+          }
           await expectNoHorizontalOverflow(page);
         }
       }
@@ -128,14 +133,18 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
     // The longest words.
     voiceGuides('de');
 
-    test('a miss shows what to do next; a full set ends in its recap', async ({ page, seed }) => {
+    test('a miss shows what to do next; a session of a chosen length ends in its recap', async ({ page, seed }) => {
       await seed({ settings: { level: 1, autoPlay: false } });
       await page.goto('/');
-      await page.getByRole('button', { name: t('start.set', { n: SET_SIZE }) }).click();
+      const length = 10;
+      const choice = page.getByRole('radio', { name: t('start.length.questions', { n: length }), exact: true });
+      await choice.locator('..').click();
+      await expect(choice).toBeChecked();
+      await home(page).start();
       const next = page.getByRole('button', { name: en['exercise.next'] });
       let misses = 0;
-      for (let n = 1; n <= SET_SIZE; n++) {
-        await expect(page.getByRole('img', { name: t('placement.ear.progress', { n, total: SET_SIZE }) })).toBeVisible();
+      for (let n = 1; n <= length; n++) {
+        await expect(page.getByRole('img', { name: t('placement.ear.progress', { n, total: length }) })).toBeVisible();
         await answers(page).first().click();
         await expectReachable(next);
         const retry = page.getByRole('button', { name: new RegExp(`^${en['sing.retry']}`) });
@@ -205,5 +214,6 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390]] as const) {
 
 test.describe('the smallest phone sideways, 568x320', () => {
   test.use({ viewport: { width: 568, height: 320 }, reducedMotion: 'reduce' });
-  startShows();
+  // French too: its chips take two rows, and Start went under the tab bar.
+  startShows(['en', 'de', 'fr']);
 });

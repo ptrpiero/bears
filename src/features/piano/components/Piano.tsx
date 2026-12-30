@@ -10,6 +10,8 @@ import {
 import type { Settings } from '../../../core/settings/logic/settings';
 import { ArrowLeftIcon, ArrowRightIcon, ReplayIcon } from '../../../core/ui/components/viewIcons';
 import { cardClass, chipClass } from '../../../core/ui/components/styles';
+import { useKeySlide } from '../app/useKeySlide';
+import { keysInView, WHITE_KEYS } from '../logic/view';
 import KeysInView from './KeysInView';
 import PianoKey from './PianoKey';
 
@@ -44,15 +46,13 @@ function scrollToKey(board: HTMLDivElement | null, center: number, anchor: numbe
   });
 }
 
-const WHITE_KEYS = PIANO_KEYS.filter(({ black }) => !black).length;
-
 /**
  * Where a C goes in the view, as a fraction of its width: at the left edge when less than two octaves fit (a phone), so
  * that its whole octave shows; else at `wide`.
  */
 function cAnchor(board: HTMLDivElement | null, wide: number): number {
   if (!board) return wide;
-  const key = board.scrollWidth / WHITE_KEYS;
+  const key = board.scrollWidth / WHITE_KEYS.length;
   return board.clientWidth < 14 * key ? key / 2 / board.clientWidth : wide;
 }
 
@@ -64,7 +64,10 @@ function acceptsShortcut(event: KeyboardEvent): boolean {
 export default function Piano({ settings, active, replay }: PianoProps) {
   const { t, noteName, spokenNoteName } = useI18n();
   const boardRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [baseC, setBaseC] = useState(MIDDLE_C);
+  /** A computer keyboard is there, also on a phone or tablet: its first key shows the mark of the reference C. */
+  const [keyboardUsed, setKeyboardUsed] = useState(false);
   const [announceBase, setAnnounceBase] = useState(false);
   const [focusKey, setFocusKey] = useState(MIDDLE_C);
   const keyRefs = useRef(new Map<number, HTMLButtonElement>());
@@ -74,7 +77,8 @@ export default function Piano({ settings, active, replay }: PianoProps) {
   const previous = useRef<KeyReading | null>(null);
   const readoutTimer = useRef<number | undefined>(undefined);
   const playingReplay = useRef<{ stop: () => void } | null>(null);
-  const held = useRef(new Map<number, HeldNote>());
+  /** The notes sounding, each with what holds it down: fingers, computer keys, the focused button. */
+  const held = useRef(new Map<number, { note: HeldNote; by: Set<string> }>());
   const computerNotes = useRef(new Map<string, number>());
   const options = useRef({ volume: settings.volume, timbre: settings.timbre });
 
@@ -104,14 +108,18 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     }, readoutRemaining(endedAt, performance.now()));
   }, [clearReadout]);
 
-  const press = useCallback((midi: number) => {
-    if (held.current.has(midi)) return;
+  const press = useCallback((midi: number, by: string) => {
+    const already = held.current.get(midi);
+    if (already) {
+      already.by.add(by);
+      return;
+    }
     stopReplay();
     void unlockAudio();
     const note = startHeldNote(midi, options.current);
     if (!note) return;
     window.clearTimeout(readoutTimer.current);
-    held.current.set(midi, note);
+    held.current.set(midi, { note, by: new Set([by]) });
     const reading = readKey(midi, [...held.current.keys()], previous.current, performance.now());
     previous.current = reading;
     setPressed(new Set(held.current.keys()));
@@ -120,19 +128,32 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     setMarked(undefined);
   }, [stopReplay]);
 
-  const release = useCallback((midi: number) => {
-    const note = held.current.get(midi);
-    if (!note) return;
+  /** Without `by`, whatever holds it. */
+  const release = useCallback((midi: number, by?: string) => {
+    const key = held.current.get(midi);
+    if (!key) return;
+    if (by !== undefined && (!key.by.delete(by) || key.by.size > 0)) return;
     held.current.delete(midi);
-    note.release();
+    key.note.release();
     setPressed(new Set(held.current.keys()));
     if (held.current.size === 0) expireReadout(performance.now());
   }, [expireReadout]);
 
+  /** Moves the tab stop, and the focus if a key has it, without scrolling. */
+  const moveTabStop = useCallback((midi: number) => {
+    setFocusKey(midi);
+    if (boardRef.current?.contains(document.activeElement)) keyRefs.current.get(midi)?.focus({ preventScroll: true });
+  }, []);
+
+  const { sliding, forgetFingers, handlers } = useKeySlide({
+    boardRef, onEnter: press, onLeave: release, onDown: setFocusKey, onSlid: moveTabStop,
+  });
+
   const releaseAll = useCallback(() => {
     computerNotes.current.clear();
+    forgetFingers();
     for (const midi of held.current.keys()) release(midi);
-  }, [release]);
+  }, [forgetFingers, release]);
 
   const leave = useCallback(() => {
     stopReplay();
@@ -186,16 +207,21 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     keyRefs.current.get(midi)?.focus();
   }, []);
 
+  /** Tab goes from the overview to the keys it shows: the last key used while it is in view, else the first one there. */
+  const keepTabStopInView = useCallback(() => {
+    const view = boardRef.current && keysInView(boardRef.current);
+    if (view) setFocusKey((midi) => (midi >= view.low && midi <= view.high ? midi : view.low));
+  }, []);
+
   const moveOctave = useCallback((direction: -1 | 1) => {
     const next = shiftBaseC(baseC, direction);
     if (next === baseC) return;
     setBaseC(next);
     setAnnounceBase(true);
-    setFocusKey(next);
+    moveTabStop(next);
     const board = boardRef.current;
-    if (board?.contains(document.activeElement)) keyRefs.current.get(next)?.focus({ preventScroll: true });
     scrollToKey(board, keyCenter(next), cAnchor(board, 0.25));
-  }, [baseC]);
+  }, [baseC, moveTabStop]);
 
   // Keys work from the same commit that makes the page active. Release by the pitch captured on
   // keydown so an octave change or a modifier added while a key is held cannot leave it sounding.
@@ -203,6 +229,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     if (!active) return;
     const onDown = (event: KeyboardEvent) => {
       if (event.repeat || !acceptsShortcut(event)) return;
+      setKeyboardUsed(true);
       if (event.code === 'KeyZ' || event.code === 'KeyX') {
         event.preventDefault();
         moveOctave(event.code === 'KeyZ' ? -1 : 1);
@@ -213,13 +240,13 @@ export default function Piano({ settings, active, replay }: PianoProps) {
       event.preventDefault();
       const midi = baseC + offset;
       computerNotes.current.set(event.code, midi);
-      press(midi);
+      press(midi, event.code);
     };
     const onUp = (event: KeyboardEvent) => {
       const midi = computerNotes.current.get(event.code);
       if (midi === undefined) return;
       computerNotes.current.delete(event.code);
-      release(midi);
+      release(midi, event.code);
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
@@ -258,18 +285,32 @@ export default function Piano({ settings, active, replay }: PianoProps) {
     );
   }
 
+  // The card grows for a longer reading but shrinks only once it expires: the keys must not move under a finger that slides.
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (card) card.style.minHeight = shown ? `${card.getBoundingClientRect().height}px` : '';
+  }, [shown]);
+
+  // The height of one orientation means nothing in the other.
+  useEffect(() => {
+    const forget = () => cardRef.current?.style.removeProperty('min-height');
+    window.addEventListener('resize', forget);
+    return () => window.removeEventListener('resize', forget);
+  }, []);
+
   const interval = shown?.length === 2 ? intervalBetween(...shown) : null;
   const intervalLabel = interval ? pianoIntervalName(t, interval) : null;
   const semitones = shown?.length === 2 ? semitoneLabel(t, Math.abs(shown[1] - shown[0])) : null;
   const reading = shown?.length === 2 && intervalLabel
     ? t('piano.reading', { low: spokenNoteName(shown[0]), high: spokenNoteName(shown[1]), interval: `${intervalLabel}, ${semitones}` })
     : shown ? spokenNoteName(shown[0]) : '';
-  const announcement = announceBase ? t('piano.base', { note: spokenNoteName(baseC) }) : reading;
+  // A slide is said once, when the finger rests or leaves: not key by key.
+  const announcement = announceBase ? t('piano.base', { note: spokenNoteName(baseC) }) : sliding ? '' : reading;
 
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-3.5 py-2 short-portrait:gap-2.5 short-landscape:max-w-none short-landscape:gap-1.5 short-landscape:py-1 lg:justify-center">
       <div className="flex flex-col gap-3.5 short-portrait:gap-2.5 short-landscape:flex-row short-landscape:items-center short-landscape:gap-3">
-        <div className={`${cardClass} flex min-h-21.5 min-w-0 items-center px-4 py-3.5 short-portrait:min-h-15 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
+        <div ref={cardRef} className={`${cardClass} flex min-h-22 min-w-0 items-center px-4 py-2.5 short-portrait:min-h-17.5 short-portrait:px-3 short-portrait:py-1.5 short-landscape:min-h-12 short-landscape:max-md:min-h-16.5 short-landscape:flex-1 short-landscape:rounded-button short-landscape:px-2.5 short-landscape:py-1`}>
           {!shown && <p className="text-sm text-muted">{t('piano.empty')}</p>}
           <div role={active ? 'status' : undefined} aria-live={active ? 'polite' : undefined} aria-atomic={active ? true : undefined} className="min-w-0">
             {shown && (
@@ -279,7 +320,7 @@ export default function Piano({ settings, active, replay }: PianoProps) {
                 </span>
                 {intervalLabel && (
                   <span className="min-w-0 leading-tight">
-                    <span className="block text-xl font-extrabold short-portrait:text-lg short-landscape:text-base">{intervalLabel}</span>
+                    <span className="block text-xl leading-tight font-extrabold short-portrait:text-base short-portrait:leading-tight short-landscape:text-base short-landscape:leading-tight">{intervalLabel}</span>
                     <span className="block text-xs text-muted">{semitones}</span>
                   </span>
                 )}
@@ -291,19 +332,20 @@ export default function Piano({ settings, active, replay }: PianoProps) {
         <div className="flex items-center justify-between gap-3 short-landscape:contents">
           {replay && (
             <button type="button" onClick={playReplay} aria-label={t('piano.replayLast', { name: replay.label })} className={`${chipClass} shrink-0`}>
-              <ReplayIcon /> {t('piano.lastQuestion')}
+              <ReplayIcon /> {/* The query in px leaves out a wide screen with large text, where the ones in rem match too. */}
+              <span className="short-landscape:max-md:[@media(max-width:1023px)]:hidden">{t('piano.lastQuestion')}</span>
             </button>
           )}
           <span className="ml-auto text-right text-xs text-muted short-landscape:hidden">{t('piano.more')}</span>
         </div>
-        <div className="flex items-center gap-2.5 short-landscape:w-60 short-landscape:shrink-0">
+        <div className="flex items-center gap-2.5 short-landscape:w-60 short-landscape:shrink-0 short-landscape:max-md:w-52">
           <button
             type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveDown')} aria-keyshortcuts="Z"
             aria-disabled={baseC === LOWEST_BASE_C} onClick={() => moveOctave(-1)}
           >
             <ArrowLeftIcon />
           </button>
-          <KeysInView boardRef={boardRef} />
+          <KeysInView boardRef={boardRef} onLeave={keepTabStopInView} />
           <button
             type="button" className={OCTAVE_BUTTON} aria-label={t('piano.octaveUp')} aria-keyshortcuts="X"
             aria-disabled={baseC === HIGHEST_BASE_C} onClick={() => moveOctave(1)}
@@ -316,16 +358,17 @@ export default function Piano({ settings, active, replay }: PianoProps) {
         ref={boardRef}
         role="group"
         aria-label={t('piano.keyboard')}
-        className="min-h-44 max-h-112 w-full flex-1 select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-3xl border border-line shadow-card short-landscape:min-h-36 short-landscape:max-h-none short-landscape:rounded-button lg:min-h-80 [-webkit-touch-callout:none]"
+        // A finger plays the keys, it never scrolls them; a wheel or a trackpad does.
+        className="touch-none min-h-44 max-h-112 w-full flex-1 select-none overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-3xl border border-line shadow-card short-landscape:min-h-30 short-landscape:max-h-none short-landscape:rounded-button lg:min-h-80 [-webkit-touch-callout:none]"
       >
-        <div className="relative h-full bg-line" style={{ width: `${PIANO_WIDTH_REM}rem` }}>
+        <div {...handlers} className="relative h-full bg-line" style={{ width: `${PIANO_WIDTH_REM}rem` }}>
           {PIANO_KEYS.map(note => (
             <PianoKey
               key={note.midi}
               note={note}
               focused={note.midi === focusKey}
               held={pressed.has(note.midi)}
-              reference={note.midi === baseC && !marked}
+              reference={note.midi !== baseC ? undefined : keyboardUsed ? 'always' : 'pointer'}
               mark={marked?.[1] === note.midi ? 'end' : marked?.[0] === note.midi ? 'start' : undefined}
               onPress={press}
               onRelease={release}
