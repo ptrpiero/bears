@@ -46,13 +46,13 @@ export default function LevelsSheet<L extends string>({ open, title, ladder, pat
           /** Each note once, in the order it is sung. */
           const once = notes.flatMap((note, at) => (notes.indexOf(note) === at ? at : []));
           const spoken = spokenNotes(pattern);
-          const open = fits(range, pattern);
-          const under = open ? detail : t('voice.level.tooWide');
+          const available = fits(range, pattern);
+          const under = available ? detail : t('voice.level.tooWide');
           return (
             <button
               key={id}
               type="button"
-              disabled={!open}
+              disabled={!available}
               aria-current={id === level || undefined}
               onClick={() => onChoose(id)}
               className={`flex min-h-15 scroll-mt-20 items-center justify-between gap-3 rounded-button px-4.5 py-1.5 text-left text-[1.0625rem] leading-tight font-bold transition-colors short-landscape:min-h-13 short-landscape:px-3.5 ${id === level ? selectedClass : 'enabled:hover:bg-surface-2 enabled:active:bg-surface-2 disabled:text-muted'}`}

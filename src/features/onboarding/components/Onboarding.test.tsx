@@ -8,6 +8,7 @@ import { noteName, spokenNoteName } from '../../../core/i18n/format';
 import { voicesForRange, VOICE_RANGES, VOICES, type Voice } from '../../../core/music/logic/voices';
 import { DEFAULT_SETTINGS, type Settings } from '../../../core/settings/logic/settings';
 import { ADAPTIVE_KEY, loadSettings, STATS_KEY } from '../../../core/storage/storage';
+import { SETUP_STEPS } from '../app/onboardingFlow';
 import { dialog, headerButton, homePage, renderApp } from '../../../test/app';
 import { engine } from '../../../test/audio';
 import { en, t } from '../../../test/i18n';
@@ -28,7 +29,7 @@ const onboardingTitle = (key: 'onboarding.welcome' | 'onboarding.voice' | 'onboa
   screen.getByRole('heading', { name: en[key] });
 
 const button = (key: 'onboarding.next' | 'onboarding.back' | 'onboarding.skip' | 'placement.start') => screen.getByRole('button', { name: en[key] });
-const step = (n: number) => screen.queryByText(t('onboarding.progress', { n, total: 3 }));
+const step = (n: number) => screen.queryByText(t('onboarding.progress', { n, total: SETUP_STEPS }));
 
 /** The app at the voice step of the setup, past the welcome. */
 function renderAtVoice() {
@@ -71,7 +72,7 @@ describe('onboarding', () => {
     expect(screen.queryByRole('button', { name: en['onboarding.back'] })).not.toBeInTheDocument();
     await user.click(button('onboarding.next'));
     expect(onboardingTitle('onboarding.voice')).toHaveFocus();
-    expect(onboardingTitle('onboarding.voice')).toHaveAccessibleDescription(`${t('onboarding.progress', { n: 2, total: 3 })} ${en['onboarding.why']}`);
+    expect(onboardingTitle('onboarding.voice')).toHaveAccessibleDescription(`${t('onboarding.progress', { n: 2, total: SETUP_STEPS })} ${en['onboarding.why']}`);
     await user.click(screen.getByRole('button', { name: en['onboarding.measure'] }));
     expect(onboardingTitle('onboarding.low')).toHaveFocus();
     expect(step(2)).toBeInTheDocument();
