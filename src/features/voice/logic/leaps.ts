@@ -1,5 +1,4 @@
-/** The patterns of Leaps, one for each level. Everything they do is a pattern's (`pattern.ts`). */
-import type { LeapLevel } from './data';
+/** The patterns of Leaps, mixed in a run (`mix.ts`). Everything they do is a pattern's (`pattern.ts`). */
 import type { Pattern } from './pattern';
 
 /**
@@ -9,11 +8,18 @@ import type { Pattern } from './pattern';
  */
 const LEAP = { tempo: 60, stepwise: true } as const;
 
+type Interval = 'fourths' | 'fifths';
+
+export interface LeapPattern extends Pattern {
+  /** Every leap up of the pattern. */
+  interval: Interval;
+}
+
 /**
- * Every leap up is of the interval the level is named after. From the 6 the voice comes down through the 5: a major sixth down
+ * Every leap up is of the interval the pattern is named after. From the 6 the voice comes down through the 5: a major sixth down
  * to the 1, at the end of the breath, would be the hardest leap of all.
  */
-export const LEAPS: Readonly<Record<LeapLevel, Pattern>> = {
-  fourths: { ...LEAP, degrees: ['1', '4', '2', '5', '1'] },
-  fifths: { ...LEAP, degrees: ['1', '5', '2', '6', '5', '1'] },
+export const LEAPS: Readonly<Record<Interval, LeapPattern>> = {
+  fourths: { ...LEAP, interval: 'fourths', degrees: ['1', '4', '2', '5', '1'] },
+  fifths: { ...LEAP, interval: 'fifths', degrees: ['1', '5', '2', '6', '5', '1'] },
 };

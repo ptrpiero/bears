@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playSchedule } from '../../../core/audio/engine';
 import { audibleTimbre } from '../../../core/audio/envelope';
 import { useI18n } from '../../../core/i18n';
@@ -8,31 +8,28 @@ import { useExerciseFlow } from '../app/useExerciseFlow';
 import { useSoundingNote } from '../app/useSoundingNote';
 import { heightOf, patternScale } from '../logic/display';
 import { isLastTurn, type Flow } from '../logic/flow';
+import { shuffled } from '../logic/mix';
 import { byEar, climbed, comparison, follow, guide, inTime, patternLines, patternNotes, patternRoot, patternRules, spanOf, toleranceOf, type Outline, type Pattern, type PatternVerdict } from '../logic/pattern';
 import type { ExerciseId } from '../logic/today';
 import { degreeNames } from './degreeNames';
 import ExerciseEnding from './ExerciseEnding';
 import ExerciseFrame, { type ExerciseProps } from './ExerciseFrame';
 import HigherOffer from './HigherOffer';
-import type { Offer } from './LevelOffer';
 import { octaveWord } from './octaveWord';
 import PitchDisplay, { type VoiceDrawing } from './PitchDisplay';
 import ResultActions from './ResultActions';
 import { useSpokenNotes } from './useSpokenNotes';
 
-export interface PatternExerciseProps extends Omit<ExerciseProps, 'store'> {
+export interface PatternExerciseProps<P extends Pattern> extends Omit<ExerciseProps, 'store'> {
   id: Exclude<ExerciseId, 'hold'>;
-  pattern: Pattern;
+  /** What the turns sing, one each, mixed; after the last, round again. Read when a run begins. */
+  patterns: readonly P[];
   /** The voice at the ending, a path for `ExerciseEnding`. */
   tune: string;
-  /** From Start on, in place of the exercise's name: what a level trains. */
-  running?: string;
+  /** From Start on, in place of the exercise's name: what the turn sings. */
+  running?: (pattern: P) => string;
   /** Behind the "?". */
-  help: string;
-  /** On Ready, in place of the band: the level. */
-  chip?: ReactNode;
-  /** On Ready, in place of Start: the next level. */
-  offer?: Offer | null;
+  help: (pattern: P) => string;
 }
 
 /** The words for a miss, on the screen beside its arrow; with `At`, which note it was. Only a little off is "low" or "high". */
@@ -42,20 +39,25 @@ const MISSES = {
 } as const;
 
 /**
- * An exercise made of a pattern of notes: heard, then sung in one breath, three turns. Each landed turn moves the next one up
- * a semitone; the third is sung without the voice line. After it, three more can follow, a little higher. An exercise gives
- * its `pattern` and its words (`help`, and `voice.<id>.*`: `title`, `progress`, `notes`, `done`); the ones about the notes sung are
+ * An exercise made of patterns of notes: each heard, then sung in one breath, three turns. Each landed turn moves the next
+ * one up a semitone; the third is sung without the voice line. After it, three more can follow, a little higher. An exercise gives
+ * its `patterns` and its words (`help`, and `voice.<id>.*`: `title`, `progress`, `notes`, `done`); the ones about the notes sung are
  * the same for all (`voice.pattern.*`).
  */
-export default function PatternExercise({ id, pattern, tune, running, help, chip, offer = null, mic, settings, range, dayStreak, onEnding, onHome }: PatternExerciseProps) {
+export default function PatternExercise<P extends Pattern>({ id, patterns, tune, running, help, mic, settings, range, dayStreak, onEnding, onHome }: PatternExerciseProps<P>) {
   const { t, noteName, spokenNoteName } = useI18n();
   const symbol = useDegreeSymbol();
   const spokenNotes = useSpokenNotes();
-  const { degrees } = pattern;
-  const rootOf = useCallback((at: Flow<PatternVerdict>) => patternRoot(range, pattern, climbed(at)), [range, pattern]);
-  const notesOf = useCallback((at: Flow<PatternVerdict>) => patternNotes(rootOf(at), pattern), [rootOf, pattern]);
-  const rules = useMemo(() => patternRules(pattern, notesOf), [pattern, notesOf]);
-  const scaleOf = (notes: readonly number[]) => patternScale(Math.min(...notes), spanOf(pattern));
+  const [order, setOrder] = useState(() => shuffled(patterns, Math.random));
+  const patternOf = useCallback((turn: number) => order[turn % order.length]!, [order]);
+  const widest = Math.max(...patterns.map(spanOf));
+  const rootOf = useCallback((at: Flow<PatternVerdict>) => patternRoot(range, patternOf(at.turn), climbed(at), widest), [range, patternOf, widest]);
+  const notesOf = useCallback((at: Flow<PatternVerdict>) => patternNotes(rootOf(at), patternOf(at.turn)), [rootOf, patternOf]);
+  const rules = useMemo(() => ({
+    reached: () => false,
+    judge: (samples: Flow<PatternVerdict>['samples'], at: Flow<PatternVerdict>) => patternRules(patternOf(at.turn), notesOf).judge(samples, at),
+  }), [patternOf, notesOf]);
+  const scaleOf = (notes: readonly number[]) => patternScale(Math.min(...notes), Math.max(...notes) - Math.min(...notes));
   /** One timbre for the whole pattern, that its lowest note can be heard in. */
   const sound = (notes: readonly number[]) => ({ volume: settings.volume, timbre: audibleTimbre(settings.timbre, Math.min(...notes)) });
 
@@ -69,10 +71,11 @@ export default function PatternExercise({ id, pattern, tune, running, help, chip
     rules,
     play(now) {
       const notes = notesOf(now);
-      return play(guide(notes, pattern), sound(notes));
+      return play(guide(notes, patternOf(now.turn)), sound(notes));
     },
     onStep(now) {
       const notes = notesOf(now);
+      const pattern = patternOf(now.turn);
       const singing = now.phase === 'sing';
       const { lines, current } = patternLines(now.samples, notes, pattern, scaleOf(notes), singing);
       const hidden = byEar(now);
@@ -92,10 +95,16 @@ export default function PatternExercise({ id, pattern, tune, running, help, chip
     const sung = flow.sung.filter(Boolean).length;
     return (
       <ExerciseEnding palette={settings.palette} title={t('voice.finished')} done={sung > 0 ? t.plural(`voice.${id}.done`, sung) : undefined} tune={tune}
-        dayStreak={flow.heard ? dayStreak : null} onDone={onHome} onAgain={again} />
+        dayStreak={flow.heard ? dayStreak : null} onDone={onHome}
+        onAgain={() => {
+          setOrder(shuffled(patterns, Math.random));
+          again();
+        }} />
     );
   }
 
+  const pattern = patternOf(flow.turn);
+  const { degrees } = pattern;
   const root = rootOf(flow);
   const notes = notesOf(flow);
   const scale = scaleOf(notes);
@@ -104,7 +113,7 @@ export default function PatternExercise({ id, pattern, tune, running, help, chip
   const verdict = result?.heard ? result.verdict : null;
   const { kind, worst } = verdict ?? { kind: null, worst: null };
   /** Three more turns can follow: this one landed, and there is a semitone more in the safe range. */
-  const higher = !!result?.landed && isLastTurn(flow) && patternRoot(range, pattern, climbed(flow) + 1) > root;
+  const higher = !!result?.landed && isLastTurn(flow) && patternRoot(range, pattern, climbed(flow) + 1, widest) > root;
   const miss = verdict?.miss && (kind === 'low' || kind === 'high') ? MISSES[kind][verdict.miss] : null;
   const said = worst === null || !miss ? '' : t(`voice.pattern.${miss}At`, { n: worst + 1, total: notes.length });
   const octaveKey = verdict && result?.landed ? octaveWord(verdict.octave) : null;
@@ -137,16 +146,14 @@ export default function PatternExercise({ id, pattern, tune, running, help, chip
   return (
     <ExerciseFrame
       palette={settings.palette}
-      title={(phase !== 'ready' && running) || t(`voice.${id}.title`)}
+      title={(phase !== 'ready' && running?.(pattern)) || t(`voice.${id}.title`)}
       task={t('voice.pattern.task')}
-      help={help}
+      help={help(pattern)}
       run={run}
       mainRef={mainRef}
-      offer={offer}
       marks={`voice.${id}.progress`}
       onHome={onHome}
       action={phase === 'ready' || (result?.landed && !higher) ? null : { label: t(higher ? 'common.done' : result ? 'exercise.next' : 'sing.skip'), onClick: next }}
-      chip={phase === 'ready' && chip}
       result={!result ? null : !kind ? t('sing.noVoice')
         : miss ? <span><Spoken visible={t(`voice.pattern.${miss}`)} spoken={said} /></span>
           : <span>{t(`voice.pattern.${kind}`)}{octave && <span className="sr-only"> {octave}</span>}</span>}

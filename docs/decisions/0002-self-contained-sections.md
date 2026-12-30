@@ -11,5 +11,5 @@ Two things are shared, because they belong to the player and not to a section: t
 ## Consequences
 
 - No links or buttons between sections, except the tab bar.
-- Voice keeps its own levels, goals and practice days under its own storage key.
+- Voice keeps its own goals and practice days under its own storage key.
 - Voice asks for the range unless a measured one exists, since a stored voice type may be a default nobody chose.

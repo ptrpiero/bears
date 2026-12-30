@@ -1,8 +1,8 @@
 /**
  * A pattern of notes heard and then sung in one breath: what every exercise made of one shares. A `Pattern` is data (its
- * degrees with their octave, its pace, how far off is still in tune); here are its notes on a start note, whether they fit a
- * range, their time, the turns that climb, the verdict and the picture of the voice. Which note of the voice is which of the pattern is in `match.ts`; a note is judged on its median pitch, however long
- * it is. With notes missing nothing can be said about one of them ("most"). `PatternExercise` is the screen.
+ * degrees with their octave, its pace, how far off is still in tune); here are its notes on a start note, their time, the turns that climb, the verdict and the
+ * picture of the voice. Which note of the voice is which of the pattern is in `match.ts`; a note is judged on its median
+ * pitch, however long it is. With notes missing nothing can be said about one of them ("most"). `PatternExercise` is the screen.
  */
 import { DEGREE_SEMITONES, type DegreeId } from '../../../core/music/logic/degrees';
 import type { NoteRange } from '../../../core/music/logic/voices';
@@ -57,15 +57,14 @@ export function spanOf(pattern: Pattern): number {
   return Math.max(...notes) - Math.min(...notes);
 }
 
-/** Whether a pattern can be sung in a range. In one narrower than it, `patternRoot` would leave the range. */
-export const fits = ({ low, high }: NoteRange, pattern: Pattern): boolean => high - low >= spanOf(pattern);
-
 /**
  * The 1 that the degrees of a pattern count from once it has climbed `up` semitones: its lowest note, whichever degree it is,
  * goes from the start note up, inside the safe range (`startNote`). In an inversion this 1 is not sung itself, only the one above.
+ * `span` is the widest of the patterns sung in the same run: it sets the start note for all of them, so that in a narrow range
+ * a landed turn is never followed by a lower one.
  */
-export function patternRoot(range: NoteRange, pattern: Pattern, up: number): number {
-  return startNote(range, up, spanOf(pattern)) - Math.min(...patternNotes(0, pattern));
+export function patternRoot(range: NoteRange, pattern: Pattern, up: number, span = spanOf(pattern)): number {
+  return startNote(range, up, span) - Math.min(...patternNotes(0, pattern));
 }
 
 /** The notes in time, in beats: one each, and two for the last. */

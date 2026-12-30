@@ -9,10 +9,10 @@ export interface Offer {
 }
 
 /**
- * The next goal or level, offered on Ready in place of Start: it is answered first, and never comes with anything else to
+ * The next goal, offered on Ready in place of Start: it is answered first, and never comes with anything else to
  * do. On small phones it is as tall as the room the frame keeps for the actions, so the picture does not move.
  */
-export default function LevelOffer({ question, accept, onAccept, onStay }: Offer) {
+export default function GoalOffer({ question, accept, onAccept, onStay }: Offer) {
   const { t } = useI18n();
   const id = useId();
   return (

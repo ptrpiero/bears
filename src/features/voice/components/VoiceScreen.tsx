@@ -4,11 +4,8 @@ import type { Settings } from '../../../core/settings/logic/settings';
 import { dayKey } from '../../../shared/logic/days';
 import type { VoiceMic } from '../app/useVoiceScreen';
 import type { VoiceStore } from '../app/useVoiceStore';
-import { ARPEGGIOS } from '../logic/arpeggio';
-import { ARPEGGIO_LEVELS, HOLD_GOALS, LEAP_LEVELS, practisedOn, type Growth, type VoiceData, type VoicePart } from '../logic/data';
+import { HOLD_GOALS, practisedOn, type VoiceData, type VoicePart } from '../logic/data';
 import { afterRun, changeGrowth } from '../logic/growth';
-import { LEAPS } from '../logic/leaps';
-import { climbable, type LevelPatterns } from '../logic/levels';
 import { doneOn } from '../logic/today';
 import ArpeggioExercise from './ArpeggioExercise';
 import HoldExercise from './HoldExercise';
@@ -44,9 +41,6 @@ export default function VoiceScreen({ screen, mic, settings, range, store, daySt
     });
     if (heard) onPractised(now);
   }
-  /** A run of an exercise with levels, for its growth: only the levels that suit the range are climbed. */
-  const levelRun = <L extends string>(ladder: readonly L[], patterns: LevelPatterns<L>, landed: readonly boolean[], day: string) => (growth: Growth<L>) =>
-    afterRun(growth, climbable(ladder, patterns, range, growth.current), landed, day);
   const screens: Record<VoicePart, () => React.ReactNode> = {
     warmUp: () => <WarmUp mic={mic} settings={settings} range={range} dayStreak={dayStreak} onEnding={ended} onHold={() => onOpen('hold')} onHome={onHome} />,
     hold: () => (
@@ -54,14 +48,8 @@ export default function VoiceScreen({ screen, mic, settings, range, store, daySt
         onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('hold', (hold) => afterRun(hold, HOLD_GOALS, landed, day))(data))} />
     ),
     scale: () => <ScaleExercise mic={mic} settings={settings} range={range} dayStreak={dayStreak} onHome={onHome} onEnding={(heard) => ended(heard)} />,
-    arpeggio: () => (
-      <ArpeggioExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
-        onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('arpeggio', levelRun(ARPEGGIO_LEVELS, ARPEGGIOS, landed, day))(data))} />
-    ),
-    leaps: () => (
-      <LeapsExercise mic={mic} settings={settings} range={range} store={store} dayStreak={dayStreak} onHome={onHome}
-        onEnding={(heard, landed) => ended(heard, (data, day) => changeGrowth('leaps', levelRun(LEAP_LEVELS, LEAPS, landed, day))(data))} />
-    ),
+    arpeggio: () => <ArpeggioExercise mic={mic} settings={settings} range={range} dayStreak={dayStreak} onHome={onHome} onEnding={(heard) => ended(heard)} />,
+    leaps: () => <LeapsExercise mic={mic} settings={settings} range={range} dayStreak={dayStreak} onHome={onHome} onEnding={(heard) => ended(heard)} />,
   };
   return screens[screen]();
 }

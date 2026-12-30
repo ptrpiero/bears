@@ -4,11 +4,9 @@ import { MIDDLE_C } from '../src/core/music/logic/piano';
 import { spokenNoteName } from '../src/core/i18n/format';
 import { SESSION_LENGTHS } from '../src/core/settings/logic/settings';
 import { SETUP_STEPS } from '../src/features/onboarding/app/onboardingFlow';
-import { ARPEGGIO_LEVELS } from '../src/features/voice/logic/data';
 import { test, expect } from './fixtures';
-import { expectAtRest, en, expectNoHorizontalOverflow, templatePattern, waitForAppFont } from './helpers';
+import { expectAtRest, en, expectNoHorizontalOverflow, waitForAppFont } from './helpers';
 import { home } from './pages/home';
-import { exerciseTile, openVoice } from './pages/voice';
 
 /** The browser's own text size at 150%, a launch option of Chromium: these tests need a browser, and so a file, of their own. */
 test.use({
@@ -113,33 +111,6 @@ test('with larger text the last question chip keeps its words, except on a phone
   await page.setViewportSize({ width: 667, height: 375 });
   await expect(words).toBeHidden();
 });
-
-for (const [width, height] of [[320, 568], [568, 320]] as const) {
-  test(`with larger text the levels of Arpeggios open on the one in use and can all be reached at ${width}x${height}`, async ({ page, seed }) => {
-    const tl = createT('de');
-    await page.setViewportSize({ width, height });
-    await seed({
-      settings: { language: 'de', measuredRange: { low: 50, high: 58 } },
-      voice: { rangeAnswered: true, arpeggio: { current: 'minorSecond', successDays: [], stayedOn: null } },
-    });
-    await page.goto('/');
-    await waitForAppFont(page);
-    await openVoice(page, 'de');
-    await exerciseTile(page, tl('voice.arpeggio.title')).click();
-    const level = (n: number, mode: 'major' | 'minor') => page.getByRole('button', { name: tl('voice.level.name', { n, name: tl(`functional.mode.${mode}`) }) });
-    await level(6, 'minor').click();
-    const sheet = page.getByRole('dialog');
-    await expect(sheet.locator('[aria-current]')).toBeInViewport({ ratio: 0.9 });
-    const levels = await sheet.getByRole('button', { name: templatePattern('voice.level.name', false, 'de') }).all();
-    expect(levels).toHaveLength(ARPEGGIO_LEVELS.length);
-    for (const option of levels) {
-      await option.scrollIntoViewIfNeeded();
-      expect(await option.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
-    }
-    await expect(sheet.getByRole('button', { name: tl('common.close') })).toBeInViewport({ ratio: 1 });
-    await expectNoHorizontalOverflow(page);
-  });
-}
 
 // Where larger text leaves little height the logo makes room for Next. On the smallest phone the voice step scrolls.
 for (const language of ['en', 'pt', 'de'] as Language[]) {

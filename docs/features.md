@@ -112,17 +112,17 @@ exercise in order (*Hold a note*, *Scale*, *Arpeggios*, *Leaps*), then "All done
 - **Scale, Arpeggios and Leaps.** A pattern of notes sung in one breath, each judged within 35 cents (45 in the longer scale), in its own time
   ([`logic/pattern.ts`](../src/features/voice/logic/pattern.ts)). A landed turn moves the next one up a semitone. The third
   is sung without seeing the voice; once it lands, *Higher* gives three more turns.
-  - *Scale* is 1‑2‑3‑4‑5‑4‑3‑2‑1, major, one note a beat ([`logic/scale.ts`](../src/features/voice/logic/scale.ts)). It has no
-    levels.
-  - *Arpeggios* has six levels ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)): 1‑3‑5‑3‑1 in major and in
-    minor, then the first inversion (3‑5‑1‑5‑3) and the second (5‑1‑3‑1‑5) in both. A level wider than the player's range is
-    not offered and cannot be chosen, and one that leaves no room around it is not offered; if the saved one no longer fits,
-    the highest lower one that does is sung meanwhile
-    ([`logic/levels.ts`](../src/features/voice/logic/levels.ts)).
-  - *Leaps* has two levels ([`logic/leaps.ts`](../src/features/voice/logic/leaps.ts)): fourths, 1‑4‑2‑5‑1, then fifths,
-    1‑5‑2‑6‑5‑1. Every leap up is of that interval. The levels follow the same rules as those of *Arpeggios*.
-- **Growing.** After two *successful days* (two of three turns landed in a run) the next goal or level is offered, and *Stay
-  here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)). The level of Arpeggios and of Leaps can also be chosen.
+  - *Scale* is 1‑2‑3‑4‑5‑4‑3‑2‑1, major, one note a beat ([`logic/scale.ts`](../src/features/voice/logic/scale.ts)).
+  - *Arpeggios* mixes six ([`logic/arpeggio.ts`](../src/features/voice/logic/arpeggio.ts)): 1‑3‑5‑3‑1 in major and in
+    minor, and the first inversion (3‑5‑1‑5‑3) and the second (5‑1‑3‑1‑5) in both.
+  - *Leaps* mixes two ([`logic/leaps.ts`](../src/features/voice/logic/leaps.ts)): fourths, 1‑4‑2‑5‑1, and fifths,
+    1‑5‑2‑6‑5‑1. Every leap up is of that interval.
+- **Mixed, without levels.** Each turn of Arpeggios and of Leaps sings another pattern, in an order drawn for each run, and
+  the title names it from *Start* on ([`logic/mix.ts`](../src/features/voice/logic/mix.ts)). Nothing is chosen or unlocked.
+  A pattern wider than a fifth is left out when the player's range has no room around it, and the widest of a run sets the
+  start note of all of them.
+- **Growing.** Hold a note alone: after two *successful days* (two of three turns landed in a run) the next goal is offered,
+  and *Stay here* puts it off ([`logic/growth.ts`](../src/features/voice/logic/growth.ts)).
 - **Day.** Reaching an ending with the voice heard counts for the shared day streak.
 
 ## Piano
@@ -153,7 +153,7 @@ middle, an in-tune band of ±10 cents and the neighbouring notes at the edges. Y
   questions, accuracy or score and the best day, the pair mixed up most (with a button to practise it), the latest
   answers against the earlier ones at the same level, from the second day a 30-day chart, and the score per interval or
   degree; an *In key / Intervals* switch selects the section, starting on the one of the home. A reset clears statistics and progress, and
-  the days of Voice; it keeps the levels and the range.
+  the days of Voice; it keeps the goal of Hold a note and the range.
 - **Streak.** The flame in the header counts consecutive days of practice, in Training or in Voice, from the first day.
 - **Settings** come in groups: look, sound, practice, singing (when singing is chosen) and language.
 - **Look** (first in Settings): light, dark or *Auto* (default, follows the device), and four palettes, Sky (default),
