@@ -51,6 +51,8 @@ export interface Settings {
   voices: Voice[];
   /** Whether the user has chosen (or declined to choose) a vocal range: until then the first Start in Sing asks for it. */
   voiceSet: boolean;
+  /** The voices are the player's own choice, not the default: Voice then does not ask for them again. */
+  voiceChosen: boolean;
   /** Maximum error in cents for a sung note to count as in tune. */
   tolerance: Tolerance;
   /** Active range selected by measurement or set by hand. */
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze<Settings>({
   sessionLength: 'endless',
   voices: [...DEFAULT_VOICES],
   voiceSet: false,
+  voiceChosen: false,
   tolerance: 'auto',
   measuredRange: null,
   singLevel: 1,
@@ -135,6 +138,9 @@ export function sanitizeSettings(raw: unknown): Settings {
     ? sortIntervalIds(r.singCustomIntervals.filter(isSingIntervalId))
     : [];
 
+  // `voice` (single) is the previous format
+  const voices: Voice[] = isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices];
+
   return {
     mode: isMode(r.mode) ? r.mode : d.mode,
     level: playableLevel(r.level),
@@ -151,10 +157,11 @@ export function sanitizeSettings(raw: unknown): Settings {
     trainingDomain: r.trainingDomain === 'intervals' ? 'intervals' : d.trainingDomain,
     practice: isPractice(r.practice) ? r.practice : d.practice,
     sessionLength: isSessionLength(r.sessionLength) ? r.sessionLength : d.sessionLength,
-    // `voice` (single) is the previous format
-    voices: isVoiceList(r.voices) ? r.voices : isVoice(r.voice) ? [r.voice] : [...d.voices],
+    voices,
     // Settings saved before this field existed belong to people who already have their voices.
     voiceSet: typeof r.voiceSet === 'boolean' ? r.voiceSet : true,
+    // Before this field, only voices other than the default are surely the player's.
+    voiceChosen: typeof r.voiceChosen === 'boolean' ? r.voiceChosen : voices.join() !== d.voices.join(),
     tolerance: typeof r.tolerance === 'number' && r.tolerance >= TOLERANCE_MIN && r.tolerance <= TOLERANCE_MAX
       ? r.tolerance : 'auto',
     measuredRange: sanitizeNoteRange(r.measuredRange),

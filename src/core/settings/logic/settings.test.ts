@@ -14,6 +14,13 @@ describe('sanitizeSettings: names, melody check and voice', () => {
     expect(DEFAULT_SETTINGS.voiceSet).toBe(false);
     expect(sanitizeSettings({ voices: ['A'] }).voiceSet).toBe(true);
   });
+
+  it('takes voices saved without the note of a choice as chosen, except the default', () => {
+    expect(sanitizeSettings({ voices: ['T'], voiceSet: true }).voiceChosen).toBe(true);
+    expect(sanitizeSettings({ voices: ['S'], voiceSet: true }).voiceChosen).toBe(false);
+    expect(sanitizeSettings({ voices: ['S'], voiceChosen: true }).voiceChosen).toBe(true);
+    expect(sanitizeSettings({ voices: ['T'], voiceChosen: false }).voiceChosen).toBe(false);
+  });
 });
 
 describe('sanitizeSettings: session length', () => {

@@ -98,7 +98,7 @@ function AppContent({
   const range = voiceRange(settings, voice.data.rangeAnswered);
   const rangeQuestion = useRangeQuestion(range, (answer) => {
     // One range for the whole app: Training sings in it too.
-    updateSettings({ ...answer, voiceSet: true });
+    updateSettings({ ...answer, voiceSet: true, voiceChosen: true });
     voice.update(answerRange);
   });
   const voiceScreen = useVoiceScreen();
@@ -304,7 +304,7 @@ function AppContent({
                 chord={degrees.chordLevel}
                 onChordChange={functional.setChord}
                 voices={settings.voices}
-                onVoicesChange={(voices) => updateSettings({ voices, voiceSet: true })}
+                onVoicesChange={(voices) => updateSettings({ voices, voiceSet: true, voiceChosen: true })}
                 onStart={handleStartDegrees}
                 buttonRef={startRef}
               />

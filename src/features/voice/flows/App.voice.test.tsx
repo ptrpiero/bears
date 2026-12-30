@@ -75,13 +75,36 @@ describe('the range question', () => {
     expect(setVoice()).toBeInTheDocument();
   });
 
+  it.each(['T', 'S'] as Voice[])('is not asked after the setup, where %s was chosen', async (voice) => {
+    seedSettings({ onboarded: false, voiceSet: false });
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: en['onboarding.next'] }));
+    await user.click(screen.getByRole('checkbox', { name: new RegExp(`^${escapeRegExp(en[`voice.${voice}.name`])}`) }));
+    await user.click(button(en['onboarding.next']));
+    await user.click(button(en['experience.advanced']));
+    openVoice();
+    expect(rangeChip(VOICE_RANGES[voice])).toBeInTheDocument();
+  });
+
+  it('is not asked after a voice was chosen in Training', async () => {
+    seedSettings({ practice: 'sing' });
+    const { user } = renderApp();
+    await user.click(button(`${en['start.voice']}: ${en['voice.S.name']}`));
+    await user.click(within(dialog(en['start.voice'])).getByRole('checkbox', { name: new RegExp(`^${escapeRegExp(en['voice.T.name'])}`) }));
+    await user.click(within(dialog(en['start.voice'])).getByRole('checkbox', { name: new RegExp(`^${escapeRegExp(en['voice.S.name'])}`) }));
+    await user.click(within(dialog(en['start.voice'])).getByRole('button', { name: en['common.close'] }));
+    openVoice();
+    expect(rangeChip(VOICE_RANGES.T)).toBeInTheDocument();
+  });
+
   it('takes the place of the home, and one voice type answers it for Training too', async () => {
-    seedSettings({ practice: 'sing', voices: ['A'], voiceSet: true });
+    // A default Soprano saved without the note of a choice is still asked, and proposed.
+    seedSettings({ practice: 'sing', voices: ['S'], voiceSet: true });
     const { user } = renderApp();
     await openQuestion(user);
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en['app.settings'] })).not.toBeInTheDocument();
-    expect(chosen()).toEqual([type('A')]);
+    expect(chosen()).toEqual([type('S')]);
 
     await user.click(type('T'));
     expect(chosen()).toEqual([type('T')]);

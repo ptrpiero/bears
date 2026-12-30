@@ -5,7 +5,8 @@
  *
  * The result holds only what the player settled: Skip keeps it, and the choice between Listen and Sing is never part of
  * it. `voiceSet` is true once the voice step was answered, with Next or by choosing a voice or a range. The default Soprano is
- * nobody's choice: the setup shows no voice chosen, and Next waits, until the player has one of their own.
+ * nobody's choice: the setup shows no voice chosen, and Next waits, until the player has one of their own. A choice is also
+ * saved as `voiceChosen`, so that Voice does not ask again.
  */
 import { levelsForExperience, type Experience } from '../../../core/intervals/logic/levels';
 import type { Settings } from '../../../core/settings/logic/settings';
@@ -68,14 +69,15 @@ export function chosenRange({ range, useRange, voices }: Flow): NoteRange | null
   return voices.length > 0 ? rangeForVoices(voices) : null;
 }
 
-function voicePatch(flow: Flow): Partial<Settings> {
-  return { voices: flow.voices, measuredRange: flow.useRange ? flow.range : null, voiceSet: true };
+/** `chosen` is false only for a voice visit skipped untouched: the default it saves is still nobody's choice. */
+function voicePatch(flow: Flow, chosen = true): Partial<Settings> {
+  return { voices: flow.voices, measuredRange: flow.useRange ? flow.range : null, voiceSet: true, ...(chosen && { voiceChosen: true }) };
 }
 
 /** Skip: what was answered so far. The voice visit counts as answered even so, or every Start in Sing would ask again. */
 function skipped(flow: Flow): Partial<Settings> {
   if (flow.only === 'range') return {};
-  return flow.voiceAnswered || flow.only === 'voice' ? voicePatch(flow) : {};
+  return flow.voiceAnswered || flow.only === 'voice' ? voicePatch(flow, flow.voiceAnswered) : {};
 }
 
 export function onboardingFlow(flow: Flow, action: FlowAction): Flow {

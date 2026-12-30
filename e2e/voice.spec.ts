@@ -82,7 +82,8 @@ test('the range question keeps its actions in view, also while measuring @landsc
 });
 
 test('Back goes from the range question to Voice, then to Training, and adds nothing to the history', async ({ page, seed }) => {
-  await seed({ settings: { voices: ['T'] } });
+  // The default Soprano nobody chose: Voice asks.
+  await seed({});
   await page.goto('/');
   const h = home(page);
   const title = page.getByRole('heading', { name: en['onboarding.voice'] });
@@ -383,7 +384,7 @@ test('a warm-up runs by itself, hears a real voice and counts for the day, with 
 
 for (const [from, answered] of [['its card', true], ['the range question', false]] as const) {
   test(`the warm-up asks for the microphone in the tap that starts it from ${from}, even before its screen is loaded`, async ({ page, seed, voice }) => {
-    await seed({ ...TENOR, voice: { rangeAnswered: answered } });
+    await seed(answered ? TENOR : {});
     let load = (): void => undefined;
     const loaded = new Promise<void>((resolve) => { load = resolve; });
     await page.route('**/assets/VoiceScreen-*.js', async (route) => {
